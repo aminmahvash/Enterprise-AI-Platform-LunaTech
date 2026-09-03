@@ -1,0 +1,709 @@
+"""Conservative question routing.
+
+Classifies a user question into one of the supported engines *without* an
+extra LLM call on the hot path. The classifier is deliberately conservative:
+it only asserts ``GLOBAL_SQL_ANALYTICS`` when the question is clearly about
+counting / ranking / aggregation / trends / statistics across the whole
+database. Everything less certain falls through to the existing SQL/RAG hybrid
+or general chat, so a low-confidence question can never trigger a wrong,
+dangerous SQL query.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass
+from datetime import date, timedelta
+from enum import Enum
+
+
+logger = logging.getLogger(__name__)
+
+
+class QuestionRoute(str, Enum):
+    SQL_AGENT = "SQL_AGENT"
+    INCIDENT_TICKET_SQL = "INCIDENT_TICKET_SQL"
+    INCIDENT_COUNT_SQL = "INCIDENT_COUNT_SQL"
+    INCIDENT_LATEST_SQL = "INCIDENT_LATEST_SQL"
+    INCIDENT_OWNER_SQL = "INCIDENT_OWNER_SQL"
+    INCIDENT_TOP_OWNERS_SQL = "INCIDENT_TOP_OWNERS_SQL"
+    INCIDENT_CUSTOMER_SQL = "INCIDENT_CUSTOMER_SQL"
+    INCIDENT_DATE_COUNT_SQL = "INCIDENT_DATE_COUNT_SQL"
+    INCIDENT_TOP_CUSTOMERS_SQL = "INCIDENT_TOP_CUSTOMERS_SQL"
+    INCIDENT_DISTINCT_CUSTOMER_SQL = "INCIDENT_DISTINCT_CUSTOMER_SQL"
+    INCIDENT_YEAR_COUNT_SQL = "INCIDENT_YEAR_COUNT_SQL"
+    # Deterministic routes added while fixing bugs A/C/E/G.
+    INCIDENT_LATEST_FIELD_SQL = "INCIDENT_LATEST_FIELD_SQL"
+    INCIDENT_DATE_LIST_SQL = "INCIDENT_DATE_LIST_SQL"
+    INCIDENT_AVG_CUSTOMER_SQL = "INCIDENT_AVG_CUSTOMER_SQL"
+    INCIDENT_CUSTOMER_SUMMARY_SQL = "INCIDENT_CUSTOMER_SUMMARY_SQL"
+    INCIDENT_TOP_OWNERS_YEAR_SQL = "INCIDENT_TOP_OWNERS_YEAR_SQL"
+    INCIDENT_OWNER_COMPARE_SQL = "INCIDENT_OWNER_COMPARE_SQL"
+    INCIDENT_SEMANTIC_SQL = "INCIDENT_SEMANTIC_SQL"
+    INCIDENT_TEXT_SQL = "INCIDENT_TEXT_SQL"
+    DOCUMENT_RAG = "DOCUMENT_RAG"
+    ENTITY_SQL_RAG = "ENTITY_SQL_RAG"
+    GLOBAL_SQL_ANALYTICS = "GLOBAL_SQL_ANALYTICS"
+    HYBRID = "HYBRID"
+    GENERAL = "GENERAL"
+
+
+# Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
+_TRANSLATE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+# These are the ONLY pre-model routes for the SQL-Agent policy. Every other
+# question, including terse/multi-condition data questions, reaches the model
+# so it can apply the complete R1-R15 prompt contract rather than losing
+# meaning to a regex interpretation layer.
+#
+# Bug B: the old pattern was an exact ``fullmatch`` allow-list, so natural
+# phrasings ("چه کارهایی می‌توانی انجام بدهی؟", "یک شوخی کوتاه بگو") fell through
+# to the SQL-RAG path and answered small talk with incident chunks. Greetings,
+# capability questions and joke requests are now recognised as whole-sentence
+# patterns and can never retrieve CRM data.
+_GREETING_RE = re.compile(
+    r"^(?:سلام|درود|هی|های|hello|hi|خداحافظ|بدرود|ممنون|مرسی|متشکرم|تشکر|سپاس|"
+    r"صبح\s*بخیر|عصر\s*بخیر|شب\s*بخیر|روز\s*بخیر|وقت\s*بخیر|چطوری|چطوری\?|خوبی)"
+    r"[\s،,]*(?:خوبی|چطوری|عزیز|دوست\s*من|جان)?\s*[!؟?.،]*$",
+    re.IGNORECASE,
+)
+# "چه کارهایی می‌توانی انجام بدهی؟" / "چه کمکی می‌تونی بکنی؟" / "قابلیت‌هایت چیست؟"
+_CAPABILITY_RE = re.compile(
+    r"(?:چه\s+(?:کار|کارها|کارهایی|کمکی|کاری)\s+.{0,25}(?:می|توان|تون|بلد)"
+    r"|چی\s+کار\s+.{0,15}(?:می|بلد)"
+    # "قابلیت‌هایت چیست؟" / "توانایی هایت را بگو" — the ZWNJ is normalised to a
+    # space upstream, so allow an optional space before the possessive suffix.
+    r"|(?:قابلیت|توانایی|امکانات|کارایی|کارکرد)(?:\s*ها)?(?:\s*(?:یت|ات|ت|ی))?\s*"
+    r"(?:چیست|چیه|چی\s*هست|را\s*بگو|رو\s*بگو|بگو|کدام(?:ند)?)"
+    r"|(?:در\s*چه\s*(?:زمینه|موردی?)\s*.{0,20}(?:کمک|می))"
+    r"|(?:خودت?\s*را?\s*معرفی\s*کن)|(?:تو\s*کی\s*هستی)|(?:شما\s*کی\s*هستید)"
+    r"|(?:what\s+can\s+you\s+do))",
+    re.IGNORECASE,
+)
+# "یک شوخی بگو" / "یه جوک تعریف کن" / "یک شوخی کوتاه بگو"
+_JOKE_RE = re.compile(
+    r"(?:(?:یک|یه|چند)?\s*(?:شوخی|جوک|جک|لطیفه)\s*(?:کوتاه|باحال|خنده\s*دار|جالب)?\s*"
+    r"(?:بگو|تعریف\s*کن|بلدی|بنویس|بساز)"
+    r"|(?:بگو|تعریف\s*کن)\s*(?:یک|یه)?\s*(?:شوخی|جوک|جک|لطیفه)"
+    r"|tell\s+me\s+a\s+joke)",
+    re.IGNORECASE,
+)
+# Chit-chat / opinion / creative asks that carry no CRM data intent at all.
+_SMALLTALK_RE = re.compile(
+    r"(?:حالت\s*چطوره|حال\s*شما|اسمت\s*چیه|نامت\s*چیست|چند\s*سالته"
+    r"|یک\s*شعر\s*بگو|یک\s*داستان\s*بگو|هوش\s*مصنوعی\s*هستی)",
+    re.IGNORECASE,
+)
+_DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)", re.IGNORECASE)
+
+# ---- Semantic / narrative CRM questions (Bug C) -----------------------------
+# "مشکلات مربوط به دسترسی کاربران چه بوده است؟" and
+# "درباره مشکل نمایش تیکت‌ها چه درخواست‌هایی ثبت شده؟" ask about the *content*
+# of tickets. They must reach a semantic path (keyword SQL search + RAG), never
+# a bare aggregate count and never an unrelated "latest tickets" list.
+_SEMANTIC_TOPIC_RE = re.compile(
+    r"(?:"
+    r"مشکلات?\s+(?:مربوط\s+به|درباره[\u200c ]?ی?|در\s*مورد|راجع\s*به|در\s*زمینه)\s*\S+"
+    r"|(?:درباره[\u200c ]?ی?|در\s*مورد|راجع\s*به)\s+(?:مشکل|خطا|ارور|مسئله|موضوع|بحث|درخواست)"
+    r"|چه\s+(?:درخواست|مشکل|خطا|ارور|موارد|مواردی)(?:\s*ها|\u200cهایی|\s*هایی)?\s+"
+    r"(?:ثبت\s+شده|مطرح\s+شده|داشتیم|بوده|گزارش\s+شده)"
+    r"|(?:مشکلات|خطاها|ارورها)\s+\S+\s+(?:چه\s+بوده|چه\s+هستند|چیست)"
+    r")",
+    re.IGNORECASE,
+)
+# Words proving the question is about ticket *content*, not a metric.
+_SEMANTIC_SUBJECT_TERMS = (
+    "مشکل", "مشکلات", "خطا", "خطاها", "ارور", "ارورها", "درخواست", "درخواست ها",
+    "درخواست‌ها", "موضوع", "مسئله", "گزارش", "شرح", "توضیح",
+)
+# A metric word means the user wants a number, so the semantic path must yield.
+_SEMANTIC_METRIC_BLOCKERS = (
+    "چند تا", "چندتا", "تعداد", "میانگین", "مجموع", "جمع کل", "درصد",
+    "بیشترین تعداد", "کمترین تعداد", "رتبه", "top",
+)
+
+
+def _norm(text: str) -> str:
+    return (text or "").translate(_TRANSLATE).replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک").lower()
+
+
+def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
+    """Convert Gregorian to Jalali (jdf algorithm, no external dependency)."""
+    g_days = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+    if gy > 1600:
+        jy, gy = 979, gy - 1600
+    else:
+        jy, gy = 0, gy - 621
+    gy2 = gy + 1 if gm > 2 else gy
+    days = 365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400 - 80 + gd + g_days[gm - 1]
+    jy += 33 * (days // 12053)
+    days %= 12053
+    jy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        jy += (days - 1) // 365
+        days = (days - 1) % 365
+    if days < 186:
+        return jy, 1 + days // 31, 1 + days % 31
+    return jy, 7 + (days - 186) // 30, 1 + (days - 186) % 30
+
+
+def _jalali_to_gregorian(jy: int, jm: int, jd: int) -> date:
+    """Convert Jalali to Gregorian (inverse jdf algorithm)."""
+    jy += 1595
+    days = -355668 + 365 * jy + (jy // 33) * 8 + ((jy % 33 + 3) // 4) + jd
+    days += (jm - 1) * 31 if jm < 7 else (jm - 7) * 30 + 186
+    gy = 400 * (days // 146097)
+    days %= 146097
+    if days > 36524:
+        days -= 1
+        gy += 100 * (days // 36524)
+        days %= 36524
+        if days >= 365:
+            days += 1
+    gy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        gy += (days - 1) // 365
+        days = (days - 1) % 365
+    gd = days + 1
+    leap = gy % 4 == 0 and (gy % 100 != 0 or gy % 400 == 0)
+    month_days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    gm = 1
+    for length in month_days:
+        if gd <= length:
+            break
+        gd -= length
+        gm += 1
+    return date(gy, gm, gd)
+
+
+# ---- Document questions (contracts / files / clauses) -----------------------
+_DOCUMENT_TERMS = (
+    "قرارداد",
+    "سند",
+    "مدارک",
+    "فایل",
+    "شرایط",
+    "بند",
+    "ماده ",
+    "نوشته شده",
+    "قید شده",
+    "ذکر شده",
+    "متن",
+    "سندی که",
+)
+
+# ---- Entity / record lookups (a specific record, not a whole-dataset stat) --
+# If any of these appear, the question is about *one* record/entity and must
+# NOT be treated as a global aggregation question.
+_ENTITY_TERMS = (
+    "آخرین",
+    "اخرین",
+    "مشکل",
+    "پیدا کن",
+    "جستجو کن",
+    "مربوط به",
+    "تیکتی که",
+    "کیسی که",
+    "برام پیدا",
+)
+
+# ---- Global aggregation / counting / ranking / trend signals ----------------
+_AGGREGATION_TERMS = (
+    "چند",
+    "چه تعداد",
+    "تعداد",
+    "میانگین",
+    "مجموع",
+    "جمع",
+    "آمار",
+    "بیشترین",
+    "بیش‌ترین",
+    "کمترین",
+    "کم‌ترین",
+    "بیشتر از",
+    "کمتر از",
+    "برترین",
+    "اولین",
+    "تاپ",
+    "رتبه",
+    "صدر",
+    "روند",
+    "به تفکیک",
+    "تفکیک",
+    "در هر ماه",
+    "ماهانه",
+    "سالانه",
+    "توزیع",
+    "در کل",
+    "کل دیتابیس",
+    "کل دیتا",
+    "کل سیستم",
+)
+
+_COUNTABLE_SUBJECTS = (
+    "تیکت",
+    "کیس",
+    "case",
+    "caseها",
+    "درخواست",
+    "مشتری",
+    "سفارش",
+    "قرارداد",
+    "پرونده",
+    "رکورد",
+    "مورد",
+    "فروش",
+    "تماس",
+    "مکالمه",
+)
+
+# A hybrid question needs a database-wide fact and narrative evidence.  Keep
+# this narrow: an ordinary issue lookup must remain on the existing SQL RAG path.
+_HYBRID_EVIDENCE_TERMS = (
+    "مهم ترین مشکل",
+    "مهمترین مشکل",
+    "مهم ترین مشکلات",
+    "مهمترین مشکلات",
+    "چه مشکلاتی",
+    "مشکلات مطرح",
+    "محتوای مشکلات",
+    "دلایل",
+)
+
+_RAG_EVIDENCE_TERMS = (
+    "چه اطلاعاتی در سیستم وجود دارد",
+    "طراحی بخش",
+    "درخواست مشتری درباره",
+    "درخواست مربوط به",
+)
+
+_TICKET_RE = re.compile(r"\bcas-\d{5}-[a-z0-9]{6}\b", re.IGNORECASE)
+_LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
+_COUNT_TERMS = ("تعداد", "چند رکورد", "count")
+_OWNER_TERMS = ("مالک", "مسئول", "جواب داده", "پاسخ داده", "owner")
+_CUSTOMER_TERMS = ("مشتری", "customer", "شرکت")
+_DATE_TERMS = ("امروز", "دیروز", "today", "yesterday")
+_RELATIVE_DATE_RE = re.compile(
+    r"(?P<today>امروز)|(?P<yesterday>دیروز)|"
+    r"(?P<this_week>این[\s‌]*هفته|هفته[\s‌]*(?:جاری|کنونی))|"
+    r"(?P<last_week>هفته[\s‌]*(?:گذشته|قبل|پیش))|"
+    r"(?P<this_month>این[\s‌]*ماه|ماه[\s‌]*(?:جاری|کنونی))|"
+    r"(?P<last_month>ماه[\s‌]*(?:گذشته|قبل|پیش))|"
+    r"(?P<recent_days>\d+\s*روز[\s‌]*(?:اخیر|گذشته|پیش))"
+)
+_RECENT_DAYS_RE = re.compile(r"(?P<days>\d+)\s*روز[\s‌]*(?:اخیر|گذشته|پیش)")
+
+# Analysis / ranking phrasing that must NEVER be mistaken for a concrete
+# customer/owner name or for a plain "total count" request. These lead to the
+# safe Text-to-SQL fallback (analytical incident question), never the
+# deterministic list/count tools.
+_RANKING_TERMS = (
+    "بیشترین", "بیش ترین", "کمترین", "کم ترین", "میانگین", "تعداد",
+    "چه تعداد", "تفکیک", "به تفکیک", "top", "رتبه", "برترین", "صدر",
+    "مقدار", "حداکثر", "حداقل", "مجموع", "جمع", "آمار",
+)
+# Ranking *modifiers* that specifically mark an analytical request rather than
+# a plain "total count". The bare word "تعداد" alone (e.g. "تعداد رکوردهای
+# incident") is a plain total count and must keep hitting the deterministic
+# count tool.
+_RANK_MODIFIERS = (
+    "بیشترین", "بیش ترین", "کمترین", "کم ترین", "میانگین", "تفکیک",
+    "به تفکیک", "top", "رتبه", "برترین", "صدر", "مقدار", "حداکثر", "حداقل",
+    "مجموع", "جمع",
+)
+_PERIOD_TERMS = ("سال", "ماه", "سالانه", "ماهانه", "سالیانه", "فصلی", "در سال")
+_PERIOD_RE = re.compile(r"\b(20\d{2}|14\d{2})\b")
+
+# Grouping / breakdown / ordering signals: "هر مشتری", "به تفکیک", "گروه",
+# "نزولی", "مرتب", "بر اساس". These mean a per-bucket analytical breakdown,
+# not a plain total count, so they must NOT hit the deterministic count tool.
+_BREAKDOWN_TERMS = (
+    "هر مشتری", "هر مالک", "هر سال", "هر ماه", "به تفکیک", "تفکیک", "گروه",
+    "گروه‌بندی", "گروه بندی", "مرتب", "مرتب‌سازی", "نزولی", "صعودی", "بر اساس",
+    "برحسب", "به ازای", "دسته‌بندی", "تقسیم", "انواع", "محاسبه کن",
+)
+
+# Incident-subject tokens that mark something as "analytical about incident
+# data" rather than a single-record lookup. This is what the safe fallback
+# answers. Excluded when the question is explicitly about many/multi tables.
+_INCIDENT_ANALYTIC_SUBJECTS = ("تیکت", "کیس", "case", "incident", "رکورد", "مشتری")
+_MULTI_TABLE_TERMS = ("جدول", "هر جدول", "هر تیبل", "columns", "ستون")
+
+
+@dataclass
+class RouteDecision:
+    route: QuestionRoute
+    confidence: float
+    reason: str = ""
+    params: dict | None = None
+
+    @property
+    def is_global(self) -> bool:
+        return self.route is QuestionRoute.GLOBAL_SQL_ANALYTICS
+
+
+class QuestionRouter:
+    def __init__(self) -> None:
+        self._agg = tuple(_AGGREGATION_TERMS)
+        self._entity = tuple(_ENTITY_TERMS)
+        self._doc = tuple(_DOCUMENT_TERMS)
+        self._subjects = tuple(_COUNTABLE_SUBJECTS)
+
+    @staticmethod
+    def _date_range(q: str, today: date) -> dict | None:
+        """Resolve relative Persian dates to a half-open UTC date range.
+
+        Iranian weeks start on Saturday. Month phrases use Gregorian calendar
+        boundaries here because the deterministic SQL layer receives ISO
+        Gregorian dates; explicit Jalali month conversion remains SQL-Agent's
+        responsibility where TODAY_JALALI context is available.
+        """
+        match = _RELATIVE_DATE_RE.search(q)
+        if not match:
+            return None
+
+        kind = match.lastgroup or ""
+        if kind == "today":
+            start, end = today, today + timedelta(days=1)
+        elif kind == "yesterday":
+            start, end = today - timedelta(days=1), today
+        elif kind in {"this_week", "last_week"}:
+            # Python weekday: Mon=0 ... Sat=5; subtract days since Saturday.
+            start = today - timedelta(days=(today.weekday() - 5) % 7)
+            if kind == "last_week":
+                end = start
+                start -= timedelta(days=7)
+            else:
+                end = today + timedelta(days=1)
+        elif kind in {"this_month", "last_month"}:
+            jy, jm, _jd = _gregorian_to_jalali(today.year, today.month, today.day)
+            current_start = _jalali_to_gregorian(jy, jm, 1)
+            if kind == "last_month":
+                end = current_start
+                previous_jy, previous_jm = (jy - 1, 12) if jm == 1 else (jy, jm - 1)
+                start = _jalali_to_gregorian(previous_jy, previous_jm, 1)
+            else:
+                start, end = current_start, today + timedelta(days=1)
+        else:
+            days_match = _RECENT_DAYS_RE.search(q)
+            days = max(1, min(int(days_match.group("days")), 366)) if days_match else 1
+            # Inclusive of today: N calendar days ending tomorrow 00:00.
+            end = today + timedelta(days=1)
+            start = end - timedelta(days=days)
+
+        return {"start_date": start.isoformat(), "end_date": end.isoformat(), "date_kind": kind}
+
+    @staticmethod
+    def _is_analytical(q: str) -> bool:
+        """True when the question mixes a ranking/analysis/period signal with an
+        incident subject -- the kind of analytical question the safe Text-to-SQL
+        fallback exists to answer."""
+        has_ranking = any(t in q for t in _RANKING_TERMS) or any(
+            t in q for t in _PERIOD_TERMS) or bool(_PERIOD_RE.search(q))
+        has_shorthand = any(t in q for t in ("چند", "چقدر", "چه تعداد", "چه تعدادی"))
+        # "چند" is also used by single-record owner-count questions, but those
+        # are already captured above by the deterministic INCIDENT_OWNER_SQL
+        # branch; reaching here means no deterministic tool matched.
+        has_agg_signal = has_ranking or has_shorthand
+        has_subject = any(t in q for t in _INCIDENT_ANALYTIC_SUBJECTS)
+
+        # Genuinely multi-table / schema questions are global, not incident.
+        if any(t in q for t in _MULTI_TABLE_TERMS):
+            return False
+        # Questions asking for narrative evidence (top problems, reasons) blend
+        # SQL + RAG and belong to the existing HYBRID path, not the fallback.
+        if any(t in q for t in _HYBRID_EVIDENCE_TERMS):
+            return False
+        # Ranking shorthand "کدام مالک بیشترین" is deterministic top owners and
+        # was captured earlier; only owner-quality ranking should reach here.
+        return has_agg_signal and has_subject
+
+    def classify(self, question: str, today: date | None = None) -> RouteDecision:
+        """Classify and log the selected route for production diagnostics."""
+        decision = self._classify(question, today=today)
+        logger.info(
+            "[ROUTER] classified question=%r route=%s matched=%s",
+            question,
+            decision.route.value,
+            decision.reason or None,
+        )
+        return decision
+
+    def _classify(self, question: str, today: date | None = None) -> RouteDecision:
+        q = _norm(question)
+        if not q:
+            return RouteDecision(QuestionRoute.GENERAL, 0.0, "empty")
+
+        # ---- Bug B: general chat / small talk never touches SQL or RAG -------
+        # These must be decided BEFORE any CRM branch, and they must not require
+        # an exact full-sentence match.
+        if _GREETING_RE.match(q):
+            return RouteDecision(QuestionRoute.GENERAL, 1.0, "greeting")
+        if _JOKE_RE.search(q):
+            return RouteDecision(QuestionRoute.GENERAL, 1.0, "joke request")
+        if _CAPABILITY_RE.search(q):
+            return RouteDecision(QuestionRoute.GENERAL, 1.0, "capability question")
+        if _SMALLTALK_RE.search(q):
+            return RouteDecision(QuestionRoute.GENERAL, 1.0, "small talk")
+        if _DIRECT_DOCS_RE.search(q):
+            return RouteDecision(QuestionRoute.DOCUMENT_RAG, 1.0, "direct documentation")
+
+        # Exact CRM ticket identifiers must be looked up by SQL equality, never
+        # semantic retrieval. A vector miss cannot prove that a ticket is absent.
+        if _TICKET_RE.search(q):
+            return RouteDecision(QuestionRoute.INCIDENT_TICKET_SQL, 1.0, "exact CAS ticket identifier")
+
+        has_subject = any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد"))
+
+        # ---- Bug C: content/narrative questions take the semantic path ------
+        # Checked before the aggregate branches so "مشکلات مربوط به دسترسی
+        # کاربران" can never be answered with a bare count or a latest list.
+        if (
+            _SEMANTIC_TOPIC_RE.search(q)
+            and any(t in q for t in _SEMANTIC_SUBJECT_TERMS)
+            and not any(t in q for t in _SEMANTIC_METRIC_BLOCKERS)
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_SEMANTIC_SQL, 0.9, "semantic ticket-content question")
+
+        # ---- Bug G: two-owner comparison stays deterministic ----------------
+        if (
+            re.search(r"\b(?:بین|مقایسه)\b", q)
+            and re.search(r"\b(?:کدام|کدوم|چه\s*کسی|کی)\b", q)
+            and has_subject
+            and re.search(r"\b(?:بیشتر|کمتر|بیشتری|کمتری|اختلاف|تفاوت|فرق)\b", q)
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_OWNER_COMPARE_SQL, 0.93, "two-owner comparison")
+
+        # ---- Bug A: a field OF the latest ticket -> TOP 1 + that field -------
+        # "شرکتِ آخرین تیکت" / "مالک آخرین تیکت" must not become a 5-row list.
+        if any(t in q for t in _LATEST_TERMS) and has_subject:
+            latest_no_count = not re.search(
+                r"(?:آخرین|اخرین|جدیدترین)\s*\d{1,2}\b|\b\d{1,2}\s*(?:تا\s*)?(?:تیکت|کیس|case|مورد|رکورد)", q
+            )
+            # A count word means a second intent ("تعداد تیکت و آخرین تیکت"),
+            # which belongs to the customer-summary tool, not to field-of-latest.
+            if latest_no_count and not any(t in q for t in _COUNT_TERMS):
+                prefix = q.split("آخرین")[0] if "آخرین" in q else q.split("اخرین")[0] if "اخرین" in q else ""
+                if any(t in prefix for t in ("شرکت", "مشتری", "مالک", "مسئول", "کارشناس", "عنوان", "موضوع", "شماره")):
+                    return RouteDecision(QuestionRoute.INCIDENT_LATEST_FIELD_SQL, 0.95, "field of latest incident")
+
+        relative_range = self._date_range(q, today or date.today())
+        if relative_range and has_subject:
+            # "تیکت‌های امروز را لیست کن" wants the rows, not only a count.
+            wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو")) and not any(
+                t in q for t in _COUNT_TERMS
+            )
+            if wants_list:
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_DATE_LIST_SQL,
+                    0.95,
+                    f"date range list: {relative_range['date_kind']}",
+                    relative_range,
+                )
+            return RouteDecision(
+                QuestionRoute.INCIDENT_DATE_COUNT_SQL,
+                0.98,
+                f"relative date range: {relative_range['date_kind']}",
+                relative_range,
+            )
+
+        if (any(t in q for t in _DATE_TERMS) or re.search(r"\b20\d{2}-\d{2}-\d{2}\b", q)) and any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد")):
+            return RouteDecision(QuestionRoute.INCIDENT_DATE_COUNT_SQL, 0.95, "incident date count request")
+        # A ranking/analytical phrase (بیشترین/میانگین/تعداد/... ) must never be
+        # treated as the name of one customer to list. Only a *plain* "list this
+        # customer's tickets" request may use the deterministic customer tool.
+        if (
+            any(t in q for t in _CUSTOMER_TERMS)
+            and any(t in q for t in ("تیکت", "کیس", "case", "incident"))
+            and any(t in q for t in ("لیست", "نمایش", "نشان"))
+            and not any(t in q for t in _RANKING_TERMS)
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.92, "customer incident list request")
+        # ---- Owner rankings -------------------------------------------------
+        # A ranking phrasing OR an explicit "N برتر/برترین" must be a ranking,
+        # never a single-owner count. Test 20 ("۱۰ مالک برتر ...") previously
+        # fell into the owner-count branch and searched for an owner literally
+        # named "۱۰ مالک برتر".
+        owner_ranking = any(t in q for t in _OWNER_TERMS) and any(
+            t in q for t in ("بیشترین", "بیش ترین", "کمترین", "کم ترین", "تاپ", "رتبه", "برتر", "برترین", "top", "صدر")
+        )
+        if owner_ranking:
+            year = _PERIOD_RE.search(q)
+            if year:
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL,
+                    0.95,
+                    "top incident owners in a specific year",
+                    {"year": int(year.group(1))},
+                )
+            return RouteDecision(QuestionRoute.INCIDENT_TOP_OWNERS_SQL, 0.95, "top incident owners request")
+        if (
+            any(t in q for t in _OWNER_TERMS)
+            and any(t in q for t in ("چند", "تعداد", "count"))
+            and not any(t in q for t in _BREAKDOWN_TERMS)
+        ) or re.search(r"\b(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)\b", q):
+            return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request")
+
+        # ---- Average per customer -> deterministic tool (was Text-to-SQL) ----
+        if "میانگین" in q and any(t in q for t in _CUSTOMER_TERMS) and has_subject:
+            return RouteDecision(QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL, 0.93, "average incidents per customer")
+
+        # ---- One customer: count + latest ticket (multi-intent) --------------
+        if (
+            any(t in q for t in _CUSTOMER_TERMS)
+            and has_subject
+            and any(t in q for t in _COUNT_TERMS)
+            and any(t in q for t in _LATEST_TERMS)
+            and not any(t in q for t in ("بیشترین", "کمترین", "برتر", "هر مشتری", "تفکیک"))
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL, 0.93, "customer count + latest ticket")
+
+        # These deterministic incident tools avoid an unnecessary LLM SQL
+        # generation step and guarantee actual ORDER BY / COUNT behavior.
+        if any(t in q for t in _LATEST_TERMS) and any(t in q for t in ("تیکت", "کیس", "case", "incident")):
+            return RouteDecision(QuestionRoute.INCIDENT_LATEST_SQL, 0.95, "latest incident request")
+        # ---- Bug E: total-count synonyms all reach count_all ------------------
+        # "تعداد کل تیکت‌های موجود در CRM چقدر است؟" and "تعداد کل تیکت ها چندتا
+        # هست؟" are plain totals. The old rule treated the words "کل"/"crm" as
+        # evidence of an *analytical* question and pushed them to Text-to-SQL,
+        # which then failed. Whole-scope words now REINFORCE count_all, and only
+        # a real qualifier (time window, ranking, breakdown) can veto it.
+        whole_scope = any(
+            t in q for t in ("کل", "کلا", "مجموعا", "در مجموع", "crm", "دیتابیس", "database", "سیستم", "موجود")
+        )
+        # "مجموعا/در مجموع چند تیکت" is a *total*, not a SUM aggregation, so the
+        # adverbial forms must not count as ranking modifiers below.
+        total_adverb = bool(re.search(r"\b(?:مجموعا|مجموعاً|در\s+مجموع|روی\s+هم|کلا)\b", q))
+        # A time window makes it a period count, not a total.
+        has_time_window = (
+            bool(_PERIOD_RE.search(q))
+            or bool(relative_range)
+            or any(t in q for t in _DATE_TERMS)
+            or any(t in q for t in ("سال", "ماه", "هفته", "فصل", "روز"))
+        )
+        # A grouping/ranking qualifier makes it analytical, not a total.
+        has_analytic_qualifier = (
+            (any(t in q for t in _RANK_MODIFIERS) and not total_adverb)
+            or any(t in q for t in _BREAKDOWN_TERMS)
+            or any(t in q for t in _OWNER_TERMS)
+            or any(t in q for t in _CUSTOMER_TERMS)
+        )
+        # "چند تیکت ثبت شده؟" with no time window is also a plain total.
+        count_phrasing = any(t in q for t in _COUNT_TERMS) or bool(
+            re.search(r"\b(?:چند|چندتا|چه\s*تعداد|چقدر)\b", q)
+        )
+        # A per-table / schema-wide breakdown ("تعداد رکوردهای هر جدول اصلی CRM")
+        # is a multi-table global question, never the single-table count tool.
+        multi_table = any(t in q for t in _MULTI_TABLE_TERMS) and any(
+            t in q for t in ("هر ", "همه", "تمام", "اصلی", "به تفکیک")
+        )
+        if (
+            count_phrasing
+            and has_subject
+            and not has_time_window
+            and not has_analytic_qualifier
+            and not multi_table
+        ):
+            reason = "incident total count (whole scope)" if whole_scope else "incident count request"
+            return RouteDecision(QuestionRoute.INCIDENT_COUNT_SQL, 0.95, reason)
+
+        # ---- Analytical customer / year breakdowns -> deterministic tools ----
+        # A count over a specific year (Persian or ASCII digits) is answered by
+        # the year-count tool, not the generic aggregate fallback.
+        if (
+            _PERIOD_RE.search(q)
+            and any(t in q for t in ("چند", "تعداد", "چقدر", "چه تعداد"))
+            and any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد"))
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_YEAR_COUNT_SQL, 0.93, "incident year count request")
+        # "چند مشتری حداقل یک تیکت" -> distinct customer count.
+        if (
+            any(t in q for t in _CUSTOMER_TERMS)
+            and any(t in q for t in ("تیکت", "کیس", "case", "incident"))
+            and any(t in q for t in ("حداقل", "یک تیکت", "حداقل یک تیکت", "با یک تیکت"))
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL, 0.93, "distinct customer count")
+        # Customer ranking by ticket count: "بیشترین" -> desc, "کمترین" -> asc.
+        # Plain desc/asc breakdowns (e.g. "تعداد هر مشتری ... نزولی") are also
+        # deterministic customer rankings, not generic aggregate questions.
+        # Narrative-evidence questions (top problems / reasons) must NOT be
+        # routed here -- they stay on the HYBRID SQL+RAG path.
+        has_customer = (
+            any(t in q for t in _CUSTOMER_TERMS)
+            and any(t in q for t in ("تیکت", "کیس", "case", "incident"))
+            and not any(t in q for t in _HYBRID_EVIDENCE_TERMS)
+            and not any(t in q for t in _RAG_EVIDENCE_TERMS)
+        )
+        order = None
+        if has_customer and any(t in q for t in ("بیشترین", "بیش ترین")):
+            order = "desc"
+        elif has_customer and any(t in q for t in ("کمترین", "کم ترین")):
+            order = "asc"
+        # "۱۰ مشتری برتر" / "top 10 customers" is a descending ranking too; it
+        # previously fell through to Text-to-SQL and failed (bug G).
+        elif has_customer and any(t in q for t in ("برتر", "برترین", "top", "صدر", "پرتیکت")):
+            order = "desc"
+        elif has_customer and any(t in q for t in ("نزولی", "به ترتیب نزولی", "بر اساس تعداد", "مرتب کن")):
+            order = "desc"
+        elif has_customer and any(t in q for t in ("صعودی", "به ترتیب صعودی")):
+            order = "asc"
+        if order is not None:
+            return RouteDecision(
+                QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL,
+                0.93,
+                "customer ranking (top/least)",
+            )
+
+        # 0) Analytical incident questions (no deterministic tool matched) go
+        #    through the safe Text-to-SQL fallback, never a ranking phrase
+        #    misread as a single customer/owner name.
+        if self._is_analytical(q):
+            return RouteDecision(QuestionRoute.INCIDENT_TEXT_SQL, 0.85, "incident analytical")
+
+        # 1) Documents win first: an explicit clause/contract/file question is
+        #    answered from indexed documents, never guessed from SQL.
+        if any(t in q for t in self._doc):
+            return RouteDecision(QuestionRoute.DOCUMENT_RAG, 0.95, "document term")
+
+        # 2) These phrased questions explicitly request narrative evidence, not
+        # a database aggregate. They remain in the established RAG flow.
+        if any(t in q for t in _RAG_EVIDENCE_TERMS):
+            return RouteDecision(QuestionRoute.DOCUMENT_RAG, 0.85, "narrative evidence")
+
+        # 3) Global requires BOTH an aggregation signal AND a countable
+        #    domain subject (or an explicit whole-database phrasing).
+        has_agg = any(t in q for t in self._agg)
+        has_subject = any(t in q for t in self._subjects)
+        whole_db = any(t in q for t in ("کل دیتابیس", "کل دیتا", "کل سیستم", "در کل"))
+
+        if has_agg and (has_subject or whole_db) and any(t in q for t in _HYBRID_EVIDENCE_TERMS):
+            return RouteDecision(QuestionRoute.HYBRID, 0.85, "aggregation+narrative evidence")
+
+        if has_agg and (has_subject or whole_db):
+            return RouteDecision(QuestionRoute.GLOBAL_SQL_ANALYTICS, 0.8, "aggregation")
+
+        # 4) A year/month/period + count phrasing without a specific entity is
+        #    also treated as global (e.g. "در سال 2025 چند ثبت داشتیم").
+        if has_agg and re.search(r"\b(سال|ماه|سالانه|ماهانه|20\d{2}|14\d{2})\b", q):
+            return RouteDecision(QuestionRoute.GLOBAL_SQL_ANALYTICS, 0.7, "aggregation+period")
+
+        # 4) A specific single-record lookup is never a global statistic.
+        if any(t in q for t in self._entity) and not ("مشکلات مربوط به" in q or "مشکلات درباره" in q):
+            return RouteDecision(QuestionRoute.ENTITY_SQL_RAG, 0.85, "entity term")
+
+        # Unknown questions use the SQL-Agent as the final, model-driven
+        # fallback; all deterministic/RAG routes above remain authoritative.
+        return RouteDecision(QuestionRoute.SQL_AGENT, 0.8, "sql-agent fallback")
+
+
+_router: QuestionRouter | None = None
+
+
+def get_question_router() -> QuestionRouter:
+    global _router
+    if _router is None:
+        _router = QuestionRouter()
+    return _router

@@ -1,0 +1,1411 @@
+"""Chat service.
+
+Routes a user question to the correct engine based on the selected file:
+  - text files  -> RAG pipeline
+  - tabular     -> analytics engine (pandas-based exact computation)
+
+Providers are selected through the hybrid router, so this layer never
+touches a concrete provider directly.
+"""
+
+import logging
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Any, Iterator
+
+import httpx
+
+from app.analytics.base import AnalyticsResult
+
+from app.rag.pipeline import RagContext
+from app.services.answer_style import style_for, system_prompt
+from app.services import timefilter
+from app.services.file_repository import FileRepository
+from app.services.file_service import FileService, is_ready
+from app.services.hybrid_router import HybridRouter, TaskCategory
+from app.core.config import get_settings
+from app.providers.base import ModelProvider
+
+logger = logging.getLogger(__name__)
+
+_SIMPLE_CHAT_RE = re.compile(
+    r"^(?:سلام(?:\s+خوبی)?|خوبی|ممنون|مرسی|خداحافظ|صبح\s+بخیر|عصر\s+بخیر|"
+    r"چه\s+کمکی\s+می[‌ ]?تونی\s+بکنی)\s*[!؟?\.]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_simple_chat(question: str) -> bool:
+    """Conservatively identify only fixed social/chat messages.
+
+    Anything not matching this small allow-list stays on the existing RAG/SQL
+    path, so business/data questions cannot silently lose retrieval context.
+    """
+    normalized = " ".join((question or "").strip().split())
+    return bool(_SIMPLE_CHAT_RE.fullmatch(normalized))
+
+
+def _guess_model_name(provider: ModelProvider) -> str:
+    # Provider instances carrying a resolved model expose it directly.
+    model = getattr(provider, "model", None) or getattr(provider, "_model", None)
+    if model:
+        return model
+    settings = getattr(provider, "_settings", None)
+    if settings is None:
+        return ""
+    if provider.name == "openai":
+        return getattr(settings, "openai_model", "")
+    if provider.name == "local":
+        return getattr(settings, "ollama_model", "")
+    return getattr(settings, "openai_model", getattr(settings, "ollama_model", ""))
+
+
+@dataclass
+class ChatResult:
+    answer: str
+    kind: str          # rag | analytics
+    sources: list[dict]
+    table: dict | None = None
+    meta: dict | None = None
+    retrieved_count: int = 0
+    scores: list[float] = None
+    used_threshold: bool = False
+    usage: dict | None = None
+    provider: str = ""
+    model: str = ""
+    session_id: str = ""
+    status: str = "done"
+    stream: bool = False
+    chunks: list[str] = field(default_factory=list)
+    progress: str = ""
+    elapsed_ms: int = 0
+
+
+class SessionStore:
+    def __init__(self) -> None:
+        self._sessions: dict[str, list[dict[str, str]]] = {}
+
+    def get(self, session_id: str) -> list[dict[str, str]]:
+        return self._sessions.setdefault(session_id, [])
+
+    def append(self, session_id: str, role: str, content: str) -> None:
+        self.get(session_id).append({"role": role, "content": content})
+
+    def last(self, session_id: str, limit: int = 8) -> list[dict[str, str]]:
+        return self.get(session_id)[-limit:]
+
+
+class ChatService:
+    def __init__(
+        self,
+        file_service: FileService,
+        repository: FileRepository,
+        router: HybridRouter,
+        rag_pipeline_factory,
+        analytics_factory,
+    ) -> None:
+        self._file_service = file_service
+        self._repo = repository
+        self._router = router
+        self._rag_pipeline_factory = rag_pipeline_factory
+        self._analytics_factory = analytics_factory
+        self._settings = get_settings()
+        self._sessions = SessionStore()
+        self._sql_service = None
+        self._sql_analytics_service = None
+        self._incident_sql_service = None
+        self._sql_agent_service = None
+
+    def _sql_analytics(self):
+        """Lazy, memoized Global SQL Analytics service (database-wide questions)."""
+        if self._sql_analytics_service is None:
+            from app.services.sql_analytics import SqlAnalyticsService
+            self._sql_analytics_service = SqlAnalyticsService(self._settings, self._router)
+        return self._sql_analytics_service
+
+    def _incident_sql(self):
+        """Lazy deterministic Incident SQL tools for exact/count/latest asks."""
+        if self._incident_sql_service is None:
+            from app.services.incident_sql import IncidentSqlService
+
+            self._incident_sql_service = IncidentSqlService(self._settings)
+        return self._incident_sql_service
+
+    def _sql_agent(self):
+        """Lazy SQL-Agent used by the router's final fallback route."""
+        if self._sql_agent_service is None:
+            from app.sql_agent.agent import SqlAgent
+
+            self._sql_agent_service = SqlAgent(self._settings, self._router)
+        return self._sql_agent_service
+
+    # ------------------------------------------------ SQL knowledge helpers
+    def _sql_rag(self):
+        """Lazy, memoized SQL-table RAG service (indexes into the ``sql_rag``
+        collection). Constructing it never fails eagerly; connectivity is probed
+        inside retrieval so a down SQL server degrades to normal chat."""
+        if self._sql_service is None:
+            from app.services.table_rag_service import TableRagService
+            self._sql_service = TableRagService(self._settings)
+        return self._sql_service
+
+    @staticmethod
+    def _resolve_dates(question: str, date_filter: str | None) -> tuple[str | None, str | None]:
+        """The explicit time window in the question always overrides the UI
+        filter; otherwise fall back to the selected UI range."""
+        start, end = timefilter.detect_time_range(question)
+        if start or end:
+            return start, end
+        return timefilter.range_to_dates(date_filter)
+
+    def _retrieve_sql(self, question: str, start_date: str | None, end_date: str | None, top_k: int = 4, request_id: str = "") -> list[dict]:
+        """Retrieve relevant SQL chunks (time-filtered) for the question.
+
+        Returns display-ready source dicts, or ``[]`` when SQL is unreachable,
+        not indexed, or nothing is relevant. Never raises.
+        """
+        started = time.perf_counter()
+        try:
+            logger.info("[STREAM] sql_started request_id=%s", request_id or "-")
+            svc = self._sql_rag()
+            ping = svc._sql().ping_cached()
+            if ping.get("status") != "ok":
+                return []
+            err, records = svc.retrieve_records(
+                question,
+                table=None,
+                top_k=top_k,
+                start_date=start_date,
+                end_date=end_date,
+            )
+            if err or not records:
+                return []
+            threshold = self._settings.rag_sql_relevance_threshold
+            keep = [r for r in records if r.distance is None or r.distance <= threshold]
+            result = [
+                {
+                    "text": r.text,
+                    "score": r.distance,
+                    "distance": r.distance,
+                    "record_id": r.metadata.get("record_id"),
+                    "database": r.metadata.get("database") or "",
+                    "table": r.metadata.get("table") or "",
+                    "date": r.metadata.get("date"),
+                    "type": "sql",
+                    "metadata": r.metadata,
+                }
+                for r in keep
+            ]
+            logger.info("[STREAM] sql_completed request_id=%s elapsed_ms=%d records=%d", request_id or "-", int((time.perf_counter() - started) * 1000), len(result))
+            return result
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[CHAT] SQL retrieval skipped: %s", exc)
+            logger.info("[STREAM] sql_completed request_id=%s elapsed_ms=%d records=0 status=skipped", request_id or "-", int((time.perf_counter() - started) * 1000))
+            return []
+
+    def _max_tokens_for_question(self, question: str, requested: int | None = None) -> int:
+        """Token budget for a question.
+
+        Budget reflects the *intended* length:
+          - explicit user override wins;
+          - "complete/detailed" (and analysis) -> generous cloud budget so a
+            comprehensive answer can actually be produced;
+          - plain / "summary" asks -> short cloud budget.
+        Local models ignore small budgets: their num_predict is floored to
+        ollama_max_tokens by the provider, so long answers are never truncated.
+        """
+        if requested:
+            return requested
+        st = style_for(question)
+        if st == "detail" or st == "heavy":
+            return self._settings.complex_task_max_tokens
+        return self._settings.default_max_tokens
+
+    def _session_history(self, session_id: str) -> list[dict[str, str]]:
+        return self._sessions.last(session_id, 8)
+
+    def _message_budget(self, session_id: str) -> list[dict[str, str]]:
+        history = self._session_history(session_id)
+        return history[-4:]
+
+    def _trim_history(self, history: list[dict[str, str]], limit: int = 8) -> list[dict[str, str]]:
+        return history[-limit:]
+
+    def _general_system_prompt(self, question: str, is_local: bool) -> str:
+        # Length-aware: "خلاصه" -> short, "کامل/جامع/با جزئیات" -> full,
+        # cloud default -> short & direct, local default -> natural (never
+        # pushed to truncate).
+        return system_prompt(question, is_local)
+
+    def _file_system_prompt(self, question: str) -> str:
+        return "دقیق و مستند به فایل پاسخ بده. " + system_prompt(question, is_local=False)
+
+    def _is_descriptive_question(self, question: str) -> bool:
+        q = question.strip().lower()
+        return any(token in q for token in ["این فایل راجع به چیست", "این فایل درباره چیست", "این دیتاست چیست", "چه اطلاعاتی در این فایل وجود دارد", "خلاصه فایل چیست", "موضوع فایل چیست", "این فایل چیست"])
+
+    def _is_general_followup(self, question: str, history: list[dict[str, str]]) -> bool:
+        # If the question references previous context, keep conversation memory active.
+        return any(word in question for word in ["حالا", "بعد", "آن", "همان", "او", "ایشان", "سیب", "چند", "کدام"]) and len(history) > 0
+
+    def ask(
+        self,
+        question: str,
+        file_ids: list[str] | None = None,
+        all_files: bool = False,
+        max_tokens: int | None = None,
+        session_id: str | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        image_b64: str | None = None,
+        request_id: str = "",
+        date_filter: str | None = None,
+    ) -> ChatResult:
+        import time
+        from app.services.progress import stage_label
+        rid = request_id or ""
+        logger.info("[CHAT] service.ask started request_id=%s", rid or "-")
+
+        started = time.perf_counter()
+        session_id = session_id or "default"
+        history = self._trim_history(self._session_history(session_id))
+        max_tokens = self._max_tokens_for_question(question, max_tokens)
+        has_image = bool(image_b64)
+        selected_ids = file_ids or []
+        if all_files:
+            selected_ids = [record.id for record in self._repo.list()]
+        selected_ids = list(dict.fromkeys(selected_ids))
+        start_date, end_date = self._resolve_dates(question, date_filter)
+        logger.info("[CHAT] time filter resolved start=%s end=%s", start_date or "-", end_date or "-")
+        result: ChatResult
+        # Bug B: a GENERAL question (greeting / capability / joke / small talk)
+        # must never retrieve incident chunks, so the router decision is taken
+        # once here and used to gate retrieval further down as well.
+        is_chat_only = _is_simple_chat(question)
+        if not has_image and not is_chat_only:
+            from app.services.question_router import QuestionRoute, get_question_router
+
+            route = get_question_router().classify(question).route
+            direct_result = None
+            if route is QuestionRoute.GENERAL:
+                # Terminal for retrieval purposes: answered by general chat below
+                # with no SQL/RAG context at all.
+                is_chat_only = True
+            elif route is QuestionRoute.SQL_AGENT:
+                direct_result = self._maybe_answer_sql_agent(
+                    question, history, session_id, max_tokens=max_tokens,
+                    provider_mode=provider_mode, model_override=model_override,
+                    request_id=rid,
+                )
+            else:
+                # Preserves handlers for every deterministic Incident route,
+                # INCIDENT_TEXT_SQL, GLOBAL_SQL_ANALYTICS and HYBRID. Routes
+                # intentionally handled by the later RAG flow (e.g. ENTITY)
+                # return None here and continue safely below.
+                direct_result = self._maybe_answer_incident_sql(
+                    question, history, session_id, max_tokens=max_tokens,
+                    provider_mode=provider_mode, model_override=model_override,
+                    request_id=rid,
+                )
+            if direct_result is not None:
+                direct_result.progress = stage_label("done")
+                direct_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                return direct_result
+        if not selected_ids or has_image:
+            if not has_image:
+                # No-file semantic questions keep their established SQL RAG or
+                # general-chat path after deterministic SQL routes above.
+                # ``is_chat_only`` also covers the router's GENERAL verdict, so
+                # small talk cannot pull incident chunks into the prompt (Bug B).
+                sql_sources = [] if is_chat_only else self._retrieve_sql(question, start_date, end_date, top_k=self._settings.rag_sql_top_k)
+                if sql_sources:
+                    result = self._answer_sql(
+                        question, sql_sources, history, session_id,
+                        max_tokens=max_tokens, provider_mode=provider_mode,
+                        model_override=model_override,
+                    )
+                else:
+                    result = self._answer_general(
+                        question, history, session_id,
+                        max_tokens=max_tokens, provider_mode=provider_mode,
+                        model_override=model_override, image_b64=None,
+                        file_count=len(selected_ids),
+                    )
+            else:
+                # Image is answered by a vision-capable model, optionally
+                # alongside the selected document context.
+                result = self._answer_general(
+                    question, history, session_id,
+                    max_tokens=max_tokens, provider_mode=provider_mode,
+                    model_override=model_override, image_b64=image_b64,
+                    file_count=len(selected_ids),
+                )
+        else:
+            records = []
+            for file_id in selected_ids:
+                record = self._repo.get(file_id)
+                if not record:
+                    raise ValueError("یکی از فایل‌های انتخاب‌شده یافت نشد.")
+                if not is_ready(record.status):
+                    raise ValueError(f"فایل «{record.filename}» آماده نیست (وضعیت: {record.status}).")
+                records.append(record)
+
+            # Relevance gate (no extra LLM call): a general question must NOT
+            # pull file chunks into the prompt. That would waste input tokens.
+            from app.services.relevance import is_file_relevant
+
+            if not is_file_relevant(question, file_count=len(records)):
+                result = self._answer_general(
+                    question, history, session_id,
+                    max_tokens=max_tokens, provider_mode=provider_mode,
+                    model_override=model_override, image_b64=None,
+                    file_count=len(records),
+                )
+                result.progress = stage_label("done")
+                result.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                return result
+
+            try:
+                text_records = [record for record in records if record.kind == "text"]
+                tabular_records = [record for record in records if record.kind == "tabular"]
+                if text_records and not tabular_records:
+                    result = self._answer_text(text_records, question, history, session_id, max_tokens=max_tokens, provider_mode=provider_mode, model_override=model_override, start_date=start_date, end_date=end_date)
+                elif tabular_records and not text_records and len(tabular_records) == 1:
+                    result = self._answer_tabular(tabular_records[0].id, tabular_records[0].filename, question, history, session_id, max_tokens=max_tokens, provider_mode=provider_mode, model_override=model_override)
+                elif tabular_records and not text_records:
+                    result = self._answer_multi_tabular(tabular_records, question, history, session_id, max_tokens=max_tokens, provider_mode=provider_mode, model_override=model_override)
+                else:
+                    result = self._answer_mixed(text_records, tabular_records, question, history, session_id, max_tokens=max_tokens, provider_mode=provider_mode, model_override=model_override)
+            except ValueError:
+                raise
+            except Exception as exc:
+                provider_name = getattr(self._router, "_settings", None)
+                provider_name = getattr(provider_name, "default_provider", "ناشناسان")
+                raise ValueError(
+                    f"خطا در صدا زدن به سرویس هوش مصنوعی (provider: {provider_name}). "
+                    f"تنظیمات DEFAULT_PROVIDER و کلید/آدرس API مربوطه را بررسی کنید. جزئیات: {exc}"
+                ) from exc
+        result.progress = stage_label("done")
+        result.elapsed_ms = int((time.perf_counter() - started) * 1000)
+        return result
+
+    def _answer_general(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        image_b64: str | None = None,
+        file_count: int = 0,
+    ) -> ChatResult:
+        provider = self._router.get_selected_provider(
+            provider_mode, TaskCategory.DEFAULT,
+            model_override=model_override,
+            question=question, has_image=bool(image_b64), file_count=file_count,
+        )
+        budget = self._message_budget(session_id)
+        messages = list(budget)
+        if image_b64:
+            # Vision models accept an image part on the user content.
+            messages.append({
+                "role": "user",
+                "content": question,
+                "image_b64": image_b64,
+            })
+        else:
+            messages.append({"role": "user", "content": question})
+        response = self._chat_with_image(
+            provider, messages, image_b64, max_tokens=max_tokens,
+            system=self._general_system_prompt(question, is_local=(getattr(provider, "name", "") == "local")),
+        )
+        answer = (response.content or "").strip()
+        if not answer:
+            raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(answer=answer, kind="general", sources=[], usage=response.usage, provider=response.provider or provider.name, model=response.model or _guess_model_name(provider), session_id=session_id)
+
+    def _answer_sql(
+        self,
+        question: str,
+        sql_sources: list[dict],
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+    ) -> ChatResult:
+        provider = self._router.get_selected_provider(
+            provider_mode, TaskCategory.DEFAULT,
+            model_override=model_override,
+            question=question, file_count=0,
+        )
+        context = "\n\n---\n\n".join(f"[SQL {s.get('table')} {s.get('record_id')}]\n{s['text']}" for s in sql_sources)
+        messages = list(self._message_budget(session_id))
+        messages.append({
+            "role": "user",
+            "content": f"منابع پایگاه‌داده SQL:\n{context}\n\nسؤال کاربر:\n{question}",
+        })
+        system = (
+            "تو یک دستیار فارسی هستی که بر اساس داده‌های بازیابی‌شده از پایگاه‌دادهٔ SQL پاسخ می‌دهی. "
+            "Retrieved chunks فقط شواهد جزئی هستند؛ آن‌ها کل دیتابیس یا جدیدترین رکوردها نیستند. "
+            "فقط بر اساس متن‌های context پاسخ بده؛ اگر context حاوی دادهٔ کافی نیست، صریحاً بگو. "
+            "در صورت استفاده از یک رکورد، شناسه (record id) و جدول آن را ذکر کن."
+        )
+        response = provider.chat(messages, system=system, max_tokens=max_tokens)
+        answer = (response.content or "").strip()
+        if not answer:
+            raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind="rag",
+            sources=sql_sources,
+            retrieved_count=len(sql_sources),
+            scores=[s["score"] for s in sql_sources if s.get("score") is not None],
+            usage=response.usage,
+            provider=response.provider or provider.name,
+            model=response.model or _guess_model_name(provider),
+            session_id=session_id,
+        )
+
+    def _maybe_answer_global_sql(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+    ) -> ChatResult | None:
+        """Return a ChatResult when the question routes to GLOBAL_SQL_ANALYTICS
+        and the analytics pipeline produces an answer; otherwise ``None`` to let
+        the caller fall back to the existing SQL/RAG hybrid or general chat."""
+        from app.services.question_router import get_question_router, QuestionRoute
+
+        decision = get_question_router().classify(question)
+        rid = request_id or ""
+        if decision.route not in {QuestionRoute.GLOBAL_SQL_ANALYTICS, QuestionRoute.HYBRID}:
+            return None
+        logger.info("[ROUTER] route=%s request_id=%s confidence=%.2f reason=%s", decision.route.value, rid or "-", decision.confidence, decision.reason)
+
+        try:
+            payload = self._sql_analytics().handle(
+                question,
+                provider_mode=provider_mode,
+                model_override=model_override,
+                max_tokens=max_tokens,
+                request_id=rid,
+                session_id=session_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[SQL_ANALYTICS] global pipeline failed request_id=%s %s", rid or "-", exc)
+            return self._sql_required_result(session_id, rid)
+
+        if payload is None:
+            # A global question must never silently fall through to top-K RAG.
+            # SQL may be offline or generation may be rejected, but retrieved
+            # chunks are not a database-wide answer in either case.
+            return self._sql_required_result(session_id, rid)
+
+        if decision.route is QuestionRoute.HYBRID:
+            payload = self._combine_hybrid_evidence(
+                question, payload, history, session_id, max_tokens,
+                provider_mode, model_override, rid,
+            )
+
+        answer = payload.get("answer") or ""
+        if answer:
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind=payload.get("kind", "sql_global"),
+            sources=payload.get("sources", []),
+            table=payload.get("table"),
+            meta=payload.get("meta"),
+            retrieved_count=payload.get("retrieved_count", 0),
+            usage=payload.get("usage"),
+            provider=payload.get("provider", ""),
+            model=payload.get("model", ""),
+            session_id=session_id,
+        )
+
+    def _answer_incident_text_sql(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+    ) -> ChatResult:
+        """Safe Text-to-SQL fallback for analytical incident questions.
+
+        The generated SQL is passed through the fail-closed validator in
+        :mod:`app.services.incident_text_sql`; nothing reaches SQL Server
+        unless the validator accepts it. If SQL is unavailable or the query
+        cannot be generated/validated safely, a clear Persian message is
+        returned instead of executing anything.
+        """
+        from app.services.incident_text_sql import IncidentTextSqlService
+
+        rid = request_id or ""
+        service = IncidentTextSqlService(self._settings, self._router)
+        try:
+            payload = service.handle(
+                question,
+                provider_mode=provider_mode,
+                model_override=model_override,
+                max_tokens=max_tokens,
+                request_id=rid,
+                session_id=session_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[INCIDENT_TEXT_SQL] failed request_id=%s %s", rid or "-", exc)
+            payload = None
+
+        if payload is None:
+            return ChatResult(
+                answer="این سؤال تحلیلی درباره دادهٔ incident است، اما پرس‌وجوی SQL به‌شکل امن تولید یا اعتبارسنجی نشد؛ بنابراین چیزی اجرا نگردید. لطفاً عبارت را دوباره بپرسید یا با پشتیبان سامانه تماس بگیرید.",
+                kind="incident_text_sql_unavailable",
+                sources=[],
+                meta={"source_type": "incident_text_sql", "request_id": rid, "query_executed": False, "intent": "incident_analytical_fallback"},
+                session_id=session_id,
+            )
+
+        answer = payload.get("answer") or ""
+        if answer:
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind=payload.get("kind", "incident_text_sql"),
+            sources=payload.get("sources", []),
+            table=payload.get("table"),
+            meta=payload.get("meta"),
+            retrieved_count=payload.get("retrieved_count", 0),
+            usage=payload.get("usage"),
+            provider=payload.get("provider", ""),
+            model=payload.get("model", ""),
+            session_id=session_id,
+        )
+
+    def _maybe_answer_sql_agent(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+    ) -> ChatResult | None:
+        """Run SQL-Agent for A1's default route and consume its intent safely.
+
+        ``CHAT`` intentionally returns ``None`` so the established general-chat
+        path generates the conversational reply. ``DOCS`` returns ``None`` too:
+        the selected-file/document RAG flow below remains the actual document
+        answer producer. ``DATA`` and ``clarify`` are terminal: a data request
+        must never silently fall through to top-K RAG/general chat.
+        """
+        rid = request_id or ""
+        try:
+            payload = self._sql_agent().answer(
+                question,
+                session_id=session_id,
+                provider_mode=provider_mode,
+                request_id=rid,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[SQL_AGENT] pipeline failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="متأسفانه این سؤال با پرس‌وجوی امن قابل پاسخ‌گویی نبود. لطفاً سؤال را واضح‌تر یا با جزئیات بیشتر مطرح کنید.",
+                kind="sql_agent_unavailable",
+                sources=[],
+                meta={"source_type": "sql_agent", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+
+        meta = payload.get("meta") or {}
+        intent = str(meta.get("intent") or "").upper()
+        clarify = payload.get("clarify")
+        if intent in {"CHAT", "DOCS"} and not clarify:
+            return None
+
+        answer = clarify or payload.get("answer") or ""
+        if answer:
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind="sql_agent",
+            sources=[],
+            table=None,
+            meta=meta,
+            retrieved_count=int(meta.get("row_count") or 0),
+            session_id=session_id,
+        )
+
+    def _answer_incident_semantic(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+    ) -> ChatResult:
+        """Bug C: answer a ticket-*content* question with real relevant tickets.
+
+        Two grounded evidence sources are combined, never an aggregate count:
+          1. a deterministic keyword ``LIKE`` search over title/description
+             (guarantees the tickets really contain the topic), and
+          2. the semantic SQL RAG chunks (catches paraphrases the keywords miss).
+
+        The final Persian summary is produced by the LLM strictly from that
+        evidence. If the LLM is unavailable, the deterministic list is returned
+        as-is, so the user still gets relevant tickets rather than a bare number.
+        """
+        from app.services.incident_sql import format_semantic_search_answer
+
+        rid = request_id or ""
+        service = self._incident_sql()
+        topic = service.extract_topic(question) or question.strip()
+        terms = service.extract_search_terms(question)
+
+        rows: list[dict] = []
+        meta: dict = {"source_type": "incident_semantic", "request_id": rid, "query_executed": False}
+        if terms:
+            try:
+                rows, sql_meta = service.search_incidents(terms, limit=8)
+                meta = {**sql_meta, "source_type": "incident_semantic", "request_id": rid, "search_terms": terms}
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[INCIDENT_SEMANTIC] keyword search failed request_id=%s %s", rid or "-", exc)
+
+        # Semantic retrieval adds paraphrase coverage the LIKE terms cannot see.
+        rag_sources = self._retrieve_sql(question, None, None, top_k=self._settings.rag_sql_top_k, request_id=rid)
+
+        deterministic_answer = format_semantic_search_answer(topic, rows)
+        if not rows and not rag_sources:
+            return ChatResult(
+                answer=deterministic_answer,
+                kind="incident_semantic",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={**meta, "rag_evidence_count": 0},
+                session_id=session_id,
+            )
+
+        sources = [
+            {
+                "text": (
+                    f"تیکت {r.get('ticket')} — {r.get('title')} "
+                    f"(مشتری: {r.get('customer')}، مالک: {r.get('owner')}، تاریخ: {r.get('created')})\n"
+                    f"{str(r.get('description') or '').strip()[:600]}"
+                ),
+                "record_id": r.get("ticket"),
+                "table": meta.get("table") or "incident",
+                "database": self._settings.sql_database or "",
+                "score": None,
+                "type": "sql",
+                "metadata": {"record_id": r.get("ticket"), "table": "incident", "match": "keyword"},
+            }
+            for r in rows
+        ]
+        # Keep RAG chunks that the keyword search did not already cover.
+        seen = {str(r.get("ticket") or "") for r in rows}
+        for source in rag_sources:
+            if not any(ticket and ticket in (source.get("text") or "") for ticket in seen):
+                sources.append(source)
+
+        answer = deterministic_answer
+        try:
+            provider = self._router.get_selected_provider(
+                provider_mode, TaskCategory.DEFAULT, model_override=model_override,
+                question=question, file_count=0,
+            )
+            evidence = "\n\n---\n\n".join(s["text"] for s in sources[:8])
+            response = provider.chat(
+                [{"role": "user", "content": f"تیکت‌های مرتبط:\n{evidence}\n\nسؤال کاربر:\n{question}"}],
+                system=(
+                    "تو یک دستیار فارسی CRM هستی. بر اساس تیکت‌های واقعی زیر یک خلاصهٔ روان و طبیعی "
+                    "به فارسی بنویس که بگوید چه مشکلات/درخواست‌هایی در این موضوع ثبت شده است. "
+                    "دسته‌های تکرارشونده را گروه‌بندی کن و برای هر مورد شمارهٔ تیکت را ذکر کن. "
+                    "فقط از همین تیکت‌ها استفاده کن، هیچ عدد یا موردی از خودت نساز، "
+                    "و اگر رمز/گذرواژه‌ای در متن بود آن را بازگو نکن."
+                ),
+                max_tokens=max_tokens or self._settings.complex_task_max_tokens,
+            )
+            content = (response.content or "").strip()
+            if content:
+                answer = f"{content}\n\nمنبع: SQL Server / incident ({len(rows)} تیکت مرتبط)"
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[INCIDENT_SEMANTIC] summary synthesis skipped request_id=%s %s", rid or "-", exc)
+
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind="incident_semantic",
+            sources=sources,
+            table={"columns": list(rows[0].keys()) if rows else [], "rows": rows},
+            meta={**meta, "topic": topic, "rag_evidence_count": len(rag_sources)},
+            retrieved_count=len(sources),
+            session_id=session_id,
+        )
+
+    def _maybe_answer_incident_sql(
+        self,
+        question: str,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+    ) -> ChatResult | None:
+        """Answer exact Incident requests with deterministic read-only SQL.
+
+        Returns ``None`` when the router did not identify a ticket/count/latest
+        request so normal global SQL and RAG routing can continue unchanged.
+        """
+        from app.services.incident_sql import (
+            format_average_per_customer_answer,
+            format_count_answer,
+            format_customer_answer,
+            format_customer_summary_answer,
+            format_date_count_answer,
+            format_date_list_answer,
+            format_date_range_count_answer,
+            format_distinct_customers_answer,
+            format_latest_answer,
+            format_latest_field_answer,
+            format_owner_comparison_answer,
+            format_owner_count_answer,
+            format_semantic_search_answer,
+            format_ticket_answer,
+            format_top_customers_answer,
+            format_top_customers_sum_answer,
+            format_top_owners_answer,
+            format_top_owners_year_answer,
+            format_year_count_answer,
+        )
+        from app.services.question_router import QuestionRoute, get_question_router
+
+        decision = get_question_router().classify(question)
+        deterministic_routes = {
+            QuestionRoute.INCIDENT_TICKET_SQL,
+            QuestionRoute.INCIDENT_COUNT_SQL,
+            QuestionRoute.INCIDENT_LATEST_SQL,
+            QuestionRoute.INCIDENT_LATEST_FIELD_SQL,
+            QuestionRoute.INCIDENT_OWNER_SQL,
+            QuestionRoute.INCIDENT_TOP_OWNERS_SQL,
+            QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL,
+            QuestionRoute.INCIDENT_OWNER_COMPARE_SQL,
+            QuestionRoute.INCIDENT_CUSTOMER_SQL,
+            QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL,
+            QuestionRoute.INCIDENT_DATE_COUNT_SQL,
+            QuestionRoute.INCIDENT_DATE_LIST_SQL,
+            QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL,
+            QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL,
+            QuestionRoute.INCIDENT_YEAR_COUNT_SQL,
+            QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL,
+        }
+        # Bug C: semantic ticket-content questions get their own handler that
+        # combines a deterministic keyword search with RAG evidence.
+        if decision.route is QuestionRoute.INCIDENT_SEMANTIC_SQL:
+            return self._answer_incident_semantic(
+                question, history, session_id, max_tokens=max_tokens,
+                provider_mode=provider_mode, model_override=model_override,
+                request_id=request_id,
+            )
+        if decision.route is QuestionRoute.INCIDENT_TEXT_SQL:
+            return self._answer_incident_text_sql(
+                question, history, session_id, max_tokens=max_tokens,
+                provider_mode=provider_mode, model_override=model_override,
+                request_id=request_id,
+            )
+        if decision.route not in deterministic_routes:
+            return self._maybe_answer_global_sql(
+                question, history, session_id, max_tokens=max_tokens,
+                provider_mode=provider_mode, model_override=model_override,
+                request_id=request_id,
+            )
+
+        rid = request_id or ""
+        logger.info("[ROUTER] route=%s request_id=%s reason=%s", decision.route.value, rid or "-", decision.reason)
+        try:
+            service = self._incident_sql()
+            if decision.route is QuestionRoute.INCIDENT_TICKET_SQL:
+                ticket = service.extract_ticket(question)
+                if not ticket:
+                    return None
+                row, meta = service.get_incident_by_ticket(ticket)
+                answer = format_ticket_answer(ticket, row)
+                table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+            elif decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
+                count, meta = service.count_incidents()
+                answer = format_count_answer(count)
+                table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+            elif decision.route is QuestionRoute.INCIDENT_LATEST_SQL:
+                # Bug A: no number in the question => exactly TOP 1.
+                rows, meta = service.latest_incidents(service.extract_latest_limit(question))
+                answer = format_latest_answer(rows)
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_LATEST_FIELD_SQL:
+                # Bug A: company/owner of the latest ticket => TOP 1 + one field.
+                field_key = service.extract_latest_field(question) or "ticket"
+                row, resolved, meta = service.latest_incident_field(field_key)
+                answer = format_latest_field_answer(resolved, row)
+                table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+            elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
+                average, total, customers, meta = service.average_incidents_per_customer()
+                answer = format_average_per_customer_answer(average, total, customers)
+                table = {
+                    "columns": ["average_per_customer", "total_count", "customer_count"],
+                    "rows": [{"average_per_customer": average, "total_count": total, "customer_count": customers}],
+                }
+            elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL:
+                customer = service.extract_customer_name(question)
+                count, latest, meta = service.customer_summary(customer)
+                answer = format_customer_summary_answer(customer, count, latest)
+                row = {"customer": customer, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
+                table = {"columns": list(row.keys()), "rows": [row]}
+            elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL:
+                params = decision.params or {}
+                year = params.get("year") or service.extract_year(question)
+                if year is None:
+                    rows, meta = service.top_owners(service.extract_limit(question, default=10))
+                    answer = format_top_owners_answer(rows)
+                else:
+                    limit = 1 if any(t in question for t in ("کدام", "کدوم", "چه کسی", "کی ")) else service.extract_limit(question, default=10)
+                    rows, resolved_year, meta = service.top_owners_in_year(int(year), limit)
+                    answer = format_top_owners_year_answer(resolved_year, rows)
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_OWNER_COMPARE_SQL:
+                names = service.extract_comparison_names(question)
+                if not names:
+                    return None
+                first_count, _f1, _p1, meta = service.count_by_owner(names[0])
+                second_count, _f2, _p2, _meta2 = service.count_by_owner(names[1])
+                answer = format_owner_comparison_answer(names[0], first_count, names[1], second_count)
+                table = {
+                    "columns": ["owner", "ticket_count"],
+                    "rows": [
+                        {"owner": names[0], "ticket_count": first_count},
+                        {"owner": names[1], "ticket_count": second_count},
+                    ],
+                }
+            elif decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL:
+                params = decision.params or {}
+                if params.get("start_date") and params.get("end_date"):
+                    rows, meta = service.list_by_date_range(
+                        params["start_date"], params["end_date"],
+                        service.extract_limit(question, default=50),
+                    )
+                    start = date.fromisoformat(params["start_date"])
+                    end = date.fromisoformat(params["end_date"])
+                else:
+                    day = service.extract_day(question) or date.today()
+                    start, end = day, day + timedelta(days=1)
+                    rows, meta = service.list_by_date_range(start, end, service.extract_limit(question, default=50))
+                answer = format_date_list_answer(start, end, rows)
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_OWNER_SQL:
+                owner = service.extract_owner_name(question)
+                answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
+                count, _field, used_modified_by, meta = service.count_by_owner(owner, answered=answered)
+                answer = format_owner_count_answer(owner, count, used_modified_by)
+                table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+            elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_SQL:
+                rows, meta = service.top_owners(service.extract_limit(question, default=10))
+                answer = format_top_owners_answer(rows)
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
+                customer = service.extract_customer_name(question)
+                rows, meta = service.list_by_customer(customer, service.extract_limit(question, default=50))
+                answer = format_customer_answer(customer, rows)
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
+                order = "asc" if service.is_least_customers(question) else "desc"
+                limit = service.extract_limit(question, default=1 if "کدام" in question else 10)
+                rows, meta = service.top_customers(limit, order=order)
+                # Bug G: "... و مجموع تیکت‌های همین ۱۰ تا چقدر است؟" is a second
+                # intent; the sum is computed in code from the same result set.
+                wants_sum = any(t in question for t in ("مجموع", "جمع", "کل این", "همین"))
+                answer = (
+                    format_top_customers_sum_answer(rows, order) if wants_sum
+                    else format_top_customers_answer(rows, order)
+                )
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL:
+                count, meta = service.count_distinct_customers()
+                answer = format_distinct_customers_answer(count)
+                table = {"columns": ["customer_count"], "rows": [{"customer_count": count}]}
+            elif decision.route is QuestionRoute.INCIDENT_YEAR_COUNT_SQL:
+                year = service.extract_year(question)
+                if year is None:
+                    return None
+                count, resolved_year, meta = service.count_by_year(year)
+                answer = format_year_count_answer(resolved_year, count)
+                table = {"columns": ["total_count", "year"], "rows": [{"total_count": count, "year": resolved_year}]}
+            else:
+                date_params = decision.params or {}
+                if date_params.get("start_date") and date_params.get("end_date"):
+                    count, start, end, meta = service.get_incident_count_by_date_range(
+                        date_params["start_date"], date_params["end_date"],
+                    )
+                    answer = format_date_range_count_answer(start, end, count)
+                    table = {
+                        "columns": ["total_count", "start_date", "end_date"],
+                        "rows": [{"total_count": count, "start_date": start.isoformat(), "end_date": end.isoformat()}],
+                    }
+                else:
+                    day = service.extract_day(question)
+                    if day is None:
+                        return self._maybe_answer_sql_agent(
+                            question, history, session_id, max_tokens=max_tokens,
+                            provider_mode=provider_mode, model_override=model_override,
+                            request_id=request_id,
+                        )
+                    count, resolved_day, meta = service.count_by_date(day)
+                    answer = format_date_count_answer(resolved_day, count)
+                    table = {"columns": ["total_count", "date"], "rows": [{"total_count": count, "date": resolved_day.isoformat()}]}
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[INCIDENT_SQL] failed request_id=%s type=%s msg=%s", rid or "-", type(exc).__name__, exc)
+            return ChatResult(
+                answer="دریافت نتیجه از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید یا با پشتیبان سامانه تماس بگیرید.",
+                kind="incident_sql_unavailable",
+                sources=[],
+                meta={"source_type": "incident_sql", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(answer=answer, kind="incident_sql", sources=[], table=table, meta=meta, session_id=session_id)
+
+    @staticmethod
+    def _sql_required_result(session_id: str, request_id: str) -> ChatResult:
+        return ChatResult(
+            answer="این سؤال به آمار کل پایگاه‌داده نیاز دارد، اما پرس‌وجوی SQL واقعی در دسترس نیست یا با اعتبارسنجی ایمن اجرا نشد؛ بنابراین از نمونه‌های RAG پاسخ داده نشد.",
+            kind="sql_global_unavailable",
+            sources=[],
+            meta={"source_type": "sql_global", "request_id": request_id, "query_executed": False},
+            session_id=session_id,
+        )
+
+    def _combine_hybrid_evidence(self, question, payload, history, session_id, max_tokens, provider_mode, model_override, request_id):
+        """Add retrieved narrative evidence only after the SQL fact is real."""
+        sql_sources = self._retrieve_sql(question, None, None, top_k=self._settings.rag_sql_top_k, request_id=request_id)
+        if not sql_sources:
+            payload["kind"] = "hybrid"
+            payload["meta"] = {**(payload.get("meta") or {}), "route": "HYBRID", "rag_evidence_count": 0}
+            return payload
+        provider = self._router.get_selected_provider(
+            provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=0,
+        )
+        table = payload.get("table") or {"columns": [], "rows": []}
+        evidence = "\n\n---\n\n".join(s["text"] for s in sql_sources[:3])
+        prompt = (
+            f"SQL results (authoritative database-wide facts): {table}\n\n"
+            f"Retrieved narrative evidence (not the complete database):\n{evidence}\n\n"
+            f"Question: {question}"
+        )
+        try:
+            response = provider.chat(
+                history + [{"role": "user", "content": prompt}],
+                system="به فارسی پاسخ بده. رتبه‌بندی و تعدادها فقط از SQL results هستند. شواهد بازیابی‌شده فقط برای توضیح مشکلات‌اند و هرگز کل دیتابیس نیستند.",
+                max_tokens=max_tokens,
+            )
+            if (response.content or "").strip():
+                payload["answer"] = response.content.strip()
+                payload["usage"] = response.usage
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[HYBRID] narrative synthesis skipped request_id=%s %s", request_id or "-", exc)
+        payload["kind"] = "hybrid"
+        payload["sources"] = sql_sources
+        payload["retrieved_count"] = len(sql_sources)
+        payload["meta"] = {**(payload.get("meta") or {}), "route": "HYBRID", "rag_evidence_count": len(sql_sources)}
+        return payload
+
+    def stream_ask(
+        self,
+        question: str,
+        file_ids: list[str] | None = None,
+        all_files: bool = False,
+        max_tokens: int | None = None,
+        session_id: str | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        cancel_event=None,
+        request_id: str = "",
+        date_filter: str | None = None,
+    ) -> Iterator[dict]:
+        """Stream a response token-by-token without buffering it in the API.
+
+        Model selection is authoritative and fast (no Ollama discovery on the
+        hot path). For selected text files, retrieval runs before generation,
+        then its context is placed in the prompt; chunks begin flowing to the
+        caller as soon as Ollama yields them. Completion timing/statistics are
+        computed from the real backend data and logged per request.
+        """
+        rid = request_id or ""
+        request_started = time.perf_counter()
+        session_id = session_id or "default"
+        selected_ids = list(dict.fromkeys(file_ids or []))
+        if all_files:
+            selected_ids = [record.id for record in self._repo.list()]
+        history = self._message_budget(session_id)
+        budget = self._max_tokens_for_question(question, max_tokens)
+        start_date, end_date = self._resolve_dates(question, date_filter)
+        logger.info("[STREAM] time filter resolved start=%s end=%s", start_date or "-", end_date or "-")
+        sources: list[dict] = []
+        kind = "general"
+        prompt = question
+        from app.services.question_router import QuestionRoute, get_question_router
+
+        simple_chat = _is_simple_chat(question)
+        route = None
+        if simple_chat:
+            intent = "simple_chat"
+        else:
+            # Classify exactly once: the same decision drives both dispatch and
+            # the retrieval gate below (Bug B).
+            route = get_question_router().classify(question).route
+            intent = route.value
+            if route is QuestionRoute.GENERAL:
+                simple_chat = True
+        logger.info(
+            "[STREAM] intent_detection_completed request_id=%s elapsed_ms=%d intent=%s",
+            rid or "-", int((time.perf_counter() - request_started) * 1000),
+            intent,
+        )
+
+        if not simple_chat:
+            if route is QuestionRoute.SQL_AGENT:
+                direct_result = self._maybe_answer_sql_agent(
+                    question, history, session_id, max_tokens=budget,
+                    provider_mode=provider_mode, model_override=model_override,
+                    request_id=rid,
+                )
+            else:
+                direct_result = self._maybe_answer_incident_sql(
+                    question, history, session_id, max_tokens=budget,
+                    provider_mode=provider_mode, model_override=model_override,
+                    request_id=rid,
+                )
+            if direct_result is not None:
+                yield {"type": "meta", "provider": direct_result.provider, "model": direct_result.model,
+                       "kind": direct_result.kind, "sources": direct_result.sources, "session_id": session_id,
+                       "table": direct_result.table, "meta": direct_result.meta}
+                if direct_result.answer:
+                    yield {"type": "chunk", "content": direct_result.answer}
+                yield {"type": "done", "usage": direct_result.usage, "cancelled": False,
+                       "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                return
+
+        if not selected_ids and not simple_chat:
+            # The UI sends ordinary text through this SSE endpoint.  Global SQL
+            # must be handled here too; otherwise it would incorrectly drop to
+            # top-K SQL RAG while the non-stream endpoint is correct.
+            # No file selected -> answer from the SQL knowledge base when
+            # relevant chunks exist, otherwise a plain general answer.
+            sql_sources = self._retrieve_sql(question, start_date, end_date, top_k=self._settings.rag_sql_top_k, request_id=rid)
+            if sql_sources:
+                context = "\n\n---\n\n".join(f"[SQL {s.get('table')} {s.get('record_id')}]\n{s['text']}" for s in sql_sources)
+                prompt = f"منابع پایگاه‌داده SQL:\n{context}\n\nسؤال کاربر:\n{question}"
+                sources = sql_sources
+                kind = "rag"
+
+        if selected_ids and not simple_chat:
+            records = []
+            for file_id in selected_ids:
+                record = self._repo.get(file_id)
+                if not record:
+                    raise ValueError(f"فایل «{record.filename}» یافت نشد (شناسه: {file_id}).")
+                if not is_ready(record.status):
+                    raise ValueError(f"فایل «{record.filename}» آماده نیست (وضعیت: {record.status}).")
+                if record.kind != "text":
+                    raise ValueError("Streaming محلی فعلاً فقط برای فایل‌های متنی پشتیبانی می‌شود.")
+                records.append(record)
+            rag_started = time.perf_counter()
+            logger.info("[STREAM] rag_started request_id=%s", rid or "-")
+            rag = self._rag_pipeline_factory(self._router, provider_mode, model_override=model_override, question=question, file_count=len(records))
+            retrieved = rag.retrieve(question, [record.id for record in records])
+            logger.info("[STREAM] rag_completed request_id=%s elapsed_ms=%d chunks=%d", rid or "-", int((time.perf_counter() - rag_started) * 1000), len(retrieved))
+            if not retrieved:
+                raise ValueError(
+                    f"برای فایل «{records[0].filename}» هیچ محتوای ایندکس‌شده‌ای یافت نشد. "
+                    "وضعیت ایندکس فایل را بررسی یا فایل را دوباره آپلود کنید."
+                )
+            context = "\n\n---\n\n".join(item["text"] for item in retrieved[:3])
+            file_sources = [{"text": s["text"], "preview": s["text"][:500], "metadata": s["metadata"], "filename": s["metadata"].get("filename", ""), "file_id": s["metadata"].get("file_id", ""), "page": s["metadata"].get("page"), "score": s.get("score"), "distance": s.get("distance"), "type": "file"} for s in retrieved]
+            sources = list(file_sources)
+            # Merge time-filtered SQL knowledge alongside the selected files so
+            # the model can draw on both sources at once.
+            sql_sources = self._retrieve_sql(question, start_date, end_date, top_k=self._settings.rag_sql_top_k, request_id=rid)
+            if sql_sources:
+                sources += sql_sources
+                sql_context = "\n\n---\n\n".join(f"[SQL {s.get('table')} {s.get('record_id')}]\n{s['text']}" for s in sql_sources[:3])
+                prompt = f"اسناد انتخاب‌شده: {', '.join(r.filename for r in records)}\n\nمتن‌های بازیابی‌شده از فایل‌ها:\n{context}\n\nمنابع پایگاه‌داده SQL:\n{sql_context}\n\nسؤال کاربر:\n{question}"
+            else:
+                prompt = f"اسناد انتخاب‌شده: {', '.join(r.filename for r in records)}\n\nمتن‌های بازیابی‌شده:\n{context}\n\nسؤال کاربر:\n{question}"
+            kind = "rag"
+
+        provider = self._router.get_selected_provider(
+            provider_mode, TaskCategory.DEFAULT, model_override=model_override,
+            question=question, file_count=len(selected_ids),
+        )
+        resolved_model = _guess_model_name(provider)
+        is_local = provider.name == "local"
+        logger.info(
+            "[STREAM] provider_selected request_id=%s provider=%s model=%s mode=%s",
+            rid or "-", provider.name, resolved_model, provider_mode,
+        )
+        logger.info("[STREAM] provider selected: %s", "LOCAL" if is_local else "CLOUD")
+        meta = {"provider": provider.name, "model": resolved_model, "kind": kind, "sources": sources, "session_id": session_id}
+        yield {"type": "meta", **meta}
+
+        gen_started = time.perf_counter()
+        first_token_at = None
+        token_count = 0
+        content: list[str] = []
+        usage = None
+        cancelled = False
+        established = False
+
+        logger.info("[STREAM] provider_request_started request_id=%s", rid or "-")
+        try:
+            for chunk in provider.stream_chat(
+                history + [{"role": "user", "content": prompt}],
+                system=self._general_system_prompt(question, is_local=is_local),
+                max_tokens=budget,
+                cancel_event=cancel_event,
+                request_id=rid,
+            ):
+                if cancel_event and cancel_event.is_set():
+                    cancelled = True
+                    break
+                established = True
+                if chunk.content:
+                    if first_token_at is None:
+                        first_token_at = time.perf_counter()
+                        logger.info(
+                            "[STREAM] first_chunk_received request_id=%s first_token_latency=%.2fs",
+                            rid or "-", first_token_at - gen_started,
+                        )
+                    token_count += 1
+                    content.append(chunk.content)
+                    logger.info("[STREAM] chunks_received request_id=%s count=%d", rid or "-", token_count)
+                    yield {"type": "chunk", "content": chunk.content}
+                    logger.info("[STREAM] chunk_sent request_id=%s count=%d", rid or "-", token_count)
+                if chunk.usage and (chunk.usage.get("output_tokens") or chunk.usage.get("eval_count")):
+                    usage = chunk.usage
+            if not cancelled:
+                logger.info("[STREAM] provider_stream_completed request_id=%s", rid or "-")
+        except GeneratorExit:
+            # Client disconnected (browser abort / Stop) -> stop asking Ollama.
+            logger.info("[STREAM] client disconnected id=%s", rid or "-")
+            if cancel_event and not cancel_event.is_set():
+                cancel_event.set()
+            raise
+        except httpx.HTTPStatusError as exc:
+            code = getattr(exc.response, "status_code", None)
+            detail = (
+                f"مدل «{resolved_model}» در Ollama نصب نیست. ابتدا آن را pull کنید."
+                if is_local and code == 404
+                else f"خطای { 'Ollama' if is_local else 'Cloud' } (HTTP {code}): {exc}"
+            )
+            logger.error("[STREAM] error id=%s %s", rid or "-", exc)
+            yield {"type": "error", "detail": detail}
+            return
+        except httpx.ConnectError as exc:
+            logger.error("[STREAM] error id=%s connect %s", rid or "-", exc)
+            yield {"type": "error", "detail": "اتصال به سرویس model برقرار نشد. مطمئن شوید سرویس روشن است."}
+            return
+        except httpx.ReadTimeout as exc:
+            logger.error("[STREAM] error id=%s read-timeout %s", rid or "-", exc)
+            yield {"type": "error", "detail": "مهلت خواندن پاسخ سرویس model تمام شد."}
+            return
+        except httpx.RemoteProtocolError as exc:
+            logger.error("[STREAM] error id=%s remote-disconnect %s", rid or "-", exc)
+            yield {"type": "error", "detail": "سرویس model اتصال را ناگهانی قطع کرد."}
+            return
+        finally:
+            answer = "".join(content).strip()
+            if answer:
+                self._sessions.append(session_id, "user", question)
+                self._sessions.append(session_id, "assistant", answer)
+
+        gen_duration = time.perf_counter() - gen_started
+        tokens_per_sec = (token_count / gen_duration) if gen_duration > 0 and token_count else 0.0
+        logger.info(
+            "[STREAM] generation_completed request_id=%s tokens=%d duration=%.2fs tokens/sec=%.2f %s",
+            rid or "-", token_count, gen_duration, tokens_per_sec,
+            "cancelled" if cancelled else "completed",
+        )
+        yield {
+            "type": "done",
+            "usage": usage,
+            "cancelled": cancelled,
+            "generation": {
+                "tokens": token_count,
+                "tokens_per_sec": round(tokens_per_sec, 2),
+                "duration_s": round(gen_duration, 2),
+            },
+        }
+
+    @staticmethod
+    def _chat_with_image(provider: ModelProvider, messages: list[dict], image_b64: str | None, max_tokens: int | None, system: str = "خروجی فارسی و دقیق بده."):
+        """Call provider.chat with image attachment handled gracefully."""
+        plain = [
+            {"role": m["role"], "content": f"[image attached]\n{m['content']}" if m.get("image_b64") else m["content"]}
+            for m in messages
+        ]
+        kwargs: dict = {}
+        if image_b64:
+            kwargs["image_b64"] = image_b64
+        return provider.chat(plain, system=system, max_tokens=max_tokens, **kwargs)
+
+    def _answer_text(self, records: list, question: str, history: list[dict[str, str]], session_id: str, max_tokens: int | None = None, provider_mode: str = "auto", model_override: str | None = None,
+                     start_date: str | None = None, end_date: str | None = None) -> ChatResult:
+        # 1) Retrieve from the selected document file(s).
+        rag = self._rag_pipeline_factory(self._router, provider_mode, model_override=model_override, question=question, file_count=len(records))
+        retrieved = rag.retrieve(question, [record.id for record in records])
+        file_sources = [
+            {"text": s["text"], "preview": s["text"][:500], "metadata": s["metadata"],
+             "filename": s["metadata"].get("filename", ""), "file_id": s["metadata"].get("file_id", ""),
+             "page": s["metadata"].get("page"), "score": s.get("score"), "distance": s.get("distance"),
+             "type": "file"}
+            for s in retrieved
+        ]
+        # 2) Merge time-filtered SQL knowledge so the model can use both at once.
+        sql_sources = self._retrieve_sql(question, start_date, end_date, top_k=self._settings.rag_sql_top_k)
+
+        combined_sources = [*file_sources, *sql_sources]
+        if not combined_sources:
+            return ChatResult(
+                answer="برای فایل‌های انتخاب‌شده هیچ محتوای ایندکس‌شده‌ای پیدا نشد. لطفاً وضعیت ایندکس فایل را بررسی یا فایل را دوباره آپلود کنید.",
+                kind="rag", sources=[], retrieved_count=0, session_id=session_id,
+            )
+
+        # 3) Build a single prompt from all retrieved context and answer once.
+        provider = self._router.get_selected_provider(provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=len(records))
+        parts = []
+        if file_sources:
+            file_text = "\n\n---\n\n".join(s["text"] for s in file_sources[:3])
+            parts.append(f"متن‌های بازیابی‌شده از فایل ({', '.join(r.filename for r in records)}):\n{file_text}")
+        if sql_sources:
+            sql_text = "\n\n---\n\n".join(f"[SQL {s.get('table')} {s.get('record_id')}]\n{s['text']}" for s in sql_sources[:3])
+            parts.append(f"منابع پایگاه‌داده SQL:\n{sql_text}")
+        messages = list(self._message_budget(session_id))
+        messages.append({"role": "user", "content": "\n\n".join(parts) + f"\n\nسؤال کاربر:\n{question}"})
+        system = "دقیق و مستند به منابع پاسخ بده. منابع بازیابی‌شده شواهد جزئی هستند، نه کل دیتابیس و نه لزوماً جدیدترین رکوردها. در صورت استفاده از یک رکورد SQL، شناسه و جدول آن را هم ذکر کن. عددها را تا حد امکان دقیق بازگو کن."
+        response = provider.chat(messages, system=system, max_tokens=max_tokens)
+        answer = (response.content or "").strip()
+        if not answer:
+            raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer,
+            kind="rag",
+            sources=combined_sources,
+            retrieved_count=len(combined_sources),
+            scores=[s.get("score") for s in combined_sources if s.get("score") is not None],
+            usage=response.usage,
+            provider=response.provider or provider.name,
+            model=response.model or _guess_model_name(provider),
+            session_id=session_id,
+        )
+
+    def _answer_tabular(self, file_id: str, filename: str, question: str, history: list[dict[str, str]], session_id: str, max_tokens: int | None = None, provider_mode: str = "auto", model_override: str | None = None) -> ChatResult:
+        from app.api.dashboard import is_dashboard_request
+
+        parsed = self._file_service.parse_for_analytics(file_id)
+        if parsed is None:
+            return ChatResult(answer="داده‌های جدولی برای تحلیل در دسترس نیست.", kind="analytics", sources=[])
+
+        if is_dashboard_request(question):
+            try:
+                from app.services import dashboard as dash_service
+
+                dash_name = dash_service.build_dashboard(filename, parsed.columns, parsed.rows)
+                link = f"/api/dashboard/{dash_name}"
+                answer = f"داشبورد تعاملی تولید شد، برای مشاهده روی لینک کلیک کنید: {link}"
+                return ChatResult(answer=answer, kind="dashboard", sources=[], table={"columns": parsed.columns, "rows": parsed.rows[:5]}, session_id=session_id)
+            except Exception as exc:
+                return ChatResult(answer=f"خطا در تولید داشبورد: {exc}", kind="analytics", sources=[])
+
+        engine = self._analytics_factory(self._router, provider_mode, model_override=model_override, question=question, file_count=1)
+        result: AnalyticsResult = engine.analyze(question, parsed.columns, parsed.rows, filename)
+        if not (result.answer or "").strip():
+            raise ValueError("پاسخ تحلیل داده خالی است.")
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", result.answer)
+        provider = self._router.get_selected_provider(provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=1)
+        return ChatResult(answer=result.answer, kind="analytics", sources=[], table=result.table, provider=provider.name, model=_guess_model_name(provider), session_id=session_id)
+
+    def _answer_multi_tabular(self, records: list, question: str, history: list[dict[str, str]], session_id: str, max_tokens: int | None = None, provider_mode: str = "auto", model_override: str | None = None) -> ChatResult:
+        contexts = []
+        for record in records:
+            parsed = self._file_service.parse_for_analytics(record.id)
+            if parsed is None:
+                raise ValueError(f"داده‌های فایل «{record.filename}» برای تحلیل در دسترس نیست.")
+            contexts.append({"filename": record.filename, "columns": parsed.columns, "rows": parsed.rows[:10]})
+        provider = self._router.get_selected_provider(provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=len(records))
+        response = provider.chat(
+            self._message_budget(session_id) + [{
+                "role": "user",
+                "content": f"فایل‌های جدولی انتخاب‌شده: {contexts}\n\nسؤال: {question}",
+            }],
+            system="پاسخ فارسی و دقیق بده.",
+            max_tokens=max_tokens,
+        )
+        if not (response.content or "").strip():
+            raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", response.content)
+        return ChatResult(answer=response.content, kind="multi_tabular", sources=[], usage=response.usage, provider=response.provider or provider.name, model=response.model or _guess_model_name(provider), session_id=session_id)
+
+    def _answer_mixed(self, text_records: list, tabular_records: list, question: str, history: list[dict[str, str]], session_id: str, max_tokens: int | None = None, provider_mode: str = "auto", model_override: str | None = None) -> ChatResult:
+        rag = self._rag_pipeline_factory(self._router, provider_mode, model_override=model_override, question=question, file_count=len(text_records))
+        sources = rag.retrieve(question, [record.id for record in text_records])
+        tabular_contexts = []
+        for record in tabular_records:
+            parsed = self._file_service.parse_for_analytics(record.id)
+            if parsed:
+                tabular_contexts.append({"filename": record.filename, "columns": parsed.columns, "rows": parsed.rows[:5]})
+        provider = self._router.get_selected_provider(provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=len(text_records))
+        compact_sources = [
+            {
+                "filename": source["metadata"].get("filename", ""),
+                "page": source["metadata"].get("page"),
+                "text": source["text"][:800],
+            }
+            for source in sources[:3]
+        ]
+        response = provider.chat(
+            self._message_budget(session_id) + [{
+                "role": "user",
+                "content": f"اسناد: {compact_sources}\nداده‌های جدولی: {tabular_contexts}\nسؤال: {question}",
+            }],
+            system="پاسخ فارسی و مستند بده.",
+            max_tokens=max_tokens,
+        )
+        if not (response.content or "").strip():
+            raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
+        citations = [{"text": s["text"], "preview": s["text"][:500], "metadata": s["metadata"], "filename": s["metadata"].get("filename", ""), "file_id": s["metadata"].get("file_id", ""), "page": s["metadata"].get("page"), "score": s.get("score"), "distance": s.get("distance")} for s in sources]
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", response.content)
+        return ChatResult(answer=response.content, kind="mixed", sources=citations, retrieved_count=len(sources), scores=[s["score"] for s in sources if s["score"] is not None], usage=response.usage, provider=response.provider or provider.name, model=response.model or _guess_model_name(provider), session_id=session_id)

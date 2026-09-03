@@ -1,0 +1,76 @@
+"""ModelProvider interface (abstraction layer).
+
+The rest of the application depends only on this interface, never on a
+concrete provider. Adding a new provider is done by implementing this
+interface and registering it in the factory.
+"""
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any, Iterator
+
+
+@dataclass
+class ModelResponse:
+    """Unified response returned by generate()/chat().
+
+    - ``content``: the generated text.
+    - ``usage``: real token usage reported by the provider (input / output /
+      total), or ``None`` when the provider does not report usage (e.g. a
+      local model with no telemetry). This value is never guessed.
+    - ``provider``: the provider name that produced the response.
+    """
+
+    content: str
+    usage: dict[str, int] | None = None
+    provider: str = ""
+    model: str = ""
+
+
+@dataclass
+class StreamChunk:
+    content: str = ""
+    usage: dict[str, int] | None = None
+    provider: str = ""
+    done: bool = False
+
+
+class ModelProvider(ABC):
+    name: str
+
+    @abstractmethod
+    def generate(self, prompt: str, system: str | None = None, max_tokens: int | None = None, **kwargs: Any) -> ModelResponse:
+        """Single-turn generation for a given prompt."""
+
+    @abstractmethod
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        system: str | None = None,
+        max_tokens: int | None = None,
+        **kwargs: Any,
+    ) -> ModelResponse:
+        """Multi-turn chat conversation."""
+
+    def stream_chat(
+        self,
+        messages: list[dict[str, str]],
+        system: str | None = None,
+        max_tokens: int | None = None,
+        **kwargs: Any,
+    ) -> Iterator[StreamChunk]:
+        """Streaming variant.
+
+        Providers may override this. The default implementation falls back to
+        a single full response.
+        """
+        response = self.chat(messages, system=system, max_tokens=max_tokens, **kwargs)
+        yield StreamChunk(content=response.content, usage=response.usage, provider=response.provider, done=True)
+
+    def embed(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
+        """Generate embeddings. Optional; not all providers support it.
+
+        Embeddings are a local/CPU operation for supported providers and do
+        not consume chat tokens.
+        """
+        raise NotImplementedError(f"Provider '{self.name}' does not support embeddings.")

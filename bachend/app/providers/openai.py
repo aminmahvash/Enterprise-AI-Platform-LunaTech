@@ -1,0 +1,308 @@
+"""OpenAI-compatible cloud provider.
+
+Token usage is reported by OpenAI-style APIs in ``usage`` and is passed
+through verbatim (no estimation).
+"""
+
+import logging
+from typing import Any, Iterator
+
+import httpx
+
+from app.core.config import get_settings
+from app.providers.base import ModelProvider, ModelResponse, StreamChunk
+from app.providers.model_catalog import ModelCatalog, ModelSpec
+
+logger = logging.getLogger(__name__)
+
+
+def _extract_usage(data: dict[str, Any]) -> dict[str, int] | None:
+    usage = data.get("usage")
+    if not usage:
+        return None
+    # OpenAI-compatible APIs may return reasoning tokens in a nested field.
+    details = usage.get("completion_tokens_details") or {}
+    reasoning = details.get("reasoning_tokens")
+    accepted_prediction = details.get("accepted_prediction_tokens")
+    rejected_prediction = details.get("rejected_prediction_tokens")
+    result = {
+        "input_tokens": int(usage.get("prompt_tokens", 0) or 0),
+        "output_tokens": int(usage.get("completion_tokens", 0) or 0),
+        "total_tokens": int(usage.get("total_tokens", 0) or 0),
+    }
+    if reasoning is not None:
+        result["reasoning_tokens"] = int(reasoning)
+    if accepted_prediction is not None:
+        result["accepted_prediction_tokens"] = int(accepted_prediction)
+    if rejected_prediction is not None:
+        result["rejected_prediction_tokens"] = int(rejected_prediction)
+    return result
+
+
+def _extract_content(data: dict[str, Any]) -> str:
+    """Read visible assistant text from OpenAI-compatible response shapes."""
+    choice = (data.get("choices") or [{}])[0]
+    message = choice.get("message") or {}
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            (
+                part.get("text")
+                or part.get("content")
+                or (part.get("output_text", "") if isinstance(part.get("output_text"), str) else "")
+                or ""
+            ) if isinstance(part, dict) else str(part)
+            for part in content
+        )
+    # Some reasoning-compatible gateways place visible text under a
+    # provider-specific field instead of `content`.
+    for key in ("text", "output_text", "response", "answer"):
+        value = message.get(key)
+        if isinstance(value, str) and value:
+            return value
+    # Some OpenAI-compatible APIs use the legacy completion field.
+    return choice.get("text") or ""
+
+
+class OpenAIProvider(ModelProvider):
+    name = "openai"
+
+    def __init__(self, settings=None, model: str | None = None) -> None:
+        self._settings = settings or get_settings()
+        self._model = model or self._settings.openai_model
+        self._spec: ModelSpec | None = ModelCatalog.get(self._model)
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    def _with_model(self, model: str) -> "OpenAIProvider":
+        return OpenAIProvider(self._settings, model=model)
+
+    def _is_reasoning_model(self) -> bool:
+        if self._spec is not None:
+            return self._spec.reasoning
+        name = self._model.lower()
+        return name.startswith("gpt-5") or name.startswith("o1") or name.startswith("o3")
+
+    def _is_vision_model(self) -> bool:
+        return bool(self._spec and self._spec.vision)
+
+    def _completion_limit(self, requested: int | None) -> int:
+        limit = requested or self._settings.default_max_tokens
+        if self._is_reasoning_model():
+            return max(limit, self._settings.reasoning_min_completion_tokens)
+        return limit
+
+    def _payload(self, messages: list[dict[str, str]], completion_limit: int, model: str | None = None) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "model": model or self._model,
+            "messages": messages,
+            "temperature": 0.2,
+        }
+        if self._is_reasoning_model():
+            payload["max_completion_tokens"] = completion_limit
+            payload["reasoning_effort"] = "minimal"
+        else:
+            payload["max_tokens"] = completion_limit
+        return payload
+
+    def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any]) -> dict[str, Any]:
+        with httpx.Client(timeout=120) as client:
+            response = client.post(url, headers=headers, json=payload)
+            response.raise_for_status()
+            return response.json()
+
+    @staticmethod
+    def _is_reasoning_length_without_text(data: dict[str, Any], content: str) -> bool:
+        choice = (data.get("choices") or [{}])[0]
+        return choice.get("finish_reason") == "length" and not content.strip()
+
+    @staticmethod
+    def _attach_image(messages: list[dict], image_b64: str) -> list[dict]:
+        """Turn the last user message into an OpenAI vision content array."""
+        out: list[dict] = []
+        for i, msg in enumerate(messages):
+            if i == len(messages) - 1 and msg.get("role") == "user":
+                user_content = msg.get("content", "")
+                out.append({
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": user_content},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+                    ],
+                })
+            else:
+                out.append(msg)
+        return out
+
+    def _payload(self, messages: list[dict[str, str]], completion_limit: int, model: str | None = None) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "model": model or self._model,
+            "messages": messages,
+            "temperature": 0.2,
+        }
+        if self._is_reasoning_model():
+            payload["max_completion_tokens"] = completion_limit
+            payload["reasoning_effort"] = "minimal"
+        else:
+            payload["max_tokens"] = completion_limit
+        return payload
+
+    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None) -> ModelResponse:
+        url = f"{self._settings.openai_base_url.rstrip('/')}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self._settings.openai_api_key}",
+            "Content-Type": "application/json",
+        }
+        chosen = model or self._model
+        spec = ModelCatalog.get(chosen) if model is not None else self._spec
+        limit = self._completion_limit(max_tokens)
+        payload_messages = self._attach_image(messages, image_b64) if image_b64 else messages
+        data = self._post_chat(url, headers, self._payload(payload_messages, limit, chosen))
+
+        content = _extract_content(data)
+        usage = _extract_usage(data)
+        if spec:
+            usage = self._attach_cost(usage, spec)
+        choice = (data.get("choices") or [{}])[0]
+
+        # Retry only for the specific reasoning-budget exhaustion condition.
+        is_reasoning = self._is_reasoning_model()
+        if is_reasoning and self._is_reasoning_length_without_text(data, content):
+            retry_limit = max(limit + 1, self._settings.reasoning_retry_completion_tokens)
+            logger.warning(
+                "Reasoning budget exhausted without visible text; retrying once. "
+                "model=%s first_usage=%s first_limit=%s retry_limit=%s",
+                chosen, usage, limit, retry_limit,
+            )
+            retry_data = self._post_chat(url, headers, self._payload(payload_messages, retry_limit, chosen))
+            retry_content = _extract_content(retry_data)
+            retry_usage = _extract_usage(retry_data)
+            if spec:
+                retry_usage = self._attach_cost(retry_usage, spec)
+            retry_choice = (retry_data.get("choices") or [{}])[0]
+            logger.info(
+                "Reasoning retry completed: model=%s usage=%s finish_reason=%s visible_content=%s",
+                chosen, retry_usage, retry_choice.get("finish_reason"), bool(retry_content.strip()),
+            )
+            data, content, usage, limit = retry_data, retry_content, retry_usage, retry_limit
+
+        if not content.strip():
+            logger.warning(
+                "OpenAI-compatible provider returned empty visible content; "
+                "model=%s finish_reason=%s usage=%s response_keys=%s completion_limit=%s",
+                chosen,
+                (data.get("choices") or [{}])[0].get("finish_reason"),
+                usage,
+                list(data.keys()),
+                limit,
+            )
+        return ModelResponse(content=content, usage=usage, provider=self.name, model=chosen)
+
+    @staticmethod
+    def _attach_cost(usage: dict[str, int] | None, spec: ModelSpec | None) -> dict[str, Any] | None:
+        """Estimate cost from real token counts. Never fabricates tokens."""
+        if not usage:
+            return usage
+        inp = usage.get("input_tokens", 0) or 0
+        out = usage.get("output_tokens", 0) or 0
+        cost = None
+        if spec and (spec.input_price or spec.output_price):
+            cost = round((inp / 1_000_000 * spec.input_price) + (out / 1_000_000 * spec.output_price), 6)
+        result = dict(usage)
+        if cost is not None:
+            result["estimated_cost_usd"] = cost
+        result["model"] = spec.id if spec else ""
+        return result
+
+    def generate(self, prompt: str, system: str | None = None, max_tokens: int | None = None, model: str | None = None, **kwargs: Any) -> ModelResponse:
+        messages: list[dict[str, str]] = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        return self._chat_completion(messages, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"))
+
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        system: str | None = None,
+        max_tokens: int | None = None,
+        model: str | None = None,
+        **kwargs: Any,
+    ) -> ModelResponse:
+        full = []
+        if system:
+            full.append({"role": "system", "content": system})
+        full.extend(messages)
+        return self._chat_completion(full, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"))
+
+    def stream_chat(
+        self,
+        messages: list[dict[str, str]],
+        system: str | None = None,
+        max_tokens: int | None = None,
+        **kwargs: Any,
+    ) -> Iterator[StreamChunk]:
+        full = []
+        if system:
+            full.append({"role": "system", "content": system})
+        full.extend(messages)
+
+        url = f"{self._settings.openai_base_url.rstrip('/')}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self._settings.openai_api_key}",
+            "Content-Type": "application/json",
+        }
+        limit = self._completion_limit(max_tokens)
+        # Use the resolved model (a Cloud model selected via model_override is
+        # carried on self._model), never the .env default.
+        payload = {"model": self._model, "messages": full, "stream": True, "temperature": 0.2, "stream_options": {"include_usage": True}}
+        if self._is_reasoning_model():
+            payload["max_completion_tokens"] = limit
+            payload["reasoning_effort"] = "minimal"
+        else:
+            payload["max_tokens"] = limit
+
+        # Long read timeout (never cut an extended Cloud generation by default).
+        read_timeout = self._settings.openai_stream_read_timeout if getattr(self._settings, "openai_stream_read_timeout", 0) > 0 else None
+        # httpx.Timeout requires a default or all four phases; pass all four.
+        stream_timeout = httpx.Timeout(connect=10, read=read_timeout, write=10, pool=10)
+        request_id = kwargs.get("request_id") or "-"
+        logger.info("[STREAM] cloud_request_started request_id=%s provider=openai model=%s", request_id, self._model)
+        with httpx.Client(timeout=stream_timeout) as client:
+            with client.stream("POST", url, headers=headers, json=payload) as resp:
+                resp.raise_for_status()
+                logger.info("[STREAM] cloud_connected request_id=%s provider=openai model=%s status=%s", request_id, self._model, resp.status_code)
+                for line in resp.iter_lines():
+                    if kwargs.get("cancel_event") and kwargs["cancel_event"].is_set():
+                        return
+                    if not line or not line.startswith("data: "):
+                        continue
+                    chunk = line.removeprefix("data: ").strip()
+                    if chunk == "[DONE]":
+                        yield StreamChunk(done=True, provider=self.name)
+                        break
+                    import json as _json
+                    obj = _json.loads(chunk)
+                    # The final usage-only chunk carries choices: [].
+                    choice = (obj.get("choices") or [{}])[0]
+                    delta = (choice.get("delta") or {}).get("content", "")
+                    usage = _extract_usage(obj)
+                    if delta or usage:
+                        yield StreamChunk(content=delta, usage=usage, provider=self.name, done=False)
+
+    def embed(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
+        url = f"{self._settings.openai_base_url.rstrip('/')}/embeddings"
+        headers = {
+            "Authorization": f"Bearer {self._settings.openai_api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {"model": self._settings.openai_embedding_model, "input": texts}
+        with httpx.Client(timeout=120) as client:
+            resp = client.post(url, headers=headers, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+        return [item["embedding"] for item in data["data"]]

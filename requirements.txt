@@ -1,0 +1,32 @@
+# Backend dependencies
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+
+# File parsing
+pypdf==5.1.0
+python-docx>=1.1
+pandas==2.2.3
+openpyxl==3.1.5
+
+# Vector store
+chromadb==0.5.23
+
+# Local embeddings (sentence-transformers)
+sentence-transformers==3.3.1
+
+# Image processing / vision
+pillow>=10.0
+
+# HTTP client for AI providers
+httpx==0.28.1
+
+# SQL Server connectivity (ODBC). Requires "ODBC Driver 17/18 for SQL Server"
+# installed on the OS; pyodbc auto-detects the available driver at runtime.
+pyodbc==5.3.0
+
+# SQL parsing/validation for the Text-to-SQL agent (app/sql_agent).
+sqlglot==30.17.0

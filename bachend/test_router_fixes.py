@@ -1,0 +1,236 @@
+"""Offline regression tests for the router/extractor fixes (bugs A-G).
+
+No live SQL Server, no LLM, no vector store: this only exercises the pure
+classification and extraction logic, so it is safe to run anywhere and fast
+enough for a pre-commit check.
+
+Run from the project root:
+    backend\\.venv\\Scripts\\python.exe backend\\test_router_fixes.py
+"""
+
+from __future__ import annotations
+
+import sys
+
+sys.path.insert(0, "backend")
+
+from app.services.incident_sql import (  # noqa: E402
+    IncidentSqlService,
+    format_latest_answer,
+    format_owner_comparison_answer,
+    format_ticket_answer,
+    format_top_customers_sum_answer,
+    mask_secrets,
+)
+from app.services.question_router import QuestionRoute, get_question_router  # noqa: E402
+
+
+FAILURES: list[str] = []
+
+
+def check(label: str, actual, expected) -> None:
+    if actual == expected:
+        print(f"  ok   {label}: {actual}")
+    else:
+        print(f"  FAIL {label}: got {actual!r}, expected {expected!r}")
+        FAILURES.append(label)
+
+
+def check_true(label: str, condition: bool, detail: str = "") -> None:
+    if condition:
+        print(f"  ok   {label}")
+    else:
+        print(f"  FAIL {label} {detail}")
+        FAILURES.append(label)
+
+
+def route(question: str) -> QuestionRoute:
+    return get_question_router().classify(question).route
+
+
+def test_general_chat_routes() -> None:
+    """Bug B: greetings / capability / joke never reach a data route."""
+    print("B) general chat -> GENERAL")
+    for question in (
+        "سلام",
+        "سلام خوبی",
+        "صبح بخیر",
+        "ممنون",
+        "چه کارهایی می‌توانی انجام بدهی؟",
+        "چه کاری می‌تونی برام انجام بدی؟",
+        "قابلیت‌هایت چیست؟",
+        "خودت را معرفی کن",
+        "یک شوخی بگو",
+        "یک شوخی کوتاه بگو",
+        "یه جوک تعریف کن",
+    ):
+        check(f"{question!r}", route(question), QuestionRoute.GENERAL)
+
+
+def test_count_synonyms() -> None:
+    """Bug E: every total-count phrasing hits the deterministic count tool."""
+    print("E) total count synonyms -> INCIDENT_COUNT_SQL")
+    for question in (
+        "تعداد رکوردهای جدول incident الان چندتاست؟",
+        "تعداد کل تیکت‌های موجود در CRM چقدر است؟",
+        "تعداد کل تیکت ها چندتا هست؟",
+        "چند تیکت ثبت شده؟",
+        "در کل چند تیکت داریم؟",
+        "مجموعا چند تیکت در سیستم هست؟",
+    ):
+        check(f"{question!r}", route(question), QuestionRoute.INCIDENT_COUNT_SQL)
+
+
+def test_latest_routes_and_limits() -> None:
+    """Bug A: singular latest = TOP 1; explicit N = TOP N; field-of-latest = 1 field."""
+    print("A) latest routing + limits")
+    check("'آخرین تیکت ثبت‌شده چیست؟' route", route("آخرین تیکت ثبت‌شده چیست؟"), QuestionRoute.INCIDENT_LATEST_SQL)
+    check("'آخرین ۵ تیکت' route", route("آخرین ۵ تیکت ثبت‌شده چه شماره‌هایی دارند؟"), QuestionRoute.INCIDENT_LATEST_SQL)
+    check("'شرکتِ آخرین تیکت' route", route("شرکتِ آخرین تیکت چیست؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+    check("'مالک آخرین تیکت' route", route("مالک آخرین تیکت کیست؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+
+    extract = IncidentSqlService.extract_latest_limit
+    check("limit('آخرین تیکت ثبت‌شده چیست؟')", extract("آخرین تیکت ثبت‌شده چیست؟"), 1)
+    check("limit('آخرین تیکت')", extract("آخرین تیکت"), 1)
+    check("limit('جدیدترین تیکت کدام است؟')", extract("جدیدترین تیکت کدام است؟"), 1)
+    check("limit('آخرین ۵ تیکت ...')", extract("آخرین ۵ تیکت ثبت‌شده چه شماره‌هایی دارند؟"), 5)
+    check("limit('آخرین ۳ تیکت ...')", extract("آخرین ۳ تیکت را با عنوان و تاریخ بگو."), 3)
+    check("limit('آخرین 12 تیکت')", extract("آخرین 12 تیکت"), 12)
+    check("limit('۱۰ تیکت آخر')", extract("۱۰ تیکت آخر را نشان بده"), 10)
+
+    field = IncidentSqlService.extract_latest_field
+    check("field('شرکتِ آخرین تیکت چیست؟')", field("شرکتِ آخرین تیکت چیست؟"), "customer")
+    check("field('مالک آخرین تیکت کیست؟')", field("مالک آخرین تیکت کیست؟"), "owner")
+    check("field('آخرین تیکت ثبت‌شده چیست؟')", field("آخرین تیکت ثبت‌شده چیست؟"), None)
+    check("field('آخرین ۳ تیکت را با عنوان و تاریخ بگو.')", field("آخرین ۳ تیکت را با عنوان و تاریخ بگو."), None)
+
+
+def test_semantic_routes() -> None:
+    """Bug C: content questions go to the semantic path, not an aggregate."""
+    print("C) semantic ticket-content questions -> INCIDENT_SEMANTIC_SQL")
+    for question in (
+        "مشکلات مربوط به دسترسی کاربران چه بوده است؟",
+        "درباره مشکل نمایش تیکت‌ها چه درخواست‌هایی ثبت شده؟",
+        "مشکلات مربوط به گزارش‌ها چه بوده است؟",
+    ):
+        check(f"{question!r}", route(question), QuestionRoute.INCIDENT_SEMANTIC_SQL)
+    # A metric word must still win: that is a number question, not a summary.
+    check(
+        "'تعداد مشکلات مربوط به دسترسی چندتاست؟' stays analytical",
+        route("تعداد مشکلات مربوط به دسترسی چندتاست؟") is not QuestionRoute.INCIDENT_SEMANTIC_SQL,
+        True,
+    )
+
+    terms = IncidentSqlService.extract_search_terms("مشکلات مربوط به دسترسی کاربران چه بوده است؟")
+    check_true("search terms contain 'دسترسی'", any("دسترس" in t for t in terms), f"got {terms}")
+    check_true("search terms contain 'کاربر'", any("کاربر" in t for t in terms), f"got {terms}")
+    topic = IncidentSqlService.extract_topic("مشکلات مربوط به دسترسی کاربران چه بوده است؟")
+    check_true("topic extracted", "دسترسی" in topic, f"got {topic!r}")
+
+
+def test_owner_and_customer_routes() -> None:
+    print("D/G) owner + customer routing")
+    check("'۱۰ مالک برتر ...'", route("۱۰ مالک برتر از نظر تعداد تیکت را نشان بده."), QuestionRoute.INCIDENT_TOP_OWNERS_SQL)
+    check("'کدام مالک بیشترین تیکت را دارد؟'", route("کدام مالک بیشترین تیکت را دارد؟"), QuestionRoute.INCIDENT_TOP_OWNERS_SQL)
+    check("'در سال ۲۰۲۶ کدام مالک بیشترین ...'", route("در سال ۲۰۲۶ کدام مالک بیشترین تیکت را داشته است؟"), QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL)
+    check("'حسین نظری مالک چند تیکت است؟'", route("حسین نظری مالک چند تیکت است؟"), QuestionRoute.INCIDENT_OWNER_SQL)
+    check("'آقای نظری چند تیکت دارد؟'", route("آقای نظری چند تیکت دارد؟"), QuestionRoute.INCIDENT_OWNER_SQL)
+    check("'رضایی چند تیکت دارد؟'", route("رضایی چند تیکت دارد؟"), QuestionRoute.INCIDENT_OWNER_SQL)
+    check("'میانگین تعداد تیکت هر مشتری ...'", route("میانگین تعداد تیکت هر مشتری چقدر است؟"), QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL)
+    check("'بین A و B ... اختلاف'", route("بین مائده خراسانی و حسین نظری چه کسی تیکت بیشتری دارد و اختلاف چندتاست؟"), QuestionRoute.INCIDENT_OWNER_COMPARE_SQL)
+    check("'برای مشتری X تعداد تیکت و آخرین تیکت'", route("برای مشتری نیرو فراب پاسارگاد تعداد تیکت و آخرین تیکت را بگو."), QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL)
+    check("'تیکت‌های مشتری X را لیست کن'", route("تیکت‌های مشتری تشک پارسینا را لیست کن."), QuestionRoute.INCIDENT_CUSTOMER_SQL)
+    check("'تیکت‌های امروز را لیست کن'", route("تیکت‌های امروز را لیست کن."), QuestionRoute.INCIDENT_DATE_LIST_SQL)
+    check("'امروز چند تیکت ثبت شده است؟'", route("امروز چند تیکت ثبت شده است؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    check("'این هفته چند تیکت ثبت شده است؟'", route("این هفته چند تیکت ثبت شده است؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    check("'تعداد تیکت‌های سال ۲۰۲۶'", route("تعداد تیکت‌های ثبت‌شده در سال ۲۰۲۶ چقدر است؟"), QuestionRoute.INCIDENT_YEAR_COUNT_SQL)
+    check("'۱۰ مشتری بیشترین تعداد ...'", route("۱۰ مشتری که بیشترین تعداد تیکت را دارند را با تعداد هر کدام نشان بده."), QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL)
+    check("'۱۰ مشتری برتر + مجموع'", route("۱۰ مشتری برتر را بگو و مجموع تیکت‌های همین ۱۰ تا چقدر است؟"), QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL)
+
+    names = IncidentSqlService.extract_comparison_names(
+        "بین مائده خراسانی و حسین نظری چه کسی تیکت بیشتری دارد و اختلاف چندتاست؟"
+    )
+    check("comparison names", names, ("مائده خراسانی", "حسین نظری"))
+
+
+def test_ticket_routes() -> None:
+    print("D) exact ticket lookup")
+    check("real ticket", route("شماره تیکت CAS-03729-J4M1M2 درباره چیست؟"), QuestionRoute.INCIDENT_TICKET_SQL)
+    check("fake ticket", route("آیا تیکت CAS-00000-AAAAA1 وجود دارد؟"), QuestionRoute.INCIDENT_TICKET_SQL)
+    answer = format_ticket_answer("CAS-00000-AAAAA1", None)
+    check_true("not-found wording", "پیدا نشد" in answer and "وجود ندارد" in answer, answer)
+    check_true("not-found names the ticket", "CAS-00000-AAAAA1" in answer, answer)
+
+
+def test_secret_masking() -> None:
+    """Bug F: credentials in Description are never echoed back."""
+    print("F) secret masking")
+    # Synthetic values only: never paste a real credential from the CRM into a
+    # test file, even though this one is only pattern-matched and never used.
+    cases = [
+        ("username: someuser password: Fake123@", "Fake123@"),
+        ("password=Hunter2!", "Hunter2!"),
+        ("رمز عبور: Abcd1234", "Abcd1234"),
+        ("پسورد کاربر Xy12345 است", "Xy12345"),
+        ("api_key: sk-live-abcdef123456", "sk-live-abcdef123456"),
+        ("token = eyJhbGciOiJIUzI1", "eyJhbGciOiJIUzI1"),
+    ]
+    for text, secret in cases:
+        masked = mask_secrets(text)
+        check_true(f"masked {secret!r}", secret not in masked, f"-> {masked!r}")
+        check_true(f"kept label for {secret!r}", "***" in masked, f"-> {masked!r}")
+    # Ordinary text must survive untouched.
+    plain = "کاربر نمی‌تواند وارد سیستم شود و خطای دسترسی می‌گیرد."
+    check("plain text untouched", mask_secrets(plain), plain)
+    # The ticket formatter applies it.
+    row = {"ticket": "CAS-1", "title": "ثبت یوزر", "description": "username: someuser password: Fake123@"}
+    check_true("ticket answer masks secret", "Fake123@" not in format_ticket_answer("CAS-1", row))
+
+
+def test_formatters() -> None:
+    print("A/G) formatter shapes")
+    single = format_latest_answer([{"ticket": "CAS-1", "title": "t", "created": "2026-09-02", "owner": "o", "customer": "c"}])
+    check_true("single latest is a record, not a list", "آخرین تیکت ثبت‌شده:" in single and "1)" not in single, single)
+    multi = format_latest_answer([
+        {"ticket": "CAS-1", "title": "a", "created": "2026-09-02"},
+        {"ticket": "CAS-2", "title": "b", "created": "2026-09-01"},
+    ])
+    check_true("two latest rows render a numbered list", "1)" in multi and "2)" in multi, multi)
+
+    compare = format_owner_comparison_answer("الف", 10, "ب", 4)
+    check_true("comparison states winner", "الف" in compare and "بیشتری" in compare, compare)
+    check_true("comparison difference is 6", "اختلاف 6" in compare, compare)
+
+    summed = format_top_customers_sum_answer([
+        {"customer": "c1", "ticket_count": 5},
+        {"customer": "c2", "ticket_count": 3},
+    ])
+    check_true("sum computed in code", "مجموع تیکت‌های همین 2 مشتری: 8" in summed, summed)
+
+
+def main() -> int:
+    for test in (
+        test_general_chat_routes,
+        test_count_synonyms,
+        test_latest_routes_and_limits,
+        test_semantic_routes,
+        test_owner_and_customer_routes,
+        test_ticket_routes,
+        test_secret_masking,
+        test_formatters,
+    ):
+        test()
+        print()
+    if FAILURES:
+        print(f"FAILED ({len(FAILURES)}): " + ", ".join(FAILURES))
+        return 1
+    print("ALL ROUTER/EXTRACTOR CHECKS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
+    raise SystemExit(main())

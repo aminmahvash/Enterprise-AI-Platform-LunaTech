@@ -1,0 +1,214 @@
+"""Build a Persian answer from SQL result rows -- no LLM involved.
+
+Used for every non-analytical (numeric / count / average / sum / list /
+table) question once the SQL has executed successfully. This keeps the
+"one LLM call, one SQL execution" acceptance criterion true: nothing here
+ever calls a model.
+"""
+
+from __future__ import annotations
+
+import datetime
+import re
+from typing import Any
+
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+def _format_number(value: Any) -> str:
+    """Thousands-separated Persian-friendly number rendering."""
+    if isinstance(value, bool):
+        return "درست" if value else "نادرست"
+    if isinstance(value, int):
+        return f"{value:,}"
+    if isinstance(value, float):
+        if value.is_integer():
+            return f"{int(value):,}"
+        return f"{value:,.2f}"
+    return str(value)
+
+
+def _format_value(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return _format_number(value)
+    if isinstance(value, str) and _ISO_DATE_RE.match(value):
+        return _format_date_string(value)
+    if isinstance(value, (datetime.date, datetime.datetime)):
+        return _format_date_string(value.isoformat())
+    return str(value)
+
+
+def _format_date_string(value: str) -> str:
+    """Render an ISO datetime/date string in a compact, readable form."""
+    try:
+        cleaned = value.replace("Z", "")
+        if "T" in cleaned:
+            dt = datetime.datetime.fromisoformat(cleaned)
+            return dt.strftime("%Y-%m-%d %H:%M")
+        return datetime.date.fromisoformat(cleaned).isoformat()
+    except ValueError:
+        return value
+
+
+def _assumptions_line(assumptions: str | None) -> str:
+    text = (assumptions or "").strip()
+    return f"\nفرض: {text}" if text else ""
+
+
+def _truncated_line(truncated: bool, total_hint: int | None, shown: int) -> str:
+    if not truncated:
+        return ""
+    if total_hint and total_hint > shown:
+        return f"\nنمایش {shown:,} مورد اول از {total_hint:,}."
+    return f"\nنمایش {shown:,} مورد اول (نتیجه محدود شد)."
+
+
+def format_answer(
+    columns: list[str],
+    rows: list[dict[str, Any]],
+    truncated: bool = False,
+    assumptions: str | None = None,
+    total_hint: int | None = None,
+) -> str:
+    """Render rows/columns into a Persian answer string.
+
+    - a single row with a single value  -> "نتیجه: X"
+    - a single column, many rows        -> numbered Persian list
+    - multiple columns                  -> Markdown table
+    """
+    if not rows:
+        return "یافت نشد." + _assumptions_line(assumptions)
+
+    if len(rows) == 1 and len(columns) == 1:
+        value = rows[0].get(columns[0])
+        return f"نتیجه: {_format_value(value)}" + _assumptions_line(assumptions)
+
+    if len(columns) == 1:
+        col = columns[0]
+        lines = [f"{i}) {_format_value(r.get(col))}" for i, r in enumerate(rows, start=1)]
+        text = "\n".join(lines)
+        text += _truncated_line(truncated, total_hint, len(rows))
+        text += _assumptions_line(assumptions)
+        return text
+
+    header = "| " + " | ".join(columns) + " |"
+    separator = "| " + " | ".join("---" for _ in columns) + " |"
+    body = [
+        "| " + " | ".join(_format_value(r.get(c)) for c in columns) + " |"
+        for r in rows
+    ]
+    text = "\n".join([header, separator, *body])
+    text += _truncated_line(truncated, total_hint, len(rows))
+    text += _assumptions_line(assumptions)
+    return text
+
+
+# ---------------------------------------------------------------------------
+# answer_type-aware rendering (SQL-Agent JSON contract)
+# ---------------------------------------------------------------------------
+# Persian labels for the well-known CRM display fields; anything else keeps
+# its own column name as the label.
+_FIELD_LABELS: dict[str, str] = {
+    "ticketnumber": "شماره تیکت",
+    "title": "عنوان",
+    "description": "شرح",
+    "createdon": "تاریخ ثبت",
+    "modifiedon": "آخرین تغییر",
+    "owneridname": "مالک",
+    "customeridname": "مشتری",
+    "subjectidname": "موضوع",
+    "statecode": "وضعیت",
+}
+
+
+def _numeric(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
+
+
+def format_value_answer(columns: list[str], rows: list[dict[str, Any]]) -> str:
+    """count / single_value: one scalar from the first result."""
+    if rows and columns:
+        value = rows[0].get(columns[0])
+        if value is not None:
+            return f"نتیجه: {_format_value(value)}"
+    return format_answer(columns, rows)
+
+
+def format_record_answer(columns: list[str], rows: list[dict[str, Any]]) -> str:
+    """single_record: the first row rendered as labeled lines."""
+    if not rows:
+        return "یافت نشد."
+    row = rows[0]
+    lines = []
+    for col in columns:
+        label = _FIELD_LABELS.get(col.lower(), col)
+        lines.append(f"{label}: {_format_value(row.get(col))}")
+    return "\n".join(lines)
+
+
+def _table(columns: list[str], rows: list[dict[str, Any]], truncated: bool) -> str:
+    if len(columns) == 1:
+        col = columns[0]
+        lines = [f"{i}) {_format_value(r.get(col))}" for i, r in enumerate(rows, start=1)]
+        return "\n".join(lines) + _truncated_line(truncated, None, len(rows))
+    header = "| " + " | ".join(columns) + " |"
+    separator = "| " + " | ".join("---" for _ in columns) + " |"
+    body = [
+        "| " + " | ".join(_format_value(r.get(c)) for c in columns) + " |"
+        for r in rows
+    ]
+    return "\n".join([header, separator, *body]) + _truncated_line(truncated, None, len(rows))
+
+
+def format_results(answer_type: str, results: list[dict[str, Any]]) -> str:
+    """Render every query result of the batch according to ``answer_type``.
+
+    ``results`` items: {"columns": [...], "rows": [...], "truncated": bool}.
+    Special case (rule R9): a single one-row, two-numeric-column result is
+    rendered as a comparison with the difference computed here.
+    """
+    non_empty = [r for r in results if r.get("rows")]
+    if not non_empty:
+        return "یافت نشد."
+
+    answer_type = (answer_type or "general").strip().lower()
+
+    # R9 comparison: one result, one row, exactly two numeric columns.
+    if len(non_empty) == 1 and answer_type in ("list", "general"):
+        columns = non_empty[0].get("columns") or []
+        rows = non_empty[0].get("rows") or []
+        if len(columns) == 2 and len(rows) == 1:
+            a, b = rows[0].get(columns[0]), rows[0].get(columns[1])
+            na, nb = _numeric(a), _numeric(b)
+            if na is not None and nb is not None:
+                left = _FIELD_LABELS.get(columns[0].lower(), columns[0])
+                right = _FIELD_LABELS.get(columns[1].lower(), columns[1])
+                diff = abs(na - nb)
+                winner = left if na > nb else (right if nb > na else "هیچ‌کدام (مساوی)")
+                return (
+                    f"{left}: {_format_value(a)}\n"
+                    f"{right}: {_format_value(b)}\n"
+                    f"اختلاف: {_format_value(diff)}\n"
+                    f"برتری با: {winner}"
+                )
+
+    parts: list[str] = []
+    for result in results:
+        columns = result.get("columns") or []
+        rows = result.get("rows") or []
+        truncated = bool(result.get("truncated"))
+        if not rows:
+            continue
+        if answer_type in ("count", "single_value"):
+            parts.append(format_value_answer(columns, rows))
+        elif answer_type == "single_record":
+            parts.append(format_record_answer(columns, rows))
+        else:  # list / general
+            parts.append(_table(columns, rows, truncated))
+    return "\n\n".join(parts) if parts else "یافت نشد."

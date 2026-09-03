@@ -1,0 +1,865 @@
+"""Deterministic, read-only Incident tools for exact CRM questions.
+
+These tools intentionally do not use an LLM or vector retrieval. Exact ticket
+numbers, counts, and "latest" requests need SQL Server as the source of truth.
+All user input is passed as an ODBC parameter; identifiers come only from the
+actual schema discovered through :class:`SqlClient`.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from datetime import date, timedelta
+from typing import Any
+
+from app.core.config import Settings, get_settings
+from app.sql.client import SqlClient
+
+
+_TICKET_RE = re.compile(r"\b(CAS-\d{5}-[A-Z0-9]{6})\b", re.IGNORECASE)
+_NUMBER_RE = re.compile(r"\b(\d{1,2})\b")
+
+# Persian/Arabic-Indic digits -> ASCII, so every extractor below sees one form.
+_DIGIT_TRANSLATE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+# ---- "latest" request shape -------------------------------------------------
+# "آخرین تیکت" (singular, no number) must be TOP 1; "آخرین N تیکت" must be TOP N.
+# Only a number tied to the latest-term or to the subject counts as N, so a
+# stray digit elsewhere in the sentence can never inflate the limit.
+_LATEST_TERMS_RE = re.compile(r"(?:آخرین|اخرین|جدیدترین|جدید ترین|latest|newest)", re.IGNORECASE)
+_LATEST_COUNT_RE = re.compile(
+    r"(?:آخرین|اخرین|جدیدترین|جدید ترین|latest|newest)\s*(\d{1,2})\b", re.IGNORECASE
+)
+_COUNT_SUBJECT_RE = re.compile(r"\b(\d{1,2})\s*(?:تا\s*)?(?:تیکت|کیس|case|مورد|رکورد)", re.IGNORECASE)
+
+# Field-of-the-latest-record questions ("شرکتِ آخرین تیکت"، "مالک آخرین تیکت").
+# The field word must appear BEFORE the latest-term (Persian genitive order),
+# otherwise "آخرین ۳ تیکت را با عنوان و تاریخ بگو" would collapse to one field.
+_LATEST_FIELD_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("customer", ("شرکت", "مشتری", "customer", "company")),
+    ("owner", ("مالک", "مسئول", "کارشناس", "owner")),
+    ("title", ("عنوان", "موضوع", "title", "subject")),
+    ("created", ("تاریخ ثبت", "زمان ثبت", "تاریخ")),
+    ("ticket", ("شماره", "کد تیکت")),
+)
+
+# Two-owner comparison: "بین A و B چه کسی تیکت بیشتری دارد؟"
+_COMPARE_RE = re.compile(
+    r"(?:بین|مقایسه[\s\u200c]*(?:کن|بین)?)\s+(.+?)\s+(?:و|با)\s+(.+?)"
+    r"(?:\s+(?:چه|کدام|کی|کدوم)|\s*[؟?]|$)",
+    re.IGNORECASE,
+)
+
+# ---- Secret masking --------------------------------------------------------
+# CRM Description fields sometimes carry credentials pasted by a requester.
+# Those must never be echoed back verbatim in an answer.
+_SECRET_KEYS = r"(?:password|passwd|pass|pwd|secret|api[\s_-]?key|token|رمز(?:\s*عبور)?|پسورد|پسوورد|کلمه\s*عبور|گذرواژه)"
+# "password: X" / "رمز عبور = X" / "pwd -> X": the value follows a separator.
+_SECRET_KV_RE = re.compile(rf"({_SECRET_KEYS}\s*(?:[:=]|->|-|است)\s*)(\S+)", re.IGNORECASE)
+# Bare form: "پسورد کاربر Xy12345 است" — a credential-looking token appears a
+# few words after the label. Only tokens that actually look like a secret
+# (mixed case/digits/symbols, no Persian letters) are masked, so ordinary
+# Persian prose after the word "رمز" is left alone.
+_SECRET_NEAR_RE = re.compile(
+    rf"({_SECRET_KEYS})((?:\s+[^\s،,؛;]+){{0,3}}?\s+)"
+    r"(?![\u0600-\u06FF])((?=[^\s،,؛;]*\d)(?=[^\s،,؛;]*[A-Za-z@#$%!*_.-])[^\s،,؛;]{5,})",
+    re.IGNORECASE,
+)
+
+
+def mask_secrets(value: Any) -> str:
+    """Replace password/token-like values with ``***`` (keep the label).
+
+    Applied to every free-text CRM field before it reaches an answer. The label
+    is preserved so the reader still knows a credential was requested, but the
+    credential itself is never echoed back.
+    """
+    text = "" if value is None else str(value)
+    if not text:
+        return text
+    text = _SECRET_KV_RE.sub(lambda m: f"{m.group(1)}***", text)
+    return _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
+
+
+def _normalize_digits(value: str) -> str:
+    return (value or "").translate(_DIGIT_TRANSLATE)
+
+# Dynamics CRM names are first; alternatives make the service work against a
+# mapped/read-only Incident projection without inventing a column.
+_COLUMN_CANDIDATES = {
+    "ticket": ("ticketnumber", "TicketNumber", "casenumber", "CaseNumber"),
+    "title": ("title", "Title", "subject", "Subject"),
+    "description": ("description", "Description", "details", "Details"),
+    "created": ("createdon", "CreatedOn", "created_at", "CreatedAt", "datecreated", "DateCreated"),
+    "owner": ("owneridname", "OwnerIdName", "ownername", "OwnerName", "owner", "Owner"),
+    # ModifiedBy is not a reply history. It is used only as an explicit proxy
+    # when a question says "answered" and the schema exposes no reply column.
+    "modified_by": ("modifiedbyname", "ModifiedByName", "modifiedby", "ModifiedBy"),
+    "customer": (
+        "customeridname", "CustomerIdName", "accountidname", "AccountIdName",
+        "accountname", "AccountName", "customername", "CustomerName",
+    ),
+}
+
+
+class IncidentSqlService:
+    def __init__(self, settings: Settings | None = None, client: SqlClient | None = None) -> None:
+        self._settings = settings or get_settings()
+        self._client = client
+
+    def _sql(self) -> SqlClient:
+        if self._client is None:
+            self._client = SqlClient(self._settings)
+        return self._client
+
+    def _database(self) -> str | None:
+        return (self._settings.sql_default_database or self._settings.sql_database or "").strip() or None
+
+    def _mapping(self) -> tuple[str, str, dict[str, str]]:
+        client = self._sql()
+        database = self._database()
+        table = client.resolve_table(self._settings.sql_default_table or "incident", database=database)
+        info = client.schema(table, database=database)
+        if not info or not info.columns:
+            raise ValueError("Schema جدول incident قابل خواندن نیست.")
+        actual = {str(c["name"]).lower(): str(c["name"]) for c in info.columns if c.get("name")}
+        mapping = {}
+        for key, candidates in _COLUMN_CANDIDATES.items():
+            for candidate in candidates:
+                if candidate.lower() in actual:
+                    mapping[key] = actual[candidate.lower()]
+                    break
+        if "ticket" not in mapping:
+            raise ValueError("ستون شماره تیکت در schema جدول incident پیدا نشد.")
+        return table, client.qualified_table(table, database=database), mapping
+
+    @staticmethod
+    def _qi(value: str) -> str:
+        return "[" + value.replace("]", "]]" ) + "]"
+
+    @staticmethod
+    def extract_ticket(question: str) -> str | None:
+        match = _TICKET_RE.search(question or "")
+        return match.group(1).upper() if match else None
+
+    @staticmethod
+    def extract_limit(question: str, default: int = 5) -> int:
+        match = _NUMBER_RE.search(_normalize_digits(question))
+        return max(1, min(int(match.group(1)), 50)) if match else default
+
+    @staticmethod
+    def extract_latest_limit(question: str) -> int:
+        """Rows a "latest" request asks for: explicit N, otherwise exactly 1.
+
+        Bug A: the old shared ``extract_limit(default=5)`` made a singular
+        "آخرین تیکت" return five rows. A latest request only gets more than one
+        row when the question actually names a number.
+        """
+        q = _normalize_digits(question)
+        match = _LATEST_COUNT_RE.search(q) or _COUNT_SUBJECT_RE.search(q)
+        if match:
+            return max(1, min(int(match.group(1)), 50))
+        return 1
+
+    @staticmethod
+    def extract_latest_field(question: str) -> str | None:
+        """Single field asked *of* the latest record, e.g. "مالک آخرین تیکت".
+
+        Returns a mapping key (``customer``/``owner``/...) only when the field
+        word precedes the latest-term and no explicit row count is present, so
+        "آخرین ۳ تیکت را با عنوان و تاریخ بگو" still lists three full rows.
+        """
+        q = _normalize_digits(question)
+        latest = _LATEST_TERMS_RE.search(q)
+        if not latest:
+            return None
+        if _LATEST_COUNT_RE.search(q) or _COUNT_SUBJECT_RE.search(q):
+            return None
+        prefix = q[: latest.start()]
+        for key, terms in _LATEST_FIELD_TERMS:
+            if any(term in prefix for term in terms):
+                return key
+        return None
+
+    @staticmethod
+    def extract_comparison_names(question: str) -> tuple[str, str] | None:
+        """Two person names from "بین A و B ..." for the owner comparison tool."""
+        match = _COMPARE_RE.search(_clean_question_value(question))
+        if not match:
+            return None
+        first = normalize_person_name(match.group(1))
+        second = normalize_person_name(match.group(2))
+        if not first or not second or first == second:
+            return None
+        return first, second
+
+    def get_incident_by_ticket(self, ticket_number: str) -> tuple[dict[str, Any] | None, dict]:
+        table, qualified, columns = self._mapping()
+        select = self._select_list(columns)
+        sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {self._qi(columns['ticket'])} = ?"
+        return self._execute_one(sql, [ticket_number], table)
+
+    def count_incidents(self) -> tuple[int, dict]:
+        table, qualified, _columns = self._mapping()
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}"
+        result, meta = self._execute(sql, [], table, max_rows=1)
+        return int((result[0] if result else {}).get("total_count") or 0), meta
+
+    def latest_incidents(self, n: int = 5) -> tuple[list[dict], dict]:
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        limit = max(1, min(int(n), 50))
+        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified} ORDER BY {self._qi(columns['created'])} DESC"
+        return self._execute(sql, [], table, max_rows=limit)
+
+    def latest_incident_field(self, field_key: str) -> tuple[dict | None, str, dict]:
+        """Return the single latest row plus the requested field key.
+
+        Bug A: "شرکتِ آخرین تیکت" / "مالک آخرین تیکت" must be TOP 1 and answer
+        with that one field, never a five-row list.
+        """
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        resolved = field_key if field_key in columns else "ticket"
+        sql = (
+            f"SELECT TOP 1 {self._select_list(columns)} FROM {qualified} "
+            f"ORDER BY {self._qi(columns['created'])} DESC"
+        )
+        row, meta = self._execute_one(sql, [], table)
+        return row, resolved, meta
+
+    def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
+        """List (not just count) the incidents inside a half-open date range."""
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        start = date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
+        end = date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
+        if end <= start:
+            raise ValueError("انتهای بازه تاریخ باید بعد از ابتدای آن باشد.")
+        limit = max(1, min(int(limit), 50))
+        selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        created = self._qi(columns["created"])
+        sql = (
+            f"SELECT TOP {limit} {select} FROM {qualified} "
+            f"WHERE {created} >= ? AND {created} < ? ORDER BY {created} DESC"
+        )
+        return self._execute(sql, [start.isoformat(), end.isoformat()], table, max_rows=limit)
+
+    def average_incidents_per_customer(self) -> tuple[float, int, int, dict]:
+        """Average incidents per customer = total rows / distinct customers."""
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        customer = self._qi(columns["customer"])
+        sql = (
+            f"SELECT COUNT(*) AS [total_count], COUNT(DISTINCT {customer}) AS [customer_count] "
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''"
+        )
+        rows, meta = self._execute(sql, [], table, max_rows=1)
+        row = rows[0] if rows else {}
+        total = int(row.get("total_count") or 0)
+        customers = int(row.get("customer_count") or 0)
+        average = round(total / customers, 2) if customers else 0.0
+        return average, total, customers, meta
+
+    def customer_summary(self, customer_name: str) -> tuple[int, dict | None, dict]:
+        """Ticket count + the single latest ticket for one customer (multi-intent)."""
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["customer"])
+        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?"
+        rows, meta = self._execute(count_sql, [f"%{normalized}%"], table, max_rows=1)
+        count = int((rows[0] if rows else {}).get("total_count") or 0)
+        latest: dict | None = None
+        if count and "created" in columns:
+            selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
+            select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+            latest_sql = (
+                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? "
+                f"ORDER BY {self._qi(columns['created'])} DESC"
+            )
+            latest, _latest_meta = self._execute_one(latest_sql, [f"%{normalized}%"], table)
+        return count, latest, meta
+
+    def top_owners_in_year(self, year: int, limit: int = 10) -> tuple[list[dict], int, dict]:
+        """Rank owners by ticket count restricted to one calendar year."""
+        table, qualified, columns = self._mapping()
+        if "owner" not in columns:
+            raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        year = int(year)
+        limit = max(1, min(int(limit), 50))
+        owner = self._qi(columns["owner"])
+        created = self._qi(columns["created"])
+        sql = (
+            f"SELECT TOP {limit} {owner} AS [owner], COUNT(*) AS [ticket_count] "
+            f"FROM {qualified} WHERE {created} >= ? AND {created} < ? "
+            f"AND {owner} IS NOT NULL AND LTRIM(RTRIM({owner})) <> '' "
+            f"GROUP BY {owner} ORDER BY COUNT(*) DESC, {owner} ASC"
+        )
+        rows, meta = self._execute(
+            sql, [date(year, 1, 1).isoformat(), date(year + 1, 1, 1).isoformat()], table, max_rows=limit,
+        )
+        return rows, year, meta
+
+    def search_incidents(self, terms: list[str], limit: int = 8) -> tuple[list[dict], dict]:
+        """Keyword search over title/description for semantic-ish questions.
+
+        Used as the deterministic evidence source behind a semantic question so
+        the answer is grounded in real rows instead of an unrelated count. Every
+        term is a bound ODBC parameter; nothing is interpolated.
+        """
+        table, qualified, columns = self._mapping()
+        searchable = [key for key in ("title", "description") if key in columns]
+        if not searchable:
+            raise ValueError("ستون عنوان/توضیحات در schema جدول incident پیدا نشد.")
+        cleaned = [t.strip() for t in (terms or []) if t and len(t.strip()) >= 2][:5]
+        if not cleaned:
+            raise ValueError("عبارت جست‌وجو از سؤال قابل تشخیص نیست.")
+        limit = max(1, min(int(limit), 50))
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        clauses: list[str] = []
+        params: list[Any] = []
+        for term in cleaned:
+            for key in searchable:
+                clauses.append(f"{self._normalized_sql_expression(columns[key])} LIKE ?")
+                params.append(f"%{term.replace('ي', 'ی').replace('ك', 'ک').lower()}%")
+        order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE ({' OR '.join(clauses)}){order}"
+        return self._execute(sql, params, table, max_rows=limit)
+
+    def count_by_owner(self, owner_name: str, answered: bool = False) -> tuple[int, str, bool, dict]:
+        """Count by Owner; use ModifiedBy only as a disclosed answer proxy."""
+        table, qualified, columns = self._mapping()
+        field_key = "modified_by" if answered and "modified_by" in columns else "owner"
+        if field_key not in columns:
+            raise ValueError("ستون مالک یا تغییر‌دهنده در schema جدول incident پیدا نشد.")
+        normalized = normalize_person_name(owner_name)
+        if not normalized:
+            raise ValueError("نام مالک از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns[field_key])
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?"
+        rows, meta = self._execute(sql, [f"%{normalized}%"], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), field_key, field_key == "modified_by", meta
+
+    def top_owners(self, limit: int = 10) -> tuple[list[dict], dict]:
+        table, qualified, columns = self._mapping()
+        if "owner" not in columns:
+            raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
+        limit = max(1, min(int(limit), 50))
+        owner = self._qi(columns["owner"])
+        sql = (
+            f"SELECT TOP {limit} {owner} AS [owner], COUNT(*) AS [ticket_count] "
+            f"FROM {qualified} WHERE {owner} IS NOT NULL AND LTRIM(RTRIM({owner})) <> '' "
+            f"GROUP BY {owner} ORDER BY COUNT(*) DESC, {owner} ASC"
+        )
+        return self._execute(sql, [], table, max_rows=limit)
+
+    def list_by_customer(self, customer_name: str, limit: int = 50) -> tuple[list[dict], dict]:
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        limit = max(1, min(int(limit), 50))
+        # Customer lists are intentionally compact. Do not return the full
+        # Description field just to enumerate a customer's tickets.
+        selected = [key for key in ("ticket", "title", "created", "owner") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        expression = self._normalized_sql_expression(columns["customer"])
+        order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{order}"
+        return self._execute(sql, [f"%{normalized}%"], table, max_rows=limit)
+
+    def top_customers(self, limit: int = 10, order: str = "desc") -> tuple[list[dict], dict]:
+        """Rank customers by incident count (deterministic, read-only).
+
+        ``order`` is ``"desc"`` (most tickets) or ``"asc"`` (least tickets).
+        """
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        limit = max(1, min(int(limit), 50))
+        order = "asc" if (order or "").strip().lower() == "asc" else "desc"
+        direction = "ASC" if order == "asc" else "DESC"
+        customer = self._qi(columns["customer"])
+        sql = (
+            f"SELECT TOP {limit} {customer} AS [customer], COUNT(*) AS [ticket_count] "
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> '' "
+            f"GROUP BY {customer} ORDER BY COUNT(*) {direction}, {customer} ASC"
+        )
+        return self._execute(sql, [], table, max_rows=limit)
+
+    def count_distinct_customers(self) -> tuple[int, dict]:
+        """Count how many distinct customers have at least one incident."""
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        customer = self._qi(columns["customer"])
+        sql = (
+            f"SELECT COUNT(DISTINCT {customer}) AS [customer_count] "
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''"
+        )
+        rows, meta = self._execute(sql, [], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("customer_count") or 0), meta
+
+    def count_by_year(self, year: int) -> tuple[int, int, dict]:
+        """Count incidents whose creation date falls in the given year.
+
+        Uses a half-open date range so any index on the created column can be
+        used, exactly like :meth:`count_by_date`.
+        """
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        year = int(year)
+        start = date(year, 1, 1).isoformat()
+        end = date(year + 1, 1, 1).isoformat()
+        created = self._qi(columns["created"])
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {created} >= ? AND {created} < ?"
+        rows, meta = self._execute(sql, [start, end], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), year, meta
+
+    @staticmethod
+    def extract_year(question: str) -> int | None:
+        """Extract a 4-digit Gregorian year from a question (handles Persian digits)."""
+        q = _clean_question_value(question or "")
+        q = q.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+        match = re.search(r"\b(20\d{2})\b", q)
+        return int(match.group(1)) if match else None
+
+    @staticmethod
+    def is_least_customers(question: str) -> bool:
+        q = _clean_question_value(question or "")
+        return any(term in q for term in ("کمترین", "کم ترین", "کمترین تعداد", "کمترین"))
+
+    def count_by_date(self, day: date | str) -> tuple[int, date, dict]:
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        target = date.fromisoformat(day) if isinstance(day, str) else day
+        created = self._qi(columns["created"])
+        # Half-open range keeps an index on CreatedOn usable, unlike CAST(column).
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {created} >= ? AND {created} < ?"
+        rows, meta = self._execute(sql, [target.isoformat(), (target + timedelta(days=1)).isoformat()], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), target, meta
+
+    def get_incident_count_by_date_range(
+        self,
+        start_date: date | str,
+        end_date: date | str,
+    ) -> tuple[int, date, date, dict]:
+        """Count incidents in a caller-computed half-open date range.
+
+        Both dates are passed to pyodbc as parameters; user text is never
+        interpolated into SQL. ``end_date`` is exclusive.
+        """
+        table, qualified, columns = self._mapping()
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        start = date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
+        end = date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
+        if end <= start:
+            raise ValueError("انتهای بازه تاریخ باید بعد از ابتدای آن باشد.")
+        created = self._qi(columns["created"])
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {created} >= ? AND {created} < ?"
+        rows, meta = self._execute(sql, [start.isoformat(), end.isoformat()], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), start, end, meta
+
+    @staticmethod
+    def extract_owner_name(question: str) -> str:
+        q = _clean_question_value(question)
+        match = re.search(r"(?:مالک|مسئول|جواب داده|پاسخ داده)\s*(?:چند|چه تعداد|چقدر)?\s*(?:تیکت|کیس|case)?\s*(?:است|هست|دارد|داده)?\s*(.*)$", q, re.IGNORECASE)
+        if match and match.group(1).strip():
+            return normalize_person_name(match.group(1))
+        # Common Persian form: "حسین نظری مالک چند تیکت است؟"
+        for marker in ("مالک", "مسئول", "جواب داده", "پاسخ داده"):
+            if marker in q:
+                return normalize_person_name(q.split(marker, 1)[0])
+        # Persian shorthand: "آقای نظری چند تیکت دارد؟". The router only
+        # selects this tool for ticket-count phrasing, so the prefix is owner.
+        match = re.match(r"(.+?)\s+(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)?", q, re.IGNORECASE)
+        if match:
+            return normalize_person_name(match.group(1))
+        return ""
+
+    @staticmethod
+    def extract_customer_name(question: str) -> str:
+        q = _clean_question_value(question)
+        match = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
+        return normalize_customer_name(match.group(1)) if match else ""
+
+    @staticmethod
+    def extract_topic(question: str) -> str:
+        """Human-readable topic phrase of a semantic question (for the answer)."""
+        q = _clean_question_value(_normalize_digits(question))
+        for pattern in (
+            r"مشکلات?\s+(?:مربوط\s+به|درباره[\u200c ]?ی?|در\s*مورد|راجع\s*به)\s+(.+?)\s*$",
+            r"(?:درباره[\u200c ]?ی?|در\s*مورد|راجع\s*به)\s+(?:مشکل\s+)?(.+?)\s+(?:چه|چی|چند|کدام)",
+            r"مشکلات?\s+(.+?)\s+(?:چه|چی|چگونه)",
+        ):
+            match = re.search(pattern, q, re.IGNORECASE)
+            if match and match.group(1).strip():
+                topic = match.group(1).strip()
+                topic = re.sub(
+                    r"\s*(?:چه\s+بوده\s+است|چه\s+بوده|چه\s+درخواست\s*هایی|ثبت\s+شده|"
+                    r"چه\s+هستند|چیست|چیه|بگو|است|هست)\s*$",
+                    "", topic, flags=re.IGNORECASE,
+                ).strip()
+                if topic:
+                    return " ".join(topic.split())
+        return ""
+
+    @staticmethod
+    def extract_search_terms(question: str) -> list[str]:
+        """Content words of a semantic question, used as SQL LIKE terms.
+
+        Persian stop-words / interrogatives are dropped so the LIKE terms stay
+        on the actual topic ("دسترسی", "کاربران") instead of matching everything.
+        """
+        topic = IncidentSqlService.extract_topic(question) or _clean_question_value(question)
+        topic = _normalize_digits(topic).replace("ي", "ی").replace("ك", "ک")
+        stop = {
+            "مشکل", "مشکلات", "درباره", "دربارهٔ", "مربوط", "به", "چه", "چی", "بوده",
+            "است", "هست", "شده", "ثبت", "درخواست", "درخواستهایی", "درخواست‌هایی",
+            "های", "ها", "را", "از", "در", "با", "برای", "یک", "و", "یا", "که",
+            "این", "آن", "کدام", "چند", "چقدر", "بگو", "کن", "لیست", "تیکت",
+            "تیکتها", "تیکت‌ها", "چیست", "شود", "می", "نشان", "بده", "لطفا",
+        }
+        words = [w for w in re.split(r"[\s\u200c]+", topic) if w]
+        terms: list[str] = []
+        for word in words:
+            cleaned = word.strip("«»\"'()[]{}.,;:!؟?-–—")
+            if len(cleaned) < 3 or cleaned in stop:
+                continue
+            # Strip a common Persian plural suffix so "کاربران" also hits "کاربر".
+            base = re.sub(r"(?:ان|ها|های)$", "", cleaned) if len(cleaned) > 5 else cleaned
+            candidate = base if len(base) >= 3 else cleaned
+            if candidate not in terms:
+                terms.append(candidate)
+        return terms[:5]
+
+    @staticmethod
+    def extract_day(question: str) -> date | None:
+        q = _clean_question_value(question)
+        if "امروز" in q or "today" in q.lower():
+            return date.today()
+        if "دیروز" in q or "yesterday" in q.lower():
+            return date.today() - timedelta(days=1)
+        match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", q)
+        return date.fromisoformat(match.group(1)) if match else None
+
+    def _select_list(self, columns: dict[str, str]) -> str:
+        return ", ".join(f"{self._qi(column)} AS [{key}]" for key, column in columns.items())
+
+    def _normalized_sql_expression(self, column: str) -> str:
+        quoted = self._qi(column)
+        return f"LOWER(REPLACE(REPLACE({quoted}, N'ي', N'ی'), N'ك', N'ک'))"
+
+    def _execute_one(self, sql: str, params: list[Any], table: str) -> tuple[dict[str, Any] | None, dict]:
+        rows, meta = self._execute(sql, params, table, max_rows=1)
+        return (rows[0] if rows else None), meta
+
+    def _execute(self, sql: str, params: list[Any], table: str, max_rows: int) -> tuple[list[dict], dict]:
+        started = time.perf_counter()
+        result = self._sql().exec_readonly(sql, params=params, max_rows=max_rows, timeout=self._settings.sql_query_timeout)
+        elapsed = int((time.perf_counter() - started) * 1000)
+        rows = result.get("rows", [])
+        return rows, {
+            "source_type": "incident_sql",
+            "table": table,
+            "query_executed": True,
+            "generated_sql": sql,
+            "sql_execution_time_ms": elapsed,
+            "row_count": len(rows),
+        }
+
+
+def format_ticket_answer(ticket: str, row: dict[str, Any] | None) -> str:
+    if not row:
+        return (
+            f"تیکت «{ticket}» در جدول incident دیتابیس پیدا نشد؛ چنین شماره‌تیکتی وجود ندارد.\n"
+            "منبع: SQL Server / incident (جست‌وجوی دقیق بر اساس شماره تیکت)"
+        )
+    lines = [f"تیکت {row.get('ticket') or ticket} پیدا شد."]
+    if row.get("title"):
+        lines.append(f"عنوان: {mask_secrets(row['title'])}")
+    if row.get("description"):
+        # Credentials pasted into Description are masked, never echoed back.
+        lines.append(f"خلاصه: {mask_secrets(str(row['description']).strip())[:800]}")
+    if row.get("created"):
+        lines.append(f"تاریخ ثبت: {row['created']}")
+    if row.get("owner"):
+        lines.append(f"مالک: {row['owner']}")
+    if row.get("customer"):
+        lines.append(f"مشتری: {row['customer']}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_latest_field_answer(field_key: str, row: dict[str, Any] | None) -> str:
+    """One field of the single latest ticket (Bug A: exactly one row)."""
+    if not row:
+        return "هیچ رکوردی در جدول incident پیدا نشد.\nمنبع: SQL Server / incident"
+    labels = {
+        "customer": "شرکت/مشتری", "owner": "مالک", "title": "عنوان",
+        "created": "تاریخ ثبت", "ticket": "شماره تیکت",
+    }
+    label = labels.get(field_key, field_key)
+    value = mask_secrets(row.get(field_key)) or "نامشخص"
+    ticket = row.get("ticket") or "بدون شماره"
+    created = row.get("created") or "تاریخ نامشخص"
+    return (
+        f"{label} آخرین تیکت ثبت‌شده: {value}\n"
+        f"(آخرین تیکت: {ticket} — تاریخ ثبت: {created})\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_single_latest_answer(row: dict[str, Any] | None) -> str:
+    """The single latest ticket rendered as one record, not a list."""
+    if not row:
+        return "هیچ رکوردی در جدول incident پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = ["آخرین تیکت ثبت‌شده:"]
+    if row.get("ticket"):
+        lines.append(f"شماره تیکت: {row['ticket']}")
+    if row.get("title"):
+        lines.append(f"عنوان: {mask_secrets(row['title'])}")
+    if row.get("created"):
+        lines.append(f"تاریخ ثبت: {row['created']}")
+    if row.get("owner"):
+        lines.append(f"مالک: {row['owner']}")
+    if row.get("customer"):
+        lines.append(f"مشتری: {row['customer']}")
+    if row.get("description"):
+        lines.append(f"خلاصه: {mask_secrets(str(row['description']).strip())[:400]}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_average_per_customer_answer(average: float, total: int, customers: int) -> str:
+    return (
+        f"میانگین تعداد تیکت هر مشتری {average} است "
+        f"({total} تیکت تقسیم بر {customers} مشتری).\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_customer_summary_answer(customer: str, count: int, latest: dict | None) -> str:
+    if not count:
+        return f"برای مشتری «{customer}» تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = [f"مشتری «{customer}» در مجموع {count} تیکت دارد."]
+    if latest:
+        lines.append("آخرین تیکت این مشتری:")
+        if latest.get("ticket"):
+            lines.append(f"  شماره تیکت: {latest['ticket']}")
+        if latest.get("title"):
+            lines.append(f"  عنوان: {mask_secrets(latest['title'])}")
+        if latest.get("created"):
+            lines.append(f"  تاریخ ثبت: {latest['created']}")
+        if latest.get("owner"):
+            lines.append(f"  مالک: {latest['owner']}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_top_owners_year_answer(year: int, rows: list[dict]) -> str:
+    if not rows:
+        return f"در سال {year} برای فیلد مالک هیچ تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    lead = rows[0]
+    lines = [
+        f"در سال {year} بیشترین تعداد تیکت متعلق به {lead.get('owner') or 'نامشخص'} "
+        f"با {lead.get('ticket_count') or 0} تیکت است."
+    ]
+    if len(rows) > 1:
+        lines.append(f"رتبه‌بندی مالک‌ها در سال {year}:")
+        for index, row in enumerate(rows, start=1):
+            lines.append(f"{index}) {row.get('owner') or 'نامشخص'} - {row.get('ticket_count') or 0} تیکت")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_owner_comparison_answer(first: str, first_count: int, second: str, second_count: int) -> str:
+    """R9-style comparison with the difference computed in code, not by an LLM."""
+    difference = abs(first_count - second_count)
+    lines = [f"{first}: {first_count} تیکت", f"{second}: {second_count} تیکت"]
+    if first_count == second_count:
+        lines.append(f"هر دو تعداد تیکت برابری دارند (اختلاف {difference} است).")
+    else:
+        winner, loser = (first, second) if first_count > second_count else (second, first)
+        lines.append(f"{winner} تیکت بیشتری از {loser} دارد و اختلاف {difference} تیکت است.")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_top_customers_sum_answer(rows: list[dict], order: str = "desc") -> str:
+    """Ranked customers + the code-computed sum for the multi-intent question."""
+    if not rows:
+        return "برای فیلد مشتری هیچ تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    adjective = "کمترین" if (order or "").strip().lower() == "asc" else "بیشترین"
+    lines = [f"{len(rows)} مشتری با {adjective} تعداد تیکت:"]
+    total = 0
+    for index, row in enumerate(rows, start=1):
+        count = int(row.get("ticket_count") or 0)
+        total += count
+        lines.append(f"{index}) {row.get('customer') or 'نامشخص'} — {count}")
+    lines.append(f"مجموع تیکت‌های همین {len(rows)} مشتری: {total}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_date_list_answer(start: date, end: date, rows: list[dict]) -> str:
+    """List of tickets inside a date range (not just the count)."""
+    single_day = (end - start).days == 1
+    scope = f"تاریخ {start.isoformat()}" if single_day else f"بازه {start.isoformat()} تا قبل از {end.isoformat()}"
+    if not rows:
+        return f"در {scope} هیچ تیکتی ثبت نشده است.\nمنبع: SQL Server / incident"
+    lines = [f"در {scope} تعداد {len(rows)} تیکت ثبت شده است:"]
+    for index, row in enumerate(rows, start=1):
+        ticket = row.get("ticket") or "بدون شماره"
+        title = mask_secrets(row.get("title")) or "بدون عنوان"
+        created = row.get("created") or "تاریخ نامشخص"
+        customer = row.get("customer") or "نامشخص"
+        lines.append(f"{index}) {ticket} - {title} - {customer} - {created}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_semantic_search_answer(topic: str, rows: list[dict]) -> str:
+    """Natural Persian summary of the tickets matching a semantic topic."""
+    if not rows:
+        return (
+            f"دربارهٔ «{topic}» تیکتی در جدول incident پیدا نشد.\n"
+            "منبع: SQL Server / incident"
+        )
+    lines = [
+        f"دربارهٔ «{topic}» در مجموع {len(rows)} تیکت مرتبط پیدا شد. "
+        "خلاصهٔ موارد ثبت‌شده:"
+    ]
+    for index, row in enumerate(rows, start=1):
+        ticket = row.get("ticket") or "بدون شماره"
+        title = mask_secrets(row.get("title")) or "بدون عنوان"
+        created = str(row.get("created") or "")[:10] or "تاریخ نامشخص"
+        customer = row.get("customer") or "نامشخص"
+        lines.append(f"{index}) {ticket} — {title} (مشتری: {customer}، تاریخ: {created})")
+        description = mask_secrets(str(row.get("description") or "").strip())
+        if description:
+            lines.append(f"   شرح: {' '.join(description.split())[:200]}")
+    lines.append("منبع: SQL Server / incident (جست‌وجوی متنی در عنوان و شرح تیکت‌ها)")
+    return "\n".join(lines)
+
+
+def format_count_answer(count: int) -> str:
+    return f"در حال حاضر تعداد رکوردهای incident برابر {count} است.\nمنبع: SQL Server / incident"
+
+
+def format_latest_answer(rows: list[dict]) -> str:
+    if not rows:
+        return "هیچ رکوردی در جدول incident پیدا نشد.\nمنبع: SQL Server / incident"
+    # A single latest row is rendered as one record, never as a "list of 1".
+    if len(rows) == 1:
+        return format_single_latest_answer(rows[0])
+    lines = [f"{len(rows)} تیکت آخر بر اساس تاریخ ثبت:"]
+    for index, row in enumerate(rows, start=1):
+        ticket = row.get("ticket") or "بدون شماره"
+        title = mask_secrets(row.get("title")) or "بدون عنوان"
+        created = row.get("created") or "تاریخ نامشخص"
+        lines.append(f"{index}) {ticket} - {title} - {created}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_owner_count_answer(owner: str, count: int, used_modified_by: bool) -> str:
+    if not count:
+        field = "تغییر‌دهنده" if used_modified_by else "مالک"
+        return f"با این نام در فیلد {field} رکوردی پیدا نشد.\nمنبع: SQL Server / incident"
+    if used_modified_by:
+        return f"{owner} در {count} تیکت به‌عنوان آخرین تغییر‌دهنده ثبت شده است. این مقدار معادل تعداد پاسخ‌ها نیست.\nمنبع: SQL Server / incident"
+    return f"{owner} مالک {count} تیکت است.\nمنبع: SQL Server / incident"
+
+
+def format_top_owners_answer(rows: list[dict]) -> str:
+    if not rows:
+        return "برای فیلد مالک هیچ تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = ["مالک‌های دارای بیشترین تعداد تیکت:"]
+    for index, row in enumerate(rows, start=1):
+        lines.append(f"{index}) {row.get('owner') or 'نامشخص'} - {row.get('ticket_count') or 0} تیکت")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_customer_answer(customer: str, rows: list[dict]) -> str:
+    if not rows:
+        return f"برای مشتری «{customer}» تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = [f"برای مشتری «{customer}» {len(rows)} تیکت پیدا شد:"]
+    for index, row in enumerate(rows, start=1):
+        title = mask_secrets(row.get("title")) or "بدون عنوان"
+        lines.append(f"{index}) {row.get('ticket') or 'بدون شماره'} - {title} - {row.get('created') or 'تاریخ نامشخص'}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_date_count_answer(day: date, count: int) -> str:
+    return f"تعداد تیکت‌های ثبت‌شده در تاریخ {day.isoformat()} برابر {count} است.\nمنبع: SQL Server / incident"
+
+
+def format_date_range_count_answer(start: date, end: date, count: int) -> str:
+    return (
+        f"تعداد تیکت‌های ثبت‌شده از {start.isoformat()} تا قبل از "
+        f"{end.isoformat()} برابر {count} است.\nمنبع: SQL Server / incident"
+    )
+
+
+def format_top_customers_answer(rows: list[dict], order: str = "desc") -> str:
+    if not rows:
+        return "برای فیلد مشتری هیچ تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    adjective = "کمترین" if (order or "").strip().lower() == "asc" else "بیشترین"
+    lines = [f"مشتریان با {adjective} تعداد تیکت:"]
+    for index, row in enumerate(rows, start=1):
+        lines.append(f"{index}) {row.get('customer') or 'نامشخص'} — {row.get('ticket_count') or 0}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_distinct_customers_answer(count: int) -> str:
+    return f"تعداد مشتریانی که حداقل یک تیکت دارند: {count}\nمنبع: SQL Server / incident"
+
+
+def format_year_count_answer(year: int, count: int) -> str:
+    return f"در سال {year} تعداد تیکت‌های ثبت‌شده برابر {count} است.\nمنبع: SQL Server / incident"
+
+
+def normalize_person_name(value: str) -> str:
+    value = _clean_question_value(value)
+    value = re.sub(r"\b(آقای|خانم|جناب|سرکار|mr|mrs|ms)\b", " ", value, flags=re.IGNORECASE)
+    value = re.sub(r"\b(چند|چه تعداد|چقدر|تیکت|کیس|case|است|هست|دارد|را|رو)\b.*$", "", value, flags=re.IGNORECASE)
+    return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
+
+
+def normalize_customer_name(value: str) -> str:
+    value = _clean_question_value(value)
+    value = re.sub(r"\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده).*$", "", value, flags=re.IGNORECASE)
+    # Trailing question verbs / second-intent words ("... تعداد تیکت و آخرین
+    # تیکت را بگو") must not become part of the customer name.
+    value = re.sub(
+        r"\s+(?:لیست|نمایش|نشان|کن|بده|بگو|تیکت|کیس|case|تعداد|چند|چقدر|آخرین|اخرین|"
+        r"جدیدترین|مجموع|میانگین|اطلاعات|وضعیت|خلاصه|گزارش)\b.*$",
+        "", value, flags=re.IGNORECASE,
+    )
+    return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
+
+
+def _clean_question_value(value: str) -> str:
+    return re.sub(r"[؟?،,!.]", " ", value or "").strip()
