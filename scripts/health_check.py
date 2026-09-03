@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 # Make ``app`` importable regardless of the CWD (mirrors check_remote_embedding.py).
-_BACKEND = str(Path(__file__).resolve().parent.parent / "backend")
+_BACKEND = str(Path(__file__).resolve().parent.parent / "bachend")
 if _BACKEND not in sys.path:
     sys.path.insert(0, _BACKEND)
 

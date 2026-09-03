@@ -4,7 +4,7 @@ REM ============================================================
 REM  deploy_backend.bat  -  prepare the backend on a Windows Server
 REM
 REM  Run this from the project root (the folder that contains
-REM  requirements.txt and backend\), e.g.:
+REM  requirements.txt and bachend\), e.g.:
 REM       cd C:\ai-platform
 REM       deploy_backend.bat
 REM
@@ -45,7 +45,7 @@ REM  1) Create the project path / runtime folders
 REM ---------------------------------------------------------
 echo.
 echo [1/6] Creating runtime folders ...
-if not exist "%ROOT%backend"  mkdir "%ROOT%backend"
+if not exist "%ROOT%bachend"  mkdir "%ROOT%bachend"
 if not exist "%ROOT%data"         mkdir "%ROOT%data"
 if not exist "%ROOT%data\logs"    mkdir "%ROOT%data\logs"
 if not exist "%ROOT%data\vectorstore" mkdir "%ROOT%data\vectorstore"
@@ -56,11 +56,11 @@ REM ---------------------------------------------------------
 REM  2) Create the Python virtual environment
 REM ---------------------------------------------------------
 echo.
-echo [2/6] Creating virtual environment (backend\.venv) ...
-if exist "%ROOT%backend\.venv" (
+echo [2/6] Creating virtual environment (bachend\.venv) ...
+if exist "%ROOT%bachend\.venv" (
     echo       .venv already exists; keeping it.
 ) else (
-    python -m venv "%ROOT%backend\.venv"
+    python -m venv "%ROOT%bachend\.venv"
     if errorlevel 1 (
         echo [ERROR] Failed to create the virtual environment.
         pause
@@ -69,10 +69,10 @@ if exist "%ROOT%backend\.venv" (
     echo       .venv created.
 )
 
-set "PIP=%ROOT%backend\.venv\Scripts\pip.exe"
-set "PYEXE=%ROOT%backend\.venv\Scripts\python.exe"
+set "PIP=%ROOT%bachend\.venv\Scripts\pip.exe"
+set "PYEXE=%ROOT%bachend\.venv\Scripts\python.exe"
 if not exist "%PIP%" (
-    echo [ERROR] pip not found in backend\.venv\Scripts.
+    echo [ERROR] pip not found in bachend\.venv\Scripts.
     pause
     exit /b 1
 )
@@ -97,7 +97,7 @@ REM  4) Prepare the backend (config check + embedding model note)
 REM ---------------------------------------------------------
 echo.
 echo [4/6] Preparing backend ...
-pushd "%ROOT%backend"
+pushd "%ROOT%bachend"
 "%PYEXE%" -c "import fastapi,uvicorn,pydantic_settings,chromadb,sentence_transformers,pyodbc; print('      Core imports OK.')"
 if errorlevel 1 (
     echo [ERROR] A core backend import failed. See output above.
@@ -132,7 +132,7 @@ REM  6) Verify the whole install
 REM ---------------------------------------------------------
 echo.
 echo [6/6] Verifying install ...
-pushd "%ROOT%backend"
+pushd "%ROOT%bachend"
 "%PYEXE%" -c "from app.core.config import get_settings; s=get_settings(); print('      Settings OK. data_dir=%s' % s.data_dir); print('      embedding_provider=%s model=%s' % (s.embedding_provider, s.local_embedding_model))"
 set "VERIFY_RC=%ERRORLEVEL%"
 popd
