@@ -683,6 +683,24 @@ class QuestionRouter:
         multi_table = any(t in q for t in _MULTI_TABLE_TERMS) and any(
             t in q for t in ("هر ", "همه", "تمام", "اصلی", "به تفکیک")
         )
+        # A bare entity in a count sentence («تعداد تیکت های شیخی») must never
+        # silently drop the name and report the whole-system total. Route it to
+        # the entity-count tool (which disambiguates owner/customer via the DB).
+        count_entity = IncidentSqlService.extract_entity_candidate(question)
+        if (
+            count_phrasing
+            and has_subject
+            and count_entity is not None
+            and count_entity[1]
+            and not any(t in q for t in _OWNER_TERMS)
+            and not any(t in q for t in _CUSTOMER_TERMS)
+        ):
+            return RouteDecision(
+                QuestionRoute.INCIDENT_OWNER_SQL,
+                0.9,
+                "count by bare entity name",
+                {"kind": count_entity[0] or "candidate", "name": count_entity[1]},
+            )
         if (
             count_phrasing
             and has_subject

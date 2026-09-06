@@ -477,6 +477,20 @@ class IncidentSqlService:
         rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), field_key, field_key == "modified_by", meta
 
+    def count_by_customer(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count tickets for one customer by normalized parameterized LIKE."""
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
     def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
         if "owner" not in columns:
@@ -608,26 +622,19 @@ class IncidentSqlService:
 
     @staticmethod
     def extract_owner_name(question: str) -> str:
-        q = _clean_question_value(question)
-        match = re.search(r"(?:مالک|مسئول|جواب داده|پاسخ داده)\s*(?:چند|چه تعداد|چقدر)?\s*(?:تیکت|کیس|case)?\s*(?:است|هست|دارد|داده)?\s*(.*)$", q, re.IGNORECASE)
-        if match and match.group(1).strip():
-            return normalize_person_name(match.group(1))
-        # Common Persian form: "حسین نظری مالک چند تیکت است؟"
-        for marker in ("مالک", "مسئول", "جواب داده", "پاسخ داده"):
-            if marker in q:
-                return normalize_person_name(q.split(marker, 1)[0])
-        # Persian shorthand: "آقای نظری چند تیکت دارد؟". The router only
-        # selects this tool for ticket-count phrasing, so the prefix is owner.
-        match = re.match(r"(.+?)\s+(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)?", q, re.IGNORECASE)
-        if match:
-            return normalize_person_name(match.group(1))
+        """Extract an owner name (unified chain delegate; owner hint only)."""
+        extracted = IncidentSqlService.extract_entity_candidate(question)
+        if extracted is not None and extracted[0] == "owner":
+            return extracted[1]
         return ""
 
     @staticmethod
     def extract_customer_name(question: str) -> str:
-        q = _clean_question_value(question)
-        match = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
-        return normalize_customer_name(match.group(1)) if match else ""
+        """Extract a customer name (unified chain delegate; customer hint only)."""
+        extracted = IncidentSqlService.extract_entity_candidate(question)
+        if extracted is not None and extracted[0] == "customer":
+            return extracted[1]
+        return ""
 
     # Owner honorifics that mark the word AFTER the latest ticket subject as a
     # person (owner), not a company (customer).
@@ -680,6 +687,77 @@ class IncidentSqlService:
         if candidate:
             return ("candidate", candidate)
         return None
+
+    @staticmethod
+    def extract_entity_candidate(question: str) -> tuple[str | None, str | None] | None:
+        """Unified entity candidate extraction, shared by every entity tool.
+
+        Returns ``(kind_hint, candidate)`` where ``kind_hint`` is ``"customer"``,
+        ``"owner"``, or ``None`` (disambiguate against the DB). Returns ``None``
+        when no entity is present. Handles: the latest-ticket phrase (delegates to
+        :meth:`extract_latest_entity`), «مشتری/شرکت X», «X مالک …», an honorific
+        («آقای X»), and the count genitive «تعداد تیکت های X».
+        """
+        # The phase-1 latest-phrase extractor already handles honorific/customer/
+        # bare forms after the latest subject; reuse it unchanged.
+        latest = IncidentSqlService.extract_latest_entity(question)
+        if latest is not None:
+            kind, name = latest
+            hint = None if kind == "candidate" else kind
+            return (hint, name)
+
+        q = _clean_question_value(_normalize_digits(question or "")).lower()
+        q = _normalize_alef(q)
+
+        # Customer marker: name after «مشتری/شرکت».
+        m = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
+        if m:
+            candidate = normalize_customer_name(m.group(1))
+            return ("customer", candidate) if candidate else (None, None)
+
+        # Owner: name BEFORE «مالک/مسئول/…» (the common «X مالک …» form).
+        m = re.search(r"(.+?)\s+(?:مالک|مسئول|پاسخ\s*داده|جواب\s*داده)\b", q, re.IGNORECASE)
+        if m:
+            candidate = normalize_person_name(m.group(1))
+            return ("owner", candidate) if candidate else (None, None)
+
+        # Honorific (no «مالک»): name after «آقای/خانم/…».
+        m = re.search(
+            r"(?:اقای|اقا|خانم|خانوم|سرکار|مهندس|دکتر|استاد|جناب)\s+(.+)$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            candidate = normalize_person_name(m.group(1))
+            return ("owner", candidate) if candidate else (None, None)
+
+        # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
+        # «ها») is REQUIRED, so a plain total («چند تیکت داریم؟») is never hijacked.
+        m = re.search(
+            r"\b(?:تعداد|چند|چندتا)\s+(?:تیکت|کیس|case)[\s\u200c]+(?:های|ها)[\s\u200c]+(.+)$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            candidate = _candidate_name(m.group(1))
+            return (None, candidate) if candidate else (None, None)
+
+        return None
+
+    def resolve_entity(self, question: str) -> tuple[str, str | None, bool]:
+        """Resolve a question's entity to a concrete DB name (unified chain).
+
+        Returns ``(kind, matched_name, ambiguous)`` with ``kind`` in
+        ``"customer"`` / ``"owner"`` / ``"none"``. ``"none"`` means the candidate
+        matched nothing, so the caller must answer «پیدا نشد» and never fall back
+        to an unfiltered query.
+        """
+        extracted = IncidentSqlService.extract_entity_candidate(question)
+        if extracted is None:
+            return "none", None, False
+        hint, candidate = extracted
+        if not candidate:
+            return "none", None, False
+        owners, customers = self.distinct_entity_lists()
+        return _resolve_with_lists(hint, candidate, owners, customers)
 
     @staticmethod
     def extract_topic(question: str) -> str:
@@ -998,6 +1076,12 @@ def format_owner_count_answer(owner: str, count: int, used_modified_by: bool) ->
     return f"{owner} مالک {count} تیکت است.\nمنبع: SQL Server / incident"
 
 
+def format_customer_count_answer(customer: str, count: int) -> str:
+    if not count:
+        return f"مشتری‌ای با نام «{customer}» پیدا نشد.\nمنبع: SQL Server / incident"
+    return f"مشتری «{customer}» در مجموع {count} تیکت دارد.\nمنبع: SQL Server / incident"
+
+
 def format_top_owners_answer(rows: list[dict]) -> str:
     if not rows:
         return "برای فیلد مالک هیچ تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
@@ -1169,6 +1253,17 @@ def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customer
     if owner_match:
         return "owner", owner_match, False
     return "none", None, False
+
+
+def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool]:
+    """Resolve an extracted (hint, candidate) pair against the DB name lists."""
+    if hint == "customer":
+        matched = _find_entity_match(candidate, distinct_customers)
+        return ("customer", matched or candidate, False) if matched else ("none", None, False)
+    if hint == "owner":
+        matched = _find_entity_match(candidate, distinct_owners)
+        return ("owner", matched or candidate, False) if matched else ("none", None, False)
+    return disambiguate_entity(candidate, distinct_owners, distinct_customers)
 
 
 def _clean_question_value(value: str) -> str:

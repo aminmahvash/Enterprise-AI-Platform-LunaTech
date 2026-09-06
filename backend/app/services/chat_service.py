@@ -878,6 +878,7 @@ class ChatService:
             format_average_per_customer_answer,
             format_count_answer,
             format_customer_answer,
+            format_customer_count_answer,
             format_customer_summary_answer,
             format_date_count_answer,
             format_date_list_answer,
@@ -1016,11 +1017,15 @@ class ChatService:
                     "rows": [{"average_per_customer": average, "total_count": total, "customer_count": customers}],
                 }
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL:
-                customer = service.extract_customer_name(question)
-                count, latest, meta = service.customer_summary(customer, range_start, range_end)
-                answer = format_customer_summary_answer(customer, count, latest)
-                row = {"customer": customer, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
-                table = {"columns": list(row.keys()), "rows": [row]}
+                kind, name, _ambiguous = service.resolve_entity(question)
+                if kind == "none" or not name:
+                    answer = format_customer_summary_answer(name or "؟", 0, None)
+                    table = {"columns": [], "rows": []}
+                else:
+                    count, latest, meta = service.customer_summary(name, range_start, range_end)
+                    answer = format_customer_summary_answer(name, count, latest)
+                    row = {"customer": name, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
+                    table = {"columns": list(row.keys()), "rows": [row]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL:
                 params = decision.params or {}
                 year = params.get("year") or service.extract_year(question)
@@ -1064,20 +1069,35 @@ class ChatService:
                 answer = format_date_list_answer(start, end, rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_OWNER_SQL:
-                owner = service.extract_owner_name(question)
-                answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
-                count, _field, used_modified_by, meta = service.count_by_owner(owner, answered=answered, start_date=range_start, end_date=range_end)
-                answer = format_owner_count_answer(owner, count, used_modified_by)
-                table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                # Count by entity (owner or customer), resolved through the one
+                # shared chain. No-match -> «پیدا نشد», never a whole-system total.
+                kind, resolved_name, _ambiguous = service.resolve_entity(question)
+                name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
+                if kind == "none" or not name:
+                    answer = format_latest_entity_answer("none", name or "؟", None)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                elif kind == "customer":
+                    count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
+                    answer = format_customer_count_answer(name, count)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                else:
+                    answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
+                    count, _field, used_modified_by, meta = service.count_by_owner(name, answered=answered, start_date=range_start, end_date=range_end)
+                    answer = format_owner_count_answer(name, count, used_modified_by)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_SQL:
                 rows, meta = service.top_owners(service.extract_limit(question, default=10), range_start, range_end)
                 answer = format_top_owners_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
-                customer = service.extract_customer_name(question)
-                rows, meta = service.list_by_customer(customer, service.extract_limit(question, default=50), range_start, range_end)
-                answer = format_customer_answer(customer, rows)
-                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                kind, name, _ambiguous = service.resolve_entity(question)
+                if kind == "none" or not name:
+                    answer = format_customer_answer(name or "؟", [])
+                    table = {"columns": [], "rows": []}
+                else:
+                    rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
+                    answer = format_customer_answer(name, rows)
+                    table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"
                 limit = service.extract_limit(question, default=1 if "کدام" in question else 10)

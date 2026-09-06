@@ -310,6 +310,52 @@ def test_bare_name_entity_and_no_match() -> None:
     check("'اخرین تیکت ۵ تا اخیر' -> global latest", route("اخرین تیکت ۵ تا اخیر"), QuestionRoute.INCIDENT_LATEST_SQL)
 
 
+def test_unified_entity_resolution() -> None:
+    """Unified entity resolution across ALL entity tools (no per-tool copy-paste).
+
+    Positive + negative for count-by-owner/customer: a bare name in a count
+    sentence must resolve to the concrete DB owner/customer, never silently drop
+    the filter and report a whole-system total.
+    """
+    print("H) unified entity resolution (count / owner / customer)")
+    xc = IncidentSqlService.extract_entity_candidate
+    xe = IncidentSqlService.extract_latest_entity
+    owners = ["صبا شیخی", "حسین نظری", "مائده خراسانی", "مهسا رضایی"]
+    customers = ["نیرو فراب پاسارگاد", "تشک پارسینا"]
+
+    # 1) «تعداد تیکت های شیخی» -> owner «صبا شیخی» (not whole-system total).
+    check("'تعداد تیکت های شیخی' -> candidate 'شیخی'", xc("تعداد تیکت های شیخی"), (None, "شیخی"))
+    check("'تعداد تیکت های شیخی' -> owner count route", route("تعداد تیکت های شیخی"), QuestionRoute.INCIDENT_OWNER_SQL)
+    kind, matched, _a = disambiguate_entity("شیخی", owners, customers)
+    check("'شیخی' -> owner", kind, "owner")
+    check("owner matched full name", matched, "صبا شیخی")
+
+    # 2) «صبا شیخی مالک چند تیکته؟» -> owner «صبا شیخی» (regression: was «ه» -> 982).
+    check("'صبا شیخی مالک چند تیکته؟' -> owner 'صبا شیخی'", xc("صبا شیخی مالک چند تیکته؟"), ("owner", "صبا شیخی"))
+    check("'صبا شیخی مالک چند تیکته؟' -> owner count route", route("صبا شیخی مالک چند تیکته؟"), QuestionRoute.INCIDENT_OWNER_SQL)
+
+    # 3) «تعداد تیکت های زرنگی» -> no match -> «پیدا نشد» (never 1743).
+    kind, matched, _a = disambiguate_entity("زرنگی", owners, customers)
+    check("'زرنگی' -> none", kind, "none")
+    check_true("'زرنگی' not-found message", "پیدا نشد" in format_latest_entity_answer("none", "زرنگی", None))
+
+    # 4) «تعداد تیکت های نیرو فراب» -> customer «نیرو فراب پاسارگاد».
+    check("'تعداد تیکت های نیرو فراب' -> candidate", xc("تعداد تیکت های نیرو فراب"), (None, "نیرو فراب"))
+    kind, matched, _a = disambiguate_entity("نیرو فراب", owners, customers)
+    check("'نیرو فراب' -> customer", kind, "customer")
+    check("customer matched full name", matched, "نیرو فراب پاسارگاد")
+
+    # 5) «حسین نظری مالک چند تیکت است؟» -> owner «حسین نظری» (current behavior).
+    check("'حسین نظری مالک چند تیکت است؟' -> owner", xc("حسین نظری مالک چند تیکت است؟"), ("owner", "حسین نظری"))
+
+    # 6) «کدام مالک بیشترین تیکت را دارد» -> still top-owners (ranking, unchanged).
+    check("'کدام مالک بیشترین تیکت را دارد' -> top owners", route("کدام مالک بیشترین تیکت را دارد"), QuestionRoute.INCIDENT_TOP_OWNERS_SQL)
+
+    # 7) phase-1 latest-entity cases still untouched.
+    check("'آخرین تیکت آقای سراج' -> owner", xe("آخرین تیکت آقای سراج"), ("owner", "سراج"))
+    check("'آخرین تیکت نیرو فراب' -> candidate", xe("آخرین تیکت نیرو فراب"), ("candidate", "نیرو فراب"))
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -326,6 +372,7 @@ def main() -> int:
         test_entity_extraction_and_honorifics,
         test_latest_entity_routing,
         test_bare_name_entity_and_no_match,
+        test_unified_entity_resolution,
     ):
         test()
         print()
