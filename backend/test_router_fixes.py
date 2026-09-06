@@ -17,9 +17,11 @@ sys.path.insert(0, "backend")
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
     format_latest_answer,
+    format_latest_entity_answer,
     format_owner_comparison_answer,
     format_ticket_answer,
     format_top_customers_sum_answer,
+    mask_rows,
     mask_secrets,
 )
 from app.services.question_router import QuestionRoute, get_question_router  # noqa: E402
@@ -215,6 +217,54 @@ def test_formatters() -> None:
     check_true("sum computed in code", "مجموع تیکت‌های همین 2 مشتری: 8" in summed, summed)
 
 
+def test_three_layer_masking() -> None:
+    """Bug 1: a credential is masked in evidence (to LLM), rows (to UI) AND text."""
+    print("F2) three-layer secret masking")
+    secret = "Shayan462@"
+    evidence = {"title": f"password: {secret}", "description": "username: someuser"}
+    # Layer 1/2: a synthetic evidence row, once masked, must drop the secret.
+    masked_row = mask_rows([evidence])[0]
+    check_true("row cell masked", secret not in masked_row["title"], f"-> {masked_row['title']!r}")
+    check_true("label kept", "***" in masked_row["title"], f"-> {masked_row['title']!r}")
+    # Layer 3: the final formatter must not echo the secret back.
+    answer = format_latest_entity_answer("owner", "سراج", {"title": f"password: {secret}", "ticket": "CAS-1"})
+    check_true("format masks secret", secret not in answer, answer)
+    # A raw evidence string sent to the LLM must also be masked.
+    check_true("evidence text masked", secret not in mask_secrets(f"رمز عبور: {secret}"), "")
+
+
+def test_latest_entity_no_match_guard() -> None:
+    """Bug 2: a missing entity must yield «پیدا نشد», never an unfiltered result."""
+    print("G2) latest-entity no-match guard")
+    answer = format_latest_entity_answer("owner", "سراج", None)
+    check_true("no-match says not found", "پیدا نشد" in answer, answer)
+    check_true("no-match names the entity", "سراج" in answer, answer)
+    customer_answer = format_latest_entity_answer("customer", "پارس فریم", None)
+    check_true("customer no-match not found", "پیدا نشد" in customer_answer, customer_answer)
+
+
+def test_entity_extraction_and_honorifics() -> None:
+    """Bug 2: honorifics are stripped; functional words never become an entity."""
+    print("G3) entity extraction + honorifics")
+    xe = IncidentSqlService.extract_latest_entity
+    check("'آخرین تیکت آقای سراج' -> owner 'سراج'", xe("آخرین تیکت آقای سراج"), ("owner", "سراج"))
+    check("'آخرین تیکت شرکت پارس فریم مال کیه' -> customer 'پارس فریم'", xe("آخرین تیکت شرکت پارس فریم مال کیه"), ("customer", "پارس فریم"))
+    check("'آخرین تیکت آقای امید سراج' strips honorific", xe("آخرین تیکت آقای امید سراج"), ("owner", "امید سراج"))
+    check("'مالکِ آخرین تیکت کیست؟' -> no entity", xe("مالکِ آخرین تیکت کیست؟"), None)
+    check("'آخرین تیکت ثبت‌شده چیست؟' -> no entity", xe("آخرین تیکت ثبت‌شده چیست؟"), None)
+    # «۲ مشتری اول از نظر ...» must not invent a customer named «اول از نظر».
+    check("'۲ مشتری اول از نظر ...' -> no customer", IncidentSqlService.extract_customer_name("۲ مشتری اول از نظر تعداد تیکت را بگو"), "")
+
+
+def test_latest_entity_routing() -> None:
+    """Bug 2 anti-collision: entity-latest vs field-of-latest vs global latest."""
+    print("G4) latest-entity routing anti-collision")
+    check("'آخرین تیکت آقای سراج' -> entity route", route("آخرین تیکت آقای سراج"), QuestionRoute.INCIDENT_LATEST_ENTITY_SQL)
+    check("'آخرین تیکت شرکت پارس فریم مال کیه' -> entity route", route("آخرین تیکت شرکت پارس فریم مال کیه"), QuestionRoute.INCIDENT_LATEST_ENTITY_SQL)
+    check("'مالکِ آخرین تیکت کیست؟' -> still field-of-latest", route("مالکِ آخرین تیکت کیست؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+    check("'آخرین تیکت ثبت‌شده چیست؟' -> still global latest", route("آخرین تیکت ثبت‌شده چیست؟"), QuestionRoute.INCIDENT_LATEST_SQL)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -226,6 +276,10 @@ def main() -> int:
         test_ticket_routes,
         test_secret_masking,
         test_formatters,
+        test_three_layer_masking,
+        test_latest_entity_no_match_guard,
+        test_entity_extraction_and_honorifics,
+        test_latest_entity_routing,
     ):
         test()
         print()

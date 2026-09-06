@@ -82,6 +82,23 @@ def mask_secrets(value: Any) -> str:
     return _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
 
 
+def mask_row(row: Any) -> Any:
+    """Mask secrets in every string cell of a result row.
+
+    Used for the raw rows/meta returned to the frontend (layer 2) so a
+    credential in a Title/Description cell is never serialized back to the UI.
+    Non-string cells (numbers, dates, None) pass through untouched.
+    """
+    if not isinstance(row, dict):
+        return row
+    return {k: (mask_secrets(v) if isinstance(v, str) else v) for k, v in row.items()}
+
+
+def mask_rows(rows: list | None) -> list:
+    """Mask secrets across a list of result rows (see :func:`mask_row`)."""
+    return [mask_row(r) for r in (rows or [])]
+
+
 def _normalize_digits(value: str) -> str:
     return (value or "").translate(_DIGIT_TRANSLATE)
 
@@ -260,6 +277,35 @@ class IncidentSqlService:
         )
         row, meta = self._execute_one(sql, params, table)
         return row, resolved, meta
+
+    def latest_incident_by_entity(self, field_key: str, name: str, start_date=None, end_date=None) -> tuple[dict[str, Any] | None, dict]:
+        """Latest incident filtered by an owner/customer name (parameterized LIKE).
+
+        ``field_key`` is ``"owner"`` or ``"customer"``. Returns the single latest
+        matching row, or ``None`` when no entity matches. The caller must render
+        a clear «پیدا نشد» message and MUST NOT fall back to an unfiltered latest
+        (that would silently answer for the whole system instead of the entity).
+        """
+        table, qualified, columns = self._mapping()
+        if field_key not in columns:
+            raise ValueError("ستون مالک یا مشتری در schema جدول incident پیدا نشد.")
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        normalized = (
+            normalize_person_name(name) if field_key == "owner"
+            else normalize_customer_name(name)
+        )
+        if not normalized:
+            raise ValueError("نام مالک/مشتری از سؤال قابل تشخیص نیست.")
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        expression = self._normalized_sql_expression(columns[field_key])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = (
+            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
+            f"ORDER BY {self._qi(columns['created'])} DESC"
+        )
+        return self._execute_one(sql, [f"%{normalized}%", *date_params], table)
 
     def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
         """List (not just count) the incidents inside a half-open date range."""
@@ -541,6 +587,46 @@ class IncidentSqlService:
         match = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
         return normalize_customer_name(match.group(1)) if match else ""
 
+    # Owner honorifics that mark the word AFTER the latest ticket subject as a
+    # person (owner), not a company (customer).
+    _OWNER_HONORIFICS = (
+        "آقای", "آقا", "خانم", "خانوم", "سرکار", "مهندس", "دکتر", "استاد",
+        "جناب", "mr", "mrs", "ms",
+    )
+
+    @staticmethod
+    def extract_latest_entity(question: str) -> tuple[str, str] | None:
+        """Return ``(kind, name)`` for «آخرین تیکتِ <owner/customer entity>».
+
+        ``kind`` is ``"owner"`` (a person, e.g. «آخرین تیکت آقای سراج») or
+        ``"customer"`` (a company, e.g. «آخرین تیکت شرکت پارس فریم مال کیه»).
+        The entity must appear AFTER the latest subject: «مالکِ آخرین تیکت»
+        (field BEFORE the subject) and «آخرین تیکت» (no name) return ``None`` so
+        their existing routes are never hijacked.
+        """
+        q = _clean_question_value(_normalize_digits(question or "")).lower()
+        match = re.search(
+            r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s*(.+)$",
+            q,
+            re.IGNORECASE,
+        )
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        if not rest:
+            return None
+        # A company marker (شرکت / مشتری) means a customer; the marker word
+        # itself is not part of the stored name (names may or may not include
+        # «شرکت», so a LIKE without it is safer).
+        if _CUSTOMER_MARKER_RE.search(rest):
+            name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+            return ("customer", name) if name else None
+        # An owner honorific means a person; strip it and keep the surname only.
+        if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+            name = normalize_person_name(rest)
+            return ("owner", name) if name else None
+        return None
+
     @staticmethod
     def extract_topic(question: str) -> str:
         """Human-readable topic phrase of a semantic question (for the answer)."""
@@ -666,6 +752,31 @@ def format_latest_field_answer(field_key: str, row: dict[str, Any] | None) -> st
         f"(آخرین تیکت: {ticket} — تاریخ ثبت: {created})\n"
         "منبع: SQL Server / incident"
     )
+
+
+def format_latest_entity_answer(kind: str, name: str, row: dict[str, Any] | None) -> str:
+    """Latest ticket of a named owner/customer, with an explicit no-match guard.
+
+    ``kind`` is ``"owner"`` or ``"customer"``. If no row matches the entity the
+    answer says so plainly («پیدا نشد») instead of falling back to a whole-system
+    latest ticket.
+    """
+    entity_label = "مالک" if kind == "owner" else "مشتری"
+    if not row:
+        return f"{entity_label}ی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = [f"آخرین تیکتِ {entity_label} «{name}»:"]
+    if row.get("ticket"):
+        lines.append(f"شماره تیکت: {row['ticket']}")
+    if row.get("title"):
+        lines.append(f"عنوان: {mask_secrets(row['title'])}")
+    if row.get("owner"):
+        lines.append(f"مالک: {row['owner']}")
+    if row.get("customer"):
+        lines.append(f"مشتری: {row['customer']}")
+    if row.get("created"):
+        lines.append(f"تاریخ ثبت: {str(row['created'])[:10]}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
 
 
 def format_single_latest_answer(row: dict[str, Any] | None) -> str:
@@ -883,8 +994,8 @@ def format_year_count_answer(year: int, count: int) -> str:
 
 def normalize_person_name(value: str) -> str:
     value = _clean_question_value(value)
-    value = re.sub(r"\b(آقای|خانم|جناب|سرکار|mr|mrs|ms)\b", " ", value, flags=re.IGNORECASE)
     value = re.sub(r"\b(چند|چه تعداد|چقدر|تیکت|کیس|case|است|هست|دارد|را|رو)\b.*$", "", value, flags=re.IGNORECASE)
+    value = _strip_entity_noise(value)
     return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
 
 
@@ -898,7 +1009,29 @@ def normalize_customer_name(value: str) -> str:
         r"جدیدترین|مجموع|میانگین|اطلاعات|وضعیت|خلاصه|گزارش)\b.*$",
         "", value, flags=re.IGNORECASE,
     )
+    value = _strip_entity_noise(value)
     return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
+
+
+# ---- Entity noise stripping (Bug 2) --------------------------------------
+# Honorifics and ranking/functional words must NEVER become part of an extracted
+# owner/customer name. «آقای سراج» -> «سراج», «۲ مشتری اول از نظر ...» -> "".
+_HONORIFIC_RE = re.compile(
+    r"\b(?:آقای|آقا|خانم|خانوم|سرکار|مهندس|دکتر|استاد|جناب|mr|mrs|ms)\b",
+    re.IGNORECASE,
+)
+_FUNCTIONAL_ENTITY_RE = re.compile(
+    r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست)\b",
+    re.IGNORECASE,
+)
+# Company/customer marker words that are part of the *question*, not the name.
+_CUSTOMER_MARKER_RE = re.compile(r"\b(?:شرکت|مشتری|customer)\b", re.IGNORECASE)
+
+
+def _strip_entity_noise(value: str) -> str:
+    value = _HONORIFIC_RE.sub(" ", value or "")
+    value = _FUNCTIONAL_ENTITY_RE.sub(" ", value or "")
+    return " ".join(value.split())
 
 
 def _clean_question_value(value: str) -> str:

@@ -26,6 +26,7 @@ from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
 from app.sql.safety import validate_select, UnsafeSqlError
 from app.services.hybrid_router import HybridRouter, TaskCategory
+from app.services.incident_sql import mask_rows
 
 logger = logging.getLogger(__name__)
 
@@ -285,6 +286,10 @@ class SqlAnalyticsService:
         exec_ms = int((time.perf_counter() - t_exec) * 1000)
         rows = result.get("rows", []) if result else []
         columns = result.get("columns", []) if result else []
+        # Mask any credential in text cells before they reach the answer LLM
+        # (layer 1) and before the raw rows are returned to the frontend
+        # (layer 2). Numbers/dates pass through untouched.
+        rows = mask_rows(rows)
         truncated = bool(result and result.get("truncated"))
         logger.info("[SQL] query_completed request_id=%s rows=%d duration_ms=%d truncated=%s", rid or "-", len(rows), exec_ms, truncated)
 

@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum
 
+from app.services.incident_sql import IncidentSqlService
+
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,7 @@ class QuestionRoute(str, Enum):
     INCIDENT_YEAR_COUNT_SQL = "INCIDENT_YEAR_COUNT_SQL"
     # Deterministic routes added while fixing bugs A/C/E/G.
     INCIDENT_LATEST_FIELD_SQL = "INCIDENT_LATEST_FIELD_SQL"
+    INCIDENT_LATEST_ENTITY_SQL = "INCIDENT_LATEST_ENTITY_SQL"
     INCIDENT_DATE_LIST_SQL = "INCIDENT_DATE_LIST_SQL"
     INCIDENT_AVG_CUSTOMER_SQL = "INCIDENT_AVG_CUSTOMER_SQL"
     INCIDENT_CUSTOMER_SUMMARY_SQL = "INCIDENT_CUSTOMER_SUMMARY_SQL"
@@ -626,6 +629,23 @@ class QuestionRouter:
 
         # These deterministic incident tools avoid an unnecessary LLM SQL
         # generation step and guarantee actual ORDER BY / COUNT behavior.
+        # ---- latest ticket OF a named owner/customer (entity AFTER subject) ---
+        # Placed AFTER the field-of-latest branch above (which needs the field
+        # word BEFORE «آخرین») and BEFORE the generic INCIDENT_LATEST_SQL
+        # fallback, so «آخرین تیکت آقای سراج» resolves to an entity filter
+        # instead of a whole-system latest, while «مالکِ آخرین تیکت» (no name,
+        # field before) and «آخرین تیکت» (no name) keep their existing routes.
+        # extract_latest_entity only fires when an owner+honorific or a company
+        # marker follows the subject, so a bare latest ask is never hijacked.
+        latest_entity = IncidentSqlService.extract_latest_entity(question)
+        if latest_entity is not None:
+            kind, name = latest_entity
+            return RouteDecision(
+                QuestionRoute.INCIDENT_LATEST_ENTITY_SQL,
+                0.95,
+                f"latest ticket of a {kind} entity",
+                {"kind": kind, "name": name},
+            )
         if any(t in q for t in _LATEST_TERMS) and any(t in q for t in ("تیکت", "کیس", "case", "incident")):
             return RouteDecision(QuestionRoute.INCIDENT_LATEST_SQL, 0.95, "latest incident request")
         # ---- Bug E: total-count synonyms all reach count_all ------------------

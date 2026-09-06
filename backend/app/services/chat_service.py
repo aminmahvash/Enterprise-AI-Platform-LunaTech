@@ -27,6 +27,7 @@ from app.services.file_service import FileService, is_ready
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
+from app.services.incident_sql import mask_rows, mask_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +215,7 @@ class ChatService:
             keep = [r for r in records if r.distance is None or r.distance <= threshold]
             result = [
                 {
-                    "text": r.text,
+                    "text": mask_secrets(r.text),
                     "score": r.distance,
                     "distance": r.distance,
                     "record_id": r.metadata.get("record_id"),
@@ -800,9 +801,9 @@ class ChatService:
         sources = [
             {
                 "text": (
-                    f"تیکت {r.get('ticket')} — {r.get('title')} "
-                    f"(مشتری: {r.get('customer')}، مالک: {r.get('owner')}، تاریخ: {r.get('created')})\n"
-                    f"{str(r.get('description') or '').strip()[:600]}"
+                    f"تیکت {r.get('ticket')} — {mask_secrets(r.get('title'))} "
+                    f"(مشتری: {mask_secrets(r.get('customer'))}، مالک: {mask_secrets(r.get('owner'))}، تاریخ: {r.get('created')})\n"
+                    f"{mask_secrets(str(r.get('description') or '').strip())[:600]}"
                 ),
                 "record_id": r.get("ticket"),
                 "table": meta.get("table") or "incident",
@@ -851,7 +852,7 @@ class ChatService:
             answer=answer,
             kind="incident_semantic",
             sources=sources,
-            table={"columns": list(rows[0].keys()) if rows else [], "rows": rows},
+            table={"columns": list(rows[0].keys()) if rows else [], "rows": mask_rows(rows)},
             meta={**meta, "topic": topic, "rag_evidence_count": len(rag_sources)},
             retrieved_count=len(sources),
             session_id=session_id,
@@ -883,6 +884,7 @@ class ChatService:
             format_date_range_count_answer,
             format_distinct_customers_answer,
             format_latest_answer,
+            format_latest_entity_answer,
             format_latest_field_answer,
             format_owner_comparison_answer,
             format_owner_count_answer,
@@ -902,6 +904,7 @@ class ChatService:
             QuestionRoute.INCIDENT_COUNT_SQL,
             QuestionRoute.INCIDENT_LATEST_SQL,
             QuestionRoute.INCIDENT_LATEST_FIELD_SQL,
+            QuestionRoute.INCIDENT_LATEST_ENTITY_SQL,
             QuestionRoute.INCIDENT_OWNER_SQL,
             QuestionRoute.INCIDENT_TOP_OWNERS_SQL,
             QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL,
@@ -972,6 +975,19 @@ class ChatService:
                 field_key = service.extract_latest_field(question) or "ticket"
                 row, resolved, meta = service.latest_incident_field(field_key, range_start, range_end)
                 answer = format_latest_field_answer(resolved, row)
+                table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+            elif decision.route is QuestionRoute.INCIDENT_LATEST_ENTITY_SQL:
+                # Latest ticket OF a named owner/customer (entity AFTER subject).
+                # No-match guard: an empty LIKE must answer «پیدا نشد», never fall
+                # back to an unfiltered whole-system latest.
+                entity = decision.params or {}
+                kind = str(entity.get("kind") or "owner").strip()
+                name = str(entity.get("name") or "").strip()
+                if not name:
+                    return None
+                field_key = "customer" if kind == "customer" else "owner"
+                row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
+                answer = format_latest_entity_answer(kind, name, row)
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
             elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
                 average, total, customers, meta = service.average_incidents_per_customer(range_start, range_end)
