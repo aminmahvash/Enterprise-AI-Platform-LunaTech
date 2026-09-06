@@ -13,7 +13,11 @@ export default function ChatPage() {
   const { messages, ask, stop, busy, clear, newChat, switchChat, sessions, activeSessionId } = useChat()
   const [providerMode, setProviderMode] = useState('auto')
   const [model, setModel] = useState('auto')
-  const [dateFilter, setDateFilter] = useState('all')
+  const [dateFilter, setDateFilter] = useState(() => localStorage.getItem('incidentDateFilter') || 'all')
+  const changeDateFilter = (value) => {
+    setDateFilter(value)
+    localStorage.setItem('incidentDateFilter', value)
+  }
   const [statusRefresh, setStatusRefresh] = useState(0)
   // A build completion re-freshes the status panel.
   const refreshStatusForBuild = () => setStatusRefresh((n) => n + 1)
@@ -50,7 +54,7 @@ export default function ChatPage() {
             model={model}
             onModelChange={setModel}
             dateFilter={dateFilter}
-            onDateFilterChange={setDateFilter}
+            onDateFilterChange={changeDateFilter}
           />
         </section>
 

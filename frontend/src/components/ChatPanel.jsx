@@ -154,11 +154,11 @@ export default function ChatPanel({
       <div className="chat-header">
         <h2>دستیار هوش مصنوعی</h2>
         <select className="date-filter" value={dateFilter || 'all'} onChange={(event) => onDateFilterChange(event.target.value)} disabled={busy} title="بازه زمانی اعمال‌شده روی بازیابی داده‌ها">
-          <option value="today">امروز</option>
-          <option value="7d">۷ روز اخیر</option>
-          <option value="30d">۳۰ روز اخیر</option>
-          <option value="60d">۲ ماه اخیر</option>
-          <option value="all">همه داده‌ها</option>
+          <option value="all">همه بازه‌ها</option>
+          <option value="7d">۱ هفته اخیر</option>
+          <option value="30d">۱ ماه اخیر</option>
+          <option value="90d">۳ ماه اخیر</option>
+          <option value="365d">۱ سال اخیر</option>
         </select>
         <select className="provider-selector" value={providerMode} onChange={changeProvider} disabled={busy}>
           <option value="auto">خودکار</option>
