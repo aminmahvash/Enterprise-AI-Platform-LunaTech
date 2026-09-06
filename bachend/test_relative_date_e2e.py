@@ -23,6 +23,7 @@ import app.services.question_router as question_router_module
 from app.services.chat_service import ChatService
 from app.services.incident_sql import IncidentSqlService
 from app.services.question_router import QuestionRoute, QuestionRouter
+from app.services.timefilter import resolve_effective_range
 
 
 class FakeClient:
@@ -71,6 +72,7 @@ def main() -> int:
             history=[],
             session_id="e2e",
             request_id="relative-date-test",
+            effective_range=resolve_effective_range("این هفته چند تیکت ثبت شده است؟", "all", date(2026, 9, 2)),
         )
         assert result is not None
         assert result.kind == "incident_sql"
@@ -91,8 +93,8 @@ class _FixedTodayRouter:
     def __init__(self, router: QuestionRouter) -> None:
         self._router = router
 
-    def classify(self, question: str):
-        decision = self._router.classify(question, today=date(2026, 9, 2))
+    def classify(self, question: str, **kwargs):
+        decision = self._router.classify(question, today=date(2026, 9, 2), **kwargs)
         assert decision.route is QuestionRoute.INCIDENT_DATE_COUNT_SQL
         return decision
 

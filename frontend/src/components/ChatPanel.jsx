@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { listModels } from '../services/api'
+
+// How close to the bottom (px) still counts as "the user is following the
+// conversation". Within this band we keep auto-scrolling; outside it we never
+// move the viewport on our own.
+const NEAR_BOTTOM_PX = 100
 
 export default function ChatPanel({
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
@@ -12,6 +17,40 @@ export default function ChatPanel({
   const [imageB64, setImageB64] = useState(null)
   const bottomRef = useRef(null)
   const fileInputRef = useRef(null)
+  const bodyRef = useRef(null)
+  // "Sticky" = follow new content. Starts true so a fresh chat behaves as
+  // before; flipped off as soon as the user scrolls away from the bottom.
+  const stickyRef = useRef(true)
+  const [showJumpButton, setShowJumpButton] = useState(false)
+
+  const isNearBottom = useCallback(() => {
+    const el = bodyRef.current
+    if (!el) return true
+    // scrollTop is positive-down even in RTL, so this works for both directions.
+    return el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX
+  }, [])
+
+  const scrollToBottom = useCallback((behavior = 'smooth') => {
+    const el = bodyRef.current
+    if (!el) return
+    // Scroll the messages container itself, never the whole window, so the
+    // surrounding page/sidebar layout stays put.
+    el.scrollTo({ top: el.scrollHeight, behavior })
+  }, [])
+
+  const jumpToLatest = useCallback(() => {
+    stickyRef.current = true
+    setShowJumpButton(false)
+    scrollToBottom('smooth')
+  }, [scrollToBottom])
+
+  // Single source of truth for sticky state: the user's own scrolling.
+  const onBodyScroll = useCallback(() => {
+    const near = isNearBottom()
+    stickyRef.current = near
+    // Only advertise the jump button when there is actually something below.
+    setShowJumpButton(!near && messages.length > 0)
+  }, [isNearBottom, messages.length])
 
   useEffect(() => {
     listModels()
@@ -36,9 +75,26 @@ export default function ChatPanel({
     if (model !== 'auto') onModelChange('auto')
   }
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  // Follow new content ONLY while sticky. Streaming mutates `messages` on every
+  // token, so this must never scroll unconditionally or it yanks the viewport
+  // away from a user who is reading earlier answers.
+  // useLayoutEffect runs before paint => no visible jitter while streaming.
+  useLayoutEffect(() => {
+    // Empty history (new chat / "پاک‌کردن گفتگو" / switching tabs to a fresh
+    // session) has nothing to follow: reset to a clean sticky state.
+    if (messages.length === 0) {
+      stickyRef.current = true
+      setShowJumpButton(false)
+      return
+    }
+    if (!stickyRef.current) {
+      if (!isNearBottom()) setShowJumpButton(true)
+      return
+    }
+    // 'auto' during streaming: a queued 'smooth' animation per token fights
+    // itself and feels laggy on long SQL tables / RAG answers.
+    scrollToBottom('auto')
+  }, [messages, isNearBottom, scrollToBottom])
 
   const onPickImage = (e) => {
     const file = e.target.files?.[0]
@@ -55,6 +111,10 @@ export default function ChatPanel({
   const submit = () => {
     const q = question.trim()
     if (!q || busy) return
+    // Sending is an explicit intent to see your own message and its answer, so
+    // re-arm sticky follow for this turn even if the user had scrolled up.
+    stickyRef.current = true
+    setShowJumpButton(false)
     // Provider owns routing. Auto + no explicit model defaults to the local
     // Qwen model; a model selected from the list carries its own provider.
     const chosenProvider = (() => {
@@ -126,7 +186,8 @@ export default function ChatPanel({
         )}
       </div>
 
-      <div className="chat-body">
+      <div className="chat-body-wrap">
+        <div className="chat-body" ref={bodyRef} onScroll={onBodyScroll}>
         {selected.length === 0 && messages.length === 0 && !imagePreview && (
           <div className="chat-placeholder">
             می‌توانید سؤال عمومی بپرسید، تصویر آپلود کنید یا برای گفتگو با اسناد، فایل انتخاب کنید.
@@ -186,7 +247,18 @@ export default function ChatPanel({
             )}
           </div>
         ))}
-        <div ref={bottomRef} />
+          <div ref={bottomRef} />
+        </div>
+        {showJumpButton && (
+          <button
+            type="button"
+            className="jump-latest-btn"
+            onClick={jumpToLatest}
+            title="رفتن به آخرین پیام"
+          >
+            ↓ رفتن به آخرین پیام
+          </button>
+        )}
       </div>
 
       <div className="chat-input">

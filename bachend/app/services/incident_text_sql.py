@@ -340,13 +340,18 @@ class IncidentTextSqlService:
     def _database(self) -> str | None:
         return (self._settings.sql_default_database or self._settings.sql_database or "").strip() or None
 
-    def generate_sql(self, question: str, provider, request_id: str = "") -> str:
+    def generate_sql(self, question: str, provider, request_id: str = "", start_date: str | None = None, end_date: str | None = None) -> str:
         """Ask the LLM for a single read-only SELECT and return the raw SQL."""
         schema_card = build_schema_card(self._settings)
         prompt = (
             f"{_SQL_GEN_SYSTEM.format(schema_card=schema_card, max_rows=MAX_ROWS)}\n\n"
             f"\nUser question (in Persian): {question}\n\nSQL:"
         )
+        if start_date and end_date:
+            prompt += (
+                "\nMANDATORY: every incident query/subquery must include the exact predicate "
+                f"CreatedOn >= '{start_date}' AND CreatedOn < '{end_date}'."
+            )
         try:
             resp = provider.generate(
                 prompt,
@@ -365,6 +370,28 @@ class IncidentTextSqlService:
     def validate(self, sql: str) -> str:
         return validate_incident_sql(sql, self._table(), self._database())
 
+    @staticmethod
+    def _bind_effective_range(sql: str, start_date: str | None, end_date: str | None) -> tuple[str, list[str]]:
+        if not start_date or not end_date:
+            return sql, []
+        created = r"(?:(?:\[[^\]]+\]|[A-Za-z_]\w*)\.)?\[?CreatedOn\]?"
+        pattern = re.compile(
+            rf"(?i)({created}\s*(?:>=|<)\s*)N?'\s*({re.escape(start_date)}|{re.escape(end_date)})\s*'"
+        )
+        params: list[str] = []
+        seen: set[str] = set()
+
+        def replace(match):
+            value = match.group(2)
+            seen.add(value)
+            params.append(value)
+            return match.group(1) + "?"
+
+        bound = pattern.sub(replace, sql)
+        if seen != {start_date, end_date}:
+            raise UnsafeIncidentSqlError("فیلتر بازه مؤثر در SQL تولیدشده وجود ندارد.")
+        return bound, params
+
     def handle(
         self,
         question: str,
@@ -373,6 +400,8 @@ class IncidentTextSqlService:
         max_tokens: int | None = None,
         request_id: str = "",
         session_id: str = "",
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> dict | None:
         """Run the full fallback pipeline.
 
@@ -400,7 +429,7 @@ class IncidentTextSqlService:
         reason = ""
         for attempt in (1, 2):
             try:
-                generated_sql = self.generate_sql(question, provider, rid)
+                generated_sql = self.generate_sql(question, provider, rid, start_date, end_date)
                 self.validate(generated_sql)
                 logger.info("[TEXT_SQL] generated_validated request_id=%s attempt=%d", rid or "-", attempt)
                 break
@@ -417,8 +446,10 @@ class IncidentTextSqlService:
 
         t_exec = time.perf_counter()
         try:
+            generated_sql, sql_params = self._bind_effective_range(generated_sql, start_date, end_date)
             result = self._sql_client().exec_readonly(
                 generated_sql,
+                params=sql_params,
                 max_rows=MAX_ROWS,
                 timeout=self._settings.sql_query_timeout,
             )

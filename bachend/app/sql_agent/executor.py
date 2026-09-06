@@ -44,7 +44,7 @@ class SqlExecutor:
             self._client = SqlClient(self._settings)
         return self._client
 
-    def execute(self, sql: str) -> ExecutionResult:
+    def execute(self, sql: str, params: list[Any] | None = None) -> ExecutionResult:
         """Run one validated, read-only SELECT with the agent's bounds.
 
         Never raises: any driver/server error is captured and returned as a
@@ -55,6 +55,7 @@ class SqlExecutor:
         try:
             result = self._sql().exec_readonly(
                 sql,
+                params=params,
                 max_rows=self._settings.sql_agent_max_rows,
                 timeout=self._settings.sql_agent_timeout,
             )

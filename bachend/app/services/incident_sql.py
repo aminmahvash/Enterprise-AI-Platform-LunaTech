@@ -138,6 +138,33 @@ class IncidentSqlService:
     def _qi(value: str) -> str:
         return "[" + value.replace("]", "]]" ) + "]"
 
+    def _date_clause(
+        self,
+        columns: dict[str, str],
+        start_date: date | str | None,
+        end_date: date | str | None,
+    ) -> tuple[str, list[str]]:
+        """Parameterized half-open CreatedOn predicate shared by every tool."""
+        if not start_date or not end_date:
+            return "", []
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        start = date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
+        end = date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
+        if end <= start:
+            return " AND 1 = 0", []
+        created = self._qi(columns["created"])
+        return f" AND {created} >= ? AND {created} < ?", [start.isoformat(), end.isoformat()]
+
+    def _where_range(
+        self,
+        columns: dict[str, str],
+        start_date: date | str | None,
+        end_date: date | str | None,
+    ) -> tuple[str, list[str]]:
+        clause, params = self._date_clause(columns, start_date, end_date)
+        return (" WHERE 1 = 1" + clause if clause else ""), params
+
     @staticmethod
     def extract_ticket(question: str) -> str | None:
         match = _TICKET_RE.search(question or "")
@@ -200,21 +227,23 @@ class IncidentSqlService:
         sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {self._qi(columns['ticket'])} = ?"
         return self._execute_one(sql, [ticket_number], table)
 
-    def count_incidents(self) -> tuple[int, dict]:
-        table, qualified, _columns = self._mapping()
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}"
-        result, meta = self._execute(sql, [], table, max_rows=1)
+    def count_incidents(self, start_date=None, end_date=None) -> tuple[int, dict]:
+        table, qualified, columns = self._mapping()
+        where, params = self._where_range(columns, start_date, end_date)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{where}"
+        result, meta = self._execute(sql, params, table, max_rows=1)
         return int((result[0] if result else {}).get("total_count") or 0), meta
 
-    def latest_incidents(self, n: int = 5) -> tuple[list[dict], dict]:
+    def latest_incidents(self, n: int = 5, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
         if "created" not in columns:
             raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
         limit = max(1, min(int(n), 50))
-        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified} ORDER BY {self._qi(columns['created'])} DESC"
-        return self._execute(sql, [], table, max_rows=limit)
+        where, params = self._where_range(columns, start_date, end_date)
+        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified}{where} ORDER BY {self._qi(columns['created'])} DESC"
+        return self._execute(sql, params, table, max_rows=limit)
 
-    def latest_incident_field(self, field_key: str) -> tuple[dict | None, str, dict]:
+    def latest_incident_field(self, field_key: str, start_date=None, end_date=None) -> tuple[dict | None, str, dict]:
         """Return the single latest row plus the requested field key.
 
         Bug A: "شرکتِ آخرین تیکت" / "مالک آخرین تیکت" must be TOP 1 and answer
@@ -224,11 +253,12 @@ class IncidentSqlService:
         if "created" not in columns:
             raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
         resolved = field_key if field_key in columns else "ticket"
+        where, params = self._where_range(columns, start_date, end_date)
         sql = (
-            f"SELECT TOP 1 {self._select_list(columns)} FROM {qualified} "
+            f"SELECT TOP 1 {self._select_list(columns)} FROM {qualified}{where} "
             f"ORDER BY {self._qi(columns['created'])} DESC"
         )
-        row, meta = self._execute_one(sql, [], table)
+        row, meta = self._execute_one(sql, params, table)
         return row, resolved, meta
 
     def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
@@ -250,24 +280,25 @@ class IncidentSqlService:
         )
         return self._execute(sql, [start.isoformat(), end.isoformat()], table, max_rows=limit)
 
-    def average_incidents_per_customer(self) -> tuple[float, int, int, dict]:
+    def average_incidents_per_customer(self, start_date=None, end_date=None) -> tuple[float, int, int, dict]:
         """Average incidents per customer = total rows / distinct customers."""
         table, qualified, columns = self._mapping()
         if "customer" not in columns:
             raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
         customer = self._qi(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
         sql = (
             f"SELECT COUNT(*) AS [total_count], COUNT(DISTINCT {customer}) AS [customer_count] "
-            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''"
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''{date_clause}"
         )
-        rows, meta = self._execute(sql, [], table, max_rows=1)
+        rows, meta = self._execute(sql, date_params, table, max_rows=1)
         row = rows[0] if rows else {}
         total = int(row.get("total_count") or 0)
         customers = int(row.get("customer_count") or 0)
         average = round(total / customers, 2) if customers else 0.0
         return average, total, customers, meta
 
-    def customer_summary(self, customer_name: str) -> tuple[int, dict | None, dict]:
+    def customer_summary(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict | None, dict]:
         """Ticket count + the single latest ticket for one customer (multi-intent)."""
         table, qualified, columns = self._mapping()
         if "customer" not in columns:
@@ -276,18 +307,20 @@ class IncidentSqlService:
         if not normalized:
             raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
         expression = self._normalized_sql_expression(columns["customer"])
-        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?"
-        rows, meta = self._execute(count_sql, [f"%{normalized}%"], table, max_rows=1)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
+        base_params = [f"%{normalized}%", *date_params]
+        rows, meta = self._execute(count_sql, base_params, table, max_rows=1)
         count = int((rows[0] if rows else {}).get("total_count") or 0)
         latest: dict | None = None
         if count and "created" in columns:
             selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
             select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
             latest_sql = (
-                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? "
+                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
                 f"ORDER BY {self._qi(columns['created'])} DESC"
             )
-            latest, _latest_meta = self._execute_one(latest_sql, [f"%{normalized}%"], table)
+            latest, _latest_meta = self._execute_one(latest_sql, base_params, table)
         return count, latest, meta
 
     def top_owners_in_year(self, year: int, limit: int = 10) -> tuple[list[dict], int, dict]:
@@ -312,7 +345,7 @@ class IncidentSqlService:
         )
         return rows, year, meta
 
-    def search_incidents(self, terms: list[str], limit: int = 8) -> tuple[list[dict], dict]:
+    def search_incidents(self, terms: list[str], limit: int = 8, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """Keyword search over title/description for semantic-ish questions.
 
         Used as the deterministic evidence source behind a semantic question so
@@ -335,11 +368,13 @@ class IncidentSqlService:
             for key in searchable:
                 clauses.append(f"{self._normalized_sql_expression(columns[key])} LIKE ?")
                 params.append(f"%{term.replace('ي', 'ی').replace('ك', 'ک').lower()}%")
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        params.extend(date_params)
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE ({' OR '.join(clauses)}){order}"
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE ({' OR '.join(clauses)}){date_clause}{order}"
         return self._execute(sql, params, table, max_rows=limit)
 
-    def count_by_owner(self, owner_name: str, answered: bool = False) -> tuple[int, str, bool, dict]:
+    def count_by_owner(self, owner_name: str, answered: bool = False, start_date=None, end_date=None) -> tuple[int, str, bool, dict]:
         """Count by Owner; use ModifiedBy only as a disclosed answer proxy."""
         table, qualified, columns = self._mapping()
         field_key = "modified_by" if answered and "modified_by" in columns else "owner"
@@ -349,24 +384,26 @@ class IncidentSqlService:
         if not normalized:
             raise ValueError("نام مالک از سؤال قابل تشخیص نیست.")
         expression = self._normalized_sql_expression(columns[field_key])
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?"
-        rows, meta = self._execute(sql, [f"%{normalized}%"], table, max_rows=1)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), field_key, field_key == "modified_by", meta
 
-    def top_owners(self, limit: int = 10) -> tuple[list[dict], dict]:
+    def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
         if "owner" not in columns:
             raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
         limit = max(1, min(int(limit), 50))
         owner = self._qi(columns["owner"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
         sql = (
             f"SELECT TOP {limit} {owner} AS [owner], COUNT(*) AS [ticket_count] "
-            f"FROM {qualified} WHERE {owner} IS NOT NULL AND LTRIM(RTRIM({owner})) <> '' "
+            f"FROM {qualified} WHERE {owner} IS NOT NULL AND LTRIM(RTRIM({owner})) <> ''{date_clause} "
             f"GROUP BY {owner} ORDER BY COUNT(*) DESC, {owner} ASC"
         )
-        return self._execute(sql, [], table, max_rows=limit)
+        return self._execute(sql, date_params, table, max_rows=limit)
 
-    def list_by_customer(self, customer_name: str, limit: int = 50) -> tuple[list[dict], dict]:
+    def list_by_customer(self, customer_name: str, limit: int = 50, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
         if "customer" not in columns:
             raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
@@ -380,10 +417,11 @@ class IncidentSqlService:
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns["customer"])
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{order}"
-        return self._execute(sql, [f"%{normalized}%"], table, max_rows=limit)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
+        return self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=limit)
 
-    def top_customers(self, limit: int = 10, order: str = "desc") -> tuple[list[dict], dict]:
+    def top_customers(self, limit: int = 10, order: str = "desc", start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """Rank customers by incident count (deterministic, read-only).
 
         ``order`` is ``"desc"`` (most tickets) or ``"asc"`` (least tickets).
@@ -395,24 +433,26 @@ class IncidentSqlService:
         order = "asc" if (order or "").strip().lower() == "asc" else "desc"
         direction = "ASC" if order == "asc" else "DESC"
         customer = self._qi(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
         sql = (
             f"SELECT TOP {limit} {customer} AS [customer], COUNT(*) AS [ticket_count] "
-            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> '' "
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''{date_clause} "
             f"GROUP BY {customer} ORDER BY COUNT(*) {direction}, {customer} ASC"
         )
-        return self._execute(sql, [], table, max_rows=limit)
+        return self._execute(sql, date_params, table, max_rows=limit)
 
-    def count_distinct_customers(self) -> tuple[int, dict]:
+    def count_distinct_customers(self, start_date=None, end_date=None) -> tuple[int, dict]:
         """Count how many distinct customers have at least one incident."""
         table, qualified, columns = self._mapping()
         if "customer" not in columns:
             raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
         customer = self._qi(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
         sql = (
             f"SELECT COUNT(DISTINCT {customer}) AS [customer_count] "
-            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''"
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''{date_clause}"
         )
-        rows, meta = self._execute(sql, [], table, max_rows=1)
+        rows, meta = self._execute(sql, date_params, table, max_rows=1)
         return int((rows[0] if rows else {}).get("customer_count") or 0), meta
 
     def count_by_year(self, year: int) -> tuple[int, int, dict]:

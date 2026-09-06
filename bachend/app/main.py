@@ -113,22 +113,30 @@ async def lifespan(_app: FastAPI):
         pass
     settings = get_settings()
     if settings.ollama_warmup_enabled:
-        try:
-            import httpx
+        import httpx
+        from threading import Thread
 
-            payload = {
-                "model": settings.ollama_model,
-                "prompt": "",
-                "stream": False,
-                "keep_alive": settings.ollama_keep_alive or None,
-            }
-            logger.info("[OLLAMA] startup warm-up started model=%s", settings.ollama_model)
-            with httpx.Client(timeout=15.0) as client:
-                response = client.post(f"{settings.ollama_base_url.rstrip('/')}/api/generate", json=payload)
-                response.raise_for_status()
-            logger.info("[OLLAMA] startup warm-up completed model=%s", settings.ollama_model)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[OLLAMA] startup warm-up skipped: %s", exc)
+        def _warm_ollama() -> None:
+            try:
+                payload = {
+                    "model": settings.ollama_model,
+                    "prompt": "",
+                    "stream": False,
+                    "keep_alive": settings.ollama_keep_alive or None,
+                }
+                logger.info("[OLLAMA] startup warm-up started model=%s", settings.ollama_model)
+                # A cold 14B model load on CPU can take minutes, so the warm-up
+                # gets its own generous ceiling instead of a short HTTP timeout.
+                with httpx.Client(timeout=float(settings.ollama_warmup_timeout or 600)) as client:
+                    response = client.post(f"{settings.ollama_base_url.rstrip('/')}/api/generate", json=payload)
+                    response.raise_for_status()
+                logger.info("[OLLAMA] startup warm-up completed model=%s", settings.ollama_model)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[OLLAMA] startup warm-up skipped: %s", exc)
+
+        # Background preload: startup is never blocked, and the model finishes
+        # loading (or fails softly) independent of request traffic.
+        Thread(target=_warm_ollama, name="ollama-warmup", daemon=True).start()
     yield
 
 

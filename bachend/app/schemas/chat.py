@@ -23,9 +23,16 @@ class ChatRequest(BaseModel):
     # Client-generated id used only to cancel a live local stream.
     request_id: str | None = None
     # UI time-range filter applied to SQL retrieval. One of
-    # today|7d|30d|60d|all (or empty = all). An explicit time window named in
-    # the question itself always overrides this value.
+    # 7d|30d|90d|365d|all. Textual and UI windows are intersected server-side.
     date_filter: str | None = None
+    # Client-side conversation history, OLDEST FIRST:
+    #   [{"role": "user", "content": "آخرین تیکت چیه؟"},
+    #  {"role": "assistant", "content": "آخرین تیکت CAS-03742-... است."}]
+    # The frontend SHOULD send the last ~8 turns (user + assistant) on every
+    # request so follow-up questions («توضیح بده»، «بیشتر») resolve to the
+    # previous answer even after a backend restart or with a fresh session_id.
+    # When omitted, the backend falls back to its in-memory session store.
+    history: list[dict[str, str]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def normalize_file_selection(self):
@@ -35,6 +42,10 @@ class ChatRequest(BaseModel):
         self.provider_mode = self.provider_mode.strip().lower()
         if self.provider_mode not in {"auto", "local", "cloud"}:
             raise ValueError("provider_mode باید یکی از auto، local یا cloud باشد.")
+        if self.date_filter is not None:
+            self.date_filter = self.date_filter.strip().lower() or "all"
+            if self.date_filter not in {"7d", "30d", "90d", "365d", "all"}:
+                raise ValueError("date_filter باید یکی از 7d، 30d، 90d، 365d یا all باشد.")
         return self
 
 

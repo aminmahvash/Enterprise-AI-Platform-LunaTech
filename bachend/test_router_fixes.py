@@ -67,6 +67,13 @@ def test_general_chat_routes() -> None:
         check(f"{question!r}", route(question), QuestionRoute.GENERAL)
 
 
+def test_unrecognized_inputs_clarify() -> None:
+    """Unknown short/long noise must never reach SQL-Agent or return a count."""
+    print("H) unrecognized input -> CLARIFY")
+    for question in ("ا", "م", "امنتخهعغنت", "abc", "ژ ک ف"):
+        check(f"{question!r}", route(question), QuestionRoute.CLARIFY)
+
+
 def test_count_synonyms() -> None:
     """Bug E: every total-count phrasing hits the deterministic count tool."""
     print("E) total count synonyms -> INCIDENT_COUNT_SQL")
@@ -211,6 +218,7 @@ def test_formatters() -> None:
 def main() -> int:
     for test in (
         test_general_chat_routes,
+        test_unrecognized_inputs_clarify,
         test_count_synonyms,
         test_latest_routes_and_limits,
         test_semantic_routes,

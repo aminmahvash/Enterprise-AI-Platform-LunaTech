@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -139,10 +140,52 @@ class SqlAgent:
         return self._router.get_selected_provider(mode, TaskCategory.DEFAULT, question=question, file_count=0)
 
     # ------------------------------------------------------------ LLM calls
-    def _call_generate(self, provider, question: str, session_id: str, run_log: SqlAgentRunLog) -> dict[str, Any] | None:
+    def _history_text(self, session_id: str, history: list[dict[str, str]] | None) -> str:
+        """Content for the prompt's HISTORY placeholder.
+
+        An explicit client conversation transcript (oldest first) wins; the
+        agent's internal one-line memory of the previous DATA answer is the
+        fallback. Either way, a follow-up like «توضیح بده» reaches the model
+        with the previous turn instead of an empty context.
+        """
+        if history:
+            turns: list[str] = []
+            for m in history[-4:]:
+                if not isinstance(m, dict):
+                    continue
+                role = "کاربر" if (str(m.get("role") or "user")) == "user" else "دستیار"
+                text = " ".join(str(m.get("content") or "").split())
+                if text:
+                    turns.append(f"{role}: {text[:300]}")
+            if turns:
+                return " | ".join(turns)
+        return self._history.get(session_id or "", "ندارد")
+
+    def _call_generate(
+        self,
+        provider,
+        question: str,
+        session_id: str,
+        run_log: SqlAgentRunLog,
+        history: list[dict[str, str]] | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+    ) -> dict[str, Any] | None:
         today_g, today_j = _today_context()
-        history = self._history.get(session_id or "", "ندارد")
-        system = prompts.build_system_prompt(today_g, today_j, history)
+        history_text = self._history_text(session_id, history)
+        system = prompts.build_system_prompt(today_g, today_j, history_text)
+        if start_date and end_date:
+            system += (
+                "\nMANDATORY_EFFECTIVE_RANGE: every SQL query against incident MUST include "
+                f"CreatedOn >= '{start_date}' AND CreatedOn < '{end_date}'. "
+                "Apply this predicate inside every query/subquery; do not omit it."
+            )
+        started = time.perf_counter()
+        logger.info(
+            "[SQL_AGENT] generation_started request_id=%s provider=%s model=%s",
+            run_log.request_id or "-", getattr(provider, "name", "-") or "-",
+            getattr(provider, "model", "") or "-",
+        )
         try:
             resp = provider.generate(
                 question,
@@ -151,11 +194,20 @@ class SqlAgent:
                 json_mode=True,
             )
         except Exception as exc:  # noqa: BLE001
-            logger.error("[SQL_AGENT] generation LLM call failed: %s", exc)
+            logger.error(
+                "[SQL_AGENT] generation_failed request_id=%s elapsed_ms=%d error=%s",
+                run_log.request_id or "-", int((time.perf_counter() - started) * 1000), exc,
+            )
             run_log.add_llm_call()
             return None
-        run_log.add_llm_call(resp.usage)
         parsed = _extract_json(resp.content or "")
+        logger.info(
+            "[SQL_AGENT] generation_completed request_id=%s elapsed_ms=%d status=%s",
+            run_log.request_id or "-",
+            int((time.perf_counter() - started) * 1000),
+            "parsed" if parsed is not None else "unparsable",
+        )
+        run_log.add_llm_call(resp.usage)
         if parsed is None:
             logger.warning("[SQL_AGENT] generation returned no parsable JSON: %r", (resp.content or "")[:300])
         return parsed
@@ -221,8 +273,34 @@ class SqlAgent:
                 return None
         return bounded
 
-    def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog) -> list[ExecutionResult]:
-        results = [self._executor.execute(sql) for sql in bounded_sql]
+    @staticmethod
+    def _bind_effective_range(sql: str, start_date: str | None, end_date: str | None) -> tuple[str, list[str]]:
+        """Replace only the authoritative generated date literals with ODBC params."""
+        if not start_date or not end_date:
+            return sql, []
+        created = r"(?:(?:\[[^\]]+\]|[A-Za-z_]\w*)\.)?\[?CreatedOn\]?"
+        pattern = re.compile(
+            rf"(?i)({created}\s*(?:>=|<)\s*)N?'\s*({re.escape(start_date)}|{re.escape(end_date)})\s*'"
+        )
+        params: list[str] = []
+        seen: set[str] = set()
+
+        def replace(match):
+            value = match.group(2)
+            seen.add(value)
+            params.append(value)
+            return match.group(1) + "?"
+
+        bound = pattern.sub(replace, sql)
+        if seen != {start_date, end_date}:
+            raise SqlValidationError("فیلتر بازه مؤثر باید به‌صورت کامل در SQL incident باشد.")
+        return bound, params
+
+    def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog, start_date=None, end_date=None) -> list[ExecutionResult]:
+        executable = [self._bind_effective_range(sql, start_date, end_date) for sql in bounded_sql]
+        # Keep compatibility with existing executor implementations/test fakes
+        # when no range parameters are needed.
+        results = [self._executor.execute(sql, params) if params else self._executor.execute(sql) for sql, params in executable]
         for sql, result in zip(bounded_sql, results):
             run_log.add_attempt(sql=sql, ok=result.ok, error=result.error, rows=len(result.rows), latency_ms=result.elapsed_ms)
         return results
@@ -234,8 +312,15 @@ class SqlAgent:
         session_id: str = "",
         provider_mode: str = "auto",
         request_id: str = "",
+        history: list[dict[str, str]] | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> dict[str, Any]:
         """Run the full bounded pipeline for one free-form question.
+
+        ``history`` is the recent conversation (oldest first, user/assistant
+        dicts) forwarded from the chat layer so follow-up questions are
+        interpreted against the previous turn, not as a brand-new request.
 
         Returns ``{"answer": str, "clarify": Optional[str], "meta": {...}}``.
         Never raises: every failure path returns a clean Persian message.
@@ -258,12 +343,12 @@ class SqlAgent:
         # If the slot is already spent and the error persists, no third call is
         # made -- the user gets the clean Persian failure message. Final ceiling:
         # 2 LLM calls total; at most 2 execution rounds of <=3 queries each.
-        parsed = self._call_generate(provider, question, session_id, run_log)
+        parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date)
         correction_used = False
         if parsed is None:
             correction_used = True
             logger.info("[SQL_AGENT] malformed JSON on generation; spending correction slot on retry request_id=%s", rid or "-")
-            parsed = self._call_generate(provider, question, session_id, run_log)
+            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date)
         if parsed is None or not isinstance(parsed, dict):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="generation_failed")
@@ -301,7 +386,7 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return self._result(answer, None, rid, status="validation_rejected", intent=intent, answer_type=answer_type)
 
-        results = self._execute_batch(bounded_sql, run_log)
+        results = self._execute_batch(bounded_sql, run_log, start_date, end_date)
 
         # ---- execution error -> repair only if the correction slot is free ----
         if any(not r.ok for r in results):
@@ -314,6 +399,7 @@ class SqlAgent:
             failed = next(r for r in results if not r.ok)
             answer, results, bounded_sql, status = self._repair_round(
                 provider, bounded_sql, failed, run_log, rid, intent, answer_type,
+                start_date, end_date,
             )
             if status:
                 return self._result(answer, None, rid, status=status, intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
@@ -341,9 +427,14 @@ class SqlAgent:
         rid: str,
         intent: str,
         answer_type: str,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> tuple[str, list[ExecutionResult], list[str], str]:
         """Exactly one repair round: LLM call #2 + one more execution round."""
-        repaired = self._call_repair(provider, "\n".join(previous_sql), failed_result.error, run_log)
+        repair_error = failed_result.error
+        if start_date and end_date:
+            repair_error += f"; preserve mandatory CreatedOn range [{start_date}, {end_date})"
+        repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log)
         queries = self._extract_queries(repaired)
         if not queries:
             answer = _FAILURE_MESSAGE
@@ -358,7 +449,7 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return answer, [], previous_sql, "validation_rejected"
 
-        results = self._execute_batch(bounded_sql, run_log)
+        results = self._execute_batch(bounded_sql, run_log, start_date, end_date)
         if any(not r.ok for r in results):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="execution_failed")

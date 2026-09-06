@@ -90,12 +90,21 @@ class Settings(BaseSettings):
     # OLLAMA_CONNECT_TIMEOUT / OLLAMA_READ_TIMEOUT.
     ollama_connect_timeout: int = 15
     ollama_read_timeout: int = 0  # 0 => no read timeout for streaming
-    # Optional value forwarded to Ollama's ``keep_alive`` request field (for
-    # example ``30m``). Empty preserves Ollama's own server default.
-    ollama_keep_alive: str = ""
-    # Optional lightweight startup warm-up. It sends an empty request only;
-    # disabled by default to avoid consuming CPU/RAM unexpectedly at startup.
+    # Optional value forwarded to Ollama's ``keep_alive`` request field.
+    # Must be a duration with a UNIT (e.g. "15m", "1h", "24h") or "0".
+    # NOTE: this Ollama build REJECTS the unitless "-1" (→ HTTP 400
+    # "time: missing unit in duration -1"), so we use a long bounded value:
+    # "24h" keeps the model resident ~all day, avoiding the multi-minute cold
+    # reload of qwen2.5:14b after idle. Empty defers to the Ollama server
+    # default (5m), which unloads the model and caused the observed lag.
+    ollama_keep_alive: str = "24h"
+    # Optional lightweight startup warm-up. It preloads the default model in a
+    # background thread; disabled by default to avoid consuming CPU/RAM
+    # unexpectedly at startup.
     ollama_warmup_enabled: bool = False
+    # Ceiling (seconds) for the background warm-up HTTP call. A cold 14B model
+    # load on CPU can take minutes, far beyond a short default timeout.
+    ollama_warmup_timeout: int = 600
     # Cache TTL (seconds) for Ollama model discovery.
     ollama_discovery_ttl: int = 60
 

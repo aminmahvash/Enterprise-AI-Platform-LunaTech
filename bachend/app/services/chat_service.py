@@ -86,6 +86,7 @@ class ChatResult:
 class SessionStore:
     def __init__(self) -> None:
         self._sessions: dict[str, list[dict[str, str]]] = {}
+        self._date_filters: dict[str, str] = {}
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -95,6 +96,11 @@ class SessionStore:
 
     def last(self, session_id: str, limit: int = 8) -> list[dict[str, str]]:
         return self.get(session_id)[-limit:]
+
+    def date_filter(self, session_id: str, value: str | None = None) -> str:
+        if value is not None:
+            self._date_filters[session_id] = value
+        return self._date_filters.get(session_id, "all")
 
 
 class ChatService:
@@ -151,14 +157,36 @@ class ChatService:
             self._sql_service = TableRagService(self._settings)
         return self._sql_service
 
+    def _resolve_range(self, question: str, date_filter: str | None, session_id: str):
+        active = self._sessions.date_filter(session_id, date_filter)
+        return timefilter.resolve_effective_range(question, active)
+
     @staticmethod
-    def _resolve_dates(question: str, date_filter: str | None) -> tuple[str | None, str | None]:
-        """The explicit time window in the question always overrides the UI
-        filter; otherwise fall back to the selected UI range."""
-        start, end = timefilter.detect_time_range(question)
-        if start or end:
-            return start, end
-        return timefilter.range_to_dates(date_filter)
+    def _rag_dates(effective_range) -> tuple[str | None, str | None]:
+        if not effective_range.start or not effective_range.end:
+            return None, None
+        return effective_range.start_iso, (effective_range.end - timedelta(days=1)).isoformat()
+
+    @staticmethod
+    def _range_result(answer: str, effective_range, *, empty: bool = False) -> str:
+        if empty:
+            answer = "در این بازه تیکتی ثبت نشده"
+        display = effective_range.display()
+        return f"{answer}\n{display}" if display else answer
+
+    @staticmethod
+    def _direct_result_is_empty(result: ChatResult) -> bool:
+        """Detect a genuine empty SQL result without treating missing tables as empty."""
+        if result.table is None:
+            return False
+        rows = result.table.get("rows") or []
+        if not rows:
+            return True
+        return any(
+            key in row and int(row.get(key) or 0) == 0
+            for row in rows
+            for key in ("total_count", "customer_count")
+        )
 
     def _retrieve_sql(self, question: str, start_date: str | None, end_date: str | None, top_k: int = 4, request_id: str = "") -> list[dict]:
         """Retrieve relevant SQL chunks (time-filtered) for the question.
@@ -226,6 +254,24 @@ class ChatService:
     def _session_history(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.last(session_id, 8)
 
+    @staticmethod
+    def _normalize_client_history(history: list[dict[str, str]] | None, limit: int) -> list[dict[str, str]]:
+        """Sanitize client-provided history (oldest first) and cap its length.
+
+        Only user/assistant turns with non-empty text survive, so a malformed
+        payload cannot poison the prompt. An empty result lets the caller fall
+        back to the in-memory session store (single-question behaviour intact).
+        """
+        if not history:
+            return []
+        clean = [
+            {"role": str(m.get("role") or "").strip(), "content": str(m.get("content") or "").strip()}
+            for m in history
+            if isinstance(m, dict)
+        ]
+        clean = [m for m in clean if m["role"] in {"user", "assistant"} and m["content"]]
+        return clean[-limit:]
+
     def _message_budget(self, session_id: str) -> list[dict[str, str]]:
         history = self._session_history(session_id)
         return history[-4:]
@@ -262,6 +308,7 @@ class ChatService:
         image_b64: str | None = None,
         request_id: str = "",
         date_filter: str | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -270,15 +317,21 @@ class ChatService:
 
         started = time.perf_counter()
         session_id = session_id or "default"
-        history = self._trim_history(self._session_history(session_id))
+        # Client-provided history (sent by the frontend per request) wins over
+        # the in-memory session store; both keep the server-side append-only
+        # behaviour for the current turn below.
+        history = self._normalize_client_history(history, 8) or self._trim_history(self._session_history(session_id))
         max_tokens = self._max_tokens_for_question(question, max_tokens)
         has_image = bool(image_b64)
         selected_ids = file_ids or []
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
         selected_ids = list(dict.fromkeys(selected_ids))
-        start_date, end_date = self._resolve_dates(question, date_filter)
-        logger.info("[CHAT] time filter resolved start=%s end=%s", start_date or "-", end_date or "-")
+        effective_range = self._resolve_range(question, date_filter, session_id)
+        start_date, end_date = self._rag_dates(effective_range)
+        logger.info("[CHAT] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
+        if effective_range.needs_clarification:
+            return ChatResult(answer="بازه را مشخص کنید", kind="clarification", sources=[], session_id=session_id)
         result: ChatResult
         # Bug B: a GENERAL question (greeting / capability / joke / small talk)
         # must never retrieve incident chunks, so the router decision is taken
@@ -287,8 +340,14 @@ class ChatService:
         if not has_image and not is_chat_only:
             from app.services.question_router import QuestionRoute, get_question_router
 
-            route = get_question_router().classify(question).route
+            route = get_question_router().classify(question, history=history).route
             direct_result = None
+            if route is QuestionRoute.CLARIFY:
+                return ChatResult(
+                    answer="متوجه منظورتان نشدم. لطفاً سؤال را واضح‌تر و کامل‌تر مطرح کنید.",
+                    kind="clarification", sources=[], session_id=session_id,
+                    meta={"query_executed": False, "reason": "unrecognized_input"},
+                )
             if route is QuestionRoute.GENERAL:
                 # Terminal for retrieval purposes: answered by general chat below
                 # with no SQL/RAG context at all.
@@ -297,7 +356,7 @@ class ChatService:
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid,
+                    request_id=rid, effective_range=effective_range,
                 )
             else:
                 # Preserves handlers for every deterministic Incident route,
@@ -307,9 +366,15 @@ class ChatService:
                 direct_result = self._maybe_answer_incident_sql(
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid,
+                    request_id=rid, effective_range=effective_range,
                 )
             if direct_result is not None:
+                if effective_range.start and route is not QuestionRoute.INCIDENT_TICKET_SQL and not direct_result.answer.endswith(effective_range.display()):
+                    direct_result.answer = self._range_result(
+                        direct_result.answer,
+                        effective_range,
+                        empty=self._direct_result_is_empty(direct_result),
+                    )
                 direct_result.progress = stage_label("done")
                 direct_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
                 return direct_result
@@ -483,13 +548,14 @@ class ChatService:
         provider_mode: str = "auto",
         model_override: str | None = None,
         request_id: str = "",
+        effective_range=None,
     ) -> ChatResult | None:
         """Return a ChatResult when the question routes to GLOBAL_SQL_ANALYTICS
         and the analytics pipeline produces an answer; otherwise ``None`` to let
         the caller fall back to the existing SQL/RAG hybrid or general chat."""
         from app.services.question_router import get_question_router, QuestionRoute
 
-        decision = get_question_router().classify(question)
+        decision = get_question_router().classify(question, history=history)
         rid = request_id or ""
         if decision.route not in {QuestionRoute.GLOBAL_SQL_ANALYTICS, QuestionRoute.HYBRID}:
             return None
@@ -503,6 +569,8 @@ class ChatService:
                 max_tokens=max_tokens,
                 request_id=rid,
                 session_id=session_id,
+                start_date=effective_range.start_iso if effective_range else None,
+                end_date=effective_range.end_iso if effective_range else None,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("[SQL_ANALYTICS] global pipeline failed request_id=%s %s", rid or "-", exc)
@@ -517,10 +585,14 @@ class ChatService:
         if decision.route is QuestionRoute.HYBRID:
             payload = self._combine_hybrid_evidence(
                 question, payload, history, session_id, max_tokens,
-                provider_mode, model_override, rid,
+                provider_mode, model_override, rid, effective_range,
             )
 
         answer = payload.get("answer") or ""
+        if effective_range and effective_range.start:
+            rows = ((payload.get("table") or {}).get("rows") or [])
+            answer = self._range_result(answer, effective_range, empty=not rows)
+            payload["meta"] = {**(payload.get("meta") or {}), "effective_range": {"start_date": effective_range.start_iso, "end_date": effective_range.end_iso, "label": effective_range.label}}
         if answer:
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer)
@@ -546,6 +618,7 @@ class ChatService:
         provider_mode: str = "auto",
         model_override: str | None = None,
         request_id: str = "",
+        effective_range=None,
     ) -> ChatResult:
         """Safe Text-to-SQL fallback for analytical incident questions.
 
@@ -567,6 +640,8 @@ class ChatService:
                 max_tokens=max_tokens,
                 request_id=rid,
                 session_id=session_id,
+                start_date=effective_range.start_iso if effective_range else None,
+                end_date=effective_range.end_iso if effective_range else None,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("[INCIDENT_TEXT_SQL] failed request_id=%s %s", rid or "-", exc)
@@ -582,6 +657,10 @@ class ChatService:
             )
 
         answer = payload.get("answer") or ""
+        if effective_range and effective_range.start:
+            rows = ((payload.get("table") or {}).get("rows") or [])
+            answer = self._range_result(answer, effective_range, empty=not rows)
+            payload["meta"] = {**(payload.get("meta") or {}), "effective_range": {"start_date": effective_range.start_iso, "end_date": effective_range.end_iso, "label": effective_range.label}}
         if answer:
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer)
@@ -607,6 +686,7 @@ class ChatService:
         provider_mode: str = "auto",
         model_override: str | None = None,
         request_id: str = "",
+        effective_range=None,
     ) -> ChatResult | None:
         """Run SQL-Agent for A1's default route and consume its intent safely.
 
@@ -623,6 +703,9 @@ class ChatService:
                 session_id=session_id,
                 provider_mode=provider_mode,
                 request_id=rid,
+                history=history,
+                start_date=effective_range.start_iso if effective_range else None,
+                end_date=effective_range.end_iso if effective_range else None,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("[SQL_AGENT] pipeline failed request_id=%s %s", rid or "-", exc)
@@ -641,6 +724,9 @@ class ChatService:
             return None
 
         answer = clarify or payload.get("answer") or ""
+        if effective_range and effective_range.start and not clarify:
+            answer = self._range_result(answer, effective_range, empty=int(meta.get("row_count") or 0) == 0 and bool(meta.get("query_executed")))
+            meta["effective_range"] = {"start_date": effective_range.start_iso, "end_date": effective_range.end_iso, "label": effective_range.label}
         if answer:
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer)
@@ -663,6 +749,7 @@ class ChatService:
         provider_mode: str = "auto",
         model_override: str | None = None,
         request_id: str = "",
+        effective_range=None,
     ) -> ChatResult:
         """Bug C: answer a ticket-*content* question with real relevant tickets.
 
@@ -686,18 +773,23 @@ class ChatService:
         meta: dict = {"source_type": "incident_semantic", "request_id": rid, "query_executed": False}
         if terms:
             try:
-                rows, sql_meta = service.search_incidents(terms, limit=8)
+                rows, sql_meta = service.search_incidents(
+                    terms, limit=8,
+                    start_date=effective_range.start_iso if effective_range else None,
+                    end_date=effective_range.end_iso if effective_range else None,
+                )
                 meta = {**sql_meta, "source_type": "incident_semantic", "request_id": rid, "search_terms": terms}
             except Exception as exc:  # noqa: BLE001
                 logger.warning("[INCIDENT_SEMANTIC] keyword search failed request_id=%s %s", rid or "-", exc)
 
         # Semantic retrieval adds paraphrase coverage the LIKE terms cannot see.
-        rag_sources = self._retrieve_sql(question, None, None, top_k=self._settings.rag_sql_top_k, request_id=rid)
+        rag_start, rag_end = self._rag_dates(effective_range) if effective_range else (None, None)
+        rag_sources = self._retrieve_sql(question, rag_start, rag_end, top_k=self._settings.rag_sql_top_k, request_id=rid)
 
         deterministic_answer = format_semantic_search_answer(topic, rows)
         if not rows and not rag_sources:
             return ChatResult(
-                answer=deterministic_answer,
+                answer=self._range_result(deterministic_answer, effective_range, empty=bool(effective_range and effective_range.start)),
                 kind="incident_semantic",
                 sources=[],
                 table={"columns": [], "rows": []},
@@ -752,6 +844,8 @@ class ChatService:
             logger.warning("[INCIDENT_SEMANTIC] summary synthesis skipped request_id=%s %s", rid or "-", exc)
 
         self._sessions.append(session_id, "user", question)
+        if effective_range and effective_range.start:
+            answer = self._range_result(answer, effective_range)
         self._sessions.append(session_id, "assistant", answer)
         return ChatResult(
             answer=answer,
@@ -772,6 +866,7 @@ class ChatService:
         provider_mode: str = "auto",
         model_override: str | None = None,
         request_id: str = "",
+        effective_range=None,
     ) -> ChatResult | None:
         """Answer exact Incident requests with deterministic read-only SQL.
 
@@ -801,7 +896,7 @@ class ChatService:
         )
         from app.services.question_router import QuestionRoute, get_question_router
 
-        decision = get_question_router().classify(question)
+        decision = get_question_router().classify(question, history=history)
         deterministic_routes = {
             QuestionRoute.INCIDENT_TICKET_SQL,
             QuestionRoute.INCIDENT_COUNT_SQL,
@@ -826,23 +921,30 @@ class ChatService:
             return self._answer_incident_semantic(
                 question, history, session_id, max_tokens=max_tokens,
                 provider_mode=provider_mode, model_override=model_override,
-                request_id=request_id,
+                request_id=request_id, effective_range=effective_range,
             )
         if decision.route is QuestionRoute.INCIDENT_TEXT_SQL:
             return self._answer_incident_text_sql(
                 question, history, session_id, max_tokens=max_tokens,
                 provider_mode=provider_mode, model_override=model_override,
-                request_id=request_id,
+                request_id=request_id, effective_range=effective_range,
             )
         if decision.route not in deterministic_routes:
             return self._maybe_answer_global_sql(
                 question, history, session_id, max_tokens=max_tokens,
                 provider_mode=provider_mode, model_override=model_override,
-                request_id=request_id,
+                request_id=request_id, effective_range=effective_range,
             )
 
         rid = request_id or ""
         logger.info("[ROUTER] route=%s request_id=%s reason=%s", decision.route.value, rid or "-", decision.reason)
+        range_start = effective_range.start_iso if effective_range else None
+        range_end = effective_range.end_iso if effective_range else None
+        if effective_range and effective_range.empty:
+            return ChatResult(
+                answer=self._range_result("", effective_range, empty=True), kind="incident_sql",
+                sources=[], table={"columns": [], "rows": []}, session_id=session_id,
+            )
         try:
             service = self._incident_sql()
             if decision.route is QuestionRoute.INCIDENT_TICKET_SQL:
@@ -851,24 +953,28 @@ class ChatService:
                     return None
                 row, meta = service.get_incident_by_ticket(ticket)
                 answer = format_ticket_answer(ticket, row)
+                if row and effective_range and effective_range.start:
+                    created = str(row.get("created") or "")[:10]
+                    if created and not (range_start <= created < range_end):
+                        answer += "\nاین تیکت خارج از بازه انتخابی است"
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
             elif decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
-                count, meta = service.count_incidents()
+                count, meta = service.count_incidents(range_start, range_end)
                 answer = format_count_answer(count)
                 table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.INCIDENT_LATEST_SQL:
                 # Bug A: no number in the question => exactly TOP 1.
-                rows, meta = service.latest_incidents(service.extract_latest_limit(question))
+                rows, meta = service.latest_incidents(service.extract_latest_limit(question), range_start, range_end)
                 answer = format_latest_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_LATEST_FIELD_SQL:
                 # Bug A: company/owner of the latest ticket => TOP 1 + one field.
                 field_key = service.extract_latest_field(question) or "ticket"
-                row, resolved, meta = service.latest_incident_field(field_key)
+                row, resolved, meta = service.latest_incident_field(field_key, range_start, range_end)
                 answer = format_latest_field_answer(resolved, row)
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
             elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
-                average, total, customers, meta = service.average_incidents_per_customer()
+                average, total, customers, meta = service.average_incidents_per_customer(range_start, range_end)
                 answer = format_average_per_customer_answer(average, total, customers)
                 table = {
                     "columns": ["average_per_customer", "total_count", "customer_count"],
@@ -876,7 +982,7 @@ class ChatService:
                 }
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL:
                 customer = service.extract_customer_name(question)
-                count, latest, meta = service.customer_summary(customer)
+                count, latest, meta = service.customer_summary(customer, range_start, range_end)
                 answer = format_customer_summary_answer(customer, count, latest)
                 row = {"customer": customer, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
                 table = {"columns": list(row.keys()), "rows": [row]}
@@ -884,19 +990,22 @@ class ChatService:
                 params = decision.params or {}
                 year = params.get("year") or service.extract_year(question)
                 if year is None:
-                    rows, meta = service.top_owners(service.extract_limit(question, default=10))
+                    rows, meta = service.top_owners(service.extract_limit(question, default=10), range_start, range_end)
                     answer = format_top_owners_answer(rows)
                 else:
                     limit = 1 if any(t in question for t in ("کدام", "کدوم", "چه کسی", "کی ")) else service.extract_limit(question, default=10)
-                    rows, resolved_year, meta = service.top_owners_in_year(int(year), limit)
+                    # The central resolver already intersects the explicit year
+                    # with the active UI range; use the same parameterized tool.
+                    rows, meta = service.top_owners(limit, range_start, range_end)
+                    resolved_year = int(year)
                     answer = format_top_owners_year_answer(resolved_year, rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_OWNER_COMPARE_SQL:
                 names = service.extract_comparison_names(question)
                 if not names:
                     return None
-                first_count, _f1, _p1, meta = service.count_by_owner(names[0])
-                second_count, _f2, _p2, _meta2 = service.count_by_owner(names[1])
+                first_count, _f1, _p1, meta = service.count_by_owner(names[0], start_date=range_start, end_date=range_end)
+                second_count, _f2, _p2, _meta2 = service.count_by_owner(names[1], start_date=range_start, end_date=range_end)
                 answer = format_owner_comparison_answer(names[0], first_count, names[1], second_count)
                 table = {
                     "columns": ["owner", "ticket_count"],
@@ -906,14 +1015,13 @@ class ChatService:
                     ],
                 }
             elif decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL:
-                params = decision.params or {}
-                if params.get("start_date") and params.get("end_date"):
+                if range_start and range_end:
                     rows, meta = service.list_by_date_range(
-                        params["start_date"], params["end_date"],
+                        range_start, range_end,
                         service.extract_limit(question, default=50),
                     )
-                    start = date.fromisoformat(params["start_date"])
-                    end = date.fromisoformat(params["end_date"])
+                    start = date.fromisoformat(range_start)
+                    end = date.fromisoformat(range_end)
                 else:
                     day = service.extract_day(question) or date.today()
                     start, end = day, day + timedelta(days=1)
@@ -923,22 +1031,22 @@ class ChatService:
             elif decision.route is QuestionRoute.INCIDENT_OWNER_SQL:
                 owner = service.extract_owner_name(question)
                 answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
-                count, _field, used_modified_by, meta = service.count_by_owner(owner, answered=answered)
+                count, _field, used_modified_by, meta = service.count_by_owner(owner, answered=answered, start_date=range_start, end_date=range_end)
                 answer = format_owner_count_answer(owner, count, used_modified_by)
                 table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_SQL:
-                rows, meta = service.top_owners(service.extract_limit(question, default=10))
+                rows, meta = service.top_owners(service.extract_limit(question, default=10), range_start, range_end)
                 answer = format_top_owners_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
                 customer = service.extract_customer_name(question)
-                rows, meta = service.list_by_customer(customer, service.extract_limit(question, default=50))
+                rows, meta = service.list_by_customer(customer, service.extract_limit(question, default=50), range_start, range_end)
                 answer = format_customer_answer(customer, rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"
                 limit = service.extract_limit(question, default=1 if "کدام" in question else 10)
-                rows, meta = service.top_customers(limit, order=order)
+                rows, meta = service.top_customers(limit, order=order, start_date=range_start, end_date=range_end)
                 # Bug G: "... و مجموع تیکت‌های همین ۱۰ تا چقدر است؟" is a second
                 # intent; the sum is computed in code from the same result set.
                 wants_sum = any(t in question for t in ("مجموع", "جمع", "کل این", "همین"))
@@ -948,21 +1056,21 @@ class ChatService:
                 )
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL:
-                count, meta = service.count_distinct_customers()
+                count, meta = service.count_distinct_customers(range_start, range_end)
                 answer = format_distinct_customers_answer(count)
                 table = {"columns": ["customer_count"], "rows": [{"customer_count": count}]}
             elif decision.route is QuestionRoute.INCIDENT_YEAR_COUNT_SQL:
                 year = service.extract_year(question)
                 if year is None:
                     return None
-                count, resolved_year, meta = service.count_by_year(year)
+                count, _start, _end, meta = service.get_incident_count_by_date_range(range_start, range_end)
+                resolved_year = year
                 answer = format_year_count_answer(resolved_year, count)
                 table = {"columns": ["total_count", "year"], "rows": [{"total_count": count, "year": resolved_year}]}
             else:
-                date_params = decision.params or {}
-                if date_params.get("start_date") and date_params.get("end_date"):
+                if range_start and range_end:
                     count, start, end, meta = service.get_incident_count_by_date_range(
-                        date_params["start_date"], date_params["end_date"],
+                        range_start, range_end,
                     )
                     answer = format_date_range_count_answer(start, end, count)
                     table = {
@@ -990,6 +1098,16 @@ class ChatService:
                 session_id=session_id,
             )
 
+        if decision.route is not QuestionRoute.INCIDENT_TICKET_SQL and effective_range and effective_range.start:
+            row_count = len((table or {}).get("rows") or [])
+            zero_count = any(
+                int((row or {}).get(key) or 0) == 0
+                for row in (table or {}).get("rows", [])
+                for key in ("total_count", "customer_count")
+                if key in (row or {})
+            )
+            answer = self._range_result(answer, effective_range, empty=(row_count == 0 or zero_count))
+            meta = {**(meta or {}), "effective_range": {"start_date": range_start, "end_date": range_end, "label": effective_range.label}}
         self._sessions.append(session_id, "user", question)
         self._sessions.append(session_id, "assistant", answer)
         return ChatResult(answer=answer, kind="incident_sql", sources=[], table=table, meta=meta, session_id=session_id)
@@ -1004,9 +1122,10 @@ class ChatService:
             session_id=session_id,
         )
 
-    def _combine_hybrid_evidence(self, question, payload, history, session_id, max_tokens, provider_mode, model_override, request_id):
+    def _combine_hybrid_evidence(self, question, payload, history, session_id, max_tokens, provider_mode, model_override, request_id, effective_range=None):
         """Add retrieved narrative evidence only after the SQL fact is real."""
-        sql_sources = self._retrieve_sql(question, None, None, top_k=self._settings.rag_sql_top_k, request_id=request_id)
+        rag_start, rag_end = self._rag_dates(effective_range) if effective_range else (None, None)
+        sql_sources = self._retrieve_sql(question, rag_start, rag_end, top_k=self._settings.rag_sql_top_k, request_id=request_id)
         if not sql_sources:
             payload["kind"] = "hybrid"
             payload["meta"] = {**(payload.get("meta") or {}), "route": "HYBRID", "rag_evidence_count": 0}
@@ -1050,6 +1169,7 @@ class ChatService:
         cancel_event=None,
         request_id: str = "",
         date_filter: str | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -1065,10 +1185,18 @@ class ChatService:
         selected_ids = list(dict.fromkeys(file_ids or []))
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
-        history = self._message_budget(session_id)
+        # Client-provided history wins over the in-memory session store so a
+        # follow-up («توضیح بده») survives backend restarts / fresh sessions.
+        history = self._normalize_client_history(history, 4) or self._message_budget(session_id)
         budget = self._max_tokens_for_question(question, max_tokens)
-        start_date, end_date = self._resolve_dates(question, date_filter)
-        logger.info("[STREAM] time filter resolved start=%s end=%s", start_date or "-", end_date or "-")
+        effective_range = self._resolve_range(question, date_filter, session_id)
+        start_date, end_date = self._rag_dates(effective_range)
+        logger.info("[STREAM] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
+        if effective_range.needs_clarification:
+            yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id}
+            yield {"type": "chunk", "content": "بازه را مشخص کنید"}
+            yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+            return
         sources: list[dict] = []
         kind = "general"
         prompt = question
@@ -1080,9 +1208,15 @@ class ChatService:
             intent = "simple_chat"
         else:
             # Classify exactly once: the same decision drives both dispatch and
-            # the retrieval gate below (Bug B).
-            route = get_question_router().classify(question).route
+            # the retrieval gate below (Bug B). History reaches the router so a
+            # follow-up phrase is recognised as a continuation, not a new ask.
+            route = get_question_router().classify(question, history=history).route
             intent = route.value
+            if route is QuestionRoute.CLARIFY:
+                yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "unrecognized_input"}}
+                yield {"type": "chunk", "content": "متوجه منظورتان نشدم. لطفاً سؤال را واضح‌تر و کامل‌تر مطرح کنید."}
+                yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                return
             if route is QuestionRoute.GENERAL:
                 simple_chat = True
         logger.info(
@@ -1092,19 +1226,38 @@ class ChatService:
         )
 
         if not simple_chat:
+            # Bracket the SQL-generation stage (LLM call for Text-to-SQL, the
+            # formerly blind multi-minute window) with the same log style as
+            # the other [STREAM] stages.
+            sql_gen_started = time.perf_counter()
+            logger.info(
+                "[STREAM] sql_gen_started request_id=%s route=%s history_turns=%d",
+                rid or "-", route.value, len(history),
+            )
             if route is QuestionRoute.SQL_AGENT:
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=budget,
                     provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid,
+                    request_id=rid, effective_range=effective_range,
                 )
             else:
                 direct_result = self._maybe_answer_incident_sql(
                     question, history, session_id, max_tokens=budget,
                     provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid,
+                    request_id=rid, effective_range=effective_range,
                 )
+            logger.info(
+                "[STREAM] sql_gen_completed request_id=%s elapsed_ms=%d route=%s handled=%s",
+                rid or "-", int((time.perf_counter() - sql_gen_started) * 1000),
+                route.value, "true" if direct_result is not None else "false",
+            )
             if direct_result is not None:
+                if effective_range.start and route is not QuestionRoute.INCIDENT_TICKET_SQL and not direct_result.answer.endswith(effective_range.display()):
+                    direct_result.answer = self._range_result(
+                        direct_result.answer,
+                        effective_range,
+                        empty=self._direct_result_is_empty(direct_result),
+                    )
                 yield {"type": "meta", "provider": direct_result.provider, "model": direct_result.model,
                        "kind": direct_result.kind, "sources": direct_result.sources, "session_id": session_id,
                        "table": direct_result.table, "meta": direct_result.meta}

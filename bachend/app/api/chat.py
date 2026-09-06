@@ -77,6 +77,7 @@ def chat(payload: ChatRequest, container: Container = Depends(get_container)):
             image_b64=payload.image_b64,
             request_id=request_id,
             date_filter=payload.date_filter,
+            history=payload.history,
         )
         logger.info(
             "[CHAT] completed request_id=%s provider=%s model=%s duration=%.3fs",
@@ -138,6 +139,7 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
                     cancel_event=cancel_event,
                     request_id=request_id,
                     date_filter=payload.date_filter,
+                    history=payload.history,
                 ):
                     events.put(event)
             except Exception as exc:  # noqa: BLE001

@@ -9,6 +9,7 @@ kept distinct from cloud:
 Non-streaming requests return the full content in one response.
 """
 
+import json
 import logging
 import time
 from threading import Event
@@ -73,10 +74,29 @@ class OllamaProvider(ModelProvider):
             payload["format"] = "json"
         if self._settings.ollama_keep_alive.strip():
             payload["keep_alive"] = self._settings.ollama_keep_alive.strip()
-        with httpx.Client(timeout=self._timeout()) as client:
-            resp = client.post(self._endpoint(), json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+        started = time.perf_counter()
+        try:
+            with httpx.Client(timeout=self._timeout()) as client:
+                resp = client.post(self._endpoint(), json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+        except httpx.HTTPStatusError as exc:
+            self._log_request_error(exc, payload)
+            raise
+
+        # Ollama's final response carries the real timing breakdown (ns). A
+        # large load_ms means a cold model load (keep_alive too short / server
+        # restart); large prompt_eval_ms means a big prompt, not a cold start.
+        logger.info(
+            "[OLLAMA] response_completed model=%s elapsed_ms=%d load_ms=%s prompt_eval_ms=%s eval_ms=%s total_ms=%s prompt_tokens=%s",
+            self._model,
+            int((time.perf_counter() - started) * 1000),
+            _ns_to_ms(data.get("load_duration")),
+            _ns_to_ms(data.get("prompt_eval_duration")),
+            _ns_to_ms(data.get("eval_duration")),
+            _ns_to_ms(data.get("total_duration")),
+            data.get("prompt_eval_count"),
+        )
 
         content = (data.get("message", {}) or {}).get("content", "")
         usage = self._usage(data)
@@ -175,7 +195,11 @@ class OllamaProvider(ModelProvider):
         # artificial read-timeout and the RemoteProtocolError case is avoided.
         with httpx.Client(timeout=self._stream_timeout()) as client:
             with client.stream("POST", self._endpoint(), json=payload) as resp:
-                resp.raise_for_status()
+                try:
+                    resp.raise_for_status()
+                except httpx.HTTPStatusError as exc:
+                    self._log_request_error(exc, payload)
+                    raise
                 logger.info(
                     "[STREAM] ollama_http_headers_received request_id=%s model=%s status=%s elapsed_ms=%d",
                     request_id, self._model, resp.status_code, int((time.perf_counter() - request_started) * 1000),
@@ -223,6 +247,30 @@ class OllamaProvider(ModelProvider):
         # Emit a final usage chunk so callers get real token accounting.
         yield StreamChunk(content="", usage=final_usage, provider=self.name, done=True)
 
+
+    @staticmethod
+    def _log_request_error(exc: httpx.HTTPStatusError, payload: dict) -> None:
+        """Log Ollama's error response body + the (truncated) request payload.
+
+        Ollama returns important diagnostics in the body (e.g. ``time: missing
+        unit in duration ...`` for a bad keep_alive). Without this, a 400/404
+        surfaces to callers as a bare HTTP status with no cause.
+        """
+        try:
+            body = (getattr(exc.response, "text", "") or "")[:1000]
+        except Exception:  # noqa: BLE001 - best-effort body capture
+            body = ""
+        try:
+            payload_text = json.dumps(payload, ensure_ascii=False)[:2000]
+        except Exception:  # noqa: BLE001 - payload may contain non-serialisable values
+            payload_text = repr(payload)[:2000]
+        logger.error(
+            "[OLLAMA] http_error model=%s status=%s response=%r payload=%r",
+            payload.get("model") or "-",
+            getattr(exc.response, "status_code", None),
+            body,
+            payload_text,
+        )
 
     def _with_model(self, model: str) -> "OllamaProvider":
         return OllamaProvider(self._settings, model=model)

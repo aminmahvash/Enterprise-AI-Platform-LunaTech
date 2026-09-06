@@ -118,11 +118,18 @@ class SqlAnalyticsService:
         provider,
         request_id: str,
         feedback: str | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> dict:
         prompt = (
             f"Database schema:\n{schema_text}\n\n"
             f"User question: {question}\n"
         )
+        if start_date and end_date:
+            prompt += (
+                "\nMANDATORY_EFFECTIVE_RANGE: every query/subquery reading incident must include "
+                f"CreatedOn >= '{start_date}' AND CreatedOn < '{end_date}'.\n"
+            )
         if feedback:
             prompt += f"\nPrevious attempt was rejected. Reason: {feedback}\nFix the SQL and try again."
 
@@ -150,6 +157,28 @@ class SqlAnalyticsService:
         return parsed
 
     # ------------------------------------------------------------- handling
+    @staticmethod
+    def _bind_effective_range(sql: str, start_date: str | None, end_date: str | None) -> tuple[str, list[str]]:
+        if not start_date or not end_date or not re.search(r"(?i)\bincident\b", sql):
+            return sql, []
+        created = r"(?:(?:\[[^\]]+\]|[A-Za-z_]\w*)\.)?\[?CreatedOn\]?"
+        pattern = re.compile(
+            rf"(?i)({created}\s*(?:>=|<)\s*)N?'\s*({re.escape(start_date)}|{re.escape(end_date)})\s*'"
+        )
+        params: list[str] = []
+        seen: set[str] = set()
+
+        def replace(match):
+            value = match.group(2)
+            seen.add(value)
+            params.append(value)
+            return match.group(1) + "?"
+
+        bound = pattern.sub(replace, sql)
+        if seen != {start_date, end_date}:
+            raise UnsafeSqlError("Generated incident SQL omitted the mandatory effective date range.")
+        return bound, params
+
     def handle(
         self,
         question: str,
@@ -158,6 +187,8 @@ class SqlAnalyticsService:
         max_tokens: int | None = None,
         request_id: str = "",
         session_id: str = "",
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> dict | None:
         """Run the full global-SQL analytics pipeline.
 
@@ -194,7 +225,7 @@ class SqlAnalyticsService:
         query_error = ""
         for attempt in (1, 2):
             try:
-                parsed = self._generate_sql(question, schema_text, provider, rid, feedback=query_error or None)
+                parsed = self._generate_sql(question, schema_text, provider, rid, feedback=query_error or None, start_date=start_date, end_date=end_date)
                 sql = (parsed.get("sql") or "").strip()
                 tables_used = [t for t in (parsed.get("tables") or []) if t]
                 logger.info("[SQL_ANALYTICS] query_generated request_id=%s attempt=%d", rid or "-", attempt)
@@ -220,8 +251,10 @@ class SqlAnalyticsService:
         t_exec = time.perf_counter()
         result: dict[str, Any] | None = None
         try:
+            sql, sql_params = self._bind_effective_range(sql, start_date, end_date)
             result = self._sql().exec_readonly(
                 sql,
+                params=sql_params,
                 max_rows=self._settings.sql_max_rows,
                 timeout=self._settings.sql_query_timeout,
             )
@@ -230,7 +263,7 @@ class SqlAnalyticsService:
             logger.warning("[SQL_ANALYTICS] query execution error request_id=%s %s", rid or "-", _redact(query_error))
             # One corrective retry driven by the real SQL error.
             try:
-                parsed = self._generate_sql(question, schema_text, provider, rid, feedback=f"SQL Server error (fix it): {query_error}")
+                parsed = self._generate_sql(question, schema_text, provider, rid, feedback=f"SQL Server error (fix it): {query_error}", start_date=start_date, end_date=end_date)
                 sql = (parsed.get("sql") or "").strip()
                 tables_used = [t for t in (parsed.get("tables") or []) if t]
                 validate_select(sql)
@@ -238,8 +271,10 @@ class SqlAnalyticsService:
                 logger.warning("[SQL_ANALYTICS] corrective regeneration failed request_id=%s %s", rid or "-", exc2)
                 return None
             try:
+                sql, sql_params = self._bind_effective_range(sql, start_date, end_date)
                 result = self._sql().exec_readonly(
                     sql,
+                    params=sql_params,
                     max_rows=self._settings.sql_max_rows,
                     timeout=self._settings.sql_query_timeout,
                 )

@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class QuestionRoute(str, Enum):
+    CLARIFY = "CLARIFY"
     SQL_AGENT = "SQL_AGENT"
     INCIDENT_TICKET_SQL = "INCIDENT_TICKET_SQL"
     INCIDENT_COUNT_SQL = "INCIDENT_COUNT_SQL"
@@ -96,6 +97,17 @@ _SMALLTALK_RE = re.compile(
     re.IGNORECASE,
 )
 _DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)", re.IGNORECASE)
+
+# A free-form question may reach the SQL-Agent only when it contains at least
+# one meaningful question/action/domain signal. This prevents one-letter and
+# gibberish inputs from being hallucinated as DATA/count by the model.
+_MEANINGFUL_FALLBACK_TERMS = (
+    "چی", "چیست", "چیه", "کدام", "کدوم", "چطور", "چگونه", "چرا", "کی", "کجا",
+    "بگو", "بده", "نشان", "پیدا", "جستجو", "توضیح", "وضعیت", "پروژه", "سیستم",
+    "تیکت", "کیس", "incident", "case", "crm", "رکورد", "مشتری", "مالک", "شرکت",
+    "تعداد", "چند", "آمار", "میانگین", "مجموع", "لیست", "آخرین", "جدیدترین",
+    "امروز", "دیروز", "هفته", "ماه", "سال", "قرارداد", "فایل", "سند",
+)
 
 # ---- Semantic / narrative CRM questions (Bug C) -----------------------------
 # "مشکلات مربوط به دسترسی کاربران چه بوده است؟" and
@@ -281,6 +293,23 @@ _RAG_EVIDENCE_TERMS = (
 )
 
 _TICKET_RE = re.compile(r"\bcas-\d{5}-[a-z0-9]{6}\b", re.IGNORECASE)
+
+# ---- Follow-up / anaphoric questions (chat-history bug) ---------------------
+# Pure continuation asks like «به صورت کامل توضیح بده» / «بیشتر توضیح بده» /
+# «همون رو بگو» refer to the PREVIOUS answer, never to a fresh database
+# request. Whole-word trigger matching (the lookahead prevents «بیشترین» from
+# matching «بیشتر») keeps data questions untouched; any data signal below
+# vetoes the follow-up interpretation entirely.
+_FOLLOWUP_TRIGGER_RE = re.compile(
+    r"(?:^|\s)(?:توضیح|شرح|تفسیر|بیشتر|همون|همین|ادامه|خلاصه|دوباره|مجدد|کاملتر|کامل\s+تر)(?=\s|$)"
+)
+_FOLLOWUP_DATA_BLOCKERS = (
+    "تیکت", "کیس", "case", "incident", "رکورد", "مشتری", "مالک", "درخواست",
+    "جدول", "دیتابیس", "دیتا", "فایل", "قرارداد", "سند", "چند", "تعداد",
+    "لیست", "نشان", "کدام", "کدوم", "سال", "ماه", "هفته", "امروز", "دیروز",
+    "شماره", "بیشترین", "کمترین", "میانگین", "مجموع",
+)
+_FOLLOWUP_MAX_WORDS = 6
 _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
 _COUNT_TERMS = ("تعداد", "چند رکورد", "count")
 _OWNER_TERMS = ("مالک", "مسئول", "جواب داده", "پاسخ داده", "owner")
@@ -421,9 +450,15 @@ class QuestionRouter:
         # was captured earlier; only owner-quality ranking should reach here.
         return has_agg_signal and has_subject
 
-    def classify(self, question: str, today: date | None = None) -> RouteDecision:
-        """Classify and log the selected route for production diagnostics."""
-        decision = self._classify(question, today=today)
+    def classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
+        """Classify and log the selected route for production diagnostics.
+
+        ``history`` is the recent conversation (oldest first, user/assistant
+        dicts). It is used only to recognise follow-up questions; without it a
+        pure anaphoric phrase is still kept away from SQL routes (it can never
+        drive a fresh SQL query).
+        """
+        decision = self._classify(question, today=today, history=history)
         logger.info(
             "[ROUTER] classified question=%r route=%s matched=%s",
             question,
@@ -432,7 +467,23 @@ class QuestionRouter:
         )
         return decision
 
-    def _classify(self, question: str, today: date | None = None) -> RouteDecision:
+    @staticmethod
+    def _is_pure_followup(q: str) -> bool:
+        """True only for short, pronoun-like continuation asks.
+
+        «به صورت کامل توضیح بده» -> True; «بیشترین تیکت کدام مشتری است» and
+        «توضیح بده تیکت CAS-12345-ABCDEF» -> False (data signals present).
+        """
+        words = q.split()
+        if not words or len(words) > _FOLLOWUP_MAX_WORDS:
+            return False
+        if not _FOLLOWUP_TRIGGER_RE.search(q):
+            return False
+        if _TICKET_RE.search(q):
+            return False
+        return not any(t in q for t in _FOLLOWUP_DATA_BLOCKERS)
+
+    def _classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
         q = _norm(question)
         if not q:
             return RouteDecision(QuestionRoute.GENERAL, 0.0, "empty")
@@ -450,6 +501,18 @@ class QuestionRouter:
             return RouteDecision(QuestionRoute.GENERAL, 1.0, "small talk")
         if _DIRECT_DOCS_RE.search(q):
             return RouteDecision(QuestionRoute.DOCUMENT_RAG, 1.0, "direct documentation")
+
+        # ---- Follow-up / anaphoric questions (chat-history bug) -------------
+        # With history the general-chat path answers from the previous turn
+        # (no new SQL); without history the question is still kept away from
+        # the SQL-Agent fallback, which would otherwise invent an unrelated
+        # query for «توضیح بده».
+        if self._is_pure_followup(q):
+            return RouteDecision(
+                QuestionRoute.GENERAL,
+                0.9,
+                f"follow-up phrase (history={'yes' if history else 'no'})",
+            )
 
         # Exact CRM ticket identifiers must be looked up by SQL equality, never
         # semantic retrieval. A vector miss cannot prove that a ticket is absent.
@@ -694,8 +757,12 @@ class QuestionRouter:
         if any(t in q for t in self._entity) and not ("مشکلات مربوط به" in q or "مشکلات درباره" in q):
             return RouteDecision(QuestionRoute.ENTITY_SQL_RAG, 0.85, "entity term")
 
-        # Unknown questions use the SQL-Agent as the final, model-driven
-        # fallback; all deterministic/RAG routes above remain authoritative.
+        # Unknown/noise must never reach the model-driven SQL fallback: a local
+        # model can hallucinate DATA/count for a one-letter input and execute a
+        # total COUNT, which then appears as a zero-token rule-based response.
+        # Meaningful but unsupported natural questions retain the SQL-Agent.
+        if not any(term in q for term in _MEANINGFUL_FALLBACK_TERMS):
+            return RouteDecision(QuestionRoute.CLARIFY, 1.0, "unrecognized input")
         return RouteDecision(QuestionRoute.SQL_AGENT, 0.8, "sql-agent fallback")
 
 
