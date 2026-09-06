@@ -19,11 +19,11 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-BACKEND = str(PROJECT_ROOT / "bachend")
+BACKEND = str(PROJECT_ROOT / "backend")
 if BACKEND not in sys.path:
     sys.path.insert(0, BACKEND)
 
-OUTPUT_PATH = PROJECT_ROOT / "bachend" / "app" / "sql_agent" / "schema.md"
+OUTPUT_PATH = PROJECT_ROOT / "backend" / "app" / "sql_agent" / "schema.md"
 
 # Tables the deterministic tools already depend on (see
 # app/services/incident_sql.py, app/services/sql_analytics.py) plus the two

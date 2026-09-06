@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 # Make ``app`` importable regardless of the CWD.
-_BACKEND = str(Path(__file__).resolve().parent.parent / "bachend")
+_BACKEND = str(Path(__file__).resolve().parent.parent / "backend")
 if _BACKEND not in sys.path:
     sys.path.insert(0, _BACKEND)
 
