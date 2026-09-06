@@ -11,13 +11,13 @@ REM        Start it first with start_backend.bat.
 REM ============================================================
 
 set "ROOT=%~dp0"
-set "PYEXE=%ROOT%bachend\.venv\Scripts\python.exe"
+set "PYEXE=%ROOT%backend\.venv\Scripts\python.exe"
 
 if not exist "%PYEXE%" (
-    echo [ERROR] Virtual environment not found at bachend\.venv
+    echo [ERROR] Virtual environment not found at backend\.venv
     echo         Create it with deploy_backend.bat, or manually:
-    echo             python -m venv bachend\.venv
-    echo             bachend\.venv\Scripts\pip install -r requirements.txt
+    echo             python -m venv backend\.venv
+    echo             backend\.venv\Scripts\pip install -r requirements.txt
     pause
     exit /b 1
 )
