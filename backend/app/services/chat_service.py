@@ -944,6 +944,7 @@ class ChatService:
         logger.info("[ROUTER] route=%s request_id=%s reason=%s", decision.route.value, rid or "-", decision.reason)
         range_start = effective_range.start_iso if effective_range else None
         range_end = effective_range.end_iso if effective_range else None
+        meta: dict | None = None
         if effective_range and effective_range.empty:
             return ChatResult(
                 answer=self._range_result("", effective_range, empty=True), kind="incident_sql",
