@@ -16,6 +16,7 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
+from app.services.timefilter import JALALI_MONTHS
 
 
 _TICKET_RE = re.compile(r"\b(CAS-\d{5}-[A-Z0-9]{6})\b", re.IGNORECASE)
@@ -713,13 +714,13 @@ class IncidentSqlService:
         m = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
         if m:
             candidate = normalize_customer_name(m.group(1))
-            return ("customer", candidate) if candidate else (None, None)
+            return ("customer", candidate) if candidate else None
 
         # Owner: name BEFORE «مالک/مسئول/…» (the common «X مالک …» form).
         m = re.search(r"(.+?)\s+(?:مالک|مسئول|پاسخ\s*داده|جواب\s*داده)\b", q, re.IGNORECASE)
         if m:
             candidate = normalize_person_name(m.group(1))
-            return ("owner", candidate) if candidate else (None, None)
+            return ("owner", candidate) if candidate else None
 
         # Honorific (no «مالک»): name after «آقای/خانم/…».
         m = re.search(
@@ -728,7 +729,7 @@ class IncidentSqlService:
         )
         if m:
             candidate = normalize_person_name(m.group(1))
-            return ("owner", candidate) if candidate else (None, None)
+            return ("owner", candidate) if candidate else None
 
         # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
         # «ها») is REQUIRED, so a plain total («چند تیکت داریم؟») is never hijacked.
@@ -738,7 +739,7 @@ class IncidentSqlService:
         )
         if m:
             candidate = _candidate_name(m.group(1))
-            return (None, candidate) if candidate else (None, None)
+            return (None, candidate) if candidate else None
 
         return None
 
@@ -1170,6 +1171,18 @@ _FUNCTIONAL_ENTITY_RE = re.compile(
 )
 # Company/customer marker words that are part of the *question*, not the name.
 _CUSTOMER_MARKER_RE = re.compile(r"\b(?:شرکت|مشتری|customer)\b", re.IGNORECASE)
+# Time / month words must NEVER become an entity candidate: «تعداد تیکت های
+# امروز» / «... شهریور» is a date question, not an entity named «امروز».
+_DATE_WORDS = ("امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش", "تاریخ")
+_DATE_MONTH_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(w) for w in (*_DATE_WORDS, *(m.replace("آ", "ا") for m in JALALI_MONTHS))) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def _canon_token(value: str) -> str:
+    """Canonicalize a token for noise checks (آ→ا, ي→ی, ك→ک, lower)."""
+    return (value or "").replace("آ", "ا").replace("ي", "ی").replace("ك", "ک").lower()
 # A field word BEFORE the latest subject ("مالکِ آخرین تیکت") marks a
 # field-of-latest question, never a named entity.
 _LATEST_FIELD_PREFIX_RE = re.compile(
@@ -1206,7 +1219,8 @@ def _candidate_name(rest: str) -> str | None:
         return None
     name_tokens: list[str] = []
     for t in tokens:
-        if _FUNCTIONAL_ENTITY_RE.search(t) or _HONORIFIC_RE.search(t):
+        tn = _canon_token(t)
+        if _FUNCTIONAL_ENTITY_RE.search(tn) or _HONORIFIC_RE.search(tn) or _DATE_MONTH_RE.search(tn):
             break
         name_tokens.append(t)
         if len(name_tokens) >= 3:

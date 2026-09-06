@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from enum import Enum
 
 from app.services.incident_sql import IncidentSqlService
+from app.services import timefilter
 
 
 logger = logging.getLogger(__name__)
@@ -393,6 +394,16 @@ class QuestionRouter:
         Gregorian dates; explicit Jalali month conversion remains SQL-Agent's
         responsibility where TODAY_JALALI context is available.
         """
+        # Named Persian months («از اول شهریور تا امروز») take precedence over
+        # the bare «امروز»/«دیروز» tokens they embed.
+        named = timefilter.jalali_month_range(q, today)
+        if named and named.start:
+            return {
+                "start_date": named.start_iso,
+                "end_date": named.end_iso,
+                "date_kind": "jalali_month",
+            }
+
         match = _RELATIVE_DATE_RE.search(q)
         if not match:
             return None

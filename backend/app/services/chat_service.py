@@ -48,6 +48,57 @@ def _is_simple_chat(question: str) -> bool:
     return bool(_SIMPLE_CHAT_RE.fullmatch(normalized))
 
 
+# ---- Slot-filling (ellipsis) ------------------------------------------------
+# A short fragment after a data answer («دیروز چی», «نیرو فراب چطور؟») reuses
+# the previous query template. Only date and entity slots are filled here; the
+# «verbose» slot is intentionally NOT handled (the deterministic renderers do not
+# react to «کامل», so it is deferred to a later phase).
+_QUESTION_TAIL_RE = re.compile(
+    r"(?:چطوره|چطور|چیه|چی|کیه|چه)[\s؟?،,!.]*$", re.IGNORECASE
+)
+_VERBOSE_FRAGMENT_RE = re.compile(
+    r"کامل|جامع|جزئیات|مفصل|تشریح|بیشتر\s+توضیح|توضیح\s+کامل", re.IGNORECASE
+)
+_SUBJECT_RE = re.compile(r"(?:تیکت|کیس|case|رکورد)", re.IGNORECASE)
+_VERB_RE = re.compile(r"(?:چند|تعداد|کدام|لیست|نشان|بده|بگو|چقدر)", re.IGNORECASE)
+_DATE_FRAGMENT_TOKENS = ("امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش")
+
+
+def _canon_month_name(name: str) -> str:
+    return name.replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
+
+
+def fill_slots(template: dict | None, fragment: str) -> str | None:
+    """Reconstruct a full question from a fragment + previous template.
+
+    Returns the rebuilt question string, or ``None`` when the fragment cannot be
+    filled (no template, a complete question, a verbose-only fragment, or no
+    usable slot). The rebuilt question is re-classified by the caller, never
+    answered directly here.
+    """
+    if not isinstance(template, dict) or not template.get("raw_question"):
+        return None
+    q = " ".join((fragment or "").split()).strip("؟?،,!.")
+    if not q:
+        return None
+    # A complete question (subject + verb) is not a fragment; leave it alone.
+    if _SUBJECT_RE.search(q) and _VERB_RE.search(q):
+        return None
+    # A verbose-only fragment («کامل بنویس») is not a date/entity slot.
+    if _VERBOSE_FRAGMENT_RE.search(q):
+        return None
+    ql = q.lower().replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
+    has_date = any(t in ql for t in _DATE_FRAGMENT_TOKENS) or any(
+        _canon_month_name(m) in ql for m in timefilter.JALALI_MONTHS
+    )
+    slot = _QUESTION_TAIL_RE.sub("", q).strip()
+    if not slot:
+        return None
+    if has_date:
+        return f"{slot} چند تیکت ثبت شده است؟"
+    return f"{slot} چند تیکت دارد؟"
+
+
 def _guess_model_name(provider: ModelProvider) -> str:
     # Provider instances carrying a resolved model expose it directly.
     model = getattr(provider, "model", None) or getattr(provider, "_model", None)
@@ -88,6 +139,7 @@ class SessionStore:
     def __init__(self) -> None:
         self._sessions: dict[str, list[dict[str, str]]] = {}
         self._date_filters: dict[str, str] = {}
+        self._templates: dict[str, dict] = {}
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -102,6 +154,12 @@ class SessionStore:
         if value is not None:
             self._date_filters[session_id] = value
         return self._date_filters.get(session_id, "all")
+
+    def set_template(self, session_id: str, template: dict) -> None:
+        self._templates[session_id] = template
+
+    def get_template(self, session_id: str) -> dict | None:
+        return self._templates.get(session_id)
 
 
 class ChatService:
@@ -342,6 +400,19 @@ class ChatService:
             from app.services.question_router import QuestionRoute, get_question_router
 
             route = get_question_router().classify(question, history=history).route
+            # Slot-filling: a short fragment («دیروز چی», «نیرو فراب چطور؟») after
+            # a data answer reuses the previous template instead of falling to
+            # SQL_AGENT / CLARIFY. The rebuilt question is re-classified normally.
+            if route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY):
+                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                if rebuilt:
+                    question = rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[CHAT] slot-fill rebuilt=%r route=%s", question, route.value)
+            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
+                self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None
             if route is QuestionRoute.CLARIFY:
                 return ChatResult(
@@ -1267,6 +1338,16 @@ class ChatService:
             # the retrieval gate below (Bug B). History reaches the router so a
             # follow-up phrase is recognised as a continuation, not a new ask.
             route = get_question_router().classify(question, history=history).route
+            if route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY):
+                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                if rebuilt:
+                    question = rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[STREAM] slot-fill rebuilt=%r route=%s", question, route.value)
+            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
+                self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value
             if route is QuestionRoute.CLARIFY:
                 yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "unrecognized_input"}}

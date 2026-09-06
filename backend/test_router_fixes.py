@@ -11,9 +11,12 @@ Run from the project root:
 from __future__ import annotations
 
 import sys
+from datetime import date
 
 sys.path.insert(0, "backend")
 
+from app.services import timefilter  # noqa: E402
+from app.services.chat_service import fill_slots  # noqa: E402
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
     disambiguate_entity,
@@ -356,6 +359,65 @@ def test_unified_entity_resolution() -> None:
     check("'آخرین تیکت نیرو فراب' -> candidate", xe("آخرین تیکت نیرو فراب"), ("candidate", "نیرو فراب"))
 
 
+def test_slot_filling() -> None:
+    """Slot-filling: a fragment reuses the previous template; no template -> None."""
+    print("I1) slot-filling (ellipsis)")
+    tpl = {"route": "INCIDENT_DATE_COUNT_SQL", "raw_question": "امروز چند تیکت ثبت شده است؟"}
+    # End-to-end chain at the classification level: the fragment alone reaches
+    # SQL_AGENT (the exact state the ask/stream_ask hook keys on), then
+    # fill_slots rebuilds it and the rebuilt question re-classifies correctly.
+    check("'دیروز چی' alone -> SQL_AGENT (hook trigger)", route("دیروز چی"), QuestionRoute.SQL_AGENT)
+    rebuilt = fill_slots(tpl, "دیروز چی")
+    check_true("'دیروز چی' rebuilds a date question", rebuilt and "دیروز" in rebuilt and "چند تیکت" in rebuilt, rebuilt)
+    check("'دیروز چی' rebuild routes to date-count", route(rebuilt), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    # 2) negative: no template -> None (-> «کامل‌تر بپرسید»).
+    check("no template -> None", fill_slots(None, "دیروز چی"), None)
+    # entity fragment -> entity-count (via the one shared entity chain).
+    check("'نیرو فراب چطور؟' alone -> SQL_AGENT", route("نیرو فراب چطور؟"), QuestionRoute.SQL_AGENT)
+    rebuilt_entity = fill_slots(tpl, "نیرو فراب چطور؟")
+    check("'نیرو فراب چطور؟' rebuilds entity question", rebuilt_entity, "نیرو فراب چند تیکت دارد؟")
+    check("rebuilt entity routes to owner/customer count", route(rebuilt_entity), QuestionRoute.INCIDENT_OWNER_SQL)
+    # 5) anti-collision: a full question is NOT a fragment.
+    check("'دیروز چند تیکت ثبت شد؟' full -> None", fill_slots(tpl, "دیروز چند تیکت ثبت شد؟"), None)
+    check("'دیروز چند تیکت ثبت شد؟' direct route", route("دیروز چند تیکت ثبت شد؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+
+
+def test_jalali_months() -> None:
+    """Named Persian months resolve to a Gregorian range (anchor 2026-09-02 = 1405/06/11)."""
+    print("I2) named Jalali months")
+    today = date(2026, 9, 2)
+    r = timefilter.jalali_month_range("از اول شهریور تا امروز چند تیکت ثبت شده؟", today)
+    check("'از اول شهریور تا امروز' start", r.start_iso, "2026-08-23")
+    r = timefilter.jalali_month_range("از اول فروردین تا امروز چند تیکت ثبت شده؟", today)
+    check("'از اول فروردین تا امروز' start", r.start_iso, "2026-03-21")
+    # routing: it must reach the date-count tool (not total count).
+    check("'از اول شهریور ...' -> date-count route", route("از اول شهریور تا امروز چند تیکت ثبت شده؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+
+
+def test_phase1_regression_guard() -> None:
+    """Phase-1 behaviours must stay intact after the date/entity changes."""
+    print("I3) phase-1 regression + date-vs-entity")
+    owners = ["صبا شیخی", "حسین نظری", "مائده خراسانی", "مهسا رضایی"]
+    customers = ["نیرو فراب پاسارگاد", "تشک پارسینا"]
+    # 6) «تعداد تیکت های شیخی» -> owner صبا شیخی.
+    kind, matched, _a = disambiguate_entity("شیخی", owners, customers)
+    check("'شیخی' -> owner", kind, "owner")
+    check("owner matched", matched, "صبا شیخی")
+    # 7) «اخرین تیکت نیرو فراب» -> customer path (candidate resolves to customer).
+    check("'اخرین تیکت نیرو فراب' -> candidate", IncidentSqlService.extract_latest_entity("اخرین تیکت نیرو فراب"), ("candidate", "نیرو فراب"))
+    kind, matched, _a = disambiguate_entity("نیرو فراب", owners, customers)
+    check("'نیرو فراب' -> customer", kind, "customer")
+    # 8) «اخرین تیکت زرنگی» -> «پیدا نشد».
+    kind, matched, _a = disambiguate_entity("زرنگی", owners, customers)
+    check("'زرنگی' -> none", kind, "none")
+    check_true("'زرنگی' not-found", "پیدا نشد" in format_latest_entity_answer("none", "زرنگی", None))
+    # 9) «چند تیکت داریم؟» -> still whole-scope count.
+    check("'در کل چند تیکت داریم؟' -> count_all", route("در کل چند تیکت داریم؟"), QuestionRoute.INCIDENT_COUNT_SQL)
+    # 10) «تعداد تیکت های امروز» -> date route, «امروز» never an entity.
+    check("'تعداد تیکت های امروز' -> date-count", route("تعداد تیکت های امروز"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    check("'تعداد تیکت های امروز' -> no entity candidate", IncidentSqlService.extract_entity_candidate("تعداد تیکت های امروز"), None)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -373,6 +435,9 @@ def main() -> int:
         test_latest_entity_routing,
         test_bare_name_entity_and_no_match,
         test_unified_entity_resolution,
+        test_slot_filling,
+        test_jalali_months,
+        test_phase1_regression_guard,
     ):
         test()
         print()

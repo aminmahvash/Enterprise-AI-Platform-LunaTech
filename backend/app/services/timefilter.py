@@ -104,6 +104,117 @@ def _jalali_to_gregorian(jy: int, jm: int, jd: int) -> date:
     return date(gy, gm, gd)
 
 
+# Named Persian months, 1-indexed. Single source of truth for named-month
+# resolution and for excluding date/month words from entity candidates.
+JALALI_MONTHS = (
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+)
+
+
+def _canon_month(name: str) -> str:
+    return name.replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
+
+
+# Matching is done on a canonical form (آ→ا, ي→ی, ك→ک) so «آبان»/«ابان» and
+# «شهريور»/«شهریور» compare equal.
+_JALALI_MONTH_INDEX = {_canon_month(m): i + 1 for i, m in enumerate(JALALI_MONTHS)}
+_JALALI_MONTH_DISPLAY = {i + 1: m for i, m in enumerate(JALALI_MONTHS)}
+_JALALI_MONTH_RE = re.compile("|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS))
+_JALALI_MONTH_ALT = "|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS)
+
+
+def _month_norm(text: str) -> str:
+    """Normalize for month-name matching (digits, ZWNJ, ي/ك, leading آ)."""
+    return (
+        (text or "")
+        .translate(_TRANSLATE)
+        .lower()
+        .replace("\u200c", " ")
+        .replace("ي", "ی")
+        .replace("ك", "ک")
+        .replace("آ", "ا")
+    )
+
+
+def _next_month(year: int, month: int) -> tuple[int, int]:
+    if month >= 12:
+        return year + 1, 1
+    return year, month + 1
+
+
+def jalali_month_range(question: str, today: date | None = None) -> EffectiveRange | None:
+    """Resolve questions naming Persian months to a half-open range.
+
+    Handles «از اول X تا امروز», «در ماه X», «X گذشته», «از X تا Y» and
+    «N ماه اخیر». Month boundaries use the existing Jalali rules (31/30/29-30)
+    via :func:`_jalali_to_gregorian`. Returns ``None`` when no month is named.
+    """
+    today = today or tehran_today()
+    q = _month_norm(question)
+    tomorrow = today + timedelta(days=1)
+    jy, jm, _jd = _gregorian_to_jalali(today.year, today.month, today.day)
+
+    # "N ماه اخیر/گذشته" (rolling window, approximate N calendar months).
+    rolling = re.search(r"(\d{1,2})\s*ماه\s*(?:اخیر|گذشته|اخر|قبل|پیش)", q)
+    if rolling:
+        months = max(1, min(int(rolling.group(1)), 24))
+        start_year, start_month = jy, jm
+        for _ in range(months - 1):
+            start_year, start_month = start_year, start_month - 1
+            if start_month < 1:
+                start_year, start_month = start_year - 1, 12
+        start = _jalali_to_gregorian(start_year, start_month, 1)
+        return EffectiveRange(start, tomorrow, f"{months} ماه اخیر", explicit=True)
+
+    ordered = list(_JALALI_MONTH_RE.finditer(q))
+    if not ordered:
+        return None
+
+    def month_start(year: int, mi: int) -> date:
+        return _jalali_to_gregorian(year, mi, 1)
+
+    def to_year(mi: int) -> int:
+        # A month that has not happened yet in the current Jalali year must be
+        # last year's (e.g. «از اول دی تا امروز» in شهریور).
+        return jy if mi <= jm else jy - 1
+
+    # "از اول X تا امروز/کنون/الان" or "از X تا امروز".
+    if re.search(r"تا[\s\u200c]*(?:امروز|امشب|الان|حالا|کنون|الآن)", q):
+        mi = _JALALI_MONTH_INDEX[ordered[-1].group(0)]
+        start = month_start(to_year(mi), mi)
+        return EffectiveRange(start, tomorrow, f"{_JALALI_MONTH_DISPLAY[mi]} تا امروز", explicit=True)
+
+    # "در ماه X".
+    in_month = re.search(r"در[\s\u200c]*ماه[\s\u200c]*(" + _JALALI_MONTH_ALT + ")", q)
+    if in_month:
+        mi = _JALALI_MONTH_INDEX[in_month.group(1)]
+        start = month_start(to_year(mi), mi)
+        ny, nm = _next_month(to_year(mi), mi)
+        end = month_start(ny, nm)
+        return EffectiveRange(start, end, f"ماه {_JALALI_MONTH_DISPLAY[mi]}", explicit=True)
+
+    # "از X تا Y" (two named months in the same sentence).
+    if len(ordered) >= 2:
+        xi = _JALALI_MONTH_INDEX[ordered[0].group(0)]
+        yi = _JALALI_MONTH_INDEX[ordered[1].group(0)]
+        start = month_start(to_year(xi), xi)
+        end_year = to_year(xi) if yi >= xi else to_year(xi) + 1
+        end = month_start(end_year, yi)
+        return EffectiveRange(start, end, f"{_JALALI_MONTH_DISPLAY[xi]} تا {_JALALI_MONTH_DISPLAY[yi]}", explicit=True)
+
+    # "X گذشته" / "X سال گذشته" -> a past occurrence of month X.
+    if re.search(r"(?:سال[\s\u200c]*)?گذشته", q):
+        mi = _JALALI_MONTH_INDEX[ordered[0].group(0)]
+        year = jy if mi < jm else jy - 1
+        start = month_start(year, mi)
+        ny, nm = _next_month(year, mi)
+        end = month_start(ny, nm)
+        return EffectiveRange(start, end, f"{_JALALI_MONTH_DISPLAY[mi]} گذشته", explicit=True)
+
+    return None
+
+
 def ui_range(key: str | None, today: date | None = None) -> EffectiveRange:
     today = today or tehran_today()
     key = (key or "all").strip().lower()
@@ -120,6 +231,11 @@ def text_range(question: str, today: date | None = None) -> EffectiveRange:
     today = today or tehran_today()
     q = _norm(question)
     tomorrow = today + timedelta(days=1)
+    # Named-months ranges («از اول شهریور تا امروز») must win over a bare
+    # «امروز»/«دیروز» token embedded inside the phrase.
+    named_month = jalali_month_range(question, today)
+    if named_month and named_month.start:
+        return named_month
     if re.search(r"\bامروز\b", q):
         return EffectiveRange(today, tomorrow, "امروز", explicit=True)
     if "دیروز" in q:
