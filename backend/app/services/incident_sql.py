@@ -590,7 +590,7 @@ class IncidentSqlService:
     # Owner honorifics that mark the word AFTER the latest ticket subject as a
     # person (owner), not a company (customer).
     _OWNER_HONORIFICS = (
-        "آقای", "آقا", "خانم", "خانوم", "سرکار", "مهندس", "دکتر", "استاد",
+        "اقای", "اقا", "خانم", "خانوم", "سرکار", "مهندس", "دکتر", "استاد",
         "جناب", "mr", "mrs", "ms",
     )
 
@@ -605,6 +605,7 @@ class IncidentSqlService:
         their existing routes are never hijacked.
         """
         q = _clean_question_value(_normalize_digits(question or "")).lower()
+        q = _normalize_alef(q)
         match = re.search(
             r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s*(.+)$",
             q,
@@ -614,6 +615,10 @@ class IncidentSqlService:
             return None
         rest = match.group(1).strip()
         if not rest:
+            return None
+        # A field word BEFORE the latest subject ("مالکِ آخرین تیکت") is a
+        # field-of-latest question, never a named entity.
+        if _LATEST_FIELD_PREFIX_RE.search(q[: match.start()]):
             return None
         # A company marker (شرکت / مشتری) means a customer; the marker word
         # itself is not part of the stored name (names may or may not include
@@ -625,6 +630,12 @@ class IncidentSqlService:
         if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
             name = normalize_person_name(rest)
             return ("owner", name) if name else None
+        # Bare name (no honorific): a single trailing token that looks like a
+        # family name, so «اخرین تیکت رضایی» resolves to owner «رضایی» instead
+        # of a whole-system latest.
+        token = _single_name_token(rest)
+        if token:
+            return ("owner", token)
         return None
 
     @staticmethod
@@ -1016,8 +1027,10 @@ def normalize_customer_name(value: str) -> str:
 # ---- Entity noise stripping (Bug 2) --------------------------------------
 # Honorifics and ranking/functional words must NEVER become part of an extracted
 # owner/customer name. «آقای سراج» -> «سراج», «۲ مشتری اول از نظر ...» -> "".
+# The leading alef (آ/ا) is normalized so «اقای»/«آقای» and «اخرین»/«آخرین»
+# compare equal before matching.
 _HONORIFIC_RE = re.compile(
-    r"\b(?:آقای|آقا|خانم|خانوم|سرکار|مهندس|دکتر|استاد|جناب|mr|mrs|ms)\b",
+    r"\b(?:آقای|اقای|آقا|اقا|خانم|خانوم|سرکار|مهندس|دکتر|استاد|جناب|mr|mrs|ms)\b",
     re.IGNORECASE,
 )
 _FUNCTIONAL_ENTITY_RE = re.compile(
@@ -1026,12 +1039,43 @@ _FUNCTIONAL_ENTITY_RE = re.compile(
 )
 # Company/customer marker words that are part of the *question*, not the name.
 _CUSTOMER_MARKER_RE = re.compile(r"\b(?:شرکت|مشتری|customer)\b", re.IGNORECASE)
+# A field word BEFORE the latest subject ("مالکِ آخرین تیکت") marks a
+# field-of-latest question, never a named entity.
+_LATEST_FIELD_PREFIX_RE = re.compile(
+    r"\b(?:مالک|مسئول|کارشناس|مشتری|شرکت|عنوان|موضوع|شماره|تاریخ)\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_alef(value: str) -> str:
+    """Normalize the leading alef (آ -> ا) so «اقای»/«آقای» are equivalent."""
+    return re.sub(r"\bآ", "ا", value or "")
 
 
 def _strip_entity_noise(value: str) -> str:
-    value = _HONORIFIC_RE.sub(" ", value or "")
-    value = _FUNCTIONAL_ENTITY_RE.sub(" ", value or "")
+    value = _normalize_alef(value or "")
+    value = _HONORIFIC_RE.sub(" ", value)
+    value = _FUNCTIONAL_ENTITY_RE.sub(" ", value)
     return " ".join(value.split())
+
+
+def _single_name_token(rest: str) -> str | None:
+    """Return a bare trailing name token, or ``None``.
+
+    A bare name is exactly ONE word after the latest subject that is neither a
+    functional/ranking word nor an honorific. «ثبت‌شده چیست؟» (two words) and
+    «کیه» (functional) therefore return ``None``.
+    """
+    words = [w for w in re.split(r"[\s\u200c]+", rest) if w]
+    if len(words) != 1:
+        return None
+    token = words[0].strip("«»\"'()[]{}.,;:!؟?-–—")
+    if not token:
+        return None
+    if _FUNCTIONAL_ENTITY_RE.search(token) or _HONORIFIC_RE.search(token):
+        return None
+    name = normalize_person_name(token)
+    return name or None
 
 
 def _clean_question_value(value: str) -> str:

@@ -265,6 +265,22 @@ def test_latest_entity_routing() -> None:
     check("'آخرین تیکت ثبت‌شده چیست؟' -> still global latest", route("آخرین تیکت ثبت‌شده چیست؟"), QuestionRoute.INCIDENT_LATEST_SQL)
 
 
+def test_bare_name_entity_and_no_match() -> None:
+    """Regression: a bare family name (no honorific) reaches the entity route."""
+    print("G5) bare-name entity + no-match")
+    xe = IncidentSqlService.extract_latest_entity
+    # 1) bare name -> owner entity + new route (not whole-system latest).
+    check("'اخرین تیکت رضایی' -> owner 'رضایی'", xe("اخرین تیکت رضایی"), ("owner", "رضایی"))
+    check("'اخرین تیکت رضایی' -> entity route", route("اخرین تیکت رضایی"), QuestionRoute.INCIDENT_LATEST_ENTITY_SQL)
+    # 2) bare name with no match -> «پیدا نشد», never a whole-system ticket.
+    check("'آخرین تیکت زرنگی' -> owner 'زرنگی'", xe("آخرین تیکت زرنگی"), ("owner", "زرنگی"))
+    check_true("'آخرین تیکت زرنگی' no-match says not found", "پیدا نشد" in format_latest_entity_answer("owner", "زرنگی", None))
+    # 3) completely no name -> still whole-system TOP 1.
+    check("'آخرین تیکت' -> still global latest", route("آخرین تیکت"), QuestionRoute.INCIDENT_LATEST_SQL)
+    # 4) field word before latest -> still field-of-latest (anti-collision).
+    check("'مالک آخرین تیکت کیه؟' -> still field-of-latest", route("مالک آخرین تیکت کیه؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -280,6 +296,7 @@ def main() -> int:
         test_latest_entity_no_match_guard,
         test_entity_extraction_and_honorifics,
         test_latest_entity_routing,
+        test_bare_name_entity_and_no_match,
     ):
         test()
         print()
