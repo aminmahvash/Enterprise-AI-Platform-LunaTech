@@ -16,6 +16,7 @@ sys.path.insert(0, "backend")
 
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
+    disambiguate_entity,
     format_latest_answer,
     format_latest_entity_answer,
     format_owner_comparison_answer,
@@ -266,19 +267,47 @@ def test_latest_entity_routing() -> None:
 
 
 def test_bare_name_entity_and_no_match() -> None:
-    """Regression: a bare family name (no honorific) reaches the entity route."""
-    print("G5) bare-name entity + no-match")
+    """Regression: a bare name (no honorific) is extracted as a *candidate* and
+    resolved to owner/customer against the DB name lists (not by wording)."""
+    print("G5) bare-name candidate + DB disambiguation")
     xe = IncidentSqlService.extract_latest_entity
-    # 1) bare name -> owner entity + new route (not whole-system latest).
-    check("'اخرین تیکت رضایی' -> owner 'رضایی'", xe("اخرین تیکت رضایی"), ("owner", "رضایی"))
-    check("'اخرین تیکت رضایی' -> entity route", route("اخرین تیکت رضایی"), QuestionRoute.INCIDENT_LATEST_ENTITY_SQL)
-    # 2) bare name with no match -> «پیدا نشد», never a whole-system ticket.
-    check("'آخرین تیکت زرنگی' -> owner 'زرنگی'", xe("آخرین تیکت زرنگی"), ("owner", "زرنگی"))
-    check_true("'آخرین تیکت زرنگی' no-match says not found", "پیدا نشد" in format_latest_entity_answer("owner", "زرنگی", None))
-    # 3) completely no name -> still whole-system TOP 1.
-    check("'آخرین تیکت' -> still global latest", route("آخرین تیکت"), QuestionRoute.INCIDENT_LATEST_SQL)
-    # 4) field word before latest -> still field-of-latest (anti-collision).
-    check("'مالک آخرین تیکت کیه؟' -> still field-of-latest", route("مالک آخرین تیکت کیه؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+    owners = ["مهسا رضایی", "حسین نظری", "مائده خراسانی"]
+    customers = ["نیرو فراب پاسارگاد", "تشک پارسینا"]
+
+    # 1) multi-token bare name -> customer (full DB name contains the token).
+    check("'اخرین تیکت نیرو فراب' -> candidate", xe("اخرین تیکت نیرو فراب"), ("candidate", "نیرو فراب"))
+    kind, matched, ambiguous = disambiguate_entity("نیرو فراب", owners, customers)
+    check("'نیرو فراب' -> customer", kind, "customer")
+    check_true("customer name contains 'نیرو فراب'", "نیرو فراب" in (matched or ""), matched)
+    check("'نیرو فراب' not ambiguous", ambiguous, False)
+
+    # 2) full multi-token name -> same customer, full name.
+    check("'اخرین تیکت نیرو فراب پاسارگاد' -> candidate", xe("اخرین تیکت نیرو فراب پاسارگاد"), ("candidate", "نیرو فراب پاسارگاد"))
+    kind, matched, _ambiguous = disambiguate_entity("نیرو فراب پاسارگاد", owners, customers)
+    check("'نیرو فراب پاسارگاد' -> customer", kind, "customer")
+    check("full name preserved", matched, "نیرو فراب پاسارگاد")
+
+    # 3) single token that only an owner matches -> owner.
+    check("'اخرین تیکت رضایی' -> candidate", xe("اخرین تیکت رضایی"), ("candidate", "رضایی"))
+    kind, matched, _ambiguous = disambiguate_entity("رضایی", owners, customers)
+    check("'رضایی' -> owner", kind, "owner")
+    check_true("owner name contains 'رضایی'", "رضایی" in (matched or ""), matched)
+
+    # 4) matches neither -> «پیدا نشد», never whole-system latest.
+    check("'آخرین تیکت زرنگی' -> candidate", xe("آخرین تیکت زرنگی"), ("candidate", "زرنگی"))
+    kind, matched, _ambiguous = disambiguate_entity("زرنگی", owners, customers)
+    check("'زرنگی' -> none", kind, "none")
+    check_true("'زرنگی' no-match message", "پیدا نشد" in format_latest_entity_answer("none", "زرنگی", None))
+
+    # 5) explicit customer path (marker) stays untouched.
+    check("'آخرین تیکت شرکت پارس فریم مال کیه' -> customer", xe("آخرین تیکت شرکت پارس فریم مال کیه"), ("customer", "پارس فریم"))
+    # 6) completely no name -> still whole-system TOP 1.
+    check("'آخرین تیکت' -> global latest", route("آخرین تیکت"), QuestionRoute.INCIDENT_LATEST_SQL)
+    # 7) field word before latest -> still field-of-latest.
+    check("'مالک اخرین تیکت کیه؟' -> field-of-latest", route("مالک اخرین تیکت کیه؟"), QuestionRoute.INCIDENT_LATEST_FIELD_SQL)
+    # 8) a number is not an entity -> still global latest.
+    check("'اخرین تیکت ۵ تا اخیر' -> no entity", xe("اخرین تیکت ۵ تا اخیر"), None)
+    check("'اخرین تیکت ۵ تا اخیر' -> global latest", route("اخرین تیکت ۵ تا اخیر"), QuestionRoute.INCIDENT_LATEST_SQL)
 
 
 def main() -> int:

@@ -27,7 +27,7 @@ from app.services.file_service import FileService, is_ready
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
-from app.services.incident_sql import mask_rows, mask_secrets
+from app.services.incident_sql import disambiguate_entity, mask_rows, mask_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -985,9 +985,28 @@ class ChatService:
                 name = str(entity.get("name") or "").strip()
                 if not name:
                     return None
+                answer_note = ""
+                if kind == "candidate":
+                    # Bare name: decide owner/customer against the DB name lists,
+                    # not by wording. Neither match -> «پیدا نشد» (no fallback).
+                    owners, customers = service.distinct_entity_lists()
+                    kind, resolved, ambiguous = disambiguate_entity(name, owners, customers)
+                    if kind == "none":
+                        meta = {"source_type": "incident_sql", "query_executed": False}
+                        return ChatResult(
+                            answer=format_latest_entity_answer("none", name, None),
+                            kind="incident_sql", sources=[],
+                            table={"columns": [], "rows": []}, meta=meta,
+                            session_id=session_id,
+                        )
+                    name = resolved or name
+                    if ambiguous:
+                        answer_note = f"\nنکته: «{name}» هم به‌عنوان مشتری و هم مالک یافت شد؛ نتیجه بر اساس مشتری است."
                 field_key = "customer" if kind == "customer" else "owner"
                 row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
                 answer = format_latest_entity_answer(kind, name, row)
+                if answer_note:
+                    answer += answer_note
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
             elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
                 average, total, customers, meta = service.average_incidents_per_customer(range_start, range_end)

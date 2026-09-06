@@ -9,6 +9,7 @@ actual schema discovered through :class:`SqlClient`.
 from __future__ import annotations
 
 import re
+import threading
 import time
 from datetime import date, timedelta
 from typing import Any
@@ -22,6 +23,13 @@ _NUMBER_RE = re.compile(r"\b(\d{1,2})\b")
 
 # Persian/Arabic-Indic digits -> ASCII, so every extractor below sees one form.
 _DIGIT_TRANSLATE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+# Process-wide TTL cache for DISTINCT owner/customer name lists, used only to
+# disambiguate a bare entity candidate (owner vs customer). Names change rarely,
+# so a multi-hour TTL avoids a DISTINCT scan on every chat turn.
+_ENTITY_LIST_CACHE: dict[str, tuple[float, tuple[list[str], list[str]]]] = {}
+_ENTITY_LIST_CACHE_LOCK = threading.Lock()
+_ENTITY_LIST_TTL_SECONDS = 6 * 3600  # 6 hours
 
 # ---- "latest" request shape -------------------------------------------------
 # "آخرین تیکت" (singular, no number) must be TOP 1; "آخرین N تیکت" must be TOP N.
@@ -306,6 +314,40 @@ class IncidentSqlService:
             f"ORDER BY {self._qi(columns['created'])} DESC"
         )
         return self._execute_one(sql, [f"%{normalized}%", *date_params], table)
+
+    def distinct_entity_lists(self) -> tuple[list[str], list[str]]:
+        """Return ``(distinct_owners, distinct_customers)``, cached with a TTL.
+
+        The lists are the source of truth for disambiguating a bare entity
+        candidate («نیرو فراب») against the actual CRM names, so owner/customer
+        is decided by data rather than by wording heuristics.
+        """
+        table, _qualified, columns = self._mapping()
+        cache_key = f"{self._database() or ''}::{table}"
+        now = time.monotonic()
+        with _ENTITY_LIST_CACHE_LOCK:
+            item = _ENTITY_LIST_CACHE.get(cache_key)
+            if item is not None and now < item[0]:
+                return item[1]
+        owners = self._distinct_values(columns, "owner")
+        customers = self._distinct_values(columns, "customer")
+        result = (owners, customers)
+        with _ENTITY_LIST_CACHE_LOCK:
+            _ENTITY_LIST_CACHE[cache_key] = (now + _ENTITY_LIST_TTL_SECONDS, result)
+        return result
+
+    def _distinct_values(self, columns: dict[str, str], field_key: str) -> list[str]:
+        if field_key not in columns:
+            return []
+        table, qualified, _columns = self._mapping()
+        column = self._qi(columns[field_key])
+        sql = (
+            f"SELECT DISTINCT {column} AS [v] FROM {qualified} "
+            f"WHERE {column} IS NOT NULL AND LTRIM(RTRIM({column})) <> ''"
+        )
+        rows, _meta = self._execute(sql, [], table, max_rows=2000)
+        return [str(r.get("v")) for r in rows if r.get("v")]
+
 
     def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
         """List (not just count) the incidents inside a half-open date range."""
@@ -630,12 +672,13 @@ class IncidentSqlService:
         if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
             name = normalize_person_name(rest)
             return ("owner", name) if name else None
-        # Bare name (no honorific): a single trailing token that looks like a
-        # family name, so «اخرین تیکت رضایی» resolves to owner «رضایی» instead
-        # of a whole-system latest.
-        token = _single_name_token(rest)
-        if token:
-            return ("owner", token)
+        # Bare name (no marker): up to 3 consecutive name-like tokens become an
+        # entity *candidate*; owner/customer is resolved later against the DB,
+        # never guessed from the wording («اخرین تیکت نیرو فراب» -> Customer
+        # «نیرو فراب پاسارگاد»).
+        candidate = _candidate_name(rest)
+        if candidate:
+            return ("candidate", candidate)
         return None
 
     @staticmethod
@@ -768,10 +811,13 @@ def format_latest_field_answer(field_key: str, row: dict[str, Any] | None) -> st
 def format_latest_entity_answer(kind: str, name: str, row: dict[str, Any] | None) -> str:
     """Latest ticket of a named owner/customer, with an explicit no-match guard.
 
-    ``kind`` is ``"owner"`` or ``"customer"``. If no row matches the entity the
-    answer says so plainly («پیدا نشد») instead of falling back to a whole-system
-    latest ticket.
+    ``kind`` is ``"owner"`` / ``"customer"`` / ``"none"``. If no row matches the
+    entity the answer says so plainly («پیدا نشد») instead of falling back to a
+    whole-system latest ticket. ``"none"`` means the candidate matched neither a
+    customer nor an owner.
     """
+    if kind == "none":
+        return f"مشتری یا مالکی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / incident"
     entity_label = "مالک" if kind == "owner" else "مشتری"
     if not row:
         return f"{entity_label}ی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / incident"
@@ -1034,7 +1080,8 @@ _HONORIFIC_RE = re.compile(
     re.IGNORECASE,
 )
 _FUNCTIONAL_ENTITY_RE = re.compile(
-    r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست)\b",
+    r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
+    r"شده|ثبت|است|هست|بود|دارد|داره|کیست|چیه)\b",
     re.IGNORECASE,
 )
 # Company/customer marker words that are part of the *question*, not the name.
@@ -1059,23 +1106,69 @@ def _strip_entity_noise(value: str) -> str:
     return " ".join(value.split())
 
 
-def _single_name_token(rest: str) -> str | None:
-    """Return a bare trailing name token, or ``None``.
+def _candidate_name(rest: str) -> str | None:
+    """Capture up to 3 consecutive name-like tokens as an entity candidate.
 
-    A bare name is exactly ONE word after the latest subject that is neither a
-    functional/ranking word nor an honorific. «ثبت‌شده چیست؟» (two words) and
-    «کیه» (functional) therefore return ``None``.
+    A numeric token anywhere means the phrase is a count/limit question
+    («۵ تا اخیر»), not a name. Functional/honorific tokens end the candidate.
+    «نیرو فراب» -> «نیرو فراب», «نیرو فراب پاسارگاد» -> full name.
     """
-    words = [w for w in re.split(r"[\s\u200c]+", rest) if w]
-    if len(words) != 1:
+    tokens = [w for w in re.split(r"[\s\u200c]+", rest) if w]
+    tokens = [t.strip("«»\"'()[]{}.,;:!؟?-–—") for t in tokens]
+    tokens = [t for t in tokens if t]
+    if not tokens:
         return None
-    token = words[0].strip("«»\"'()[]{}.,;:!؟?-–—")
-    if not token:
+    if any(re.fullmatch(r"\d+", t) for t in tokens):
         return None
-    if _FUNCTIONAL_ENTITY_RE.search(token) or _HONORIFIC_RE.search(token):
+    name_tokens: list[str] = []
+    for t in tokens:
+        if _FUNCTIONAL_ENTITY_RE.search(t) or _HONORIFIC_RE.search(t):
+            break
+        name_tokens.append(t)
+        if len(name_tokens) >= 3:
+            break
+    if not name_tokens:
         return None
-    name = normalize_person_name(token)
+    name = normalize_person_name(" ".join(name_tokens))
     return name or None
+
+
+def _normalize_for_match(value: Any) -> str:
+    """Normalize a name for substring comparison (alef/diacritic-insensitive)."""
+    s = str(value or "").lower().strip()
+    s = _normalize_alef(s)
+    return s.replace("ي", "ی").replace("ك", "ک")
+
+
+def _find_entity_match(candidate: str, values: list | None) -> str | None:
+    """Return the first value containing ``candidate`` (substring, LIKE-style)."""
+    c = _normalize_for_match(candidate)
+    if not c:
+        return None
+    for v in values or []:
+        nv = _normalize_for_match(v)
+        if nv and c in nv:
+            return str(v)
+    return None
+
+
+def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool]:
+    """Resolve a bare candidate against the DB DISTINCT name lists.
+
+    Returns ``(kind, matched_name, ambiguous)`` where ``kind`` is one of
+    ``"customer"`` / ``"owner"`` / ``"none"``. ``ambiguous`` is True only when
+    the candidate matches a name in BOTH lists (the caller should prefer the
+    customer route and state the ambiguity).
+    """
+    owner_match = _find_entity_match(candidate, distinct_owners)
+    customer_match = _find_entity_match(candidate, distinct_customers)
+    if customer_match and owner_match:
+        return "customer", customer_match, True
+    if customer_match:
+        return "customer", customer_match, False
+    if owner_match:
+        return "owner", owner_match, False
+    return "none", None, False
 
 
 def _clean_question_value(value: str) -> str:
