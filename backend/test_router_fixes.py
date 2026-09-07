@@ -501,6 +501,31 @@ def test_phase3_features() -> None:
     check("'از اول فروردین چند تیکت' -> date-count", route("از اول فروردین چند تیکت ثبت شده؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
 
 
+def test_surrender_and_verbose() -> None:
+    """Task-6 surrender: invalid candidate never reaches no-match; verbose reuses entity."""
+    print("K) surrender + verbose slot-fill")
+    tpl = {"route": "INCIDENT_TICKET_SQL", "raw_question": "CAS-03731-Q7K3P5 را توضیح بده"}
+
+    # "what is X?" fragment is a definition ask, never an entity fill.
+    check("'داینامیکس چیه' -> no entity fill", fill_slots(tpl, "داینامیکس چیه"), None)
+    # A full statement is not an entity fill.
+    check("'این یوزر دسترسی ندارد' -> no entity fill", fill_slots(tpl, "این یوزر دسترسی ندارد"), None)
+    # Verbose reuses the previous entity/ticket.
+    check("'کامل بنویس' -> verbose previous", fill_slots(tpl, "کامل بنویس"), "CAS-03731-Q7K3P5 را توضیح بده کامل")
+    check("'به صورت کامل توضیح بده' -> verbose previous", fill_slots(tpl, "به صورت کامل توضیح بده"), "CAS-03731-Q7K3P5 را توضیح بده کامل")
+    # Verbose phrases are not treated as plain follow-up (so they reach slot-fill).
+    check("'به صورت کامل توضیح بده' not GENERAL follow-up", route("به صورت کامل توضیح بده") is not QuestionRoute.GENERAL, True)
+    check("'توضیح بده' still follow-up GENERAL", route("توضیح بده"), QuestionRoute.GENERAL)
+
+    # Routing: these never become an entity/no-match route.
+    check("'داینامیکس چیه' not DEFINITION", route("داینامیکس چیه") is not QuestionRoute.DEFINITION, True)
+    check("'داینامیکس چیه' not entity route", route("داینامیکس چیه") not in (QuestionRoute.INCIDENT_OWNER_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL), True)
+    check("'این یوزر دسترسی ندارد' not entity route", route("این یوزر دسترسی ندارد") not in (QuestionRoute.INCIDENT_OWNER_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL, QuestionRoute.INCIDENT_LATEST_ENTITY_SQL), True)
+
+    # Valid entity still resolves.
+    check("'رضایی چند تیکت دارد؟' -> owner", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -524,6 +549,7 @@ def main() -> int:
         test_phase2_bugfixes,
         test_shorthand_owner_extraction,
         test_phase3_features,
+        test_surrender_and_verbose,
     ):
         test()
         print()

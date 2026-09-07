@@ -50,14 +50,18 @@ def _is_simple_chat(question: str) -> bool:
 
 # ---- Slot-filling (ellipsis) ------------------------------------------------
 # A short fragment after a data answer («دیروز چی», «نیرو فراب چطور؟») reuses
-# the previous query template. Only date and entity slots are filled here; the
-# «verbose» slot is intentionally NOT handled (the deterministic renderers do not
-# react to «کامل», so it is deferred to a later phase).
+# the previous query template. Date / entity / verbose slots are filled here.
 _QUESTION_TAIL_RE = re.compile(
-    r"(?:چطوره|چطور|چیه|چی|کیه|چه)[\s؟?،,!.]*$", re.IGNORECASE
+    r"(?:چطوره|چطور|چی|کیه|چه)[\s؟?،,!.]*$", re.IGNORECASE
+)
+# A "what is X?" phrasing («داینامیکس چیه») is a definition/identity ask, never an
+# entity slot — it must not be turned into «X چند تیکت دارد؟».
+_WHAT_IS_RE = re.compile(
+    r"(?:چیه|چیست|چی[\s\u200c]*هست|یعنی[\s\u200c]*چه|یعنی[\s\u200c]*چیه|چه[\s\u200c]*معنی)[\s؟?،,!.]*$",
+    re.IGNORECASE,
 )
 _VERBOSE_FRAGMENT_RE = re.compile(
-    r"کامل|جامع|جزئیات|مفصل|تشریح|بیشتر\s+توضیح|توضیح\s+کامل", re.IGNORECASE
+    r"کامل|جامع|جزئیات|مفصل|تشریح|بیشتر\s+توضیح|توضیح\s+کامل|به\s+تفصیل", re.IGNORECASE
 )
 _SUBJECT_RE = re.compile(r"(?:تیکت|کیس|case|رکورد)", re.IGNORECASE)
 _VERB_RE = re.compile(r"(?:چند|تعداد|کدام|لیست|نشان|بده|بگو|چقدر)", re.IGNORECASE)
@@ -74,20 +78,24 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
     Returns the rebuilt question string, or ``None`` when the fragment cannot be
-    filled (no template, a complete question, a verbose-only fragment, or no
-    usable slot). The rebuilt question is re-classified by the caller, never
-    answered directly here.
+    filled (no template, a complete question, a "what-is" ask, or no usable
+    slot). The rebuilt question is re-classified by the caller, never answered
+    directly here.
     """
     if not isinstance(template, dict) or not template.get("raw_question"):
         return None
+    raw = template.get("raw_question") or ""
     q = " ".join((fragment or "").split()).strip("؟?،,!.")
     if not q:
         return None
     # A complete question (subject + verb) is not a fragment; leave it alone.
     if _SUBJECT_RE.search(q) and _VERB_RE.search(q):
         return None
-    # A verbose-only fragment («کامل بنویس») is not a date/entity slot.
+    # Verbose («کامل بنویس») re-renders the previous entity/ticket in full.
     if _VERBOSE_FRAGMENT_RE.search(q):
+        return f"{raw} کامل"
+    # A "what is X?" ask is a definition/identity question, not an entity slot.
+    if _WHAT_IS_RE.search(q):
         return None
     ql = q.lower().replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
     # A range-recall fragment («این بازه چی؟») re-runs a bare count so the
@@ -103,6 +111,10 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
         return None
     if has_date:
         return f"{slot} چند تیکت ثبت شده است؟"
+    # An entity fragment must be a short name-like phrase, not a full sentence
+    # («این یوزر دسترسی ندارد» -> fall through to the general/agent path).
+    if len(slot.split()) > 3:
+        return None
     return f"{slot} چند تیکت دارد؟"
 
 

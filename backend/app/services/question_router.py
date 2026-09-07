@@ -318,6 +318,9 @@ _TICKET_RE = re.compile(r"\bcas-\d{5}-[a-z0-9]{6}\b", re.IGNORECASE)
 _FOLLOWUP_TRIGGER_RE = re.compile(
     r"(?:^|\s)(?:توضیح|شرح|تفسیر|بیشتر|همون|همین|ادامه|خلاصه|دوباره|مجدد|کاملتر|کامل\s+تر)(?=\s|$)"
 )
+# A verbose marker («کامل توضیح بده») is a re-render request (slot-fill template),
+# not a plain anaphoric follow-up.
+_VERBOSE_MARKER_RE = re.compile(r"\b(?:کامل|جامع|جزئیات|مفصل|مفصّل|تشریح|تفصیل)\b", re.IGNORECASE)
 _FOLLOWUP_DATA_BLOCKERS = (
     "تیکت", "کیس", "case", "incident", "رکورد", "مشتری", "مالک", "درخواست",
     "جدول", "دیتابیس", "دیتا", "فایل", "قرارداد", "سند", "چند", "تعداد",
@@ -503,6 +506,8 @@ class QuestionRouter:
         if not words or len(words) > _FOLLOWUP_MAX_WORDS:
             return False
         if not _FOLLOWUP_TRIGGER_RE.search(q):
+            return False
+        if _VERBOSE_MARKER_RE.search(q):
             return False
         if _TICKET_RE.search(q):
             return False
