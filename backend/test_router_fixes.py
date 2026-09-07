@@ -443,6 +443,20 @@ def test_phase2_bugfixes() -> None:
     check("'دیروز چی' rebuild date", fill_slots(tpl, "دیروز چی"), "دیروز چند تیکت ثبت شده است؟")
 
 
+def test_shorthand_owner_extraction() -> None:
+    """«X چند تیکت دارد؟» extracts X (not the trailing punctuation)."""
+    print("I5) shorthand 'X چند تیکت دارد؟' extraction")
+    xc = IncidentSqlService.extract_entity_candidate
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'حسین نظری چند تیکت دارد؟' -> 'حسین نظری'", xc("حسین نظری چند تیکت دارد؟"), ("owner", "حسین نظری"))
+    # regression: genitive count still yields the bare name.
+    kind, name = xc("تعداد تیکت های شیخی؟")
+    check("'تعداد تیکت های شیخی؟' -> 'شیخی'", name, "شیخی")
+    # punctuation-only / single-char => no entity.
+    check("'رضایی؟' alone -> no entity", xc("رضایی؟"), None)
+    check("'؟' alone -> no entity", xc("؟"), None)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -464,6 +478,7 @@ def main() -> int:
         test_jalali_months,
         test_phase1_regression_guard,
         test_phase2_bugfixes,
+        test_shorthand_owner_extraction,
     ):
         test()
         print()

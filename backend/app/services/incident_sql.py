@@ -731,6 +731,12 @@ class IncidentSqlService:
             candidate = normalize_person_name(m.group(1))
             return ("owner", candidate) if candidate else None
 
+        # Owner shorthand: «X چند تیکت دارد/است؟» (name BEFORE the count phrase).
+        m = re.search(r"(.+?)\s+(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\b", q, re.IGNORECASE)
+        if m:
+            candidate = _candidate_name(m.group(1))
+            return ("owner", candidate) if candidate else None
+
         # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
         # «ها») is REQUIRED, so a plain total («چند تیکت داریم؟») is never hijacked.
         m = re.search(
@@ -1216,7 +1222,7 @@ def _candidate_name(rest: str) -> str | None:
     «نیرو فراب» -> «نیرو فراب», «نیرو فراب پاسارگاد» -> full name.
     """
     tokens = [w for w in re.split(r"[\s\u200c]+", rest) if w]
-    tokens = [t.strip("«»\"'()[]{}.,;:!؟?-–—") for t in tokens]
+    tokens = [t.strip("«»\"'()[]{}.,;:!؟?،؛–—-") for t in tokens]
     tokens = [t for t in tokens if t]
     if not tokens:
         return None
@@ -1237,8 +1243,11 @@ def _candidate_name(rest: str) -> str | None:
             break
     if not name_tokens:
         return None
-    name = normalize_person_name(" ".join(name_tokens))
-    return name or None
+    name = normalize_person_name(" ".join(name_tokens)).strip("؟?،؛,.!؛")
+    # A single-character or punctuation-only token is not a name.
+    if not name or len(name) <= 1:
+        return None
+    return name
 
 
 def _normalize_for_match(value: Any) -> str:
