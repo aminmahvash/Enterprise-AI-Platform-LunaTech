@@ -16,7 +16,8 @@ from datetime import date
 sys.path.insert(0, "backend")
 
 from app.services import timefilter  # noqa: E402
-from app.services.chat_service import fill_slots  # noqa: E402
+from app.services.chat_service import _validated_ticket_answer, fill_slots  # noqa: E402
+from app.sql_agent.formatter import format_results  # noqa: E402
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
     disambiguate_entity,
@@ -457,6 +458,49 @@ def test_shorthand_owner_extraction() -> None:
     check("'؟' alone -> no entity", xc("؟"), None)
 
 
+def test_phase3_features() -> None:
+    """Phase-3: username mask, CAS validation, single_value label, DEFINITION."""
+    print("J) phase-3 features")
+
+    # 1) username + password masked in all three layers; plain prose untouched.
+    masked = mask_secrets("username: shayan password: Xyz123")
+    check_true("username value masked", "shayan" not in masked, masked)
+    check_true("password value masked", "Xyz123" not in masked, masked)
+    check_true("username: X explicit mask", "shayan" not in mask_secrets("username: shayan"), "")
+    check_true("user name: X mask", "shayan" not in mask_secrets("user name: shayan"), "")
+    check("plain username prose untouched", mask_secrets("این یوزر دسترسی ندارد"), "این یوزر دسترسی ندارد")
+    row_masked = mask_rows([{"desc": "username: shayan password: Xyz123"}])[0]
+    check_true("rows layer masked", "shayan" not in row_masked["desc"] and "Xyz123" not in row_masked["desc"], row_masked["desc"])
+
+    # 2) CAS validation: fake references dropped, real kept.
+    cleaned = _validated_ticket_answer(
+        "تیکت CAS-99999-AAAAAA و CAS-03729-J4M1M2 مشکل داشت CAS-031?)",
+        {"CAS-03729-J4M1M2"},
+    )
+    check_true("fake CAS dropped", "CAS-99999-AAAAAA" not in cleaned, cleaned)
+    check_true("real CAS kept", "CAS-03729-J4M1M2" in cleaned, cleaned)
+
+    # 3) single_value label: entity + field label.
+    sv = format_results("single_value", [{"columns": ["cnt"], "rows": [{"cnt": 756}], "truncated": False}], entity="مائده خراسانی")
+    check("single_value labeled", sv, "مائده خراسانی: 756 تیکت")
+    check("single_value unlabeled keeps نتیجه", format_results("single_value", [{"columns": ["cnt"], "rows": [{"cnt": 756}], "truncated": False}]), "نتیجه: 756")
+
+    # 4) DEFINITION + anti-collision.
+    check("'اینسیدنت چیه' -> DEFINITION", route("اینسیدنت چیه"), QuestionRoute.DEFINITION)
+    check("'آخرین تیکت' -> latest", route("آخرین تیکت"), QuestionRoute.INCIDENT_LATEST_SQL)
+    check("'چند تیکت داریم؟' -> count_all", route("چند تیکت داریم؟"), QuestionRoute.INCIDENT_COUNT_SQL)
+    check("'داینامیکس چیست' not DEFINITION", route("داینامیکس چیست") is not QuestionRoute.DEFINITION, True)
+
+    # 6) surrender + slot-fill + date.
+    check("'رضایی چند تیکت دارد؟' -> owner 'رضایی'", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'؟' never an entity", IncidentSqlService.extract_entity_candidate("؟"), None)
+    tpl = {"route": "INCIDENT_DATE_COUNT_SQL", "raw_question": "امروز چند تیکت ثبت شده است؟"}
+    check("'دیروز چی' slot-fill", fill_slots(tpl, "دیروز چی"), "دیروز چند تیکت ثبت شده است؟")
+    r = timefilter.jalali_month_range("از اول فروردین چند تیکت", date(2026, 9, 8))
+    check("'از اول فروردین' start", r.start_iso, "2026-03-21")
+    check("'از اول فروردین چند تیکت' -> date-count", route("از اول فروردین چند تیکت ثبت شده؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -479,6 +523,7 @@ def main() -> int:
         test_phase1_regression_guard,
         test_phase2_bugfixes,
         test_shorthand_owner_extraction,
+        test_phase3_features,
     ):
         test()
         print()

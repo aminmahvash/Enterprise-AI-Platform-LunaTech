@@ -52,6 +52,7 @@ class QuestionRoute(str, Enum):
     GLOBAL_SQL_ANALYTICS = "GLOBAL_SQL_ANALYTICS"
     HYBRID = "HYBRID"
     GENERAL = "GENERAL"
+    DEFINITION = "DEFINITION"
 
 
 # Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
@@ -101,6 +102,16 @@ _SMALLTALK_RE = re.compile(
     re.IGNORECASE,
 )
 _DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)", re.IGNORECASE)
+
+# "اینسیدنت چیه" / "اسم این جدول چیه" / "تیکت یعنی چه" — a question about the
+# entity/table itself, never a data query. Only allowlisted table words, and must
+# not carry a competing intent (latest/count/list/entity…).
+_DEFINITION_TABLE_WORDS = ("تیکت", "اینسیدنت", "incident", "کیس", "case", "جدول")
+_DEFINITION_WHAT_TERMS = ("چیه", "چیست", "چی هست", "یعنی چه", "یعنی چیه", "چه معنی", "معنیش", "چه چیزیه")
+_DEFINITION_BLOCKERS = (
+    "آخرین", "اخرین", "جدیدترین", "تعداد", "چند", "چقدر", "لیست", "نمایش",
+    "نشان", "کدام", "کدوم", "بیشترین", "کمترین", "مالک", "مشتری", "شرکت",
+)
 
 # A free-form question may reach the SQL-Agent only when it contains at least
 # one meaningful question/action/domain signal. This prevents one-letter and
@@ -532,6 +543,15 @@ class QuestionRouter:
         # semantic retrieval. A vector miss cannot prove that a ticket is absent.
         if _TICKET_RE.search(q):
             return RouteDecision(QuestionRoute.INCIDENT_TICKET_SQL, 1.0, "exact CAS ticket identifier")
+
+        # ---- DEFINITION: «اینسیدنت چیه» / «اسم این جدول چیه» — a what-is-the-table
+        # ask, answered without LLM. Blocked by any other intent or entity term.
+        if (
+            any(t in q for t in _DEFINITION_TABLE_WORDS)
+            and any(t in q for t in _DEFINITION_WHAT_TERMS)
+            and not any(t in q for t in _DEFINITION_BLOCKERS)
+        ):
+            return RouteDecision(QuestionRoute.DEFINITION, 0.95, "table definition")
 
         has_subject = any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد"))
 

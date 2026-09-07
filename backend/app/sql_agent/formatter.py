@@ -131,12 +131,19 @@ def _numeric(value: Any) -> float | None:
     return None
 
 
-def format_value_answer(columns: list[str], rows: list[dict[str, Any]]) -> str:
-    """count / single_value: one scalar from the first result."""
+def format_value_answer(columns: list[str], rows: list[dict[str, Any]], entity: str | None = None, unit: str = "تیکت") -> str:
+    """count / single_value: one scalar from the first result.
+
+    When an entity is known, render «نام: مقدار واحد» instead of a bare
+    «نتیجه: X» so the answer stays grounded.
+    """
     if rows and columns:
         value = rows[0].get(columns[0])
         if value is not None:
-            return f"نتیجه: {_format_value(value)}"
+            formatted = _format_value(value)
+            if entity:
+                return f"{entity}: {formatted} {unit}"
+            return f"نتیجه: {formatted}"
     return format_answer(columns, rows)
 
 
@@ -166,10 +173,11 @@ def _table(columns: list[str], rows: list[dict[str, Any]], truncated: bool) -> s
     return "\n".join([header, separator, *body]) + _truncated_line(truncated, None, len(rows))
 
 
-def format_results(answer_type: str, results: list[dict[str, Any]]) -> str:
+def format_results(answer_type: str, results: list[dict[str, Any]], entity: str | None = None, unit: str = "تیکت") -> str:
     """Render every query result of the batch according to ``answer_type``.
 
     ``results`` items: {"columns": [...], "rows": [...], "truncated": bool}.
+    ``entity``/``unit`` label a single scalar answer («مائده خراسانی: ۷۵۶ تیکت»).
     Special case (rule R9): a single one-row, two-numeric-column result is
     rendered as a comparison with the difference computed here.
     """
@@ -206,7 +214,7 @@ def format_results(answer_type: str, results: list[dict[str, Any]]) -> str:
         if not rows:
             continue
         if answer_type in ("count", "single_value"):
-            parts.append(format_value_answer(columns, rows))
+            parts.append(format_value_answer(columns, rows, entity=entity, unit=unit))
         elif answer_type == "single_record":
             parts.append(format_record_answer(columns, rows))
         else:  # list / general

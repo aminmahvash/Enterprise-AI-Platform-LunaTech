@@ -244,6 +244,23 @@ class SqlAgent:
         queries = [str(s).strip() for s in raw if s and str(s).strip()]
         return queries[:MAX_QUERIES]
 
+    @staticmethod
+    def _extract_entity_name(question: str) -> str | None:
+        """Best-effort entity name to label a scalar answer (candidate only).
+
+        The full resolved name is not available here; the deterministic paths
+        label with the resolved full name via their own formatters.
+        """
+        try:
+            from app.services.incident_sql import IncidentSqlService
+
+            extracted = IncidentSqlService.extract_entity_candidate(question or "")
+            if extracted and extracted[1]:
+                return extracted[1]
+        except Exception:  # noqa: BLE001
+            return None
+        return None
+
     def _validate_batch(self, queries: list[str], run_log: SqlAgentRunLog) -> list[str] | None:
         """Fail-closed: the WHOLE batch is rejected if any query is unsafe.
 
@@ -405,9 +422,12 @@ class SqlAgent:
                 return self._result(answer, None, rid, status=status, intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
 
         # ---- success: format ALL result sets in code (never an LLM) ---------------------
-        answer = format_results(answer_type, [
-            {"columns": r.columns, "rows": r.rows, "truncated": r.truncated} for r in results
-        ])
+        entity = self._extract_entity_name(question)
+        answer = format_results(
+            answer_type,
+            [{"columns": r.columns, "rows": r.rows, "truncated": r.truncated} for r in results],
+            entity=entity,
+        )
         row_count = sum(len(r.rows) for r in results)
         truncated = any(r.truncated for r in results)
         record = run_log.finish(answer=answer, status="done")

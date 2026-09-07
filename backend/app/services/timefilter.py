@@ -232,6 +232,12 @@ def jalali_month_range(question: str, today: date | None = None) -> EffectiveRan
         end = month_start(ny, nm)
         return EffectiveRange(start, end, f"{_JALALI_MONTH_DISPLAY[mi]} گذشته", explicit=True)
 
+    # «از X» با یک ماهِ واحد و بدون «تا» -> به‌طور ضمنی «تا امروز».
+    if "از" in q and len(ordered) == 1:
+        mi = _JALALI_MONTH_INDEX[ordered[0].group(0)]
+        start = month_start(to_year(mi), mi)
+        return EffectiveRange(start, tomorrow, f"{_JALALI_MONTH_DISPLAY[mi]} تا امروز", explicit=True)
+
     return None
 
 

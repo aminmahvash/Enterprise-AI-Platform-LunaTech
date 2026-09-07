@@ -64,8 +64,12 @@ _COMPARE_RE = re.compile(
 # CRM Description fields sometimes carry credentials pasted by a requester.
 # Those must never be echoed back verbatim in an answer.
 _SECRET_KEYS = r"(?:password|passwd|pass|pwd|secret|api[\s_-]?key|token|رمز(?:\s*عبور)?|پسورد|پسوورد|کلمه\s*عبور|گذرواژه)"
+# A username is half a credential even without a password, so it is masked too.
+_USERNAME_KEYS = r"(?:username|user[\s\u200c]*name|user|نام[\s\u200c]*کاربری|یوزر)"
 # "password: X" / "رمز عبور = X" / "pwd -> X": the value follows a separator.
-_SECRET_KV_RE = re.compile(rf"({_SECRET_KEYS}\s*(?:[:=]|->|-|است)\s*)(\S+)", re.IGNORECASE)
+# This also covers "username: X" / "user name: X" (explicit key:value is always
+# a credential, regardless of whether a password is present).
+_SECRET_KV_RE = re.compile(rf"((?:{_SECRET_KEYS}|{_USERNAME_KEYS})\s*(?:[:=]|->|-|است)\s*)(\S+)", re.IGNORECASE)
 # Bare form: "پسورد کاربر Xy12345 است" — a credential-looking token appears a
 # few words after the label. Only tokens that actually look like a secret
 # (mixed case/digits/symbols, no Persian letters) are masked, so ordinary
@@ -75,10 +79,18 @@ _SECRET_NEAR_RE = re.compile(
     r"(?![\u0600-\u06FF])((?=[^\s،,؛;]*\d)(?=[^\s،,؛;]*[A-Za-z@#$%!*_.-])[^\s،,؛;]{5,})",
     re.IGNORECASE,
 )
+# Bare username without a separator («یوزر shayan») is masked ONLY when a
+# password/secret is present in the same text, so «این یوزر دسترسی ندارد» is
+# never over-masked.
+_USERNAME_BARE_RE = re.compile(rf"({_USERNAME_KEYS})(\s+)([^\s،,؛;]+)", re.IGNORECASE)
+_CREDENTIAL_PRESENT_RE = re.compile(
+    r"\b(?:password|passwd|pwd|رمز|پسورد|پسوورد|گذرواژه|کلمه\s*عبور|secret|token)\b",
+    re.IGNORECASE,
+)
 
 
 def mask_secrets(value: Any) -> str:
-    """Replace password/token-like values with ``***`` (keep the label).
+    """Replace password/token/username values with ``***`` (keep the label).
 
     Applied to every free-text CRM field before it reaches an answer. The label
     is preserved so the reader still knows a credential was requested, but the
@@ -87,8 +99,12 @@ def mask_secrets(value: Any) -> str:
     text = "" if value is None else str(value)
     if not text:
         return text
+    has_credential = bool(_CREDENTIAL_PRESENT_RE.search(text))
     text = _SECRET_KV_RE.sub(lambda m: f"{m.group(1)}***", text)
-    return _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
+    text = _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
+    if has_credential:
+        text = _USERNAME_BARE_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
+    return text
 
 
 def mask_row(row: Any) -> Any:
@@ -128,6 +144,25 @@ _COLUMN_CANDIDATES = {
     ),
 }
 
+# ---- Table-agnostic domain mapping (dict, not code) -------------------------
+# Maps a Persian domain word to a real table name / column role, so future tables
+# (contract, account, …) can be added as data without new code, only new entries.
+_DOMAIN_TABLES = {
+    "تیکت": "incident",
+    "اینسیدنت": "incident",
+    "incident": "incident",
+    "کیس": "incident",
+    "case": "incident",
+}
+_DOMAIN_COLUMNS = {
+    "مالک": "owner",
+    "مسئول": "owner",
+    "owner": "owner",
+    "مشتری": "customer",
+    "شرکت": "customer",
+    "customer": "customer",
+}
+
 
 class IncidentSqlService:
     def __init__(self, settings: Settings | None = None, client: SqlClient | None = None) -> None:
@@ -142,10 +177,25 @@ class IncidentSqlService:
     def _database(self) -> str | None:
         return (self._settings.sql_default_database or self._settings.sql_database or "").strip() or None
 
-    def _mapping(self) -> tuple[str, str, dict[str, str]]:
+    @staticmethod
+    def _norm_domain(value) -> str:
+        return str(value or "").strip().lower().replace("ي", "ی").replace("ك", "ک")
+
+    @staticmethod
+    def resolve_domain_table(word) -> str:
+        """Map a Persian domain word to a real table name (dict lookup)."""
+        return _DOMAIN_TABLES.get(IncidentSqlService._norm_domain(word), word)
+
+    @staticmethod
+    def resolve_domain_column(word) -> str:
+        """Map a Persian domain column word to a column role (dict lookup)."""
+        return _DOMAIN_COLUMNS.get(IncidentSqlService._norm_domain(word), word)
+
+    def _mapping(self, table=None) -> tuple[str, str, dict[str, str]]:
         client = self._sql()
         database = self._database()
-        table = client.resolve_table(self._settings.sql_default_table or "incident", database=database)
+        spec = table if table is not None else (self._settings.sql_default_table or "incident")
+        table = client.resolve_table(IncidentSqlService.resolve_domain_table(spec), database=database)
         info = client.schema(table, database=database)
         if not info or not info.columns:
             raise ValueError("Schema جدول incident قابل خواندن نیست.")
@@ -295,26 +345,10 @@ class IncidentSqlService:
         a clear «پیدا نشد» message and MUST NOT fall back to an unfiltered latest
         (that would silently answer for the whole system instead of the entity).
         """
-        table, qualified, columns = self._mapping()
+        _t, _q, columns = self._mapping()
         if field_key not in columns:
             raise ValueError("ستون مالک یا مشتری در schema جدول incident پیدا نشد.")
-        if "created" not in columns:
-            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
-        normalized = (
-            normalize_person_name(name) if field_key == "owner"
-            else normalize_customer_name(name)
-        )
-        if not normalized:
-            raise ValueError("نام مالک/مشتری از سؤال قابل تشخیص نیست.")
-        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer") if key in columns]
-        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
-        expression = self._normalized_sql_expression(columns[field_key])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = (
-            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
-            f"ORDER BY {self._qi(columns['created'])} DESC"
-        )
-        return self._execute_one(sql, [f"%{normalized}%", *date_params], table)
+        return self.latest_by("incident", field_key, name, start_date, end_date)
 
     def distinct_entity_lists(self) -> tuple[list[str], list[str]]:
         """Return ``(distinct_owners, distinct_customers)``, cached with a TTL.
@@ -323,34 +357,117 @@ class IncidentSqlService:
         candidate («نیرو فراب») against the actual CRM names, so owner/customer
         is decided by data rather than by wording heuristics.
         """
-        table, _qualified, columns = self._mapping()
-        cache_key = f"{self._database() or ''}::{table}"
+        t = self.resolve_domain_table(self._settings.sql_default_table or "incident")
+        cache_key = f"{self._database() or ''}::{t}"
         now = time.monotonic()
         with _ENTITY_LIST_CACHE_LOCK:
             item = _ENTITY_LIST_CACHE.get(cache_key)
             if item is not None and now < item[0]:
                 return item[1]
-        owners = self._distinct_values(columns, "owner")
-        customers = self._distinct_values(columns, "customer")
+        owners = self.distinct_values(t, "owner")
+        customers = self.distinct_values(t, "customer")
         result = (owners, customers)
         with _ENTITY_LIST_CACHE_LOCK:
             _ENTITY_LIST_CACHE[cache_key] = (now + _ENTITY_LIST_TTL_SECONDS, result)
         return result
 
-    def _distinct_values(self, columns: dict[str, str], field_key: str) -> list[str]:
+    def distinct_values(self, table, field_key: str) -> list[str]:
+        """DISTINCT values of a column role in ``table`` (table-agnostic)."""
+        field_key = IncidentSqlService.resolve_domain_column(field_key)
+        t, qualified, columns = self._mapping(table)
         if field_key not in columns:
             return []
-        table, qualified, _columns = self._mapping()
         column = self._qi(columns[field_key])
         sql = (
             f"SELECT DISTINCT {column} AS [v] FROM {qualified} "
             f"WHERE {column} IS NOT NULL AND LTRIM(RTRIM({column})) <> ''"
         )
-        rows, _meta = self._execute(sql, [], table, max_rows=2000)
+        rows, _meta = self._execute(sql, [], t, max_rows=2000)
         return [str(r.get("v")) for r in rows if r.get("v")]
 
+    # ---- Table-agnostic primitive tools -----------------------------------
+    @staticmethod
+    def _normalize_entity_value(field_key: str, value: str) -> str:
+        if field_key in ("owner", "modified_by"):
+            return normalize_person_name(value)
+        return normalize_customer_name(value)
 
-    def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
+    def count_by(self, table, filter_col, value, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count rows in ``table`` where ``filter_col`` LIKE %value% (parameterized)."""
+        t, qualified, columns = self._mapping(table)
+        field_key = IncidentSqlService.resolve_domain_column(filter_col)
+        if field_key not in columns:
+            raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
+        normalized = self._normalize_entity_value(field_key, value)
+        if not normalized:
+            raise ValueError("نام فیلتر قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns[field_key])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
+    def latest_by(self, table, filter_col, value, start_date=None, end_date=None) -> tuple[dict[str, Any] | None, dict]:
+        """Latest row in ``table`` where ``filter_col`` LIKE %value% (parameterized)."""
+        t, qualified, columns = self._mapping(table)
+        field_key = IncidentSqlService.resolve_domain_column(filter_col)
+        if field_key not in columns:
+            raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول پیدا نشد.")
+        normalized = self._normalize_entity_value(field_key, value)
+        if not normalized:
+            raise ValueError("نام فیلتر قابل تشخیص نیست.")
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        expression = self._normalized_sql_expression(columns[field_key])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = (
+            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
+            f"ORDER BY {self._qi(columns['created'])} DESC"
+        )
+        return self._execute_one(sql, [f"%{normalized}%", *date_params], t)
+
+    def top_by(self, table, group_col, order: str = "desc", limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """Rank ``group_col`` values in ``table`` by count (parameterized)."""
+        t, qualified, columns = self._mapping(table)
+        field_key = IncidentSqlService.resolve_domain_column(group_col)
+        if field_key not in columns:
+            raise ValueError("ستون گروه در schema جدول پیدا نشد.")
+        limit = max(1, min(int(limit), 50))
+        order = "asc" if (order or "").strip().lower() == "asc" else "desc"
+        direction = "ASC" if order == "asc" else "DESC"
+        col = self._qi(columns[field_key])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = (
+            f"SELECT TOP {limit} {col} AS [{field_key}], COUNT(*) AS [ticket_count] "
+            f"FROM {qualified} WHERE {col} IS NOT NULL AND LTRIM(RTRIM({col})) <> ''{date_clause} "
+            f"GROUP BY {col} ORDER BY COUNT(*) {direction}, {col} ASC"
+        )
+        return self._execute(sql, date_params, t, max_rows=limit)
+
+    def date_range_count(self, table, start_date: date | str, end_date: date | str) -> tuple[int, dict]:
+        """Count rows in ``table`` inside a half-open CreatedOn range."""
+        t, qualified, columns = self._mapping(table)
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول پیدا نشد.")
+        start = date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
+        end = date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
+        if end <= start:
+            raise ValueError("انتهای بازه تاریخ باید بعد از ابتدای آن باشد.")
+        created = self._qi(columns["created"])
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {created} >= ? AND {created} < ?"
+        rows, meta = self._execute(sql, [start.isoformat(), end.isoformat()], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
+    def resolve_candidate(self, table, person_col, org_col, candidate) -> tuple[str, str | None, bool]:
+        """Resolve a candidate against a table's person/org name lists."""
+        person_col = IncidentSqlService.resolve_domain_column(person_col)
+        org_col = IncidentSqlService.resolve_domain_column(org_col)
+        owners = self.distinct_values(table, person_col)
+        customers = self.distinct_values(table, org_col)
+        return _resolve_with_lists(None, candidate, owners, customers)
+
         """List (not just count) the incidents inside a half-open date range."""
         table, qualified, columns = self._mapping()
         if "created" not in columns:
@@ -465,46 +582,21 @@ class IncidentSqlService:
 
     def count_by_owner(self, owner_name: str, answered: bool = False, start_date=None, end_date=None) -> tuple[int, str, bool, dict]:
         """Count by Owner; use ModifiedBy only as a disclosed answer proxy."""
-        table, qualified, columns = self._mapping()
+        _t, _q, columns = self._mapping()
         field_key = "modified_by" if answered and "modified_by" in columns else "owner"
         if field_key not in columns:
             raise ValueError("ستون مالک یا تغییر‌دهنده در schema جدول incident پیدا نشد.")
-        normalized = normalize_person_name(owner_name)
-        if not normalized:
-            raise ValueError("نام مالک از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns[field_key])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=1)
-        return int((rows[0] if rows else {}).get("total_count") or 0), field_key, field_key == "modified_by", meta
+        count, meta = self.count_by("incident", field_key, owner_name, start_date, end_date)
+        return count, field_key, field_key == "modified_by", meta
 
     def count_by_customer(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict]:
         """Count tickets for one customer by normalized parameterized LIKE."""
-        table, qualified, columns = self._mapping()
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns["customer"])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=1)
-        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+        return self.count_by("incident", "customer", customer_name, start_date, end_date)
 
     def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
-        table, qualified, columns = self._mapping()
-        if "owner" not in columns:
+        if "owner" not in self._mapping()[2]:
             raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
-        limit = max(1, min(int(limit), 50))
-        owner = self._qi(columns["owner"])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = (
-            f"SELECT TOP {limit} {owner} AS [owner], COUNT(*) AS [ticket_count] "
-            f"FROM {qualified} WHERE {owner} IS NOT NULL AND LTRIM(RTRIM({owner})) <> ''{date_clause} "
-            f"GROUP BY {owner} ORDER BY COUNT(*) DESC, {owner} ASC"
-        )
-        return self._execute(sql, date_params, table, max_rows=limit)
+        return self.top_by("incident", "owner", "desc", limit, start_date, end_date)
 
     def list_by_customer(self, customer_name: str, limit: int = 50, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
@@ -529,20 +621,9 @@ class IncidentSqlService:
 
         ``order`` is ``"desc"`` (most tickets) or ``"asc"`` (least tickets).
         """
-        table, qualified, columns = self._mapping()
-        if "customer" not in columns:
+        if "customer" not in self._mapping()[2]:
             raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
-        limit = max(1, min(int(limit), 50))
-        order = "asc" if (order or "").strip().lower() == "asc" else "desc"
-        direction = "ASC" if order == "asc" else "DESC"
-        customer = self._qi(columns["customer"])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = (
-            f"SELECT TOP {limit} {customer} AS [customer], COUNT(*) AS [ticket_count] "
-            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''{date_clause} "
-            f"GROUP BY {customer} ORDER BY COUNT(*) {direction}, {customer} ASC"
-        )
-        return self._execute(sql, date_params, table, max_rows=limit)
+        return self.top_by("incident", "customer", order, limit, start_date, end_date)
 
     def count_distinct_customers(self, start_date=None, end_date=None) -> tuple[int, dict]:
         """Count how many distinct customers have at least one incident."""
@@ -609,17 +690,10 @@ class IncidentSqlService:
         Both dates are passed to pyodbc as parameters; user text is never
         interpolated into SQL. ``end_date`` is exclusive.
         """
-        table, qualified, columns = self._mapping()
-        if "created" not in columns:
-            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
         start = date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
         end = date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
-        if end <= start:
-            raise ValueError("انتهای بازه تاریخ باید بعد از ابتدای آن باشد.")
-        created = self._qi(columns["created"])
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {created} >= ? AND {created} < ?"
-        rows, meta = self._execute(sql, [start.isoformat(), end.isoformat()], table, max_rows=1)
-        return int((rows[0] if rows else {}).get("total_count") or 0), start, end, meta
+        count, meta = self.date_range_count("incident", start, end)
+        return count, start, end, meta
 
     @staticmethod
     def extract_owner_name(question: str) -> str:

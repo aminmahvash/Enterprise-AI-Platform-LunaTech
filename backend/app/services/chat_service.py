@@ -106,6 +106,38 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     return f"{slot} چند تیکت دارد؟"
 
 
+_CAS_TOKEN_RE = re.compile(r"CAS-[A-Za-z0-9\-]+", re.IGNORECASE)
+
+
+def _validated_ticket_answer(text: str, valid_tickets) -> str:
+    """Drop hallucinated CAS-… references that are not backed by evidence.
+
+    Any ``CAS-…`` token not present in ``valid_tickets`` is removed; if its digit
+    block matches a real ticket it is replaced with that real ticket (otherwise
+    removed outright). Real references are preserved verbatim.
+    """
+    if not text:
+        return text
+    valid = {str(t).strip().upper() for t in (valid_tickets or []) if t and str(t).strip()}
+    if not valid:
+        return text
+
+    def _replace(match):
+        candidate = match.group(0).upper()
+        if candidate in valid:
+            return candidate
+        digits = "".join(ch for ch in candidate if ch.isdigit())
+        for real in valid:
+            if digits and digits in real:
+                return real
+        return ""
+
+    cleaned = _CAS_TOKEN_RE.sub(_replace, text)
+    cleaned = re.sub(r"(?<=\s)[؟?\)\]]+(?=\s|$)", "", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned)
+    return cleaned.strip()
+
+
 def _guess_model_name(provider: ModelProvider) -> str:
     # Provider instances carrying a resolved model expose it directly.
     model = getattr(provider, "model", None) or getattr(provider, "_model", None)
@@ -918,6 +950,9 @@ class ChatService:
             )
             content = (response.content or "").strip()
             if content:
+                valid_tickets = {str(r.get("ticket") or "") for r in rows}
+                valid_tickets |= {str(s.get("record_id") or "") for s in sources}
+                content = _validated_ticket_answer(content, valid_tickets)
                 answer = f"{content}\n\nمنبع: SQL Server / incident ({len(rows)} تیکت مرتبط)"
         except Exception as exc:  # noqa: BLE001
             logger.warning("[INCIDENT_SEMANTIC] summary synthesis skipped request_id=%s %s", rid or "-", exc)
@@ -1010,6 +1045,18 @@ class ChatService:
                 question, history, session_id, max_tokens=max_tokens,
                 provider_mode=provider_mode, model_override=model_override,
                 request_id=request_id, effective_range=effective_range,
+            )
+        if decision.route is QuestionRoute.DEFINITION:
+            return ChatResult(
+                answer=(
+                    "جدول «incident» تیکت‌های پشتیبانی شرکت را ذخیره می‌کند. "
+                    "فیلدهای اصلی آن: عنوان (Title)، توضیح (Description)، "
+                    "مالک (Owner)، مشتری (Customer) و تاریخ ثبت (CreatedOn)."
+                ),
+                kind="definition",
+                sources=[],
+                meta={"source_type": "definition", "query_executed": False},
+                session_id=session_id,
             )
         if decision.route not in deterministic_routes:
             return self._maybe_answer_global_sql(
@@ -1281,7 +1328,8 @@ class ChatService:
                 max_tokens=max_tokens,
             )
             if (response.content or "").strip():
-                payload["answer"] = response.content.strip()
+                valid_tickets = {str(s.get("record_id") or "") for s in sql_sources}
+                payload["answer"] = _validated_ticket_answer(response.content.strip(), valid_tickets)
                 payload["usage"] = response.usage
         except Exception as exc:  # noqa: BLE001
             logger.warning("[HYBRID] narrative synthesis skipped request_id=%s %s", request_id or "-", exc)
