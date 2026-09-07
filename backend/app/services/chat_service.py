@@ -62,6 +62,8 @@ _VERBOSE_FRAGMENT_RE = re.compile(
 _SUBJECT_RE = re.compile(r"(?:تیکت|کیس|case|رکورد)", re.IGNORECASE)
 _VERB_RE = re.compile(r"(?:چند|تعداد|کدام|لیست|نشان|بده|بگو|چقدر)", re.IGNORECASE)
 _DATE_FRAGMENT_TOKENS = ("امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش")
+# A range-recall fragment refers to the previous turn's date range («این بازه چی؟»).
+_RANGE_RECALL_RE = re.compile(r"(?:این|همین|همون)[\s\u200c]*(?:بازه|مدت|محدوده)", re.IGNORECASE)
 
 
 def _canon_month_name(name: str) -> str:
@@ -88,6 +90,11 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     if _VERBOSE_FRAGMENT_RE.search(q):
         return None
     ql = q.lower().replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
+    # A range-recall fragment («این بازه چی؟») re-runs a bare count so the
+    # session's date filter (the previous turn's range) is reused, instead of
+    # being misread as an entity named «این بازه».
+    if _RANGE_RECALL_RE.search(q):
+        return "چند تیکت ثبت شده است؟"
     has_date = any(t in ql for t in _DATE_FRAGMENT_TOKENS) or any(
         _canon_month_name(m) in ql for m in timefilter.JALALI_MONTHS
     )

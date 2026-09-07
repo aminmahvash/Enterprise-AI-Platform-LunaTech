@@ -143,6 +143,25 @@ def _next_month(year: int, month: int) -> tuple[int, int]:
     return year, month + 1
 
 
+def _rolling_month_count(q: str) -> int | None:
+    """Number of calendar months in a rolling «N ماه» phrase, or ``None``.
+
+    Covers «N ماه [اخیر/گذشته]», «این N ماه»، and a bare «ماه اخیر» (N=1). A
+    named-month phrase («در ماه شهریور») and «این ماه» (no number, no اخیر) are
+    excluded so they fall through to the other branches.
+    """
+    m = re.search(
+        r"(?:این[\s\u200c]*|اینا[\s\u200c]*)?(\d{1,2})[\s\u200c]*ماه"
+        r"(?![\s\u200c]*(?:" + _JALALI_MONTH_ALT + r"))",
+        q,
+    )
+    if m and m.group(1):
+        return max(1, min(int(m.group(1)), 24))
+    if re.search(r"ماه[\s\u200c]*اخیر", q):
+        return 1
+    return None
+
+
 def jalali_month_range(question: str, today: date | None = None) -> EffectiveRange | None:
     """Resolve questions naming Persian months to a half-open range.
 
@@ -155,17 +174,18 @@ def jalali_month_range(question: str, today: date | None = None) -> EffectiveRan
     tomorrow = today + timedelta(days=1)
     jy, jm, _jd = _gregorian_to_jalali(today.year, today.month, today.day)
 
-    # "N ماه اخیر/گذشته" (rolling window, approximate N calendar months).
-    rolling = re.search(r"(\d{1,2})\s*ماه\s*(?:اخیر|گذشته|اخر|قبل|پیش)", q)
+    # Rolling N-calendar-month window: «۳ ماه اخیر», «این ۳ ماه», «ماه اخیر».
+    # One canonical calendar formula (start at the first of month N-1 back).
+    rolling = _rolling_month_count(q)
     if rolling:
-        months = max(1, min(int(rolling.group(1)), 24))
+        months = max(1, min(rolling, 24))
         start_year, start_month = jy, jm
         for _ in range(months - 1):
             start_year, start_month = start_year, start_month - 1
             if start_month < 1:
                 start_year, start_month = start_year - 1, 12
         start = _jalali_to_gregorian(start_year, start_month, 1)
-        return EffectiveRange(start, tomorrow, f"{months} ماه اخیر", explicit=True)
+        return EffectiveRange(start, tomorrow, f"{months} ماه", explicit=True)
 
     ordered = list(_JALALI_MONTH_RE.finditer(q))
     if not ordered:

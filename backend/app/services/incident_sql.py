@@ -1178,6 +1178,11 @@ _DATE_MONTH_RE = re.compile(
     r"\b(?:" + "|".join(re.escape(w) for w in (*_DATE_WORDS, *(m.replace("آ", "ا") for m in JALALI_MONTHS))) + r")\b",
     re.IGNORECASE,
 )
+# Whole-scope words reinforce the count-all route and must never be an entity.
+_SCOPE_RE = re.compile(
+    r"\b(?:کل|کلا|مجموعا|موجود|سیستم|دیتابیس|database|crm|همه|تمام|روی|در)\b",
+    re.IGNORECASE,
+)
 
 
 def _canon_token(value: str) -> str:
@@ -1220,7 +1225,12 @@ def _candidate_name(rest: str) -> str | None:
     name_tokens: list[str] = []
     for t in tokens:
         tn = _canon_token(t)
-        if _FUNCTIONAL_ENTITY_RE.search(tn) or _HONORIFIC_RE.search(tn) or _DATE_MONTH_RE.search(tn):
+        if (
+            _FUNCTIONAL_ENTITY_RE.search(tn)
+            or _HONORIFIC_RE.search(tn)
+            or _DATE_MONTH_RE.search(tn)
+            or _SCOPE_RE.search(tn)
+        ):
             break
         name_tokens.append(t)
         if len(name_tokens) >= 3:

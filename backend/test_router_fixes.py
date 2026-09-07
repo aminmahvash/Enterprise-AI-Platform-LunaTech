@@ -418,6 +418,31 @@ def test_phase1_regression_guard() -> None:
     check("'تعداد تیکت های امروز' -> no entity candidate", IncidentSqlService.extract_entity_candidate("تعداد تیکت های امروز"), None)
 
 
+def test_phase2_bugfixes() -> None:
+    """Phase-2 live-test regressions: scope words, count-vs-list, month windows."""
+    print("I4) phase-2 bug fixes")
+    # 1) scope words must reinforce count-all, never become an entity.
+    check("'تعداد تیکت ها در کل' -> count_all", route("تعداد تیکت ها در کل"), QuestionRoute.INCIDENT_COUNT_SQL)
+    check("'تعداد تیکت ها موجود' -> count_all", route("تعداد تیکت ها موجود"), QuestionRoute.INCIDENT_COUNT_SQL)
+    check("'تعداد تیکت ها در کل' no entity", IncidentSqlService.extract_entity_candidate("تعداد تیکت ها در کل"), None)
+    # 2) count intent wins over list for a month window.
+    check("'تعداد تیکت های ماه اخیر' -> count route", route("تعداد تیکت های ماه اخیر"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    # 3) count template + «این ۳ ماه چی» rebuilds to a count question.
+    tpl = {"route": "INCIDENT_DATE_COUNT_SQL", "raw_question": "امروز چند تیکت ثبت شده است؟"}
+    rebuilt = fill_slots(tpl, "این ۳ ماه چی")
+    check("'این ۳ ماه چی' -> count question", rebuilt, "این ۳ ماه چند تیکت ثبت شده است؟")
+    check("'این ۳ ماه چی' rebuild -> count route", route(rebuilt), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+    # 4) «در ۳ ماه اخیر» and «این ۳ ماه» are the SAME canonical range.
+    today = date(2026, 9, 8)
+    a = timefilter.jalali_month_range("در ۳ ماه اخیر چند تیکت؟", today)
+    b = timefilter.jalali_month_range("این ۳ ماه چند تیکت ثبت شده؟", today)
+    check("'این ۳ ماه' == 'در 3 ماه اخیر' start", a.start_iso, b.start_iso)
+    check("'3 ماه' canonical start", a.start_iso, "2026-06-22")
+    # 5) phase-1 + slot-fill دیروز/هفته/ماه untouched.
+    check("'تعداد تیکت های شیخی' -> owner route", route("تعداد تیکت های شیخی"), QuestionRoute.INCIDENT_OWNER_SQL)
+    check("'دیروز چی' rebuild date", fill_slots(tpl, "دیروز چی"), "دیروز چند تیکت ثبت شده است؟")
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -438,6 +463,7 @@ def main() -> int:
         test_slot_filling,
         test_jalali_months,
         test_phase1_regression_guard,
+        test_phase2_bugfixes,
     ):
         test()
         print()
