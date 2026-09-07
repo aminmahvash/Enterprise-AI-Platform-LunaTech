@@ -649,6 +649,13 @@ class QuestionRouter:
         ) or re.search(r"\b(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)\b", q):
             return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request")
 
+        # Colloquial count «X چندتاست/چنده» (glued copula) -> owner count only when
+        # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
+        if re.search(r"\b(?:چندتاست|چندتاس|چنداست|چنده)\b", q):
+            colloquial_entity = IncidentSqlService.extract_entity_candidate(question)
+            if colloquial_entity is not None and colloquial_entity[1]:
+                return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.9, "colloquial owner count")
+
         # ---- Average per customer -> deterministic tool (was Text-to-SQL) ----
         if "میانگین" in q and any(t in q for t in _CUSTOMER_TERMS) and has_subject:
             return RouteDecision(QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL, 0.93, "average incidents per customer")

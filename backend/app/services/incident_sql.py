@@ -805,8 +805,12 @@ class IncidentSqlService:
             candidate = normalize_person_name(m.group(1))
             return ("owner", candidate) if candidate else None
 
-        # Owner shorthand: «X چند تیکت دارد/است؟» (name BEFORE the count phrase).
-        m = re.search(r"(.+?)\s+(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\b", q, re.IGNORECASE)
+        # Owner shorthand: «X چند تیکت دارد/است؟» or «X چندتاست/چنده» (name BEFORE
+        # the count phrase; the count word may be glued to a copula).
+        m = re.search(
+            r"(.+?)\s+(?:چندتاست|چندتاس|چنداست|چنده|چند|چه تعداد|چقدر)(?:\s+(?:تیکت|کیس|case))?\b",
+            q, re.IGNORECASE,
+        )
         if m:
             candidate = _candidate_name(m.group(1))
             return ("owner", candidate) if candidate else None
@@ -1246,7 +1250,9 @@ _HONORIFIC_RE = re.compile(
 )
 _FUNCTIONAL_ENTITY_RE = re.compile(
     r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
-    r"شده|ثبت|است|هست|بود|دارد|داره|کیست|چیه)\b",
+    r"شده|ثبت|است|هست|بود|دارد|داره|کیست|چیه|"
+    r"چند|چندتا|چندتاست|چندتاس|چنداست|چنده|چقدر|چقدره|کدومه|کدوم|کدامه|"
+    r"میباشد|میباشه|را)\b",
     re.IGNORECASE,
 )
 # Company/customer marker words that are part of the *question*, not the name.

@@ -526,6 +526,27 @@ def test_surrender_and_verbose() -> None:
     check("'رضایی چند تیکت دارد؟' -> owner", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
 
 
+def test_glued_verb_extraction() -> None:
+    """Glued count verb («چندتاست») is stripped from the entity candidate."""
+    print("L) glued-verb extraction")
+    xc = IncidentSqlService.extract_entity_candidate
+    # 1) «تعداد تیکت های خانم رضایی چندتاست» -> «رضایی» (not «رضایی چندتاست»).
+    kind1, name1 = xc("تعداد تیکت های خانم رضایی چندتاست")
+    check("'...خانم رضایی چندتاست' -> 'رضایی'", name1, "رضایی")
+    # 2) «رضایی چندتاست» -> «رضایی» (route owner, never «رضایی چندتاست پیدا نشد»).
+    check("'رضایی چندتاست' -> owner 'رضایی'", xc("رضایی چندتاست"), ("owner", "رضایی"))
+    # 3) «حسین نظری چندتاست؟» -> «حسین نظری».
+    check("'حسین نظری چندتاست؟' -> 'حسین نظری'", xc("حسین نظری چندتاست؟"), ("owner", "حسین نظری"))
+    # 4) regressions.
+    check("'تعداد تیکت های رضایی' -> 'رضایی'", xc("تعداد تیکت های رضایی"), (None, "رضایی"))
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'اخرین تیکت رضایی' -> candidate 'رضایی'", IncidentSqlService.extract_latest_entity("اخرین تیکت رضایی"), ("candidate", "رضایی"))
+    check("'تعداد تیکت های شیخی' -> 'شیخی'", xc("تعداد تیکت های شیخی"), (None, "شیخی"))
+    # 5) surrender: «داینامیکس چیه» never an entity / not-found.
+    check("'داینامیکس چیه' -> no entity", xc("داینامیکس چیه"), None)
+    check("'داینامیکس چیه' -> sql_agent (not entity)", route("داینامیکس چیه") not in (QuestionRoute.INCIDENT_OWNER_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL, QuestionRoute.INCIDENT_LATEST_ENTITY_SQL), True)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -550,6 +571,7 @@ def main() -> int:
         test_shorthand_owner_extraction,
         test_phase3_features,
         test_surrender_and_verbose,
+        test_glued_verb_extraction,
     ):
         test()
         print()
