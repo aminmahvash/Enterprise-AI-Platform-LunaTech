@@ -9,17 +9,25 @@ with :mod:`sqlglot` (``dialect="tsql"``) so a query that merely *contains* the
 word ``SELECT`` somewhere but is not actually a single read-only SELECT can
 never slip through.
 
-Rules (see project spec):
+Schema-driven guardrails (the allowlist and join graph come from
+:mod:`app.sql_agent.catalog` -- never hard-coded here):
+
     1. Exactly one statement; it must be a ``SELECT`` (a leading ``WITH`` CTE
        is allowed as long as the query it wraps is a ``SELECT``).
-    2. Only the approved ``incident`` schema is available. Every physical
-       table and source column is checked from sqlglot's parsed AST.
-    3. Only A2's side-effect blacklist is rejected: INSERT/UPDATE/DELETE/DROP/
-       ALTER/CREATE/EXEC/EXECUTE/TRUNCATE/GRANT/xp_/sp_.
+    2. Only tables declared in ``schema_catalog.json`` may be referenced, and
+       only their declared columns. Unknown tables/columns fail closed.
+    3. A side-effect blacklist (INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/EXEC/
+       EXECUTE/TRUNCATE/GRANT/xp_/sp_) is rejected anywhere in the text.
     4. ``;``, line comments and block comments are forbidden outright.
-    5. If the statement is ``SELECT *`` or has neither ``TOP`` nor a bare
+    5. Every ``JOIN`` must follow an entry in the catalog ``relationships``
+       list (matched by the ON columns, direction-independent); a join between
+       unrelated tables is rejected.
+    6. A table marked ``parent_required`` (e.g. ``annotation``,
+       ``activitypointer``) may only be queried when joined to its parent --
+       it can never appear standalone.
+    7. If the statement is ``SELECT *`` or has neither ``TOP`` nor a bare
        aggregate function, ``TOP <max_rows>`` is injected automatically.
-    5. Maximum statement length is enforced before any parsing is attempted.
+    8. Maximum statement length is enforced before any parsing is attempted.
 """
 
 from __future__ import annotations
@@ -29,6 +37,8 @@ import re
 
 import sqlglot
 from sqlglot import exp
+
+from app.sql_agent import catalog as _catalog
 
 
 logger = logging.getLogger(__name__)
@@ -44,12 +54,6 @@ _BLACKLIST = re.compile(
     re.IGNORECASE,
 )
 
-_ALLOWED_TABLES = frozenset({"incident"})
-_ALLOWED_COLUMNS = frozenset({
-    "incidentid", "ticketnumber", "title", "description", "createdon",
-    "modifiedon", "owneridname", "customeridname", "subjectidname", "statecode",
-})
-
 _AGG_FUNCS = (exp.Count, exp.Sum, exp.Avg, exp.Min, exp.Max)
 _DATEPARTS = frozenset({
     "year", "quarter", "month", "dayofyear", "day", "week", "weekday",
@@ -60,6 +64,9 @@ _ALLOWED_FUNCTION_NAMES = frozenset({
     "dateadd", "datediff", "datepart", "year", "month", "day", "row_number",
     "case", "if", "current_timestamp", "timestrtotime", "time_str_to_time",
     "tsordstodate", "ts_or_ds_to_date", "extract", "date_add", "date_diff",
+    # logical/boolean operators that sqlglot surfaces as Func nodes in some
+    # parse shapes (AND under NOT EXISTS, etc.) -- they are operators, not calls.
+    "and", "or", "not", "exists", "nullif", "coalesce", "isnull",
 })
 
 
@@ -71,8 +78,6 @@ def _select_root(tree: exp.Expression) -> exp.Select:
     """Return the outer SELECT of a (possibly CTE-wrapped) query tree."""
     if isinstance(tree, exp.Select):
         return tree
-    # sqlglot attaches WITH as an arg on the Select node itself for T-SQL, so
-    # a top-level With wrapper is rare, but handle it defensively.
     if isinstance(tree, exp.With) and isinstance(tree.this, exp.Select):
         return tree.this
     raise SqlValidationError("پرس‌وجو باید یک دستور SELECT (یا WITH ... SELECT) باشد.")
@@ -90,13 +95,95 @@ def _inject_top(select: exp.Select, max_rows: int) -> None:
     select.set("limit", exp.Limit(expression=exp.Literal.number(max_rows)))
 
 
-def _validate_schema(tree: exp.Expression) -> None:
-    """Allow exactly the incident table and its published column surface.
+# ---------------------------------------------------------------------------
+# Catalog-derived allowlists (lower-cased). Never hard-coded table/column names.
+# ---------------------------------------------------------------------------
+def _logical_tables() -> dict[str, str]:
+    """Map every accepted spelling (logical key + physical name) -> logical key."""
+    mapping: dict[str, str] = {}
+    for key, spec in _catalog.tables().items():
+        mapping[key.lower()] = key
+        phys = str(spec.get("physical_name") or "")
+        if phys:
+            mapping[phys.lower()] = key
+    return mapping
 
-    SQL aliases (``cnt``, ``rn``, derived-table alias ``t``) are produced by a
-    valid SELECT and must be usable by the outer query/order clause. They are
-    therefore accepted only after collecting actual ``AS`` aliases from this
-    very AST; arbitrary source columns remain fail-closed.
+
+def _resolve_table_identifier(name: str) -> str | None:
+    if not name:
+        return None
+    return _logical_tables().get(name.lower())
+
+
+def _columns_for(logical: str) -> frozenset[str]:
+    return frozenset(c.lower() for c in _catalog.table_columns(logical))
+
+
+def _matches_relationship(
+    rels: list[dict],
+    lt: str,
+    lc: str,
+    rt: str,
+    rc: str,
+) -> bool:
+    for rel in rels:
+        f = str(rel.get("from") or "").lower()
+        t = str(rel.get("to") or "").lower()
+        fc = str(rel.get("from_column") or "").lower()
+        tc = str(rel.get("to_column") or "").lower()
+        if f == lt and t == rt and fc == lc and tc == rc:
+            return True
+        if f == rt and t == lt and fc == rc and tc == lc:
+            return True
+    return False
+
+
+def _col_parts(node: exp.Expression) -> tuple[str, str]:
+    if not isinstance(node, exp.Column):
+        return "", ""
+    return (str(node.table or ""), str(node.name or ""))
+
+
+def _resolve_join_edges(
+    on: exp.Expression,
+    alias_to_table: dict[str, str],
+) -> list[tuple[str, str, str, str]]:
+    """Flatten a JOIN ON into ``(left_table, left_col, right_table, right_col)``.
+
+    Only ``col = col`` (optionally ANDed) is accepted; anything else is
+    fail-closed. Every ON column must be explicitly qualified with its table
+    alias so the relationship can be verified against the catalog.
+    """
+    edges: list[tuple[str, str, str, str]] = []
+
+    def walk(node: exp.Expression) -> None:
+        if isinstance(node, exp.And):
+            walk(node.this)
+            walk(node.expression)
+            return
+        if not isinstance(node, exp.EQ):
+            raise SqlValidationError("شرط JOIN باید برابری ستون‌ها (col = col) باشد.")
+        lq, lc = _col_parts(node.this)
+        rq, rc = _col_parts(node.expression)
+        if not lq or not rq:
+            raise SqlValidationError("ستون‌های ON باید با alias جدول مشخص شوند تا رابطه قابل بررسی باشد.")
+        lt = alias_to_table.get(lq.lower())
+        rt = alias_to_table.get(rq.lower())
+        if not lt or not rt:
+            raise SqlValidationError("ستون ON به جدول ناشناخته اشاره می‌کند.")
+        edges.append((lt, lc.lower(), rt, rc.lower()))
+
+    walk(on)
+    return edges
+
+
+def _validate_schema(tree: exp.Expression) -> None:
+    """Allow only catalog tables/columns; enforce the join + parent guardrails.
+
+    SQL aliases (``cnt``, ``rn``), derived-table aliases (``t``) and CTE names
+    (``x``) are produced by a valid SELECT and must be usable by the outer
+    query. They are accepted only after collecting actual ``AS`` aliases from
+    this very AST; arbitrary source columns remain fail-closed.
     """
     aliases = {a.alias.lower() for a in tree.find_all(exp.Alias) if a.alias}
     cte_aliases = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE) if c.alias_or_name}
@@ -106,20 +193,85 @@ def _validate_schema(tree: exp.Expression) -> None:
     }
     valid_derived = aliases | cte_aliases | derived_aliases
 
+    # Resolve every physical table reference and build the alias map.
+    alias_to_table: dict[str, str] = {}
+    scope_tables: list[str] = []
     for table in tree.find_all(exp.Table):
-        name = (table.name or "").lower()
-        if name not in _ALLOWED_TABLES and name not in cte_aliases:
-            raise SqlValidationError(f"جدول خارج از شِمای مجاز است: {table.name}")
+        name = table.name or ""
+        logical = _resolve_table_identifier(name)
+        if logical is None:
+            # A reference to a CTE / derived alias is fine (it is produced by
+            # a valid SELECT in this very query); anything else fails closed.
+            if name.lower() in valid_derived:
+                continue
+            raise SqlValidationError(f"جدول خارج از شِمای مجاز است: {name}")
+        if logical not in scope_tables:
+            scope_tables.append(logical)
+        alias = table.alias_or_name or ""
+        if alias:
+            alias_to_table[alias.lower()] = logical
+        alias_to_table[name.lower()] = logical
 
     for column in tree.find_all(exp.Column):
-        name = (column.name or "").lower()
-        qualifier = (column.table or "").lower()
-        if name in _ALLOWED_COLUMNS or name in aliases:
+        cname = (column.name or "").lower()
+        qual = (column.table or "").lower()
+        if qual:
+            if qual in valid_derived:
+                continue
+            logical = alias_to_table.get(qual)
+            if logical is None:
+                raise SqlValidationError(f"کیفیت جدول ناشناخته برای ستون است: {column.name}")
+            if cname not in _columns_for(logical):
+                raise SqlValidationError(f"ستون خارج از شِمای مجاز است: {column.name}")
+        else:
+            if cname in valid_derived:
+                continue
+            if any(cname in _columns_for(t) for t in scope_tables):
+                continue
+            raise SqlValidationError(f"ستون خارج از شِمای مجاز است: {column.name}")
+
+    # Join guardrail: every JOIN must follow a catalog relationship, and its
+    # ON must reference the relationship's columns (direction-independent).
+    joined_tables: set[str] = set()
+    for join in tree.find_all(exp.Join):
+        on = join.args.get("on")
+        if on is None:
+            raise SqlValidationError("JOIN باید شرط ON داشته باشد.")
+        edges = _resolve_join_edges(on, alias_to_table)
+        for lt, lc, rt, rc in edges:
+            rels = _catalog.relationships_for(lt, rt)
+            if not rels:
+                raise SqlValidationError(f"JOIN غیرمجاز است: {lt} ↔ {rt} (رابطه در کاتالوگ نیست).")
+            if not _matches_relationship(rels, lt, lc, rt, rc):
+                raise SqlValidationError("شرط JOIN با ستون‌های رابطهٔ کاتالوگ هم‌خوان نیست.")
+            joined_tables.add(lt)
+            joined_tables.add(rt)
+
+    # Parent guardrail: a table marked parent_required (only-child) may only
+    # be queried joined to its parent -- never standalone. A correlated
+    # subquery (NOT EXISTS ... WHERE child.ObjectId = parent.IncidentId) also
+    # satisfies the parent link, so both explicit JOINs and correlated
+    # predicates are accepted.
+    correlated_tables: set[str] = set()
+    for eq in tree.find_all(exp.EQ):
+        lq, lc = _col_parts(eq.this)
+        rq, rc = _col_parts(eq.expression)
+        if not lq or not rq:
             continue
-        # A derived/CTE alias may expose an alias created by its inner SELECT.
-        if qualifier in valid_derived and name in aliases:
+        lt = alias_to_table.get(lq.lower())
+        rt = alias_to_table.get(rq.lower())
+        if not lt or not rt:
             continue
-        raise SqlValidationError(f"ستون خارج از شِمای مجاز است: {column.name}")
+        rels = _catalog.relationships_for(lt, rt)
+        if rels and _matches_relationship(rels, lt, lc.lower(), rt, rc.lower()):
+            correlated_tables.add(lt)
+            correlated_tables.add(rt)
+
+    for logical in scope_tables:
+        if _catalog.requires_parent(logical) and logical not in joined_tables and logical not in correlated_tables:
+            raise SqlValidationError(
+                f"جدول «{logical}» فقط با join به جدول والد (incident) مجاز است."
+            )
 
 
 def _func_arity(node: exp.Expression) -> int:
@@ -159,8 +311,8 @@ def _validate_date_functions(tree: exp.Expression) -> None:
             if _func_arity(node) != 1:
                 raise SqlValidationError(f"{node.key.upper()} فقط یک آرگومان می‌پذیرد.")
         elif isinstance(node, exp.Cast):
-            target = node.args.get("to")
-            if target is not None and target.this == exp.DataType.Type.DATE and _func_arity(node) != 2:
+            to = node.args.get("to")
+            if to is not None and to.this == exp.DataType.Type.DATE and _func_arity(node) != 2:
                 raise SqlValidationError("CAST(... AS DATE) نامعتبر است.")
         elif isinstance(node, exp.Convert):
             # T-SQL CONVERT(type, expression [, style]); sqlglot emits 2/3.

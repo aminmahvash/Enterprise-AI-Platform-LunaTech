@@ -1043,6 +1043,10 @@ class ChatService:
             QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL,
             QuestionRoute.INCIDENT_YEAR_COUNT_SQL,
             QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL,
+            QuestionRoute.COMPANY_360,
+            QuestionRoute.TICKET_THREAD,
+            QuestionRoute.LATEST_THREAD,
+            QuestionRoute.COMPANY_LIST_SQL,
         }
         # Bug C: semantic ticket-content questions get their own handler that
         # combines a deterministic keyword search with RAG evidence.
@@ -1089,6 +1093,14 @@ class ChatService:
             )
         try:
             service = self._incident_sql()
+            if decision.route is QuestionRoute.COMPANY_360:
+                return self._answer_company_360(question, decision, session_id, rid)
+            if decision.route is QuestionRoute.TICKET_THREAD:
+                return self._answer_ticket_thread(question, decision, session_id, rid)
+            if decision.route is QuestionRoute.COMPANY_LIST_SQL:
+                return self._answer_company_list(question, decision, session_id, rid, effective_range)
+            if decision.route is QuestionRoute.LATEST_THREAD:
+                return self._answer_latest_thread(question, decision, session_id, rid)
             if decision.route is QuestionRoute.INCIDENT_TICKET_SQL:
                 ticket = service.extract_ticket(question)
                 if not ticket:
@@ -1304,6 +1316,179 @@ class ChatService:
         self._sessions.append(session_id, "user", question)
         self._sessions.append(session_id, "assistant", answer)
         return ChatResult(answer=answer, kind="incident_sql", sources=[], table=table, meta=meta, session_id=session_id)
+
+    def _answer_company_360(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
+        """Deterministic company 360 card (no LLM), fully catalog-driven."""
+        from app.services.company_360 import Company360Service, format_company_360
+
+        rid = request_id or ""
+        name = str((decision.params or {}).get("name") or "").strip()
+        if not name:
+            # A valid 360 intent with no extractable name must surrender, never
+            # invent an account.
+            return self._maybe_answer_sql_agent(question, None, session_id, request_id=rid)
+        try:
+            service = Company360Service(self._settings)
+            card = service.build(name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[COMPANY_360] failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="دریافت اطلاعات شرکت از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="company_360_unavailable", sources=[],
+                meta={"source_type": "company_360", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        if card is None:
+            answer = f"شرکتی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / Account"
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="company_360", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": False},
+                session_id=session_id,
+            )
+        answer = format_company_360(card)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="company_360", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": True},
+            session_id=session_id,
+        )
+
+    def _answer_ticket_thread(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
+        """Deterministic ticket reply thread (no LLM), fully catalog-driven."""
+        from app.services.ticket_thread import TicketThreadService, format_ticket_thread
+
+        rid = request_id or ""
+        ticket = str((decision.params or {}).get("ticket") or "").strip()
+        if not ticket:
+            return self._maybe_answer_incident_sql(
+                question, None, session_id, request_id=rid,
+            )
+        try:
+            service = TicketThreadService(self._settings)
+            result = service.build(ticket)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[TICKET_THREAD] failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="دریافت پاسخ‌های تیکت از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="ticket_thread_unavailable", sources=[],
+                meta={"source_type": "ticket_thread", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        if result is None:
+            answer = (
+                f"تیکت «{ticket}» در جدول incident پیدا نشد؛ چنین شماره‌تیکتی وجود ندارد.\n"
+                "منبع: SQL Server / incident"
+            )
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="ticket_thread", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "ticket_thread", "request_id": rid, "query_executed": True, "found": False},
+                session_id=session_id,
+            )
+        answer = format_ticket_thread(result)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="ticket_thread", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "ticket_thread", "request_id": rid, "query_executed": True, "found": True},
+            session_id=session_id,
+        )
+
+    def _answer_company_list(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
+        """Deterministic distinct-company list in a period (Bug 3, no LLM)."""
+        from app.services.incident_sql import format_company_list_answer
+
+        rid = request_id or ""
+        start_date = effective_range.start_iso if effective_range else None
+        end_date = effective_range.end_iso if effective_range else None
+        try:
+            service = self._incident_sql()
+            rows, meta = service.list_distinct_customers_in_range(start_date, end_date)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[COMPANY_LIST] failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="دریافت فهرست شرکت‌ها از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="company_list_unavailable", sources=[],
+                meta={"source_type": "company_list", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        start = start_date or ""
+        end = end_date or ""
+        answer = format_company_list_answer(rows, start, end)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": list(rows[0].keys()) if rows else [], "rows": rows},
+            meta={**meta, "route": "COMPANY_LIST_SQL"},
+            session_id=session_id,
+        )
+
+    def _answer_latest_thread(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
+        """Latest ticket of an entity + its reply thread in one answer (Bug 4)."""
+        from app.services import incident_sql as _inc
+        from app.services.ticket_thread import TicketThreadService, format_ticket_thread
+
+        rid = request_id or ""
+        kind = str((decision.params or {}).get("kind") or "candidate").strip()
+        name = str((decision.params or {}).get("name") or "").strip()
+        if not name:
+            return self._maybe_answer_sql_agent(question, None, session_id, request_id=rid)
+        try:
+            service = self._incident_sql()
+            owners, customers = service.distinct_entity_lists()
+            field_key = "customer" if kind == "customer" else "owner"
+            field_key, resolved_name, _ambiguous = _inc._resolve_with_lists(
+                "customer" if kind == "customer" else ("owner" if kind == "owner" else None),
+                name, owners, customers,
+            )
+            row, _meta = service.latest_incident_by_entity(field_key, resolved_name or name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[LATEST_THREAD] failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="دریافت آخرین تیکت و پاسخ‌های آن در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="latest_thread_unavailable", sources=[],
+                meta={"source_type": "latest_thread", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        if not row:
+            label = "مالک" if field_key == "owner" else "مشتری"
+            answer = f"{label}ی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / incident"
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="latest_thread", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "latest_thread", "request_id": rid, "query_executed": True, "found": False},
+                session_id=session_id,
+            )
+        ticket_number = row.get("ticket")
+        try:
+            thread_service = TicketThreadService(self._settings)
+            thread_result = thread_service.build(str(ticket_number)) if ticket_number else None
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[LATEST_THREAD] thread build failed %s", exc)
+            thread_result = None
+        if thread_result:
+            answer = format_ticket_thread(thread_result)
+        else:
+            answer = _inc.format_single_latest_answer(row)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="latest_thread", sources=[],
+            table={"columns": list(row.keys()) if row else [], "rows": [row] if row else []},
+            meta={"source_type": "latest_thread", "request_id": rid, "query_executed": True, "found": True},
+            session_id=session_id,
+        )
 
     @staticmethod
     def _sql_required_result(session_id: str, request_id: str) -> ChatResult:

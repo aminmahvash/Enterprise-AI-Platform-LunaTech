@@ -44,9 +44,7 @@ SQL_AGENT_SYSTEM_PROMPT = """# نقش
 - شک داشتی: «چقدر/چند/کدام/لیست» = DATA؛ «چطور/آموزش» = DOCS.
 
 # گام ۱ — شِما (فقط این‌ها؛ ستون بیرون از این فهرست ممنوع)
-incident (تیکت): IncidentId, TicketNumber, Title, Description, CreatedOn, ModifiedOn,
-  OwnerIdName (نام مالک), CustomerIdName (نام مشتری), SubjectIdName, StateCode (0=باز،1=حل‌شده،2=لغو)
-[اگر به جداول پایه کوئری می‌زنید: OwnerIdName با JOIN SystemUserBase روی OwnerId و CustomerIdName با JOIN AccountBase/ContactBase بر اساس CustomerIdTypeCode به‌دست می‌آید — نام‌ها را با شِمای واقعی هماهنگ کنید]
+__SCHEMA__
 
 # گام ۲ — قواعد اجباری
 R1 مترادف‌ها: «تیکت» = incident = case = «درخواست پشتیبانی» = «رکورد جدول incident». «دیتابیس CRM» = همین شِما. «مشتری» = CustomerIdName، «مالک» = OwnerIdName. اعداد فارسی/عربی = لاتین.
@@ -110,6 +108,12 @@ R15 فقط وقتی هیچ تفسیری ممکن نیست clarify بده؛ در 
 س: تیکت‌های امروز را لیست کن.
 → {"intent":"DATA","answer_type":"list","answer_fields":["TicketNumber","Title","CreatedOn","OwnerIdName","CustomerIdName"],"sql":["SELECT TicketNumber, Title, CreatedOn, OwnerIdName, CustomerIdName FROM incident WHERE CreatedOn >= '2026-09-02' AND CreatedOn < '2026-09-03' ORDER BY CreatedOn DESC"],"clarify":null}
 
+س: کدام مشتری‌ها بیشترین تیکت بی‌جواب را دارند؟ (بی‌جواب = تیکتی که هیچ Annotation و هیچ Activity از نوع پاسخ ندارد)
+→ {"intent":"DATA","answer_type":"list","answer_fields":["CustomerIdName","cnt"],"sql":["SELECT TOP 10 i.CustomerIdName, COUNT(*) AS cnt FROM incident i WHERE NOT EXISTS (SELECT 1 FROM annotation a WHERE a.ObjectId = i.IncidentId AND a.ObjectTypeCode = 112) AND NOT EXISTS (SELECT 1 FROM activitypointer ap WHERE ap.RegardingObjectId = i.IncidentId AND ap.RegardingObjectTypeCode = 112 AND ap.ActivityTypeCode IN (10011,4202,4206)) GROUP BY i.CustomerIdName ORDER BY cnt DESC"],"clarify":null}
+
+س: چه کسی بیشترین یادداشت روی تیکت‌ها گذاشته است؟ (یادداشت = AnnotationBase)
+→ {"intent":"DATA","answer_type":"list","answer_fields":["owner","cnt"],"sql":["SELECT TOP 10 i.OwnerIdName AS owner, COUNT(*) AS cnt FROM annotation a JOIN incident i ON a.ObjectId = i.IncidentId WHERE a.ObjectTypeCode = 112 GROUP BY i.OwnerIdName ORDER BY cnt DESC"],"clarify":null}
+
 HISTORY: آخرین نیت = شمارش تیکتِ مالک
 س: خانم رضایی چی؟
 → {"intent":"DATA","answer_type":"count","answer_fields":["cnt"],"sql":["SELECT COUNT(*) AS cnt FROM incident WHERE OwnerIdName LIKE N'%رضایی%'"],"clarify":null}"""
@@ -127,10 +131,52 @@ REPAIR_PROMPT_TEMPLATE = """کوئری(های) قبلی هنگام اجرا خط
 def build_system_prompt(today_gregorian: str, today_jalali: str, history: str) -> str:
     return (
         SQL_AGENT_SYSTEM_PROMPT
+        .replace("__SCHEMA__", _render_catalog_schema())
         .replace("__TODAY_GREGORIAN__", today_gregorian)
         .replace("__TODAY_JALALI__", today_jalali)
         .replace("__HISTORY__", history)
     )
+
+
+def _render_catalog_schema() -> str:
+    """Render the compact schema card (گام ۱) from the schema catalog.
+
+    The table/column lists and the join/relationship rules are read from
+    ``app/schema_catalog.json`` -- nothing is hard-coded here. This keeps the
+    model's view of the CRM surface in sync with the fail-closed validator
+    (which enforces the exact same catalog).
+    """
+    from app.sql_agent import catalog
+
+    lines: list[str] = []
+    for key in catalog.table_names():
+        spec = catalog.table(key) or {}
+        cols = ", ".join(catalog.table_columns(key)) or "(none)"
+        note = catalog.table_note(key)
+        line = f"{key} ({note}): " + cols if note else f"{key}: " + cols
+        lines.append(line)
+    lines.append("")
+    lines.append("روابط مجاز (JOIN فقط از این فهرست):")
+    for rel in catalog.relationships():
+        f = rel.get("from")
+        t = rel.get("to")
+        fc = rel.get("from_column")
+        tc = rel.get("to_column")
+        poly = rel.get("polymorphic")
+        suffix = ""
+        if poly:
+            suffix = (
+                f"  [polymorphic: {poly.get('from_type_column')}"
+                f"={poly.get('to_type_value')}]"
+            )
+        lines.append(f"  - {f}.{fc} = {t}.{tc}{suffix}")
+    lines.append("")
+    lines.append(
+        "قواعد: فقط جدول‌ها و ستون‌های بالا مجازند. JOIN فقط بین جدول‌هایی که "
+        "رابطهٔ بالا دارند و با همان ستون‌ها. جدول‌های annotation/activitypointer "
+        "فقط با JOIN به incident مجازند (تنها-کودک)."
+    )
+    return "\n".join(lines)
 
 
 def build_repair_prompt(sql: str, error: str) -> str:

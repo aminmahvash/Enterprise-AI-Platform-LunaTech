@@ -47,6 +47,10 @@ class QuestionRoute(str, Enum):
     INCIDENT_OWNER_COMPARE_SQL = "INCIDENT_OWNER_COMPARE_SQL"
     INCIDENT_SEMANTIC_SQL = "INCIDENT_SEMANTIC_SQL"
     INCIDENT_TEXT_SQL = "INCIDENT_TEXT_SQL"
+    COMPANY_360 = "COMPANY_360"
+    TICKET_THREAD = "TICKET_THREAD"
+    LATEST_THREAD = "LATEST_THREAD"
+    COMPANY_LIST_SQL = "COMPANY_LIST_SQL"
     DOCUMENT_RAG = "DOCUMENT_RAG"
     ENTITY_SQL_RAG = "ENTITY_SQL_RAG"
     GLOBAL_SQL_ANALYTICS = "GLOBAL_SQL_ANALYTICS"
@@ -379,6 +383,22 @@ _BREAKDOWN_TERMS = (
 _INCIDENT_ANALYTIC_SUBJECTS = ("تیکت", "کیس", "case", "incident", "رکورد", "مشتری")
 _MULTI_TABLE_TERMS = ("جدول", "هر جدول", "هر تیبل", "columns", "ستون")
 
+# ---- Bug 1 (batch 4.1): semantic-filter conditions the deterministic tools
+# CANNOT execute. A question carrying one of these must never lose the filter
+# (which would answer a *simplified* question, e.g. «بیشترین تیکت بی-جواب»
+# -> raw top-customers «۵۰۶»). It must go to the multi-table sql_agent, which
+# can emit the real JOIN / NOT EXISTS / GROUP BY, or return an explicit
+# «این تحلیل پشتیبانی نمیشود» instead of a wrong number.
+_SEMANTIC_FILTER_TERMS = (
+    "بی جواب", "بی‌جواب", "بی‌ پاس", "بی پاسخ", "بی‌پاسخ", "پاسخ نداده",
+    "یادداشت", "یادداشت‌ها", "یادداشت ها", "نوشته", "نوشته روی",
+)
+# Author/annotation-focused questions that need GROUP BY on AnnotationBase.
+_ANNOTATION_AUTHOR_TERMS = (
+    "یادداشت گذاشته", "یادداشت گذاشتن", "یادداشت ثبت کرده", "نوشته گذاشته",
+    "یادداشت روی", "یادداشت زده",
+)
+
 
 @dataclass
 class RouteDecision:
@@ -547,7 +567,47 @@ class QuestionRouter:
         # Exact CRM ticket identifiers must be looked up by SQL equality, never
         # semantic retrieval. A vector miss cannot prove that a ticket is absent.
         if _TICKET_RE.search(q):
+            # Thread ask: «تیکت CAS-… چه شد؟» / «جواب‌های تیکت CAS-…» / «پیگیری ...»
+            # wants the reply thread, not the bare ticket record. Must be decided
+            # BEFORE the plain ticket lookup (a bare «CAS-… چیست» stays lookup).
+            if re.search(r"\b(?:چه\s*شد|چه\s*شدند|جواب|جواب‌ها|پاسخ|پاسخ‌ها|پیگیری|چه\s*خبر)\b", q):
+                ticket = _TICKET_RE.search(q).group(0).upper()
+                return RouteDecision(
+                    QuestionRoute.TICKET_THREAD, 0.97, "ticket reply thread",
+                    {"ticket": ticket},
+                )
             return RouteDecision(QuestionRoute.INCIDENT_TICKET_SQL, 1.0, "exact CAS ticket identifier")
+
+        # ---- Company 360: «اطلاعات/وضعیت/چطور/۳۶۰» + a company name ----------
+        # Decided BEFORE the entity-count/list branches so a 360 ask never gets a
+        # bare count. A bare «چند تیکت X دارد» and «تیکت X را لیست کن» keep their
+        # existing count/list routes (anti-collision).
+        if any(t in q for t in ("اطلاعات", "وضعیت", "۳۶۰", "360", "چطوره", "چطور", "در مورد")):
+            candidate = IncidentSqlService.extract_entity_candidate(question)
+            if (
+                candidate is not None
+                and candidate[1]
+                and any(t in q for t in _CUSTOMER_TERMS)
+                and not any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
+            ):
+                return RouteDecision(
+                    QuestionRoute.COMPANY_360, 0.9, "company 360 card",
+                    {"name": candidate[1]},
+                )
+
+        # ---- Bug 1 (batch 4.1): semantic-filter questions -> sql_agent ---------
+        # Conditions like «بی-جواب» (needs JOIN + NOT EXISTS on
+        # annotation/activity) or «یادداشت گذاشته» (needs GROUP BY on
+        # AnnotationBase author) cannot be executed by the single-table
+        # deterministic tools. Routing them there would silently drop the filter
+        # and answer a simpler question. Send them to the multi-table sql_agent.
+        if any(t in q for t in _ANNOTATION_AUTHOR_TERMS):
+            return RouteDecision(QuestionRoute.SQL_AGENT, 0.9, "annotation-author analysis (multi-table)")
+        if any(t in q for t in _SEMANTIC_FILTER_TERMS) and any(
+            t in q for t in ("کدام", "کدوم", "چه کسی", "چه کسی", "بیشترین", "کمترین", "مشتری")
+        ):
+            return RouteDecision(QuestionRoute.SQL_AGENT, 0.9, "semantic-filter analysis (multi-table)")
+
 
         # ---- DEFINITION: «اینسیدنت چیه» / «اسم این جدول چیه» — a what-is-the-table
         # ask, answered without LLM. Blocked by any other intent or entity term.
@@ -593,6 +653,22 @@ class QuestionRouter:
                     return RouteDecision(QuestionRoute.INCIDENT_LATEST_FIELD_SQL, 0.95, "field of latest incident")
 
         relative_range = self._date_range(q, today or date.today())
+
+        # ---- Bug 3 (batch 4.1): «شرکت‌هایی که/کسانی که ... ثبت کرده‌اند» --------
+        # A plural subject + a time/period signal asks for the DISTINCT list of
+        # companies in that range, never a bare count. GROUP BY customer.
+        # Must be checked BEFORE the relative_range count branch below.
+        if (
+            re.search(r"\b(?:شرکت‌هایی|شرکت هایی|مشتری‌هایی|مشتری هایی|کسانی که|شرکت‌ها)\b", q)
+            and any(t in q for t in ("تیکت", "کیس", "case"))
+            and any(t in q for t in ("ثبت کرده", "ثبت شدن", "تیکت زده", "آورده"))
+        ):
+            return RouteDecision(
+                QuestionRoute.COMPANY_LIST_SQL, 0.92,
+                "distinct companies in a period",
+                {"range": relative_range},
+            )
+
         if relative_range and has_subject:
             # "تیکت‌های امروز را لیست کن" wants the rows, not only a count.
             wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو")) and not any(
@@ -614,6 +690,7 @@ class QuestionRouter:
 
         if (any(t in q for t in _DATE_TERMS) or re.search(r"\b20\d{2}-\d{2}-\d{2}\b", q)) and any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد")):
             return RouteDecision(QuestionRoute.INCIDENT_DATE_COUNT_SQL, 0.95, "incident date count request")
+
         # A ranking/analytical phrase (بیشترین/میانگین/تعداد/... ) must never be
         # treated as the name of one customer to list. Only a *plain* "list this
         # customer's tickets" request may use the deterministic customer tool.
@@ -624,6 +701,22 @@ class QuestionRouter:
             and not any(t in q for t in _RANKING_TERMS)
         ):
             return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.92, "customer incident list request")
+        # Bare-entity list: «تیکت X را لیست کن» (no شرکت/مشتری marker). Route to
+        # the customer-list tool, which resolves the bare name against the DB
+        # (owner/customer) exactly like the count tool.
+        if (
+            has_subject
+            and any(t in q for t in ("لیست", "نمایش", "نشان"))
+            and not any(t in q for t in _RANKING_TERMS)
+            and not any(t in q for t in _CUSTOMER_TERMS)
+            and not any(t in q for t in _OWNER_TERMS)
+        ):
+            entity = IncidentSqlService.extract_entity_candidate(question)
+            if entity is not None and entity[1]:
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.9, "bare entity list request",
+                    {"kind": entity[0] or "candidate", "name": entity[1]},
+                )
         # ---- Owner rankings -------------------------------------------------
         # A ranking phrasing OR an explicit "N برتر/برترین" must be a ranking,
         # never a single-owner count. Test 20 ("۱۰ مالک برتر ...") previously
@@ -648,6 +741,21 @@ class QuestionRouter:
             and not any(t in q for t in _BREAKDOWN_TERMS)
         ) or re.search(r"\b(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)\b", q):
             return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request")
+
+        # ---- Bug (batch 2): «برای شرکت/مشتری X چند تیکت ثبت شده؟» -------------
+        # A customer/company count MUST reach the deterministic entity-count tool
+        # (which resolves Account via LIKE %name% and counts via the dual
+        # Account|Contact join), never the LLM Text-to-SQL fallback which returns
+        # an empty table for a fully-spelled company name.
+        if (
+            any(t in q for t in _CUSTOMER_TERMS)
+            and has_subject
+            and re.search(r"\b(?:چند|چه\s*تعداد|چقدر|تعداد)\b", q)
+            and not any(t in q for t in _RANKING_TERMS)
+            and not any(t in q for t in _LATEST_TERMS)
+            and not any(t in q for t in _BREAKDOWN_TERMS)
+        ):
+            return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident customer count request")
 
         # Colloquial count «X چندتاست/چنده» (glued copula) -> owner count only when
         # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
@@ -683,6 +791,15 @@ class QuestionRouter:
         latest_entity = IncidentSqlService.extract_latest_entity(question)
         if latest_entity is not None:
             kind, name = latest_entity
+            # Bug 4 (batch 4.1): «آخرین تیکت X و جوابش چی بود؟» asks for the
+            # latest ticket AND its reply thread in one answer, not just the
+            # latest ticket record.
+            if re.search(r"\b(?:و\s*)?(?:جوابش?|پاسخش?|جوابش|پاسخش)\b", q):
+                return RouteDecision(
+                    QuestionRoute.LATEST_THREAD, 0.95,
+                    "latest ticket + reply thread of entity",
+                    {"kind": kind, "name": name},
+                )
             return RouteDecision(
                 QuestionRoute.INCIDENT_LATEST_ENTITY_SQL,
                 0.95,

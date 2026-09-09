@@ -1,0 +1,144 @@
+{
+  "database": "LunaGroup_MSCRM",
+  "object_type_codes": {
+    "account": 1,
+    "contact": 2,
+    "annotation": 5,
+    "activitypointer": 4200,
+    "incident": 112
+  },
+  "incident_customer": {
+    "polymorphic": true,
+    "type_column": "CustomerIdType",
+    "targets": { "1": "account", "2": "contact" }
+  },
+  "reply_activity_type_codes": [10011, 4202, 4206],
+  "optionset": {
+    "incident_status": {
+      "object_type": "incident",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    }
+  },
+  "tables": {
+    "incident": {
+      "physical_name": "Incident",
+      "kind": "view",
+      "id_column": "IncidentId",
+      "note": "تیکت/کیس CRM (Dynamics 365 Case)",
+      "columns": [
+        "IncidentId", "TicketNumber", "Title", "Description", "CreatedOn",
+        "ModifiedOn", "OwnerId", "OwnerIdName", "CustomerId", "CustomerIdName",
+        "CustomerIdType", "SubjectIdName", "StateCode"
+      ]
+    },
+    "account": {
+      "physical_name": "Account",
+      "kind": "base",
+      "id_column": "AccountId",
+      "note": "مشتری/شرکت (Dynamics 365 Account)",
+      "columns": [
+        "AccountId", "Name", "AccountNumber", "Telephone1", "EMailAddress1",
+        "Address1_City", "Address1_Line1", "StateCode", "OwnerId", "OwnerIdName",
+        "CreatedOn", "ModifiedOn"
+      ]
+    },
+    "contact": {
+      "physical_name": "Contact",
+      "kind": "base",
+      "id_column": "ContactId",
+      "note": "تماس/شخص (Dynamics 365 Contact)",
+      "columns": [
+        "ContactId", "FullName", "FirstName", "LastName", "EMailAddress1",
+        "Telephone1", "ParentCustomerId", "StateCode", "OwnerId", "OwnerIdName",
+        "CreatedOn", "ModifiedOn"
+      ]
+    },
+    "stringmap": {
+      "physical_name": "StringMapBase",
+      "kind": "base",
+      "id_column": "StringMapId",
+      "note": "رمزگشایی OptionSet (Dynamics 365 StringMap)",
+      "columns": [
+        "StringMapId", "ObjectTypeCode", "AttributeName", "AttributeValue",
+        "Value", "LangId"
+      ]
+    },
+    "systemuser": {
+      "physical_name": "SystemUser",
+      "kind": "base",
+      "id_column": "SystemUserId",
+      "note": "کاربر سیستم / کارشناس (Dynamics 365 SystemUser)",
+      "columns": [
+        "SystemUserId", "FullName", "DomainName", "InternalEMailAddress",
+        "IsDisabled", "BusinessUnitId", "Title", "CreatedOn", "ModifiedOn"
+      ]
+    },
+    "annotation": {
+      "physical_name": "AnnotationBase",
+      "kind": "base",
+      "id_column": "AnnotationId",
+      "parent_required": true,
+      "note": "یادداشت/پاسخ تیکت (Dynamics 365 Annotation)",
+      "columns": [
+        "AnnotationId", "ObjectId", "ObjectTypeCode", "Subject", "NoteText",
+        "CreatedOn", "CreatedBy", "ModifiedOn", "IsDocument"
+      ]
+    },
+    "activitypointer": {
+      "physical_name": "ActivityPointerBase",
+      "kind": "base",
+      "id_column": "ActivityId",
+      "parent_required": true,
+      "note": "فعالیت/پاسخ تیکت (Dynamics 365 ActivityPointer)",
+      "columns": [
+        "ActivityId", "RegardingObjectId", "RegardingObjectTypeCode", "Subject",
+        "Description", "ActivityTypeCode", "CreatedOn", "OwnerId", "ModifiedOn"
+      ]
+    }
+  },
+  "relationships": [
+    {
+      "name": "incident_customer_account",
+      "from": "incident", "from_column": "CustomerId",
+      "to": "account", "to_column": "AccountId",
+      "polymorphic": { "from_type_column": "CustomerIdType", "to_type_value": "1" }
+    },
+    {
+      "name": "incident_customer_contact",
+      "from": "incident", "from_column": "CustomerId",
+      "to": "contact", "to_column": "ContactId",
+      "polymorphic": { "from_type_column": "CustomerIdType", "to_type_value": "2" }
+    },
+    {
+      "name": "incident_owner_systemuser",
+      "from": "incident", "from_column": "OwnerId",
+      "to": "systemuser", "to_column": "SystemUserId"
+    },
+    {
+      "name": "contact_parent_account",
+      "from": "contact", "from_column": "ParentCustomerId",
+      "to": "account", "to_column": "AccountId"
+    },
+    {
+      "name": "annotation_object_incident",
+      "from": "annotation", "from_column": "ObjectId",
+      "to": "incident", "to_column": "IncidentId",
+      "polymorphic": { "from_type_column": "ObjectTypeCode", "to_type_value": "112" }
+    },
+    {
+      "name": "activitypointer_regarding_incident",
+      "from": "activitypointer", "from_column": "RegardingObjectId",
+      "to": "incident", "to_column": "IncidentId",
+      "polymorphic": { "from_type_column": "RegardingObjectTypeCode", "to_type_value": "112" }
+    },
+    {
+      "name": "activitypointer_regarding_account",
+      "from": "activitypointer", "from_column": "RegardingObjectId",
+      "to": "account", "to_column": "AccountId",
+      "polymorphic": { "from_type_column": "RegardingObjectTypeCode", "to_type_value": "1" }
+    }
+  ]
+}

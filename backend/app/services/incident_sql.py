@@ -639,6 +639,30 @@ class IncidentSqlService:
         rows, meta = self._execute(sql, date_params, table, max_rows=1)
         return int((rows[0] if rows else {}).get("customer_count") or 0), meta
 
+    def list_distinct_customers_in_range(self, start_date=None, end_date=None, limit: int = 50) -> tuple[list[dict], dict]:
+        """Distinct customers (with ticket counts) inside a half-open range.
+
+        Bug 3 (batch 4.1): «شرکت‌هایی که این ماه تیکت ثبت کرده‌اند» must return
+        the DISTINCT company list (GROUP BY customer) in that range, never a bare
+        count.
+        """
+        table, qualified, columns = self._mapping()
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
+        customer = self._qi(columns["customer"])
+        created = self._qi(columns["created"])
+        limit = max(1, min(int(limit), 50))
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = (
+            f"SELECT TOP {limit} {customer} AS [customer], COUNT(*) AS [ticket_count] "
+            f"FROM {qualified} WHERE {customer} IS NOT NULL AND LTRIM(RTRIM({customer})) <> ''{date_clause} "
+            f"GROUP BY {customer} ORDER BY COUNT(*) DESC, {customer} ASC"
+        )
+        rows, meta = self._execute(sql, date_params, table, max_rows=limit)
+        return rows, meta
+
     def count_by_year(self, year: int) -> tuple[int, int, dict]:
         """Count incidents whose creation date falls in the given year.
 
@@ -824,6 +848,33 @@ class IncidentSqlService:
         if m:
             candidate = _candidate_name(m.group(1))
             return (None, candidate) if candidate else None
+
+        # Bare entity AFTER the subject (count form, no genitive marker):
+        # «چند/تعداد تیکت X (دارد)؟» — total-count phrasings («چند تیکت ثبت شده»،
+        # «چند تیکت داریم») yield None because their tail is functional/scope
+        # noise, so those still reach the plain total-count tool.
+        m = re.search(
+            r"\b(?:چند|تعداد|چندتا|چه\s*تعداد)\s+(?:تیکت|کیس|case)[\s\u200c]+(.+)$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            rest = re.sub(
+                r"\b(?:دارد|داره|است|هست|میباشد|داریم)\s*[؟?]?$",
+                "", m.group(1), flags=re.IGNORECASE,
+            ).strip()
+            candidate = _candidate_name(rest)
+            if candidate:
+                return (None, candidate)
+
+        # Bare entity AFTER the subject (list form): «تیکت X را لیست کن».
+        m = re.search(
+            r"\b(?:تیکت|کیس|case)(?:ها|های)?[\s\u200c]+(.+?)\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده)\b",
+            q, re.IGNORECASE,
+        )
+        if m:
+            candidate = _candidate_name(m.group(1))
+            if candidate:
+                return (None, candidate)
 
         return None
 
@@ -1214,6 +1265,18 @@ def format_distinct_customers_answer(count: int) -> str:
     return f"تعداد مشتریانی که حداقل یک تیکت دارند: {count}\nمنبع: SQL Server / incident"
 
 
+def format_company_list_answer(rows: list[dict], start: str = "", end: str = "") -> str:
+    """List of distinct companies (Bug 3)."""
+    scope = f"از {start} تا {end}" if start and end else ""
+    if not rows:
+        return f"در بازهٔ انتخابی تیکتی ثبت نشده است{(' (' + scope + ')') if scope else ''}.\nمنبع: SQL Server / incident"
+    lines = [f"شرکت‌هایی که در بازهٔ انتخابی تیکت ثبت کرده‌اند{(' (' + scope + ')') if scope else ''}:"]
+    for index, row in enumerate(rows, start=1):
+        lines.append(f"{index}) {row.get('customer') or 'نامشخص'} — {row.get('ticket_count') or 0} تیکت")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
 def format_year_count_answer(year: int, count: int) -> str:
     return f"در سال {year} تعداد تیکت‌های ثبت‌شده برابر {count} است.\nمنبع: SQL Server / incident"
 
@@ -1222,6 +1285,7 @@ def normalize_person_name(value: str) -> str:
     value = _clean_question_value(value)
     value = re.sub(r"\b(چند|چه تعداد|چقدر|تیکت|کیس|case|است|هست|دارد|را|رو)\b.*$", "", value, flags=re.IGNORECASE)
     value = _strip_entity_noise(value)
+    value = _strip_trailing_question_words(value)
     return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
 
 
@@ -1236,6 +1300,7 @@ def normalize_customer_name(value: str) -> str:
         "", value, flags=re.IGNORECASE,
     )
     value = _strip_entity_noise(value)
+    value = _strip_trailing_question_words(value)
     return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
 
 
@@ -1294,6 +1359,33 @@ def _strip_entity_noise(value: str) -> str:
     return " ".join(value.split())
 
 
+# ---- Bug (batch 4.1): trailing interrogative/connective words ----------------
+# «وضعیت مشتری مدیران صنعت چطور؟» -> «مدیران صنعت چطور» and «آخرین تیکت خانه
+# سرمایه و جوابش چی بود؟» -> «خانه سرمایه و» must STOP their candidate at the
+# first trailing question word / connective (چطور، چی بود، چی، و، را، از، ...),
+# leaving only the real entity name. The candidate has already lost its leading
+# markers; this strips what got glued to its *tail*.
+_TRAILING_QUESTION_STOP = re.compile(
+    r"(?:^|\s)(?:چطور|چطوره|چگونه|چی|چیه|چیست|کی|کیه|کدوم|کدام|چه|جوابش?\s*(?:چی|چطور|چه)\s*(?:بود|هست)?|"
+    r"و\s*جواب|چی\s*بود|چطور\s*بود|چند|چقدر|کجاست|کجاست|است|هست|بود|دارد|داره)\b.*$",
+    re.IGNORECASE,
+)
+# A bare conjunction that glued a second clause («... سرمایه و جوابش»). The «و»
+# is only stripped when a question verb follows; a legitimate «و» inside a name
+# («نیرو و فراب») is preserved by requiring the tail to look like a question.
+_TRAILING_CONJ_RE = re.compile(
+    r"\s+(?:و|را|از)\s+(?:جواب|پاسخ|چی|چطور|چند|چطور|آخرین|تعداد|لیست)\b.*$",
+    re.IGNORECASE,
+)
+
+
+def _strip_trailing_question_words(value: str) -> str:
+    text = value or ""
+    text = _TRAILING_QUESTION_STOP.sub(" ", text)
+    text = _TRAILING_CONJ_RE.sub(" ", text)
+    return " ".join(text.split())
+
+
 def _candidate_name(rest: str) -> str | None:
     """Capture up to 3 consecutive name-like tokens as an entity candidate.
 
@@ -1321,6 +1413,12 @@ def _candidate_name(rest: str) -> str | None:
         name_tokens.append(t)
         if len(name_tokens) >= 3:
             break
+    if not name_tokens:
+        return None
+    # Strip a trailing bare conjunction/preposition («... سرمایه و», «... صنعت را»)
+    # so a second intent clause never becomes part of the name.
+    while name_tokens and _canon_token(name_tokens[-1]) in ("و", "را", "از", "با", "به"):
+        name_tokens.pop()
     if not name_tokens:
         return None
     name = normalize_person_name(" ".join(name_tokens)).strip("؟?،؛,.!؛")

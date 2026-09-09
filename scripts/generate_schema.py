@@ -25,11 +25,14 @@ if BACKEND not in sys.path:
 
 OUTPUT_PATH = PROJECT_ROOT / "backend" / "app" / "sql_agent" / "schema.md"
 
-# Tables the deterministic tools already depend on (see
-# app/services/incident_sql.py, app/services/sql_analytics.py) plus the two
-# entities explicitly requested for the free-form SQL agent (Account,
-# SystemUser). Kept in a fixed, human-reviewed order for a stable diff.
-TARGET_TABLES = ("incident", "account", "systemuser")
+# Table list, physical names, columns and Persian table descriptions all come
+# from the single source of truth (schema_catalog.json). This keeps the
+# generated schema card in lockstep with the fail-closed validator allowlist
+# (which enforces the exact same catalog). The live INFORMATION_SCHEMA read is
+# only for column *types* and the full (unannotated) column inventory.
+from app.sql_agent import catalog as _catalog
+
+TARGET_TABLES = tuple(_catalog.table_names())
 
 # Persian descriptions for the columns the agent needs to reason about most.
 # Keyed per-table because the SAME column name (Title, CreatedOn, StateCode,
@@ -91,29 +94,14 @@ _TABLE_DESCRIPTIONS: dict[str, str] = {
     "systemuser": "کاربر سیستم / کارشناس (Dynamics 365 SystemUser). برای نگاشت OwnerId/OwnerIdName استفاده می‌شود.",
 }
 
-# Columns considered "key" for each table -- rendered first, with their
-# Persian note, before the remaining (unannotated) columns of that table.
-_KEY_COLUMNS: dict[str, tuple[str, ...]] = {
-    "incident": (
-        "TicketNumber", "Title", "Description", "CreatedOn", "ModifiedOn",
-        "StateCode", "StatusCode", "PriorityCode", "CustomerId", "CustomerIdName",
-        "OwnerId", "OwnerIdName", "ResolveBy", "new_Resolvedate", "new_Resolved",
-        "CaseTypeCode", "CaseOriginCode", "PrimaryContactId",
-    ),
-    "account": (
-        "AccountId", "Name", "AccountNumber", "Telephone1", "EMailAddress1",
-        "StateCode", "StatusCode", "Revenue", "NumberOfEmployees",
-        "OwnerId", "OwnerIdName", "CreatedOn", "ModifiedOn",
-    ),
-    "systemuser": (
-        "SystemUserId", "FullName", "DomainName", "InternalEMailAddress",
-        "IsDisabled", "BusinessUnitId", "Title",
-    ),
-}
+# Columns considered "key" for each table come from the catalog's column list
+# (rendered first, before the remaining unannotated columns). ``_COLUMN_NOTES``
+# still supplies the Persian note for columns the agent reasons about most.
 
 
 def _fetch_table(client, database: str | None, requested: str) -> dict | None:
-    real = client.resolve_table(requested, database=database)
+    physical = _catalog.physical_name(requested)
+    real = client.resolve_table(physical, database=database)
     info = client.schema(real, database=database)
     if not info or not info.columns:
         print(f"[generate_schema] WARNING: table '{requested}' not found or has no columns; skipped.")
@@ -121,6 +109,7 @@ def _fetch_table(client, database: str | None, requested: str) -> dict | None:
     return {
         "requested": requested,
         "real_name": real,
+        "physical": physical,
         "columns": info.columns,  # list of {"name", "type", "max_length", "nullable"}
     }
 
@@ -131,13 +120,13 @@ def _render_table(table_info: dict) -> str:
     by_lower = {c["name"].lower(): c for c in columns if c.get("name")}
 
     table_key = table_info["requested"].lower()
-    key_names = _KEY_COLUMNS.get(table_key, ())
+    key_names = tuple(_catalog.table_columns(table_key))
     key_lower = {k.lower() for k in key_names}
     notes = _COLUMN_NOTES.get(table_key, {})
 
     lines: list[str] = []
     lines.append(f"## dbo.{name}")
-    desc = _TABLE_DESCRIPTIONS.get(table_key)
+    desc = _catalog.table_note(table_key) or _TABLE_DESCRIPTIONS.get(table_key)
     if desc:
         lines.append(f"\n{desc}\n")
     lines.append(f"تعداد کل ستون‌ها: {len(columns)}\n")
@@ -182,9 +171,11 @@ def build_schema_markdown() -> str:
         "تولید شده است. **دستی ویرایش نکنید** -- اسکریپت را دوباره اجرا کنید.\n"
     )
     parts.append(
-        "این اسکیما فقط شامل جداولی است که ابزارهای قطعی فعلی پروژه از آن‌ها "
-        "استفاده می‌کنند (Incident) به‌همراه دو جدول مرجع Account و SystemUser "
-        "که برای نگاشت CustomerId/OwnerId لازم‌اند.\n"
+        "این اسکیما فقط شامل جدول‌هایی است که در `schema_catalog.json` اعلام "
+        "شده‌اند (Incident به‌همراه جدول‌های مرجع Account و SystemUser و "
+        "جدول‌های پاسخ Annotation/ActivityPointer). ستون‌ها/جداول مجاز و "
+        "روابط JOIN همگی از همان کاتالوگ می‌آیند؛ نوع‌دادهٔ ستون‌ها از "
+        "INFORMATION_SCHEMA خوانده می‌شود.\n"
     )
 
     for requested in TARGET_TABLES:

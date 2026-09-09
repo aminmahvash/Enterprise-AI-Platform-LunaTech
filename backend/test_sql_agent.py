@@ -326,11 +326,11 @@ def test_validator() -> int:
     for sql in approved_complex:
         validate_and_bound(sql)
     rejected_schema = [
-        "SELECT TOP 1 Name FROM Account",
         "SELECT TOP 1 WrongColumn FROM incident",
         "SELECT TOP 1 TicketNumber FROM incident -- hidden comment",
         "SELECT TOP 1 TicketNumber FROM incident /* hidden comment */",
         "SELECT ABS(StateCode) FROM incident",
+        "SELECT TOP 1 Name FROM SomeUnknownTable",
     ]
     for sql in rejected_schema:
         try:
@@ -409,6 +409,73 @@ def test_formatter() -> int:
     return failures
 
 
+def test_catalog_guardrails() -> int:
+    """Fail-closed guardrails driven by schema_catalog.json.
+
+    - allowlist now includes the extra catalog tables (account/contact/etc.);
+    - a JOIN must follow a catalog relationship (matched on the ON columns);
+    - a parent_required table (annotation/activitypointer) may only be
+      queried JOINed to its parent, never standalone.
+    """
+    failures = 0
+    from app.sql_agent import catalog
+
+    # object_type_codes + incident_customer are read from the JSON, not code.
+    assert catalog.object_type_code("account") == 1
+    assert catalog.object_type_code("contact") == 2
+    assert catalog.object_type_code("annotation") == 5
+    assert catalog.object_type_code("activitypointer") == 4200
+    assert catalog.object_type_code("incident") == 112
+    assert catalog.incident_customer_targets() == {"1": "account", "2": "contact"}
+    assert catalog.incident_customer_type_column() == "CustomerIdType"
+    assert catalog.is_incident_customer_polymorphic() is True
+
+    # Joins that follow a catalog relationship are accepted.
+    ok_joins = [
+        "SELECT i.TicketNumber, a.Name FROM dbo.Incident AS i JOIN dbo.Account AS a ON i.CustomerId = a.AccountId",
+        "SELECT i.TicketNumber, c.FullName FROM dbo.Incident AS i JOIN dbo.Contact AS c ON i.CustomerId = c.ContactId",
+        "SELECT an.NoteText FROM dbo.AnnotationBase AS an JOIN dbo.Incident AS i ON an.ObjectId = i.IncidentId",
+        "SELECT ap.Description FROM dbo.ActivityPointerBase AS ap JOIN dbo.Incident AS i ON ap.RegardingObjectId = i.IncidentId",
+    ]
+    for sql in ok_joins:
+        try:
+            validate_and_bound(sql)
+        except SqlValidationError as exc:
+            print(f"FAIL catalog-guardrail rejected a valid relationship join: {sql}\n       {exc}")
+            failures += 1
+            continue
+    print("PASS catalog-guardrail: relationship joins accepted (incl. polymorphic parents)")
+
+    # A join between unrelated tables is rejected (fail-closed).
+    bad_joins = [
+        "SELECT a.Name, c.FullName FROM dbo.Account AS a JOIN dbo.Contact AS c ON a.AccountId = c.ContactId",
+        "SELECT i.TicketNumber, s.FullName FROM dbo.Incident AS i JOIN dbo.SystemUser AS s ON i.CustomerId = s.SystemUserId",
+    ]
+    for sql in bad_joins:
+        try:
+            validate_and_bound(sql)
+        except SqlValidationError:
+            continue
+        print(f"FAIL catalog-guardrail accepted a join not in the catalog: {sql}")
+        failures += 1
+    print("PASS catalog-guardrail: non-catalog joins rejected")
+
+    # A parent_required table queried standalone (no join to incident) is rejected.
+    for sql in [
+        "SELECT NoteText FROM dbo.AnnotationBase",
+        "SELECT Description FROM dbo.ActivityPointerBase",
+    ]:
+        try:
+            validate_and_bound(sql)
+        except SqlValidationError:
+            continue
+        print(f"FAIL catalog-guardrail accepted a standalone only-child table: {sql}")
+        failures += 1
+    print("PASS catalog-guardrail: standalone only-child tables rejected")
+
+    return failures
+
+
 def main() -> int:
     failures = 0
     failures += test_correction_slot()
@@ -417,6 +484,7 @@ def main() -> int:
     failures += test_prompt_context()
     failures += test_validator()
     failures += test_formatter()
+    failures += test_catalog_guardrails()
     if failures:
         print(f"RESULT: {failures} failure(s)")
         return 1
