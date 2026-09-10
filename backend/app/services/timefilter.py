@@ -120,7 +120,8 @@ def _canon_month(name: str) -> str:
 # «شهريور»/«شهریور» compare equal.
 _JALALI_MONTH_INDEX = {_canon_month(m): i + 1 for i, m in enumerate(JALALI_MONTHS)}
 _JALALI_MONTH_DISPLAY = {i + 1: m for i, m in enumerate(JALALI_MONTHS)}
-_JALALI_MONTH_RE = re.compile("|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS))
+# بعد — مرز کلمه در دو طرف (\b با حروف فارسی درست کار می‌کند):
+_JALALI_MONTH_RE = re.compile(r"\b(?:" + "|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS) + r")\b")
 _JALALI_MONTH_ALT = "|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS)
 
 
@@ -233,7 +234,8 @@ def jalali_month_range(question: str, today: date | None = None) -> EffectiveRan
         return EffectiveRange(start, end, f"{_JALALI_MONTH_DISPLAY[mi]} گذشته", explicit=True)
 
     # «از X» با یک ماهِ واحد و بدون «تا» -> به‌طور ضمنی «تا امروز».
-    if "از" in q and len(ordered) == 1:
+    # بعد:
+    if re.search(r"(?:^|\s)از(?:\s|$)", q) and len(ordered) == 1:
         mi = _JALALI_MONTH_INDEX[ordered[0].group(0)]
         start = month_start(to_year(mi), mi)
         return EffectiveRange(start, tomorrow, f"{_JALALI_MONTH_DISPLAY[mi]} تا امروز", explicit=True)
