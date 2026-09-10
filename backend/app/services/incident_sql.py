@@ -82,11 +82,64 @@ _SECRET_NEAR_RE = re.compile(
 # Bare username without a separator («یوزر shayan») is masked ONLY when a
 # password/secret is present in the same text, so «این یوزر دسترسی ندارد» is
 # never over-masked.
-_USERNAME_BARE_RE = re.compile(rf"({_USERNAME_KEYS})(\s+)([^\s،,؛;]+)", re.IGNORECASE)
-_CREDENTIAL_PRESENT_RE = re.compile(
-    r"\b(?:password|passwd|pwd|رمز|پسورد|پسوورد|گذرواژه|کلمه\s*عبور|secret|token)\b",
+#
+# The value must additionally *look* like an identifier (contains a Latin letter
+# or a digit) and must not be a plain Persian word. Without this guard the rule
+# ate ordinary prose: «یوزر با تمام دسترسی» became «یوزر *** تمام دسترسی»,
+# corrupting a legitimate sentence while protecting nothing.
+_USERNAME_BARE_RE = re.compile(
+    rf"({_USERNAME_KEYS})(\s+)((?=[^\s،,؛;]*[A-Za-z0-9])[^\s،,؛;\u0600-\u06FF]+)",
     re.IGNORECASE,
 )
+# Keep this detection in lockstep with ``_SECRET_KEYS``. The previous hand-
+# copied list omitted ``pass``, so ``نام کاربری Acc4 pass:X`` masked X but did
+# not mask Acc4 because ``has_credential`` was false.
+_CREDENTIAL_PRESENT_RE = re.compile(rf"\b{_SECRET_KEYS}\b", re.IGNORECASE)
+
+# Unlabelled adjacent credential pair, e.g. ``m.asgari 3edc$RFV``. The shape
+# checks below are intentionally much stricter than a generic ``word word``
+# regex: false positives here would redact real order/personnel numbers.
+_ADJACENT_CREDENTIAL_PAIR_RE = re.compile(
+    r"(?<!\S)([A-Za-z0-9.\-]{2,64})([ \t\r\n]{1,2})"
+    r"([A-Za-z0-9$@#!%^&._\-]{2,64})(?=$|[\s،,؛;!?؟])"
+)
+
+
+def _looks_like_username_token(token: str) -> bool:
+    """Strict username shape: Latin/digit, 2-15 chars, plus a discriminator."""
+    if not (2 <= len(token) <= 15):
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*", token):
+        return False
+    # A dot, a digit, or mixed lower/upper case (CamelCase-like) distinguishes
+    # an identifier from an ordinary Latin word.
+    return "." in token or any(c.isdigit() for c in token) or (
+        any(c.islower() for c in token) and any(c.isupper() for c in token)
+    )
+
+
+def _looks_like_strong_password(token: str) -> bool:
+    """Strong unlabelled password shape with explicit identifier exclusions."""
+    if len(token) < 6 or token.upper().startswith("CAS-"):
+        return False
+    # Dates/order/personnel identifiers such as 2026, 0001839 and 69111156 are
+    # evidence values, not credentials.
+    if token.isdigit():
+        return False
+    has_symbol = any(c in "$@#!%^&" for c in token)
+    has_upper_and_digit = any(c.isupper() for c in token) and any(c.isdigit() for c in token)
+    return has_symbol or has_upper_and_digit
+
+
+def _mask_adjacent_credential_pair(match: re.Match) -> str:
+    left, gap, right = match.group(1), match.group(2), match.group(3)
+    if (
+        _looks_like_username_token(left) and _looks_like_strong_password(right)
+    ) or (
+        _looks_like_strong_password(left) and _looks_like_username_token(right)
+    ):
+        return f"***{gap}***"
+    return match.group(0)
 
 
 def mask_secrets(value: Any) -> str:
@@ -100,6 +153,8 @@ def mask_secrets(value: Any) -> str:
     if not text:
         return text
     has_credential = bool(_CREDENTIAL_PRESENT_RE.search(text))
+    # Run before labelled substitutions so both raw tokens are still visible.
+    text = _ADJACENT_CREDENTIAL_PAIR_RE.sub(_mask_adjacent_credential_pair, text)
     text = _SECRET_KV_RE.sub(lambda m: f"{m.group(1)}***", text)
     text = _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
     if has_credential:
@@ -122,6 +177,22 @@ def mask_row(row: Any) -> Any:
 def mask_rows(rows: list | None) -> list:
     """Mask secrets across a list of result rows (see :func:`mask_row`)."""
     return [mask_row(r) for r in (rows or [])]
+
+
+def mask_meta(meta: Any) -> Any:
+    """Mask secrets inside a meta dict (layer 3).
+
+    ``meta`` can carry the generated SQL and echoed row samples, both of which
+    may embed a credential taken from a Description cell. Nested dicts/lists are
+    walked so nothing slips through by being one level deeper.
+    """
+    if isinstance(meta, dict):
+        return {k: mask_meta(v) for k, v in meta.items()}
+    if isinstance(meta, list):
+        return [mask_meta(v) for v in meta]
+    if isinstance(meta, str):
+        return mask_secrets(meta)
+    return meta
 
 
 def _normalize_digits(value: str) -> str:
@@ -378,9 +449,13 @@ class IncidentSqlService:
         if field_key not in columns:
             return []
         column = self._qi(columns[field_key])
+        # Frequency order is meaningful to fuzzy resolution: when two names
+        # have the same score, prefer the one actually used more often, then
+        # the shorter spelling. This still returns one row per name.
         sql = (
-            f"SELECT DISTINCT {column} AS [v] FROM {qualified} "
-            f"WHERE {column} IS NOT NULL AND LTRIM(RTRIM({column})) <> ''"
+            f"SELECT {column} AS [v], COUNT(*) AS [n] FROM {qualified} "
+            f"WHERE {column} IS NOT NULL AND LTRIM(RTRIM({column})) <> '' "
+            f"GROUP BY {column} ORDER BY COUNT(*) DESC, LEN({column}) ASC, {column} ASC"
         )
         rows, _meta = self._execute(sql, [], t, max_rows=2000)
         return [str(r.get("v")) for r in rows if r.get("v")]
@@ -754,8 +829,12 @@ class IncidentSqlService:
         """
         q = _clean_question_value(_normalize_digits(question or "")).lower()
         q = _normalize_alef(q)
+        # The glued Persian plural («تیکتهای X» / «تیکت‌های X» / «تیکتها») must be
+        # absorbed by the subject, otherwise the leftover «های» becomes part of
+        # the entity («اخرین تیکتهای بهینه چوب» -> «های بهینه چوب»).
         match = re.search(
-            r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s*(.+)$",
+            r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)"
+            r"(?:[\s\u200c]*(?:های|هاي|ها))?\s*(.+)$",
             q,
             re.IGNORECASE,
         )
@@ -841,8 +920,10 @@ class IncidentSqlService:
 
         # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
         # «ها») is REQUIRED, so a plain total («چند تیکت داریم؟») is never hijacked.
+        # The plural marker may be glued to the subject («تیکتهای شیخی») or stand
+        # alone («تیکت های شیخی»); both must leave only the entity behind.
         m = re.search(
-            r"\b(?:تعداد|چند|چندتا)\s+(?:تیکت|کیس|case)[\s\u200c]+(?:های|ها)[\s\u200c]+(.+)$",
+            r"\b(?:تعداد|چند|چندتا)\s+(?:تیکت|کیس|case)(?:[\s\u200c]*(?:های|هاي|ها))[\s\u200c]+(.+)$",
             q, re.IGNORECASE,
         )
         if m:
@@ -854,7 +935,7 @@ class IncidentSqlService:
         # «چند تیکت داریم») yield None because their tail is functional/scope
         # noise, so those still reach the plain total-count tool.
         m = re.search(
-            r"\b(?:چند|تعداد|چندتا|چه\s*تعداد)\s+(?:تیکت|کیس|case)[\s\u200c]+(.+)$",
+            r"\b(?:چند|تعداد|چندتا|چه\s*تعداد)\s+(?:تیکت|کیس|case)(?:های|هاي|ها)?[\s\u200c]+(.+)$",
             q, re.IGNORECASE,
         )
         if m:
@@ -878,10 +959,10 @@ class IncidentSqlService:
 
         return None
 
-    def resolve_entity(self, question: str) -> tuple[str, str | None, bool]:
+    def resolve_entity(self, question: str) -> tuple[str, str | None, bool | str]:
         """Resolve a question's entity to a concrete DB name (unified chain).
 
-        Returns ``(kind, matched_name, ambiguous)`` with ``kind`` in
+        Returns ``(kind, matched_name, resolution_note)`` with ``kind`` in
         ``"customer"`` / ``"owner"`` / ``"none"``. ``"none"`` means the candidate
         matched nothing, so the caller must answer «پیدا نشد» and never fall back
         to an unfiltered query.
@@ -1386,6 +1467,36 @@ def _strip_trailing_question_words(value: str) -> str:
     return " ".join(text.split())
 
 
+# ---- Item 3 (repair batch): reject verb-phrase "entities" --------------------
+# «کدام مشتری قرارداد فسخ کرده» produced the customer «قرارداد فسخ کرده», which
+# then drove a confident but completely unrelated answer. A candidate made only
+# of domain/verb words is NOT a name: the caller must surrender instead.
+_NON_NAME_TOKENS = frozenset({
+    "قرارداد", "قراردادها", "فسخ", "کرده", "کردند", "کرد", "شده", "شد", "شدند",
+    "دارد", "دارند", "داشته", "نداشته", "لغو", "کنسل", "باطل", "تمدید",
+    "پرداخت", "پرداخته", "بدهی", "طلب", "تسویه", "مرجوع", "بسته", "باز",
+    "تیکت", "تیکتها", "کیس", "مشکل", "مشکلات", "خطا", "درخواست", "سفارش",
+    "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
+})
+
+
+def is_plausible_entity_name(candidate: str | None) -> bool:
+    """True when a candidate can plausibly be a real owner/company name.
+
+    Fail-closed on verb phrases and pure domain vocabulary so the router can
+    surrender to sql_agent / «متوجه نشدم» instead of answering a *different*
+    question with high confidence.
+    """
+    name = " ".join((candidate or "").split())
+    if not name or len(name) <= 1:
+        return False
+    tokens = [_canon_token(t) for t in re.split(r"[\s\u200c]+", name) if t]
+    if not tokens:
+        return False
+    # Every token being domain/verb vocabulary means this is a phrase, not a name.
+    return not all(t in _NON_NAME_TOKENS for t in tokens)
+
+
 def _candidate_name(rest: str) -> str | None:
     """Capture up to 3 consecutive name-like tokens as an entity candidate.
 
@@ -1429,51 +1540,133 @@ def _candidate_name(rest: str) -> str | None:
 
 
 def _normalize_for_match(value: Any) -> str:
-    """Normalize a name for substring comparison (alef/diacritic-insensitive)."""
+    """Canonical form for exact/substring/fuzzy name comparison."""
     s = str(value or "").lower().strip()
-    s = _normalize_alef(s)
-    return s.replace("ي", "ی").replace("ك", "ک")
+    s = s.replace("ي", "ی").replace("ك", "ک").replace("\u200c", " ")
+    s = re.sub(r"(?:(?<=^)|(?<=\s))آ", "ا", s)
+    s = re.sub(r"[-‐‑‒–—_]+", " ", s)
+    s = re.sub(r"\b(?:شرکت|مشتری|customer)\b", " ", s, flags=re.IGNORECASE)
+    return " ".join(s.split())
 
 
-def _find_entity_match(candidate: str, values: list | None) -> str | None:
-    """Return the first value containing ``candidate`` (substring, LIKE-style)."""
-    c = _normalize_for_match(candidate)
-    if not c:
+def _edit_distance_limited(a: str, b: str, limit: int = 2) -> int | None:
+    """Levenshtein distance with a small early-exit limit (no dependency)."""
+    if abs(len(a) - len(b)) > limit:
         return None
-    for v in values or []:
-        nv = _normalize_for_match(v)
-        if nv and c in nv:
-            return str(v)
+    if a == b:
+        return 0
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        current = [i]
+        row_min = i
+        for j, cb in enumerate(b, start=1):
+            value = min(
+                current[j - 1] + 1,
+                previous[j] + 1,
+                previous[j - 1] + (ca != cb),
+            )
+            current.append(value)
+            row_min = min(row_min, value)
+        if row_min > limit:
+            return None
+        previous = current
+    distance = previous[-1]
+    return distance if distance <= limit else None
+
+
+def _fuzzy_distance(candidate: str, value: str) -> int | None:
+    """Whole-name and token fuzzy distance with the 0.7-1.4 length guard."""
+    if not candidate or not value:
+        return None
+    ratio = len(candidate) / max(1, len(value))
+    if 0.7 <= ratio <= 1.4 and candidate[0] == value[0]:
+        distance = _edit_distance_limited(candidate, value, 2)
+        if distance is not None:
+            return distance
+    # Single-token typo inside a multi-token name: «پسارگاد» -> «پاسارگاد».
+    if " " not in candidate:
+        token_distances = []
+        for token in value.split():
+            token_ratio = len(candidate) / max(1, len(token))
+            if 0.7 <= token_ratio <= 1.4 and candidate[0] == token[0]:
+                distance = _edit_distance_limited(candidate, token, 2)
+                if distance is not None:
+                    token_distances.append(distance)
+        return min(token_distances) if token_distances else None
     return None
 
 
-def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool]:
+def _find_entity_matches(candidate: str, values: list | None) -> tuple[str | None, str | None]:
+    """Best name + optional nearest alternative, preserving frequency order."""
+    c = _normalize_for_match(candidate)
+    if not c:
+        return None, None
+    ranked: list[tuple[int, int, int, int, str]] = []
+    for index, v in enumerate(values or []):
+        nv = _normalize_for_match(v)
+        if not nv:
+            continue
+        if c == nv:
+            tier, distance = 0, 0
+        elif c in nv or nv in c:
+            tier, distance = 1, abs(len(c) - len(nv))
+        else:
+            distance = _fuzzy_distance(c, nv)
+            if distance is None:
+                continue
+            tier = 2
+        # Shorter first, then frequency order from distinct_values.
+        ranked.append((tier, distance, len(nv), index, str(v)))
+    if not ranked:
+        return None, None
+    ranked.sort()
+    best = ranked[0]
+    # The next plausible candidate is disclosed (not blocking). This covers a
+    # shared-prefix pair such as «ملک مقوا» / «کارخانه ملک مقوا»: shorter / more
+    # frequent wins, but the user is told about the alternative.
+    alternative = ranked[1][4] if len(ranked) > 1 else None
+    return best[4], alternative
+
+
+def _find_entity_match(candidate: str, values: list | None) -> str | None:
+    """Backward-compatible best match helper."""
+    return _find_entity_matches(candidate, values)[0]
+
+
+def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str]:
     """Resolve a bare candidate against the DB DISTINCT name lists.
 
-    Returns ``(kind, matched_name, ambiguous)`` where ``kind`` is one of
-    ``"customer"`` / ``"owner"`` / ``"none"``. ``ambiguous`` is True only when
-    the candidate matches a name in BOTH lists (the caller should prefer the
-    customer route and state the ambiguity).
+    Returns ``(kind, matched_name, resolution_note)`` where ``kind`` is one of
+    ``"customer"`` / ``"owner"`` / ``"none"``. The third value is ``False``
+    for an exact/unambiguous match, otherwise a nearest-match disclosure string.
+    Resolution never blocks: shorter/more-frequent wins and the alternative is
+    named in the response.
     """
-    owner_match = _find_entity_match(candidate, distinct_owners)
-    customer_match = _find_entity_match(candidate, distinct_customers)
+    owner_match, owner_alt = _find_entity_matches(candidate, distinct_owners)
+    customer_match, customer_alt = _find_entity_matches(candidate, distinct_customers)
     if customer_match and owner_match:
-        return "customer", customer_match, True
+        return "customer", customer_match, (
+            f"نزدیک‌ترین: {customer_match} — اگر منظور {owner_match} بود بگویید"
+        )
     if customer_match:
-        return "customer", customer_match, False
+        note = f"نزدیک‌ترین: {customer_match} — اگر منظور {customer_alt} بود بگویید" if customer_alt else False
+        return "customer", customer_match, note
     if owner_match:
-        return "owner", owner_match, False
+        note = f"نزدیک‌ترین: {owner_match} — اگر منظور {owner_alt} بود بگویید" if owner_alt else False
+        return "owner", owner_match, note
     return "none", None, False
 
 
-def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool]:
+def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str]:
     """Resolve an extracted (hint, candidate) pair against the DB name lists."""
     if hint == "customer":
-        matched = _find_entity_match(candidate, distinct_customers)
-        return ("customer", matched or candidate, False) if matched else ("none", None, False)
+        matched, alternative = _find_entity_matches(candidate, distinct_customers)
+        note = f"نزدیک‌ترین: {matched} — اگر منظور {alternative} بود بگویید" if matched and alternative else False
+        return ("customer", matched or candidate, note) if matched else ("none", None, False)
     if hint == "owner":
-        matched = _find_entity_match(candidate, distinct_owners)
-        return ("owner", matched or candidate, False) if matched else ("none", None, False)
+        matched, alternative = _find_entity_matches(candidate, distinct_owners)
+        note = f"نزدیک‌ترین: {matched} — اگر منظور {alternative} بود بگویید" if matched and alternative else False
+        return ("owner", matched or candidate, note) if matched else ("none", None, False)
     return disambiguate_entity(candidate, distinct_owners, distinct_customers)
 
 

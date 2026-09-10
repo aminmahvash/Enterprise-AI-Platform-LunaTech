@@ -27,7 +27,7 @@ from app.services.file_service import FileService, is_ready
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
-from app.services.incident_sql import disambiguate_entity, mask_rows, mask_secrets
+from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,21 @@ def _canon_month_name(name: str) -> str:
     return name.replace("آ", "ا").replace("ي", "ی").replace("ك", "ک")
 
 
+# Defined before :func:`fill_slots` because the route-aware follow-up logic
+# needs it to recover the previous turn's ticket / company.
+_CAS_TOKEN_RE = re.compile(r"CAS-[A-Za-z0-9\-]+", re.IGNORECASE)
+
+
+def _previous_entity_name(raw_question: str) -> str:
+    """Recover the company/owner name from the previous turn's question."""
+    from app.services.incident_sql import IncidentSqlService
+
+    extracted = IncidentSqlService.extract_entity_candidate(raw_question or "")
+    if extracted and extracted[1]:
+        return extracted[1]
+    return ""
+
+
 def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
@@ -85,15 +100,45 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     if not isinstance(template, dict) or not template.get("raw_question"):
         return None
     raw = template.get("raw_question") or ""
+    prev_route = str(template.get("route") or "")
     q = " ".join((fragment or "").split()).strip("؟?،,!.")
     if not q:
-        return None
-    # A complete question (subject + verb) is not a fragment; leave it alone.
-    if _SUBJECT_RE.search(q) and _VERB_RE.search(q):
         return None
     # Verbose («کامل بنویس») re-renders the previous entity/ticket in full.
     if _VERBOSE_FRAGMENT_RE.search(q):
         return f"{raw} کامل"
+
+    # Fail closed inside the function too (not only at ask/stream hooks): direct
+    # callers/tests must never inject the previous entity into a complete
+    # question such as «کدام مشتری بیشترین تیکت بی-جواب را دارد؟».
+    from app.services.question_router import get_question_router
+    if not get_question_router().is_slot_fragment(q):
+        return None
+
+    # ---- Item 5 (repair batch): route-aware follow-ups ---------------------
+    # The previous turn's ROUTE decides what a short fragment means. Without
+    # this the reconstruction blindly appended «چند تیکت دارد؟», turning
+    # «جوابش چی بود؟» into the nonsense «جوابش چی بود چند تیکت دارد؟».
+    ticket_match = _CAS_TOKEN_RE.search(raw)
+    if prev_route in ("TICKET_THREAD", "LATEST_THREAD", "INCIDENT_TICKET_SQL"):
+        # A reply/why/status fragment stays on the SAME ticket, as a thread ask.
+        if re.search(r"(?:جواب|پاسخ|چه\s*شد|چرا|کنسل|لغو|بسته|وضعیت|پیگیری)", q):
+            if ticket_match:
+                return f"جواب‌های تیکت {ticket_match.group(0)} چه بود؟"
+            return f"{raw} و جوابش چه بود؟"
+    if prev_route == "COMPANY_360":
+        # «تماس هاش چیا بود؟» / «تیکتاش چنده؟» stay on the SAME company.
+        prev_entity = _previous_entity_name(raw)
+        if prev_entity:
+            if re.search(r"(?:تماس|مخاطب|شخص|contact)", q):
+                return f"اطلاعات شرکت {prev_entity}"
+            if re.search(r"(?:تیکت|کیس|چند|چنده|چندتا|تعداد)", q):
+                return f"چند تیکت {prev_entity} دارد؟"
+            return f"اطلاعات شرکت {prev_entity}"
+
+    # A complete question (subject + verb) is not a fragment; leave it alone.
+    if _SUBJECT_RE.search(q) and _VERB_RE.search(q):
+        return None
     # A "what is X?" ask is a definition/identity question, not an entity slot.
     if _WHAT_IS_RE.search(q):
         return None
@@ -118,7 +163,41 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     return f"{slot} چند تیکت دارد؟"
 
 
-_CAS_TOKEN_RE = re.compile(r"CAS-[A-Za-z0-9\-]+", re.IGNORECASE)
+def _format_schema_overview() -> str:
+    """Describe EVERY table in the schema catalog (item 6, no LLM).
+
+    Previously «جدول‌ها را توضیح بده» answered with the single incident table.
+    The list is read from ``schema_catalog.json`` so a table added to the
+    catalog shows up here automatically instead of being silently omitted.
+    """
+    from app.sql_agent import catalog
+
+    lines = ["جدول‌های CRM که این سامانه می‌شناسد:"]
+    for key in catalog.table_names():
+        note = catalog.table_note(key) or ""
+        physical = catalog.physical_name(key)
+        columns = catalog.table_columns(key)
+        shown = ", ".join(columns[:4])
+        suffix = f" | {shown}" if shown else ""
+        lines.append(f"• {key} ({physical}) — {note or 'جدول CRM'}{suffix}")
+    rels = catalog.relationships()
+    if rels:
+        compact = "; ".join(
+            f"{rel.get('from')}.{rel.get('from_column')}→{rel.get('to')}.{rel.get('to_column')}"
+            for rel in rels
+        )
+        lines.append(f"روابط اصلی: {compact}")
+    lines.append("منبع: schema_catalog.json")
+    # Header + one line/table + one relationship line + source: currently 10
+    # lines; never dump the complete catalog column inventory.
+    return "\n".join(lines[:15])
+
+
+def _resolution_note(value) -> str:
+    """Human note for fuzzy/near-tie resolution, empty for an exact match."""
+    if isinstance(value, str) and value.strip():
+        return f"\nنکته: {value.strip()}"
+    return ""
 
 
 def _validated_ticket_answer(text: str, valid_tickets) -> str:
@@ -184,6 +263,28 @@ class ChatResult:
     chunks: list[str] = field(default_factory=list)
     progress: str = ""
     elapsed_ms: int = 0
+
+    def __post_init__(self) -> None:
+        """Mask credentials in EVERY outgoing layer (security choke point).
+
+        Layer 1 (``answer``) was already masked by the individual formatters,
+        but layers 2/3 (``table.rows`` and ``sources``) were masked by only one
+        route, so a ticket-lookup row shipped ``password: ...`` verbatim to the
+        UI while the prose above it was masked.
+
+        Doing it here — on the single object every route must return — makes the
+        guarantee structural: a new route cannot forget to mask, because it
+        cannot return a result without passing through this constructor.
+        """
+        self.answer = mask_secrets(self.answer) if self.answer else self.answer
+        # Walk the complete structures, not only ``sources[*].text`` or flat
+        # row cells: future/nested evidence payloads must inherit the guarantee.
+        if isinstance(self.table, dict):
+            self.table = mask_meta(self.table)
+        if self.sources:
+            self.sources = mask_meta(self.sources)
+        if isinstance(self.meta, dict):
+            self.meta = mask_meta(self.meta)
 
 
 class SessionStore:
@@ -454,7 +555,10 @@ class ChatService:
             # Slot-filling: a short fragment («دیروز چی», «نیرو فراب چطور؟») after
             # a data answer reuses the previous template instead of falling to
             # SQL_AGENT / CLARIFY. The rebuilt question is re-classified normally.
-            if route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY):
+            if (
+                route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY)
+                and get_question_router().is_slot_fragment(question)
+            ):
                 rebuilt = fill_slots(self._sessions.get_template(session_id), question)
                 if rebuilt:
                     question = rebuilt
@@ -462,6 +566,15 @@ class ChatService:
                     effective_range = self._resolve_range(question, date_filter, session_id)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[CHAT] slot-fill rebuilt=%r route=%s", question, route.value)
+                else:
+                    # A true fragment without prior context is not a fresh SQL
+                    # question. Ask for a complete question instead of letting
+                    # sql_agent invent an intent/count.
+                    return ChatResult(
+                        answer="لطفاً سؤال را کامل‌تر مطرح کنید.",
+                        kind="clarification", sources=[], session_id=session_id,
+                        meta={"query_executed": False, "reason": "orphan_slot_fragment"},
+                    )
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None
@@ -1047,6 +1160,8 @@ class ChatService:
             QuestionRoute.TICKET_THREAD,
             QuestionRoute.LATEST_THREAD,
             QuestionRoute.COMPANY_LIST_SQL,
+            QuestionRoute.COMPANY_COMPARE_SQL,
+            QuestionRoute.SCHEMA_OVERVIEW,
         }
         # Bug C: semantic ticket-content questions get their own handler that
         # combines a deterministic keyword search with RAG evidence.
@@ -1061,6 +1176,14 @@ class ChatService:
                 question, history, session_id, max_tokens=max_tokens,
                 provider_mode=provider_mode, model_override=model_override,
                 request_id=request_id, effective_range=effective_range,
+            )
+        if decision.route is QuestionRoute.SCHEMA_OVERVIEW:
+            return ChatResult(
+                answer=_format_schema_overview(),
+                kind="definition",
+                sources=[],
+                meta={"source_type": "schema_overview", "query_executed": False},
+                session_id=session_id,
             )
         if decision.route is QuestionRoute.DEFINITION:
             return ChatResult(
@@ -1097,6 +1220,8 @@ class ChatService:
                 return self._answer_company_360(question, decision, session_id, rid)
             if decision.route is QuestionRoute.TICKET_THREAD:
                 return self._answer_ticket_thread(question, decision, session_id, rid)
+            if decision.route is QuestionRoute.COMPANY_COMPARE_SQL:
+                return self._answer_company_compare(question, decision, session_id, rid, effective_range)
             if decision.route is QuestionRoute.COMPANY_LIST_SQL:
                 return self._answer_company_list(question, decision, session_id, rid, effective_range)
             if decision.route is QuestionRoute.LATEST_THREAD:
@@ -1151,8 +1276,7 @@ class ChatService:
                             session_id=session_id,
                         )
                     name = resolved or name
-                    if ambiguous:
-                        answer_note = f"\nنکته: «{name}» هم به‌عنوان مشتری و هم مالک یافت شد؛ نتیجه بر اساس مشتری است."
+                    answer_note = _resolution_note(ambiguous)
                 field_key = "customer" if kind == "customer" else "owner"
                 row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
                 answer = format_latest_entity_answer(kind, name, row)
@@ -1167,13 +1291,13 @@ class ChatService:
                     "rows": [{"average_per_customer": average, "total_count": total, "customer_count": customers}],
                 }
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL:
-                kind, name, _ambiguous = service.resolve_entity(question)
+                kind, name, resolution = service.resolve_entity(question)
                 if kind == "none" or not name:
                     answer = format_customer_summary_answer(name or "؟", 0, None)
                     table = {"columns": [], "rows": []}
                 else:
                     count, latest, meta = service.customer_summary(name, range_start, range_end)
-                    answer = format_customer_summary_answer(name, count, latest)
+                    answer = format_customer_summary_answer(name, count, latest) + _resolution_note(resolution)
                     row = {"customer": name, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
                     table = {"columns": list(row.keys()), "rows": [row]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL:
@@ -1221,32 +1345,32 @@ class ChatService:
             elif decision.route is QuestionRoute.INCIDENT_OWNER_SQL:
                 # Count by entity (owner or customer), resolved through the one
                 # shared chain. No-match -> «پیدا نشد», never a whole-system total.
-                kind, resolved_name, _ambiguous = service.resolve_entity(question)
+                kind, resolved_name, resolution = service.resolve_entity(question)
                 name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
                 if kind == "none" or not name:
                     answer = format_latest_entity_answer("none", name or "؟", None)
                     table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
                 elif kind == "customer":
                     count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
-                    answer = format_customer_count_answer(name, count)
+                    answer = format_customer_count_answer(name, count) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                 else:
                     answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
                     count, _field, used_modified_by, meta = service.count_by_owner(name, answered=answered, start_date=range_start, end_date=range_end)
-                    answer = format_owner_count_answer(name, count, used_modified_by)
+                    answer = format_owner_count_answer(name, count, used_modified_by) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_SQL:
                 rows, meta = service.top_owners(service.extract_limit(question, default=10), range_start, range_end)
                 answer = format_top_owners_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
-                kind, name, _ambiguous = service.resolve_entity(question)
+                kind, name, resolution = service.resolve_entity(question)
                 if kind == "none" or not name:
                     answer = format_customer_answer(name or "؟", [])
                     table = {"columns": [], "rows": []}
                 else:
                     rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
-                    answer = format_customer_answer(name, rows)
+                    answer = format_customer_answer(name, rows) + _resolution_note(resolution)
                     table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"
@@ -1327,7 +1451,16 @@ class ChatService:
             # A valid 360 intent with no extractable name must surrender, never
             # invent an account.
             return self._maybe_answer_sql_agent(question, None, session_id, request_id=rid)
+        resolution = False
         try:
+            # Canonicalise typoed/variant company names on the cached DISTINCT
+            # customer list before Account.Name LIKE executes.
+            # Use the extracted route parameter, not the raw question. A complete
+            # bare 360 form («نیرو فراب پاسرگاد چطوره») has no explicit customer
+            # marker in the question but must still resolve against customers.
+            kind, resolved, resolution = self._incident_sql().resolve_entity(f"مشتری {name}")
+            if kind == "customer" and resolved:
+                name = resolved
             service = Company360Service(self._settings)
             card = service.build(name)
         except Exception as exc:  # noqa: BLE001
@@ -1348,7 +1481,7 @@ class ChatService:
                 meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": False},
                 session_id=session_id,
             )
-        answer = format_company_360(card)
+        answer = format_company_360(card) + _resolution_note(resolution)
         self._sessions.append(session_id, "user", question)
         self._sessions.append(session_id, "assistant", answer)
         return ChatResult(
@@ -1402,6 +1535,67 @@ class ChatService:
             session_id=session_id,
         )
 
+    def _answer_company_compare(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
+        """Compare two entities by ticket count (item 3b, no LLM).
+
+        Mirrors the existing two-owner tool but resolves each side through the
+        shared owner/customer chain, so «مقایسه شرکت X و Y» no longer falls to
+        CLARIFY or a bare range count.
+        """
+        from app.services.incident_sql import format_owner_comparison_answer
+
+        rid = request_id or ""
+        params = decision.params or {}
+        first = str(params.get("first") or "").strip()
+        second = str(params.get("second") or "").strip()
+        if not first or not second:
+            return self._maybe_answer_sql_agent(question, None, session_id, request_id=rid)
+        range_start = effective_range.start_iso if effective_range else None
+        range_end = effective_range.end_iso if effective_range else None
+        try:
+            service = self._incident_sql()
+            counts: list[int] = []
+            labels: list[str] = []
+            for raw_name in (first, second):
+                kind, resolved, note = service.resolve_entity(f"مشتری {raw_name}")
+                if kind == "none" or not resolved:
+                    return ChatResult(
+                        answer=f"مشتری یا مالکی با نام «{raw_name}» پیدا نشد.",
+                        kind="company_compare", sources=[], table={"columns": [], "rows": []},
+                        meta={"source_type": "company_compare", "request_id": rid, "query_executed": False},
+                        session_id=session_id,
+                    )
+                name = resolved or raw_name
+                if kind == "customer":
+                    count, _meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
+                else:
+                    count, _f, _p, _meta = service.count_by_owner(name, start_date=range_start, end_date=range_end)
+                counts.append(int(count))
+                labels.append(name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[COMPANY_COMPARE] failed request_id=%s %s", rid or "-", exc)
+            return ChatResult(
+                answer="مقایسه در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="company_compare_unavailable", sources=[],
+                meta={"source_type": "company_compare", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        answer = format_owner_comparison_answer(labels[0], counts[0], labels[1], counts[1])
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={
+                "columns": ["entity", "ticket_count"],
+                "rows": [
+                    {"entity": labels[0], "ticket_count": counts[0]},
+                    {"entity": labels[1], "ticket_count": counts[1]},
+                ],
+            },
+            meta={"source_type": "company_compare", "request_id": rid, "query_executed": True},
+            session_id=session_id,
+        )
+
     def _answer_company_list(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
         """Deterministic distinct-company list in a period (Bug 3, no LLM)."""
         from app.services.incident_sql import format_company_list_answer
@@ -1446,7 +1640,7 @@ class ChatService:
             service = self._incident_sql()
             owners, customers = service.distinct_entity_lists()
             field_key = "customer" if kind == "customer" else "owner"
-            field_key, resolved_name, _ambiguous = _inc._resolve_with_lists(
+            field_key, resolved_name, resolution = _inc._resolve_with_lists(
                 "customer" if kind == "customer" else ("owner" if kind == "owner" else None),
                 name, owners, customers,
             )
@@ -1478,9 +1672,9 @@ class ChatService:
             logger.warning("[LATEST_THREAD] thread build failed %s", exc)
             thread_result = None
         if thread_result:
-            answer = format_ticket_thread(thread_result)
+            answer = format_ticket_thread(thread_result) + _resolution_note(resolution)
         else:
-            answer = _inc.format_single_latest_answer(row)
+            answer = _inc.format_single_latest_answer(row) + _resolution_note(resolution)
         self._sessions.append(session_id, "user", question)
         self._sessions.append(session_id, "assistant", answer)
         return ChatResult(
@@ -1590,7 +1784,10 @@ class ChatService:
             # the retrieval gate below (Bug B). History reaches the router so a
             # follow-up phrase is recognised as a continuation, not a new ask.
             route = get_question_router().classify(question, history=history).route
-            if route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY):
+            if (
+                route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY)
+                and get_question_router().is_slot_fragment(question)
+            ):
                 rebuilt = fill_slots(self._sessions.get_template(session_id), question)
                 if rebuilt:
                     question = rebuilt
@@ -1598,6 +1795,11 @@ class ChatService:
                     effective_range = self._resolve_range(question, date_filter, session_id)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[STREAM] slot-fill rebuilt=%r route=%s", question, route.value)
+                else:
+                    yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "orphan_slot_fragment"}}
+                    yield {"type": "chunk", "content": "لطفاً سؤال را کامل‌تر مطرح کنید."}
+                    yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                    return
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value

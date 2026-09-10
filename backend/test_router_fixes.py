@@ -20,6 +20,7 @@ from app.services.chat_service import _validated_ticket_answer, fill_slots  # no
 from app.sql_agent.formatter import format_results  # noqa: E402
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
+    _find_entity_matches,
     disambiguate_entity,
     format_latest_answer,
     format_latest_entity_answer,
@@ -238,6 +239,79 @@ def test_three_layer_masking() -> None:
     check_true("evidence text masked", secret not in mask_secrets(f"رمز عبور: {secret}"), "")
 
 
+def test_chat_result_masks_every_layer() -> None:
+    """Repair batch item 1: the ChatResult boundary masks ALL outgoing layers.
+
+    Regression guard for a real leak: the ticket-lookup route returned masked
+    prose but shipped the RAW row (``password: Shayan462@``) inside
+    ``table.rows``/``meta``, so the UI showed the credential under the answer.
+    Masking now happens in ``ChatResult.__post_init__``, so this test asserts the
+    object every route must return -- not the helpers in isolation (the old test
+    passed while the leak was live).
+    """
+    print("R1) ChatResult masks answer + rows + sources + meta")
+    from app.services.chat_service import ChatResult
+
+    secret = "Shayan462@"
+    raw_desc = f"سلام یک یوزر بساز\nusername: shayan\npassword: {secret}"
+    raw_row = {"ticket": "CAS-03731-Q7K3P5", "description": raw_desc, "created": "2026-09-01"}
+
+    result = ChatResult(
+        answer=f"خلاصه: {raw_desc}",
+        kind="incident_sql",
+        sources=[{"text": f"evidence: {raw_desc}", "record_id": "CAS-03731-Q7K3P5"}],
+        table={"columns": list(raw_row.keys()), "rows": [dict(raw_row)]},
+        meta={"generated_sql": f"-- {raw_desc}", "sample": [dict(raw_row)]},
+        session_id="t",
+    )
+
+    check_true("layer1 answer masked", secret not in result.answer, result.answer[:60])
+    check_true("layer2 table.rows masked", secret not in str(result.table), str(result.table)[:80])
+    check_true("layer3 sources masked", secret not in str(result.sources), str(result.sources)[:80])
+    check_true("layer3 meta masked", secret not in str(result.meta), str(result.meta)[:80])
+    # The label must survive so the reader still knows a credential was involved.
+    check_true("row keeps *** label", "***" in str(result.table["rows"][0]["description"]), "")
+    # Non-string cells must pass through untouched.
+    check("non-string cell intact", result.table["rows"][0]["ticket"], "CAS-03731-Q7K3P5")
+    # Innocent prose must NOT be corrupted by the bare-username rule.
+    check(
+        "innocent «یوزر با» not over-masked",
+        mask_secrets("یک یوزر با تمام دسترسی ها"),
+        "یک یوزر با تمام دسترسی ها",
+    )
+    # Unlabelled adjacent username/password pair from live semantic evidence.
+    pair_secret = "3edc$RFV"
+    pair_user = "m.asgari"
+    pair_row = {"description": f"لطفا ایجاد کنید {pair_user} {pair_secret}"}
+    pair_result = ChatResult(
+        answer=pair_row["description"],
+        kind="semantic",
+        sources=[{"payload": {"text": pair_row["description"]}}],
+        table={"columns": ["description"], "rows": [dict(pair_row)]},
+        meta={"nested": [dict(pair_row)]},
+    )
+    for label, payload in (
+        ("pair answer", pair_result.answer),
+        ("pair rows", str(pair_result.table)),
+        ("pair sources nested", str(pair_result.sources)),
+        ("pair meta nested", str(pair_result.meta)),
+    ):
+        check_true(label, pair_user not in payload and pair_secret not in payload, payload)
+
+    # Context-labelled password must also mask a non-key:value username.
+    context = ChatResult(
+        answer="نام کاربری Acc4 pass:X",
+        kind="semantic",
+        sources=[{"text": "نام کاربری Acc4 pass:X"}],
+        table={"columns": ["description"], "rows": [{"description": "نام کاربری Acc4 pass:X"}]},
+    )
+    check_true("context username Acc4 masked", "Acc4" not in str(context), str(context))
+
+    # Real order identifiers are numeric evidence, never passwords.
+    order_text = "کد سفارش 69111156 و 69109009"
+    check("numeric order ids untouched", mask_secrets(order_text), order_text)
+
+
 def test_latest_entity_no_match_guard() -> None:
     """Bug 2: a missing entity must yield «پیدا نشد», never an unfiltered result."""
     print("G2) latest-entity no-match guard")
@@ -374,13 +448,75 @@ def test_slot_filling() -> None:
     # 2) negative: no template -> None (-> «کامل‌تر بپرسید»).
     check("no template -> None", fill_slots(None, "دیروز چی"), None)
     # entity fragment -> entity-count (via the one shared entity chain).
-    check("'نیرو فراب چطور؟' alone -> SQL_AGENT", route("نیرو فراب چطور؟"), QuestionRoute.SQL_AGENT)
+    # Expectation intentionally changed by the repair-batch confidence rule:
+    # a complete «<company> چطور؟» is now an explicit 360 intent, not a slot.
+    check("'نیرو فراب چطور؟' alone -> COMPANY_360", route("نیرو فراب چطور؟"), QuestionRoute.COMPANY_360)
     rebuilt_entity = fill_slots(tpl, "نیرو فراب چطور؟")
     check("'نیرو فراب چطور؟' rebuilds entity question", rebuilt_entity, "نیرو فراب چند تیکت دارد؟")
     check("rebuilt entity routes to owner/customer count", route(rebuilt_entity), QuestionRoute.INCIDENT_OWNER_SQL)
     # 5) anti-collision: a full question is NOT a fragment.
     check("'دیروز چند تیکت ثبت شد؟' full -> None", fill_slots(tpl, "دیروز چند تیکت ثبت شد؟"), None)
     check("'دیروز چند تیکت ثبت شد؟' direct route", route("دیروز چند تیکت ثبت شد؟"), QuestionRoute.INCIDENT_DATE_COUNT_SQL)
+
+
+def test_repair_batch_guards() -> None:
+    """Repair batch: no slot injection, confidence gates, fuzzy resolution."""
+    print("R2) repair-batch slot/confidence/fuzzy guards")
+    from app.services.chat_service import _format_schema_overview
+    from app.services.question_router import get_question_router
+
+    router = get_question_router()
+    previous_thread = {"route": "TICKET_THREAD", "raw_question": "تیکت CAS-03608-AAAAAA چه شد؟"}
+    full = "کدام مشتری‌ها بیشترین تیکت بی-جواب را دارند؟"
+    check_true("full semantic question is not a fragment", not router.is_slot_fragment(full))
+    check("full question receives no previous ticket", fill_slots(previous_thread, full), None)
+    check("full semantic route stays SQL_AGENT", route(full), QuestionRoute.SQL_AGENT)
+    for variant in (
+        "کدام مشتری‌ها بیشترین تیکت بی-جواب را دارند؟",
+        "کدام مشتری‌ها بیشترین تیکت بی جواب را دارند؟",
+        "کدام مشتری‌ها بیشترین تیکت بی‌جواب را دارند؟",
+        "کدام مشتری بیشترین تیکت بی-پاسخ را دارد؟",
+    ):
+        check(f"semantic spelling -> SQL_AGENT: {variant[:28]}", route(variant), QuestionRoute.SQL_AGENT)
+        check_true(f"semantic spelling not a fragment: {variant[:25]}", not router.is_slot_fragment(variant))
+    check_true("unknown status question is complete, not a slot", not router.is_slot_fragment("وضعیت لرزش زمین چطور"))
+    check("unknown status -> clarify", route("وضعیت لرزش زمین چطور"), QuestionRoute.CLARIFY)
+    check("contract termination -> sql_agent", route("کدام مشتری قرارداد فسخ کرده"), QuestionRoute.SQL_AGENT)
+    check("most-common subject -> sql_agent", route("مشترک‌ترین موضوع ماه اخیر"), QuestionRoute.SQL_AGENT)
+    check("company compare route", route("مقایسه نیرو فراب و خانه سرمایه"), QuestionRoute.COMPANY_COMPARE_SQL)
+
+    # Fuzzy resolver: exact -> substring -> edit distance <=2, with safeguards.
+    customers = ["نیرو فراب پاسارگاد", "ملک مقوا", "کارخانه ملک مقوا", "دیوار افزار", "دیوار گستر"]
+    check("fuzzy پاسرگاد", _find_entity_matches("نیرو فراب پاسرگاد", customers)[0], "نیرو فراب پاسارگاد")
+    check("fuzzy پسارگاد token", _find_entity_matches("پسارگاد", customers)[0], "نیرو فراب پاسارگاد")
+    check("سراج never matches unrelated names", _find_entity_matches("سراج", customers)[0], None)
+    best, alt = _find_entity_matches("ملک مقوا", customers)
+    check("shared-prefix chooses shorter", best, "ملک مقوا")
+    check("shared-prefix exposes alternative", alt, "کارخانه ملک مقوا")
+    best, alt = _find_entity_matches("دیوار", customers)
+    check_true("multi candidate chooses a nearest", best in ("دیوار افزار", "دیوار گستر"), best)
+    check_true("multi candidate discloses alternative", alt in ("دیوار افزار", "دیوار گستر") and alt != best, alt)
+
+    # Glued suffix regression.
+    check("اخرین تیکتهای X", IncidentSqlService.extract_latest_entity("اخرین تیکتهای بهینه چوب"), ("candidate", "بهینه چوب"))
+    check("آخرین تیکت‌های X", IncidentSqlService.extract_latest_entity("آخرین تیکت‌های بهینه چوب"), ("candidate", "بهینه چوب"))
+    check("typoed company is a 360 route", route("شرکت نیرو فراب پاسرگاد چطوره"), QuestionRoute.COMPANY_360)
+
+    # Compact catalog output: 10-15 lines, 3-4 key columns/table.
+    overview = _format_schema_overview()
+    check_true("schema overview <=15 lines", len(overview.splitlines()) <= 15, str(len(overview.splitlines())))
+    check_true("schema overview includes all core tables", all(t in overview for t in ("incident", "account", "contact", "annotation", "activitypointer")))
+    for q in ("جدول‌ها را توضیح بده", "جدولها را توضیح بده", "جداول را توضیح بده"):
+        check(f"{q!r} -> SCHEMA_OVERVIEW", route(q), QuestionRoute.SCHEMA_OVERVIEW)
+
+    # Route-aware slot families + orphan fragment.
+    thread_tpl = {"route": "TICKET_THREAD", "raw_question": "تیکت CAS-03746-P2V5Y4 چه شد؟"}
+    card_tpl = {"route": "COMPANY_360", "raw_question": "اطلاعات شرکت نیرو فراب"}
+    check_true("thread follow-up keeps ticket", "CAS-03746-P2V5Y4" in (fill_slots(thread_tpl, "جوابش چی بود؟") or ""))
+    check_true("thread why follow-up keeps ticket", "CAS-03746-P2V5Y4" in (fill_slots(thread_tpl, "چرا کنسل شد؟") or ""))
+    check_true("360 contacts follow-up keeps company", "نیرو فراب" in (fill_slots(card_tpl, "تماس هاش چیا بود؟") or ""))
+    check_true("360 ticket-count follow-up keeps company", "نیرو فراب" in (fill_slots(card_tpl, "تیکتاش چنده؟") or ""))
+    check("orphan date fragment has no rebuild", fill_slots(None, "دیروز چی"), None)
 
 
 def test_jalali_months() -> None:
@@ -559,12 +695,14 @@ def main() -> int:
         test_secret_masking,
         test_formatters,
         test_three_layer_masking,
+        test_chat_result_masks_every_layer,
         test_latest_entity_no_match_guard,
         test_entity_extraction_and_honorifics,
         test_latest_entity_routing,
         test_bare_name_entity_and_no_match,
         test_unified_entity_resolution,
         test_slot_filling,
+        test_repair_batch_guards,
         test_jalali_months,
         test_phase1_regression_guard,
         test_phase2_bugfixes,

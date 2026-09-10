@@ -67,6 +67,7 @@ R12 داده خارج از شِما (سود، فاکتور، موجودی انب
 R13 ایمنی: فقط SELECT؛ فقط ستون‌های شِما؛ TOP (نه LIMIT)؛ رشته فارسی با N''؛ subquery و ROW_NUMBER() OVER مجاز است.
 R14 دنباله‌دار: اگر سؤال ناقص است («خانم رضایی چی؟») و HISTORY نیت دارد، همان نیت قبلی را با موجودیت جدید اجرا کن.
 R15 فقط وقتی هیچ تفسیری ممکن نیست clarify بده؛ در غیر این صورت بهترین تفسیر را اجرا کن.
+R16 اگر سؤال تعریف/گفتگو، خارج از جدول‌ها/ستون‌های allowlist، یا دارای شرطی است که با شِمای مجاز قابل اجرا نیست: هرگز COUNT(*) کل incident را به‌عنوان fallback نساز؛ sql=[] و clarify=«این تحلیل فعلاً پشتیبانی نمی‌شود» بده. عبارت تعریف/CHAT حتی اگر تاریخ/عدد دارد DATA نیست.
 
 # گام ۳ — نمونه‌ها
 س: تو چه کارهایی می‌توانی انجام بدهی؟
@@ -113,6 +114,12 @@ R15 فقط وقتی هیچ تفسیری ممکن نیست clarify بده؛ در 
 
 س: چه کسی بیشترین یادداشت روی تیکت‌ها گذاشته است؟ (یادداشت = AnnotationBase)
 → {"intent":"DATA","answer_type":"list","answer_fields":["owner","cnt"],"sql":["SELECT TOP 10 i.OwnerIdName AS owner, COUNT(*) AS cnt FROM annotation a JOIN incident i ON a.ObjectId = i.IncidentId WHERE a.ObjectTypeCode = 112 GROUP BY i.OwnerIdName ORDER BY cnt DESC"],"clarify":null}
+
+س: مشترک‌ترین موضوع ماه اخیر چیست؟
+→ {"intent":"DATA","answer_type":"list","answer_fields":["SubjectIdName","cnt"],"sql":["SELECT TOP 10 SubjectIdName, COUNT(*) AS cnt FROM incident WHERE CreatedOn >= '2026-08-10' AND CreatedOn < '2026-09-10' AND SubjectIdName IS NOT NULL GROUP BY SubjectIdName ORDER BY cnt DESC"],"clarify":null}
+
+س: کدام مشتری قرارداد فسخ کرده؟
+→ {"intent":"DATA","answer_type":"general","answer_fields":[],"sql":[],"clarify":"این تحلیل فعلاً پشتیبانی نمی‌شود"}
 
 HISTORY: آخرین نیت = شمارش تیکتِ مالک
 س: خانم رضایی چی؟

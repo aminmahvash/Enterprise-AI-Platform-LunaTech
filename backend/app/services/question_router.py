@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum
 
-from app.services.incident_sql import IncidentSqlService
+from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name
 from app.services import timefilter
 
 
@@ -51,6 +51,8 @@ class QuestionRoute(str, Enum):
     TICKET_THREAD = "TICKET_THREAD"
     LATEST_THREAD = "LATEST_THREAD"
     COMPANY_LIST_SQL = "COMPANY_LIST_SQL"
+    COMPANY_COMPARE_SQL = "COMPANY_COMPARE_SQL"
+    SCHEMA_OVERVIEW = "SCHEMA_OVERVIEW"
     DOCUMENT_RAG = "DOCUMENT_RAG"
     ENTITY_SQL_RAG = "ENTITY_SQL_RAG"
     GLOBAL_SQL_ANALYTICS = "GLOBAL_SQL_ANALYTICS"
@@ -156,7 +158,22 @@ _SEMANTIC_METRIC_BLOCKERS = (
 
 
 def _norm(text: str) -> str:
-    return (text or "").translate(_TRANSLATE).replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک").lower()
+    """Normalise a question for keyword matching.
+
+    Bug 2 (repair batch): ZWNJ was already folded to a space, so «بی‌جواب»
+    matched, but a plain ASCII/Unicode hyphen was left intact — so the user's
+    «بی-جواب» matched no term at all and fell through to the deterministic
+    top-customers route, answering a *simplified* question (raw 506). Hyphens
+    and underscores between letters are now folded to a space too, so every
+    spelling of a compound term normalises to the same token.
+    """
+    out = (text or "").translate(_TRANSLATE).replace("\u200c", " ")
+    # Fold the hyphen family (ASCII -, non-breaking ‑, en/em dash) + underscore,
+    # but ONLY between Persian/Arabic letters. A CAS ticket id
+    # («CAS-03729-J4M1M2») and other Latin/digit identifiers keep their hyphens,
+    # otherwise the exact-ticket regex stops matching.
+    out = re.sub(r"(?<=[\u0600-\u06FF])[-\u2010\u2011\u2012\u2013\u2014_]+(?=[\u0600-\u06FF])", " ", out)
+    return " ".join(out.replace("ي", "ی").replace("ك", "ک").lower().split())
 
 
 def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
@@ -330,6 +347,9 @@ _FOLLOWUP_DATA_BLOCKERS = (
     "جدول", "دیتابیس", "دیتا", "فایل", "قرارداد", "سند", "چند", "تعداد",
     "لیست", "نشان", "کدام", "کدوم", "سال", "ماه", "هفته", "امروز", "دیروز",
     "شماره", "بیشترین", "کمترین", "میانگین", "مجموع",
+    # Broken/glued plurals of «جدول»: «جداول را توضیح بده» is a schema
+    # question, not an anaphoric follow-up, so it must not be swallowed here.
+    "جداول", "جدولها", "تیبل",
 )
 _FOLLOWUP_MAX_WORDS = 6
 _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
@@ -392,11 +412,24 @@ _MULTI_TABLE_TERMS = ("جدول", "هر جدول", "هر تیبل", "columns", "
 _SEMANTIC_FILTER_TERMS = (
     "بی جواب", "بی‌جواب", "بی‌ پاس", "بی پاسخ", "بی‌پاسخ", "پاسخ نداده",
     "یادداشت", "یادداشت‌ها", "یادداشت ها", "نوشته", "نوشته روی",
+    "فسخ", "در حال بررسی", "موضوع مشترک", "موضوع رایج",
 )
 # Author/annotation-focused questions that need GROUP BY on AnnotationBase.
 _ANNOTATION_AUTHOR_TERMS = (
     "یادداشت گذاشته", "یادداشت گذاشتن", "یادداشت ثبت کرده", "نوشته گذاشته",
     "یادداشت روی", "یادداشت زده",
+)
+
+# Shared by the semantic-filter gate AND the slot-fill gate. Any one of these
+# words makes even a short question a complete intent, never an ellipsis that
+# may inherit the previous entity.
+_COMPLETE_INTENT_BLOCKERS = (
+    "کدام", "کدوم", "بیشترین", "کمترین", "مقایسه", "فسخ", "بی جواب",
+    "بی پاسخ", "مشترک", "برتر", "چند تا", "چندتا", "یادداشت",
+    "وضعیت", "اطلاعات",
+)
+_DATE_FRAGMENT_TERMS_FOR_SLOT = (
+    "امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش",
 )
 
 
@@ -533,6 +566,44 @@ class QuestionRouter:
             return False
         return not any(t in q for t in _FOLLOWUP_DATA_BLOCKERS)
 
+    @staticmethod
+    def is_slot_fragment(question: str) -> bool:
+        """Necessary AND sufficient gate for ellipsis slot-filling.
+
+        A fragment is short (<5 tokens), contains no complete intent/semantic
+        condition, and has no full subject+verb pair. The initial route must
+        still be SQL_AGENT/CLARIFY at the caller; this function deliberately
+        checks only the linguistic fragment shape.
+        """
+        q = _norm(question)
+        words = q.split()
+        if not words or len(words) >= 5:
+            return False
+        if any(t in q for t in _COMPLETE_INTENT_BLOCKERS):
+            return False
+        # Keep semantic filters and their normalised variants in one source.
+        if any(t in q for t in _SEMANTIC_FILTER_TERMS):
+            return False
+        has_subject = any(t in q for t in (
+            "تیکت", "تیکتای", "تیکتاش", "کیس", "case", "مشتری", "مالک",
+            "شرکت", "قرارداد", "موضوع", "جدول", "جداول",
+        ))
+        has_verb = any(t in q for t in (
+            "دارد", "دارند", "ثبت", "کرده", "کردند", "بگو", "بده", "نشان",
+            "لیست", "مقایسه", "فسخ", "بیشترین", "کمترین",
+        ))
+        if has_subject and has_verb:
+            return False
+        # Explicitly allowed fragment families: relative date, pronoun+intent,
+        # verbose flag, or one short entity followed by a tail question.
+        if any(t in q for t in ("کامل", "جامع", "مفصل", "جزئیات", "تشریح")):
+            return True
+        if any(t in q for t in _DATE_FRAGMENT_TERMS_FOR_SLOT):
+            return True
+        if re.search(r"(?:جوابش|پاسخش|چرا|کنسل|لغو|تماس(?:\s*هاش)?|تیکتاش)", q):
+            return True
+        return bool(re.search(r"(?:چی|چطور|چطوره|چنده|چندتا)$", q))
+
     def _classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
         q = _norm(question)
         if not q:
@@ -564,6 +635,18 @@ class QuestionRouter:
                 f"follow-up phrase (history={'yes' if history else 'no'})",
             )
 
+        # Route-aware slot pronouns are intentionally NOT interpreted here.
+        # The chat layer can only bind them when a previous template exists;
+        # without one they become an explicit clarification, never a fresh
+        # owner/count query (e.g. «تیکتاش چنده؟» used to invent owner تیکتاش).
+        if re.fullmatch(
+            r"(?:جوابش\s*(?:چی\s*بود|چیه)?\s*[؟?]?|پاسخش\s*(?:چی\s*بود|چیه)?\s*[؟?]?|"
+            r"چرا\s+(?:کنسل|لغو|بسته)\s*شد\s*[؟?]?|تماس\s*هاش\s*(?:چیا\s*بود|چیه)?\s*[؟?]?|"
+            r"تیکتاش\s*(?:چنده|چندتاست)?\s*[؟?]?)",
+            q,
+        ):
+            return RouteDecision(QuestionRoute.SQL_AGENT, 0.85, "route-aware slot fragment")
+
         # Exact CRM ticket identifiers must be looked up by SQL equality, never
         # semantic retrieval. A vector miss cannot prove that a ticket is absent.
         if _TICKET_RE.search(q):
@@ -584,16 +667,35 @@ class QuestionRouter:
         # existing count/list routes (anti-collision).
         if any(t in q for t in ("اطلاعات", "وضعیت", "۳۶۰", "360", "چطوره", "چطور", "در مورد")):
             candidate = IncidentSqlService.extract_entity_candidate(question)
+            # Complete standalone 360 form without an explicit «شرکت» marker:
+            # «نیرو فراب پاسرگاد چطوره». Leading «وضعیت X چطور» is NOT treated
+            # this way; without a customer marker it remains CLARIFY.
+            if candidate is None:
+                bare = re.search(r"^(.+?)\s+(?:چطور|چطوره)\s*[؟?]?$", q)
+                if bare and not bare.group(1).startswith(("وضعیت ", "اطلاعات ")):
+                    bare_name = IncidentSqlService._norm_domain(bare.group(1))
+                    if is_plausible_entity_name(bare_name):
+                        candidate = (None, bare_name)
             if (
                 candidate is not None
                 and candidate[1]
-                and any(t in q for t in _CUSTOMER_TERMS)
+                # Item 3: a verb phrase («قرارداد فسخ کرده») is not a company; a
+                # 360 card built on it would be a confident wrong answer.
+                and is_plausible_entity_name(candidate[1])
+                and (any(t in q for t in _CUSTOMER_TERMS) or candidate[0] is None)
                 and not any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
             ):
                 return RouteDecision(
                     QuestionRoute.COMPANY_360, 0.9, "company 360 card",
                     {"name": candidate[1]},
                 )
+            # A 360-looking phrase with an explicit customer marker but no
+            # valid entity («وضعیت لرزش زمین چطور») is not permission to
+            # count all incidents. Ask for a complete customer name instead.
+            # Without any customer marker at all, fall through to other routes
+            # (e.g. «وضعیت پروژه چیست؟» must stay SQL_AGENT).
+            if any(t in q for t in _CUSTOMER_TERMS):
+                return RouteDecision(QuestionRoute.CLARIFY, 0.95, "invalid/unknown company fragment")
 
         # ---- Bug 1 (batch 4.1): semantic-filter questions -> sql_agent ---------
         # Conditions like «بی-جواب» (needs JOIN + NOT EXISTS on
@@ -604,10 +706,21 @@ class QuestionRouter:
         if any(t in q for t in _ANNOTATION_AUTHOR_TERMS):
             return RouteDecision(QuestionRoute.SQL_AGENT, 0.9, "annotation-author analysis (multi-table)")
         if any(t in q for t in _SEMANTIC_FILTER_TERMS) and any(
-            t in q for t in ("کدام", "کدوم", "چه کسی", "چه کسی", "بیشترین", "کمترین", "مشتری")
+            t in q for t in (
+                "کدام", "کدوم", "چه کسی", "بیشترین", "کمترین", "مشتری", "شرکت",
+                "مالک", "تیکت", "کیس", "incident", "موضوع", "قرارداد",
+            )
         ):
             return RouteDecision(QuestionRoute.SQL_AGENT, 0.9, "semantic-filter analysis (multi-table)")
 
+
+        # ---- Item 6 (repair): «جدول‌ها را توضیح بده» -> ALL catalog tables ------
+        # A plural «جدول‌ها/جداول» ask must describe the whole catalog surface,
+        # not silently narrow to incident (which answered only one table).
+        if re.search(r"(?:جدول ها|جدولها|جداول|تیبل ها|tables)", q) and any(
+            t in q for t in ("توضیح", "توضیح بده", "چیست", "چیه", "معرفی", "لیست", "کدام", "بگو")
+        ):
+            return RouteDecision(QuestionRoute.SCHEMA_OVERVIEW, 0.95, "schema overview (all catalog tables)")
 
         # ---- DEFINITION: «اینسیدنت چیه» / «اسم این جدول چیه» — a what-is-the-table
         # ask, answered without LLM. Blocked by any other intent or entity term.
@@ -638,6 +751,26 @@ class QuestionRouter:
             and re.search(r"\b(?:بیشتر|کمتر|بیشتری|کمتری|اختلاف|تفاوت|فرق)\b", q)
         ):
             return RouteDecision(QuestionRoute.INCIDENT_OWNER_COMPARE_SQL, 0.93, "two-owner comparison")
+
+        # ---- Item 3b (repair): «مقایسه X و Y» for two COMPANIES ---------------
+        # Previously this fell to CLARIFY / a bare range count. Two names joined
+        # by «و» after a compare verb are compared by ticket count, mirroring the
+        # existing two-owner tool.
+        if re.search(r"\b(?:مقایسه|مقایسه کن|بین)\b", q):
+            pair = IncidentSqlService.extract_comparison_names(question)
+            if pair:
+                return RouteDecision(
+                    QuestionRoute.COMPANY_COMPARE_SQL, 0.92, "two-entity comparison",
+                    {"first": pair[0], "second": pair[1]},
+                )
+
+        # ---- Item 3c (repair): «مشترک‌ترین/رایج‌ترین موضوع» -> sql_agent --------
+        # Needs GROUP BY Subject, which no deterministic single-purpose tool has;
+        # answering it from DEFINITION or a count was a confident wrong answer.
+        if re.search(r"\b(?:مشترک ترین|مشترکترین|رایج ترین|رایجترین|پرتکرارترین|پر تکرارترین|شایع ترین)\b", q) and any(
+            t in q for t in ("موضوع", "عنوان", "مشکل", "دسته", "subject")
+        ):
+            return RouteDecision(QuestionRoute.SQL_AGENT, 0.9, "most-common subject (GROUP BY Subject)")
 
         # ---- Bug A: a field OF the latest ticket -> TOP 1 + that field -------
         # "شرکتِ آخرین تیکت" / "مالک آخرین تیکت" must not become a 5-row list.
@@ -712,7 +845,7 @@ class QuestionRouter:
             and not any(t in q for t in _OWNER_TERMS)
         ):
             entity = IncidentSqlService.extract_entity_candidate(question)
-            if entity is not None and entity[1]:
+            if entity is not None and entity[1] and is_plausible_entity_name(entity[1]):
                 return RouteDecision(
                     QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.9, "bare entity list request",
                     {"kind": entity[0] or "candidate", "name": entity[1]},
@@ -761,7 +894,11 @@ class QuestionRouter:
         # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
         if re.search(r"\b(?:چندتاست|چندتاس|چنداست|چنده)\b", q):
             colloquial_entity = IncidentSqlService.extract_entity_candidate(question)
-            if colloquial_entity is not None and colloquial_entity[1]:
+            if (
+                colloquial_entity is not None
+                and colloquial_entity[1]
+                and is_plausible_entity_name(colloquial_entity[1])
+            ):
                 return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.9, "colloquial owner count")
 
         # ---- Average per customer -> deterministic tool (was Text-to-SQL) ----
@@ -852,6 +989,7 @@ class QuestionRouter:
             and has_subject
             and count_entity is not None
             and count_entity[1]
+            and is_plausible_entity_name(count_entity[1])
             and not any(t in q for t in _OWNER_TERMS)
             and not any(t in q for t in _CUSTOMER_TERMS)
         ):
