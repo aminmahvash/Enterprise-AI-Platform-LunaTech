@@ -55,8 +55,8 @@ _LATEST_FIELD_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 # Two-owner comparison: "بین A و B چه کسی تیکت بیشتری دارد؟"
 _COMPARE_RE = re.compile(
-    r"(?:بین|مقایسه[\s\u200c]*(?:کن|بین)?)\s+(.+?)\s+(?:و|با)\s+(.+?)"
-    r"(?:\s+(?:چه|کدام|کی|کدوم)|\s*[؟?]|$)",
+    r"(?:بین|مقایسه[\s\u200c]*(?:کن|between)?)\s+(.+?)\s+(?:و|با)\s+(.+?)"
+    r"(?:\s+(?:çe|کدام|کی|کدوم)|\s*[؟?]|$)",
     re.IGNORECASE,
 )
 
@@ -358,15 +358,65 @@ class IncidentSqlService:
 
     @staticmethod
     def extract_comparison_names(question: str) -> tuple[str, str] | None:
-        """Two person names from "بین A و B ..." for the owner comparison tool."""
-        match = _COMPARE_RE.search(_clean_question_value(question))
-        if not match:
+        """Two entity names from comparison questions, order-agnostic.
+
+        Handles both:
+        - "مقایسه کن نیرو فراب و مدیران صنعت را از نظر تعداد تیکت" (verb at end)
+        - "نیرو فراب و مدیران صنعت را از نظر تعداد تیکت مقایسه کن" (verb at end)
+        - "بین مائده خراسانی و حسین نظری چه کسی تیکت بیشتری دارد؟" (standard pattern)
+        - "مقایسه نیرو فراب و مدیران صنعت" (verb first)
+
+        Excludes verb/question words from names: مقایسه، کن، از، نظر، تعداد، تیکت، را، راجع، بین
+        """
+        question_clean = _clean_question_value(question)
+        
+        # Try the standard regex pattern first (for "بین A و B..." patterns)
+        match = _COMPARE_RE.search(question_clean)
+        if match:
+            first = normalize_person_name(match.group(1))
+            second = normalize_person_name(match.group(2))
+            if not first or not second or first == second:
+                return None
+            return first, second
+        
+        # Fallback: order-agnostic extraction for comparison questions
+        # Check if this is a comparison question by looking for comparison keywords
+        compare_keywords = ("مقایسه", "مقایسه کن", "بین")
+        has_compare = any(kw in question_clean for kw in compare_keywords)
+        if not has_compare:
             return None
-        first = normalize_person_name(match.group(1))
-        second = normalize_person_name(match.group(2))
-        if not first or not second or first == second:
-            return None
-        return first, second
+        
+        # Remove comparison keywords and question words from the text for name extraction
+        # Words that should NEVER be part of entity names
+        exclude_words = ("مقایسه", "کن", "از", "نظر", "تعداد", "تیکت", "را", "راجع", "بین", "چه", "کسی", "کی", "کدام", "کدوم", "بیشتر", "کمتر", "اختلاف", "تفاوت", "فرق", "دارد", "داره", "است", "هست", "میباشد")
+        
+        # Normalize the question for extraction: remove punctuation, extra spaces
+        work_text = question_clean
+        for w in exclude_words:
+            # Replace each exclude word with space to avoid gluing adjacent words
+            work_text = re.sub(rf"\b{re.escape(w)}\b", " ", work_text, flags=re.IGNORECASE)
+        
+        work_text = " ".join(work_text.split())
+        
+        # Find two names separated by "و" or "با"
+        # Pattern: capture everything before "و"/"با" and after, but stop at end
+        fallback_match = re.search(
+            r"(.+?)\s+(?:و|با)\s+(.+)$",
+            work_text, re.IGNORECASE,
+        )
+        if fallback_match:
+            first_raw = fallback_match.group(1).strip()
+            second_raw = fallback_match.group(2).strip()
+            
+            # Normalize each name
+            first = normalize_person_name(first_raw)
+            second = normalize_person_name(second_raw)
+            
+            if not first or not second or first == second:
+                return None
+            return first, second
+        
+        return None
 
     def get_incident_by_ticket(self, ticket_number: str) -> tuple[dict[str, Any] | None, dict]:
         table, qualified, columns = self._mapping()
@@ -890,13 +940,13 @@ class IncidentSqlService:
         # Customer marker: name after «مشتری/شرکت».
         m = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
         if m:
-            candidate = normalize_customer_name(m.group(1))
+            candidate = _validate_candidate(normalize_customer_name(m.group(1)))
             return ("customer", candidate) if candidate else None
 
         # Owner: name BEFORE «مالک/مسئول/…» (the common «X مالک …» form).
         m = re.search(r"(.+?)\s+(?:مالک|مسئول|پاسخ\s*داده|جواب\s*داده)\b", q, re.IGNORECASE)
         if m:
-            candidate = normalize_person_name(m.group(1))
+            candidate = _validate_candidate(normalize_person_name(m.group(1)))
             return ("owner", candidate) if candidate else None
 
         # Honorific (no «مالک»): name after «آقای/خانم/…».
@@ -905,17 +955,28 @@ class IncidentSqlService:
             q, re.IGNORECASE,
         )
         if m:
-            candidate = normalize_person_name(m.group(1))
+            candidate = _validate_candidate(normalize_person_name(m.group(1)))
             return ("owner", candidate) if candidate else None
 
-        # Owner shorthand: «X چند تیکت دارد/است؟» or «X چندتاست/چنده» (name BEFORE
-        # the count phrase; the count word may be glued to a copula).
+        # NEW: Name BEFORE «چند/چه تعداد + تیکت/کیس + دارد/داره» — e.g. "مدیران صنعت چند تیکت دارد؟"
+        # This captures the "X چند تیکت دارد" format where entity is at the start of the sentence.
         m = re.search(
-            r"(.+?)\s+(?:چندتاست|چندتاس|چنداست|چنده|چند|چه تعداد|چقدر)(?:\s+(?:تیکت|کیس|case))?\b",
+            r"^(.+?)\s+(?:چند|چه\s*تعداد|چندتا)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست|میباشد)\s*[؟?]?$",
             q, re.IGNORECASE,
         )
         if m:
-            candidate = _candidate_name(m.group(1))
+            raw = m.group(1).strip()
+            candidate = _validate_candidate(raw)
+            return ("owner", candidate) if candidate else None
+
+        # Owner shorthand: «X چندتاست/چنده» (name BEFORE the count phrase; glued copula).
+        m = re.search(
+            r"^(.+?)\s+(?:چندتاست|چندتاس|چنداست|چنده|چند|چه\s*تعداد|چهقدر)(?:\s+(?:تیکت|کیس|case))?\b",
+            q, re.IGNORECASE,
+        )
+        if m:
+            raw = m.group(1).strip()
+            candidate = _validate_candidate(raw)
             return ("owner", candidate) if candidate else None
 
         # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
@@ -927,7 +988,7 @@ class IncidentSqlService:
             q, re.IGNORECASE,
         )
         if m:
-            candidate = _candidate_name(m.group(1))
+            candidate = _validate_candidate(_candidate_name(m.group(1)))
             return (None, candidate) if candidate else None
 
         # Bare entity AFTER the subject (count form, no genitive marker):
@@ -943,7 +1004,7 @@ class IncidentSqlService:
                 r"\b(?:دارد|داره|است|هست|میباشد|داریم)\s*[؟?]?$",
                 "", m.group(1), flags=re.IGNORECASE,
             ).strip()
-            candidate = _candidate_name(rest)
+            candidate = _validate_candidate(_candidate_name(rest))
             if candidate:
                 return (None, candidate)
 
@@ -953,7 +1014,7 @@ class IncidentSqlService:
             q, re.IGNORECASE,
         )
         if m:
-            candidate = _candidate_name(m.group(1))
+            candidate = _validate_candidate(_candidate_name(m.group(1)))
             if candidate:
                 return (None, candidate)
 
@@ -1668,6 +1729,44 @@ def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list,
         note = f"نزدیک‌ترین: {matched} — اگر منظور {alternative} بود بگویید" if matched and alternative else False
         return ("owner", matched or candidate, note) if matched else ("none", None, False)
     return disambiguate_entity(candidate, distinct_owners, distinct_customers)
+
+
+def _validate_candidate(candidate: str) -> str | None:
+    """Validate and clean an entity candidate.
+
+    Returns None if the candidate is invalid (empty, too short, only punctuation/numbers).
+    Strips trailing question marks, exclamation points, and question words
+    that may have been glued to the end of the candidate.
+    """
+    if not candidate:
+        return None
+    # Strip trailing question marks, exclamation, and question punctuation
+    candidate = re.sub(r"[?!،.]\s*$", "", candidate, flags=re.IGNORECASE)
+    # Strip common question words that may be attached to the end
+    # Note: removed 'ی' from the list to avoid stripping it from Persian names like رضایی، نظری
+    candidate = re.sub(r"\s*(?:چندتاش|چندتاست|چنداست|چنده|چه تعداد|چقدر|کی|کند|را|از|تو|تونی|چطوره|چطور|چی|چیه|کیه|کدوم|کدام|چه)\s*$", "", candidate, flags=re.IGNORECASE)
+    # Strip remaining question marks and punctuation
+    candidate = candidate.strip("?!،. ")
+    # Check minimum length (at least 2 chars)
+    if not candidate or len(candidate) <= 1:
+        return None
+    # Check that candidate contains at least one Latin or Persian character (not just symbols/numbers)
+    has_persian = bool(re.search(r"[\u0600-\u06FF]", candidate))
+    has_latin = bool(re.search(r"[A-Za-z]", candidate))
+    if not (has_persian or has_latin):
+        return None
+    # Check it's not just a number (already handled by _candidate_name, but double-check)
+    if re.fullmatch(r"\d+[\s\u200c]*\d*", candidate):
+        return None
+    # Reject candidates that are clearly not entity names (too long, contain functional words)
+    words = candidate.split()
+    if len(words) > 4:
+        return None
+    # Reject if contains functional/count words that indicate it's not a name
+    functional_words = {"تعداد", "چند", "چندتا", "رکورد", "رکوردها", "جدول", "incident", "سیستم", "در", "کل", "مجموعا", "ان", "اون", "این", "انها"}
+    if any(w in functional_words for w in words):
+        return None
+    return candidate
 
 
 def _clean_question_value(value: str) -> str:
