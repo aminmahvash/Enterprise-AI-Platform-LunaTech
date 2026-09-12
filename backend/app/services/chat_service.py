@@ -1348,7 +1348,15 @@ class ChatService:
                 kind, resolved_name, resolution = service.resolve_entity(question)
                 name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
                 if kind == "none" or not name:
-                    answer = format_latest_entity_answer("none", name or "؟", None)
+                    # «پیدا نشد» is ONLY for a valid candidate that matches
+                    # nothing. An empty/invalid candidate («؟», digits, single
+                    # char) must surrender, never render «نامِ «؟» پیدا نشد».
+                    if not name:
+                        extracted = service.extract_entity_candidate(question)
+                        name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
+                    if not name:
+                        return None
+                    answer = format_latest_entity_answer("none", name, None)
                     table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
                 elif kind == "customer":
                     count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)

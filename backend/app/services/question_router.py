@@ -356,6 +356,12 @@ _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newe
 _COUNT_TERMS = ("تعداد", "چند رکورد", "count")
 _OWNER_TERMS = ("مالک", "مسئول", "جواب داده", "پاسخ داده", "owner")
 _CUSTOMER_TERMS = ("مشتری", "customer", "شرکت")
+# Whole-scope tokens: a count phrase prefixed only by these («در کل چند تیکت
+# دارد؟») is a TOTAL count, not a named-entity count with an invalid name.
+_SCOPE_PREFIX_TOKENS = frozenset({
+    "کل", "کلا", "مجموعا", "موجود", "سیستم", "دیتابیس", "database", "crm",
+    "همه", "تمام", "روی", "در",
+})
 _DATE_TERMS = ("امروز", "دیروز", "today", "yesterday")
 _RELATIVE_DATE_RE = re.compile(
     r"(?P<today>امروز)|(?P<yesterday>دیروز)|"
@@ -868,11 +874,31 @@ class QuestionRouter:
                     {"year": int(year.group(1))},
                 )
             return RouteDecision(QuestionRoute.INCIDENT_TOP_OWNERS_SQL, 0.95, "top incident owners request")
-        if (
+        owner_count_intent = (
             any(t in q for t in _OWNER_TERMS)
             and any(t in q for t in ("چند", "تعداد", "count"))
             and not any(t in q for t in _BREAKDOWN_TERMS)
-        ) or re.search(r"\b(?:چند|چه تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)\b", q):
+        )
+        if not owner_count_intent:
+            # «(NAME) چند تیکت دارد/داره/است/هست؟» — the name is BEFORE the
+            # quantifier. This form is a named-entity count only when it really
+            # carries a valid name. A punctuation-only / digit / single-char
+            # prefix («؟ چند تیکت دارد؟») must surrender to the SQL-Agent, never
+            # render the literal «نامِ «؟» پیدا نشد». A whole-scope prefix
+            # («در کل/مجموعا ...») is a total count, handled further below.
+            named_count = re.search(
+                r"^(.+?)\s+(?:چند|چه\s*تعداد|چقدر)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست)\b",
+                q,
+            )
+            if named_count:
+                probe = IncidentSqlService.extract_entity_candidate(question)
+                if probe is not None and probe[1] and is_plausible_entity_name(probe[1]):
+                    owner_count_intent = True
+                elif set(named_count.group(1).split()) - _SCOPE_PREFIX_TOKENS:
+                    return RouteDecision(
+                        QuestionRoute.SQL_AGENT, 0.8, "count with no valid entity name"
+                    )
+        if owner_count_intent:
             return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request")
 
         # ---- Bug (batch 2): «برای شرکت/مشتری X چند تیکت ثبت شده؟» -------------

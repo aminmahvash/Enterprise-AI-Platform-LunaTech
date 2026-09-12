@@ -584,8 +584,8 @@ def test_shorthand_owner_extraction() -> None:
     """«X چند تیکت دارد؟» extracts X (not the trailing punctuation)."""
     print("I5) shorthand 'X چند تیکت دارد؟' extraction")
     xc = IncidentSqlService.extract_entity_candidate
-    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
-    check("'حسین نظری چند تیکت دارد؟' -> 'حسین نظری'", xc("حسین نظری چند تیکت دارد؟"), ("owner", "حسین نظری"))
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), (None, "رضایی"))
+    check("'حسین نظری چند تیکت دارد؟' -> 'حسین نظری'", xc("حسین نظری چند تیکت دارد؟"), (None, "حسین نظری"))
     # regression: genitive count still yields the bare name.
     kind, name = xc("تعداد تیکت های شیخی؟")
     check("'تعداد تیکت های شیخی؟' -> 'شیخی'", name, "شیخی")
@@ -628,7 +628,7 @@ def test_phase3_features() -> None:
     check("'داینامیکس چیست' not DEFINITION", route("داینامیکس چیست") is not QuestionRoute.DEFINITION, True)
 
     # 6) surrender + slot-fill + date.
-    check("'رضایی چند تیکت دارد؟' -> owner 'رضایی'", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), (None, "رضایی"))
     check("'؟' never an entity", IncidentSqlService.extract_entity_candidate("؟"), None)
     tpl = {"route": "INCIDENT_DATE_COUNT_SQL", "raw_question": "امروز چند تیکت ثبت شده است؟"}
     check("'دیروز چی' slot-fill", fill_slots(tpl, "دیروز چی"), "دیروز چند تیکت ثبت شده است؟")
@@ -659,7 +659,7 @@ def test_surrender_and_verbose() -> None:
     check("'این یوزر دسترسی ندارد' not entity route", route("این یوزر دسترسی ندارد") not in (QuestionRoute.INCIDENT_OWNER_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL, QuestionRoute.INCIDENT_LATEST_ENTITY_SQL), True)
 
     # Valid entity still resolves.
-    check("'رضایی چند تیکت دارد؟' -> owner", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", IncidentSqlService.extract_entity_candidate("رضایی چند تیکت دارد؟"), (None, "رضایی"))
 
 
 def test_glued_verb_extraction() -> None:
@@ -670,12 +670,12 @@ def test_glued_verb_extraction() -> None:
     kind1, name1 = xc("تعداد تیکت های خانم رضایی چندتاست")
     check("'...خانم رضایی چندتاست' -> 'رضایی'", name1, "رضایی")
     # 2) «رضایی چندتاست» -> «رضایی» (route owner, never «رضایی چندتاست پیدا نشد»).
-    check("'رضایی چندتاست' -> owner 'رضایی'", xc("رضایی چندتاست"), ("owner", "رضایی"))
+    check("'رضایی چندتاست' -> 'رضایی'", xc("رضایی چندتاست"), (None, "رضایی"))
     # 3) «حسین نظری چندتاست؟» -> «حسین نظری».
-    check("'حسین نظری چندتاست؟' -> 'حسین نظری'", xc("حسین نظری چندتاست؟"), ("owner", "حسین نظری"))
+    check("'حسین نظری چندتاست؟' -> 'حسین نظری'", xc("حسین نظری چندتاست؟"), (None, "حسین نظری"))
     # 4) regressions.
     check("'تعداد تیکت های رضایی' -> 'رضایی'", xc("تعداد تیکت های رضایی"), (None, "رضایی"))
-    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), ("owner", "رضایی"))
+    check("'رضایی چند تیکت دارد؟' -> 'رضایی'", xc("رضایی چند تیکت دارد؟"), (None, "رضایی"))
     check("'اخرین تیکت رضایی' -> candidate 'رضایی'", IncidentSqlService.extract_latest_entity("اخرین تیکت رضایی"), ("candidate", "رضایی"))
     check("'تعداد تیکت های شیخی' -> 'شیخی'", xc("تعداد تیکت های شیخی"), (None, "شیخی"))
     # 5) surrender: «داینامیکس چیه» never an entity / not-found.

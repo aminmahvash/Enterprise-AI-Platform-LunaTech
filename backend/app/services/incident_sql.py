@@ -960,6 +960,7 @@ class IncidentSqlService:
 
         # NEW: Name BEFORE «چند/چه تعداد + تیکت/کیس + دارد/داره» — e.g. "مدیران صنعت چند تیکت دارد؟"
         # This captures the "X چند تیکت دارد" format where entity is at the start of the sentence.
+        # Returns (None, candidate) so disambiguate_entity searches BOTH owners and customers.
         m = re.search(
             r"^(.+?)\s+(?:چند|چه\s*تعداد|چندتا)\s+(?:تیکت|کیس|case)\s+(?:دارد|داره|است|هست|میباشد)\s*[؟?]?$",
             q, re.IGNORECASE,
@@ -967,9 +968,10 @@ class IncidentSqlService:
         if m:
             raw = m.group(1).strip()
             candidate = _validate_candidate(raw)
-            return ("owner", candidate) if candidate else None
+            return (None, candidate) if candidate else None
 
         # Owner shorthand: «X چندتاست/چنده» (name BEFORE the count phrase; glued copula).
+        # Returns (None, candidate) so disambiguate_entity searches BOTH owners and customers.
         m = re.search(
             r"^(.+?)\s+(?:چندتاست|چندتاس|چنداست|چنده|چند|چه\s*تعداد|چهقدر)(?:\s+(?:تیکت|کیس|case))?\b",
             q, re.IGNORECASE,
@@ -977,7 +979,7 @@ class IncidentSqlService:
         if m:
             raw = m.group(1).strip()
             candidate = _validate_candidate(raw)
-            return ("owner", candidate) if candidate else None
+            return (None, candidate) if candidate else None
 
         # Count genitive: «تعداد/چند تیکت های/ها X» — the genitive marker («های»/
         # «ها») is REQUIRED, so a plain total («چند تیکت داریم؟») is never hijacked.
