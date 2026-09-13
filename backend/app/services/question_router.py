@@ -170,6 +170,11 @@ _SEMANTIC_METRIC_BLOCKERS = (
     "چند تا", "چندتا", "تعداد", "میانگین", "مجموع", "جمع کل", "درصد",
     "بیشترین تعداد", "کمترین تعداد", "رتبه", "top",
 )
+# A catalog-table subject (فرصت / قرارداد / future table names) makes the
+# question a structured-data ask, so the ticket-content semantic path must never
+# swallow it. Kept separate from _SEMANTIC_SUBJECT_TERMS so ticket-content
+# questions are unaffected; extend this list when a new table gets a route.
+_SEMANTIC_CATALOG_SUBJECT_BLOCKERS = ("فرصت", "قرارداد")
 
 
 def _norm(text: str) -> str:
@@ -801,6 +806,43 @@ class QuestionRouter:
 
         has_subject = any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد"))
 
+        # ---- Opportunity (فرصت) count / list ------------------------------------
+        # Patterns: «فرصت‌های X» / «X چند فرصت دارد؟» / «فرصت‌های باز/برنده X»
+        # Decided BEFORE the INCIDENT_SEMANTIC_SQL branch so a standalone
+        # فرصت/قرارداد question can never be swallowed by the ticket-content
+        # semantic fallback. The ticket / 360 / definition guards above already
+        # ran, so «نیرو فراب چند تیکت دارد» stays a ticket question.
+        # OPEN statuses = {1, 2, 5}; WON = {3}
+        # Note: ZWNJ is normalised to a space by _norm(), so «فرصت‌ها» -> «فرصت ها».
+        _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
+        _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
+        _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
+        if any(t in q for t in _OPPORTUNITY_TERMS):
+            candidate = IncidentSqlService.extract_entity_candidate(question)
+            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+                statuses: list[int] | None = None
+                if any(t in q for t in _OPPORTUNITY_OPEN):
+                    statuses = [1, 2, 5]
+                elif any(t in q for t in _OPPORTUNITY_WON):
+                    statuses = [3]
+                has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+                has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
+                has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
+                wants_list = has_explicit_list or (has_plural and not has_count_words)
+                if wants_list:
+                    return RouteDecision(
+                        QuestionRoute.OPPORTUNITY_LIST_SQL,
+                        0.92,
+                        "opportunity list request",
+                        {"kind": "opportunity_list", "name": candidate[1], "statuses": statuses},
+                    )
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                    0.92,
+                    "opportunity count request",
+                    {"kind": "opportunity_count", "name": candidate[1], "statuses": statuses},
+                )
+
         # ---- Bug C: content/narrative questions take the semantic path ------
         # Checked before the aggregate branches so "مشکلات مربوط به دسترسی
         # کاربران" can never be answered with a bare count or a latest list.
@@ -808,6 +850,7 @@ class QuestionRouter:
             _SEMANTIC_TOPIC_RE.search(q)
             and any(t in q for t in _SEMANTIC_SUBJECT_TERMS)
             and not any(t in q for t in _SEMANTIC_METRIC_BLOCKERS)
+            and not any(t in q for t in _SEMANTIC_CATALOG_SUBJECT_BLOCKERS)
         ):
             return RouteDecision(QuestionRoute.INCIDENT_SEMANTIC_SQL, 0.9, "semantic ticket-content question")
 
@@ -1002,46 +1045,6 @@ class QuestionRouter:
             and not any(t in q for t in ("بیشترین", "کمترین", "برتر", "هر مشتری", "تفکیک"))
         ):
             return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL, 0.93, "customer count + latest ticket")
-
-        # ---- Opportunity (فرصت) count / list ------------------------------------
-        # Patterns: «فرصت‌های X» / «X چند فرصت دارد؟» / «فرصت‌های باز X»
-        # Must be AFTER ticket patterns so «نیرو فراب چند تیکت دارد» stays ticket.
-        # OPEN statuses = {1, 2, 5}; WON = {3}
-        # Note: ZWNJ (\u200c) is normalized to space by _norm(), so "فرصت‌ها" -> "فرصت ها"
-        _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
-        _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
-        _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
-        if any(t in q for t in _OPPORTUNITY_TERMS):
-            # Extract customer name via unified chain
-            candidate = IncidentSqlService.extract_entity_candidate(question)
-            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
-                # Determine status filter
-                statuses: list[int] | None = None
-                if any(t in q for t in _OPPORTUNITY_OPEN):
-                    statuses = [1, 2, 5]
-                elif any(t in q for t in _OPPORTUNITY_WON):
-                    statuses = [3]
-                # Count vs list distinction:
-                # - Explicit list verbs ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو") -> list
-                # - Plural "فرصت‌ها" without count words -> list (implies listing multiple)
-                # - Count words ("چند", "تعداد", "چندتا") -> count
-                has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
-                has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
-                has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
-                wants_list = has_explicit_list or (has_plural and not has_count_words)
-                if wants_list:
-                    return RouteDecision(
-                        QuestionRoute.OPPORTUNITY_LIST_SQL,
-                        0.92,
-                        "opportunity list request",
-                        {"kind": "opportunity_list", "name": candidate[1], "statuses": statuses},
-                    )
-                return RouteDecision(
-                    QuestionRoute.OPPORTUNITY_COUNT_SQL,
-                    0.92,
-                    "opportunity count request",
-                    {"kind": "opportunity_count", "name": candidate[1], "statuses": statuses},
-                )
 
         # These deterministic incident tools avoid an unnecessary LLM SQL
         # generation step and guarantee actual ORDER BY / COUNT behavior.

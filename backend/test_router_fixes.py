@@ -143,6 +143,59 @@ def test_semantic_routes() -> None:
     check_true("topic extracted", "دسترسی" in topic, f"got {topic!r}")
 
 
+def test_opportunity_routes() -> None:
+    """Standalone فرصت questions must reach the deterministic opportunity tools
+    BEFORE the ticket-content semantic fallback, with OPEN={1,2,5}/WON={3}."""
+    print("Opp) opportunity routing (count/list/status) + semantic guard")
+    router = get_question_router()
+
+    count = router.classify("نیرو فراب چند فرصت داره؟")
+    check("'نیرو فراب چند فرصت داره؟' -> OPPORTUNITY_COUNT_SQL", count.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
+    check("count params name", (count.params or {}).get("name"), "نیرو فراب")
+    check("count has no status filter", (count.params or {}).get("statuses"), None)
+
+    listing = router.classify("فرصت‌های نیرو فراب")
+    check("'فرصت‌های نیرو فراب' -> OPPORTUNITY_LIST_SQL", listing.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+    check("list params name", (listing.params or {}).get("name"), "نیرو فراب")
+
+    open_list = router.classify("فرصت‌های باز نیرو فراب")
+    check("'فرصت‌های باز نیرو فراب' -> OPPORTUNITY_LIST_SQL", open_list.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+    check("open statuses = {1,2,5}", (open_list.params or {}).get("statuses"), [1, 2, 5])
+
+    won_list = router.classify("فرصت‌های برنده نیرو فراب")
+    check("'فرصت‌های برنده نیرو فراب' -> OPPORTUNITY_LIST_SQL", won_list.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+    check("won statuses = {3}", (won_list.params or {}).get("statuses"), [3])
+
+    cancelled = router.classify("فرصت‌های لغو شده نیرو فراب")
+    check("'فرصت‌های لغو شده نیرو فراب' -> OPPORTUNITY_LIST_SQL", cancelled.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+
+    open_count = router.classify("تعداد فرصت‌های باز نیرو فراب")
+    check("'تعداد فرصت‌های باز نیرو فراب' -> OPPORTUNITY_COUNT_SQL", open_count.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
+    check("open count statuses = {1,2,5}", (open_count.params or {}).get("statuses"), [1, 2, 5])
+
+    # Anti-collision: ticket questions keep their ticket routes.
+    check("'نیرو فراب چند تیکت داره؟' stays ticket", route("نیرو فراب چند تیکت داره؟"), QuestionRoute.INCIDENT_OWNER_SQL)
+    check("'چند تیکت داریم در مجموع؟' stays total", route("چند تیکت داریم در مجموع؟"), QuestionRoute.INCIDENT_COUNT_SQL)
+    check("'اطلاعات شرکت نیرو فراب پاسرگاد' stays 360", route("اطلاعات شرکت نیرو فراب پاسرگاد"), QuestionRoute.COMPANY_360)
+    # The catalog subject is never swallowed by the ticket-content semantic path.
+    check(
+        "فرصت sentence is not semantic",
+        route("فرصت‌های نیرو فراب") is not QuestionRoute.INCIDENT_SEMANTIC_SQL,
+        True,
+    )
+    check(
+        "قرارداد sentence is not ticket-semantic",
+        route("مشکلات مربوط به قرارداد چه بوده است؟") is not QuestionRoute.INCIDENT_SEMANTIC_SQL,
+        True,
+    )
+    # Non-catalog ticket-content questions keep the semantic path.
+    check(
+        "'مشکلات مربوط به دسترسی کاربران ...' stays semantic",
+        route("مشکلات مربوط به دسترسی کاربران چه بوده است؟"),
+        QuestionRoute.INCIDENT_SEMANTIC_SQL,
+    )
+
+
 def test_owner_and_customer_routes() -> None:
     print("D/G) owner + customer routing")
     check("'۱۰ مالک برتر ...'", route("۱۰ مالک برتر از نظر تعداد تیکت را نشان بده."), QuestionRoute.INCIDENT_TOP_OWNERS_SQL)
@@ -690,6 +743,7 @@ def main() -> int:
         test_count_synonyms,
         test_latest_routes_and_limits,
         test_semantic_routes,
+        test_opportunity_routes,
         test_owner_and_customer_routes,
         test_ticket_routes,
         test_secret_masking,

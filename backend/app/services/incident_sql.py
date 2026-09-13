@@ -1168,10 +1168,12 @@ class IncidentSqlService:
                     name = normalize_person_name(rest)
                     if name:
                         return ("owner", name)
-                # Strip a leading status adjective («باز/برنده/لغو …»).
+                # Strip a leading status adjective («باز/برنده/لغو …»), including
+                # the compound «لغو شده» / «برنده شده» where a participle follows.
                 rest = re.sub(
                     r"^(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
-                    r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)[\s\u200c]+",
+                    r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)"
+                    r"(?:[\s\u200c]+شده)?[\s\u200c]+",
                     "", rest, flags=re.IGNORECASE,
                 ).strip()
                 candidate = _validate_candidate(_candidate_name(rest))
