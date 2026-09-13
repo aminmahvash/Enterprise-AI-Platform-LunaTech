@@ -5,7 +5,8 @@
     "contact": 2,
     "annotation": 5,
     "activitypointer": 4200,
-    "incident": 112
+    "incident": 112,
+    "opportunity": 3
   },
   "incident_customer": {
     "polymorphic": true,
@@ -16,6 +17,13 @@
   "optionset": {
     "incident_status": {
       "object_type": "incident",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "opportunity_status": {
+      "object_type": "opportunity",
       "attribute": "statuscode",
       "table": "stringmap",
       "id_column": "AttributeValue",
@@ -97,6 +105,16 @@
         "ActivityId", "RegardingObjectId", "RegardingObjectTypeCode", "Subject",
         "Description", "ActivityTypeCode", "CreatedOn", "OwnerId", "ModifiedOn"
       ]
+    },
+    "opportunity": {
+      "physical_name": "OpportunityBase",
+      "kind": "base",
+      "id_column": "OpportunityId",
+      "note": "فرصت فروش (Dynamics 365 Opportunity)",
+      "columns": [
+        "OpportunityId", "Name", "CustomerId", "CustomerIdName", "StatusCode",
+        "EstimatedValue", "CreatedOn", "ActualCloseDate", "CloseBy", "OwnerId", "OwnerIdName"
+      ]
     }
   },
   "relationships": [
@@ -139,6 +157,12 @@
       "from": "activitypointer", "from_column": "RegardingObjectId",
       "to": "account", "to_column": "AccountId",
       "polymorphic": { "from_type_column": "RegardingObjectTypeCode", "to_type_value": "1" }
+    },
+    {
+      "name": "opportunity_customer_account",
+      "from": "opportunity", "from_column": "CustomerId",
+      "to": "account", "to_column": "AccountId",
+      "polymorphic": false
     }
   ]
 }

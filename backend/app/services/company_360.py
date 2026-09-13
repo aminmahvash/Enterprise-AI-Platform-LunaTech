@@ -189,6 +189,49 @@ class Company360Service:
         rows = self._read(sql, params=[account_code, account_id], max_rows=int(limit))
         return rows
 
+    # ----------------------------------------------------------- opportunities
+    def opportunity_count(self, account_id: str) -> int:
+        """Count opportunities where CustomerId = account_id."""
+        opp = self._qualified("opportunity")
+        sql = f"SELECT COUNT(*) AS [c] FROM {opp} WHERE CustomerId = ?"
+        rows = self._read(sql, params=[account_id], max_rows=1)
+        return int((rows[0].get("c") if rows else None) or 0)
+
+    def latest_opportunities(self, account_id: str, limit: int = 3) -> list[dict]:
+        """Latest opportunities for account with status labels and value handling."""
+        opp = self._qualified("opportunity")
+        sql = (
+            f"SELECT TOP {int(limit)} OpportunityId AS [opportunity_id], Name AS [name], "
+            f"StatusCode AS [status_code], EstimatedValue AS [estimated_value], "
+            f"CreatedOn AS [created_on], ActualCloseDate AS [actual_close_date] "
+            f"FROM {opp} WHERE CustomerId = ? ORDER BY CreatedOn DESC"
+        )
+        rows = self._read(sql, params=[account_id], max_rows=int(limit))
+        # Post-process: decode StatusCode via StringMap, handle NULL EstimatedValue
+        if rows:
+            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
+            labels = {}
+            if status_codes:
+                cfg = catalog.optionset("opportunity_status")
+                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
+                attr_name = cfg.get("attribute") or "statuscode"
+                sm = self._qualified("stringmap")
+                placeholders = ", ".join(["?"] * len(status_codes))
+                sql_labels = (
+                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+                )
+                label_rows = self._read(sql_labels, params=[obj_code, attr_name, *[int(c) for c in status_codes]], max_rows=len(status_codes))
+                for lr in label_rows:
+                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            for row in rows:
+                code = str(row.get("status_code") or "")
+                row["status_label"] = labels.get(code, code)
+                val = row.get("estimated_value")
+                row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        return rows
+
     # ------------------------------------------------------------ status code
     def status_label(self, status_code: int | None) -> str:
         """Decode an OptionSet numeric code via StringMap (three-way join).
@@ -222,6 +265,8 @@ class Company360Service:
         status_codes = {str(row.get("status_code")) for row in tickets if row.get("status_code") is not None}
         labels = {code: self.status_label(int(code)) for code in status_codes}
 
+        opportunities = self.latest_opportunities(account_id)
+
         return {
             "account": {
                 "name": account.get("name") or "",
@@ -245,6 +290,16 @@ class Company360Service:
                     "telephone": mask_secrets(row.get("telephone")),
                 }
                 for row in self.contacts(account_id)
+            ],
+            "opportunity_count": self.opportunity_count(account_id),
+            "opportunities": [
+                {
+                    "name": mask_secrets(row.get("name")),
+                    "status": row.get("status_label", ""),
+                    "value": row.get("estimated_value_display", "بدون مبلغ"),
+                    "created": str(row.get("created_on") or "")[:10] if row.get("created_on") else "",
+                }
+                for row in opportunities
             ],
             "activities": [
                 {
@@ -292,6 +347,16 @@ def format_company_360(card: dict[str, Any]) -> str:
         for row in contacts:
             phone = f" — {row.get('telephone')}" if row.get("telephone") else ""
             lines.append(f"  - {row.get('fullname') or 'نامشخص'}{phone}")
+
+    opportunities = card.get("opportunities") or []
+    opportunity_count = card.get("opportunity_count") or 0
+    if opportunity_count or opportunities:
+        lines.append(f"فرصت‌ها: {opportunity_count} فرصت در مجموع")
+        for row in opportunities:
+            status = f" ({row['status']})" if row.get("status") else ""
+            lines.append(
+                f"  - {row.get('name') or 'بدون نام'}{status} — {row.get('value') or 'بدون مبلغ'} — {row.get('created') or 'تاریخ نامشخص'}"
+            )
 
     activities = card.get("activities") or []
     if activities:

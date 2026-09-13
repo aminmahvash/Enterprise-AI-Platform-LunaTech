@@ -1,0 +1,5 @@
+Match: YES
+Group: 'فعالیت ها'
+Position: 0 9
+After match: 'ی تیکت cas'
+With lookahead: NO

@@ -1230,6 +1230,19 @@ class ChatService:
                 ticket = service.extract_ticket(question)
                 if not ticket:
                     return None
+                # FIX 5: write-intent verbs (ببندش، ببند، حذف کن، آپدیت کن، تغییر بده، بسته کن)
+                # must be answered honestly — the system is read-only.
+                if re.search(r"\b(?:ببندش|ببند|حذف\s*کن|آپدیت\s*کن|تغییر\s*ده|بسته\s*کن)\b", question):
+                    answer = "سیستم فعلاً فقط-خواندنی است و امکان تغییر رکورد را ندارد."
+                    meta = {"source_type": "incident_sql", "query_executed": False, "read_only": True}
+                    return ChatResult(
+                        answer=answer,
+                        kind="incident_sql",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta=meta,
+                        session_id=session_id,
+                    )
                 row, meta = service.get_incident_by_ticket(ticket)
                 answer = format_ticket_answer(ticket, row)
                 if row and effective_range and effective_range.start:
@@ -1379,6 +1392,33 @@ class ChatService:
                 else:
                     rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
                     answer = format_customer_answer(name, rows) + _resolution_note(resolution)
+                    table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.OPPORTUNITY_COUNT_SQL:
+                # Count opportunities for a customer (resolved via unified chain)
+                kind, resolved_name, resolution = service.resolve_entity(question)
+                name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
+                statuses = (decision.params or {}).get("statuses")
+                if kind == "none" or not name:
+                    if not name:
+                        extracted = service.extract_entity_candidate(question)
+                        name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
+                    if not name:
+                        return None
+                    answer = format_latest_entity_answer("none", name, None)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                else:
+                    count, meta = service.count_opportunities_of(name, statuses, range_start, range_end)
+                    answer = format_opportunity_count_answer(name, count, statuses) + _resolution_note(resolution)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+            elif decision.route is QuestionRoute.OPPORTUNITY_LIST_SQL:
+                kind, name, resolution = service.resolve_entity(question)
+                statuses = (decision.params or {}).get("statuses")
+                if kind == "none" or not name:
+                    answer = format_opportunity_answer(name or "؟", [])
+                    table = {"columns": [], "rows": []}
+                else:
+                    rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
+                    answer = format_opportunity_answer(name, rows) + _resolution_note(resolution)
                     table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"

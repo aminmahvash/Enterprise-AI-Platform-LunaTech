@@ -16,6 +16,7 @@ from typing import Any
 
 from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
+from app.sql_agent import catalog
 from app.services.timefilter import JALALI_MONTHS
 
 
@@ -217,13 +218,14 @@ _COLUMN_CANDIDATES = {
 
 # ---- Table-agnostic domain mapping (dict, not code) -------------------------
 # Maps a Persian domain word to a real table name / column role, so future tables
-# (contract, account, …) can be added as data without new code, only new entries.
+# (contract, account, opportunity, ...) can be added as data without new code, only new entries.
 _DOMAIN_TABLES = {
     "تیکت": "incident",
     "اینسیدنت": "incident",
     "incident": "incident",
     "کیس": "incident",
     "case": "incident",
+    "فرصت": "opportunity",
 }
 _DOMAIN_COLUMNS = {
     "مالک": "owner",
@@ -277,7 +279,7 @@ class IncidentSqlService:
                 if candidate.lower() in actual:
                     mapping[key] = actual[candidate.lower()]
                     break
-        if "ticket" not in mapping:
+        if "ticket" not in mapping and "customer" not in mapping:
             raise ValueError("ستون شماره تیکت در schema جدول incident پیدا نشد.")
         return table, client.qualified_table(table, database=database), mapping
 
@@ -741,6 +743,101 @@ class IncidentSqlService:
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
         return self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=limit)
 
+    def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count opportunities for one customer by normalized parameterized LIKE.
+
+        ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won).
+        """
+        t, qualified, columns = self._mapping("opportunity")
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_col = self._qi(columns.get("status", "StatusCode"))
+            status_clause = f" AND {status_col} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
+    def list_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """List opportunities for one customer with status labels and value handling.
+
+        Returns OpportunityId, Name, CustomerId, StatusCode (with Persian label),
+        EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
+        """
+        t, qualified, columns = self._mapping("opportunity")
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        limit = max(1, min(int(limit), 50))
+        # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
+        select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
+        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        value_col = columns.get("estimated_value", "EstimatedValue")
+        select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        close_col = columns.get("close_by") or columns.get("actual_close_date")
+        if close_col:
+            select_parts.append(f"{self._qi(close_col)} AS [close_date]")
+        select = ", ".join(select_parts)
+        expression = self._normalized_sql_expression(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
+        # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
+        if rows:
+            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
+            labels = {}
+            if status_codes:
+                cfg = catalog.optionset("opportunity_status")
+                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
+                attr_name = cfg.get("attribute") or "statuscode"
+                client = self._sql()
+                database = self._database()
+                sm_table = client.resolve_table("stringmap", database=database)
+                sm = client.qualified_table(sm_table, database=database)
+                placeholders = ", ".join(["?"] * len(status_codes))
+                sql_labels = (
+                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+                )
+                label_rows, _ = self._execute(
+                    sql_labels,
+                    [obj_code, attr_name, *[int(c) for c in status_codes]],
+                    sm_table,
+                    max_rows=len(status_codes),
+                )
+                for lr in label_rows:
+                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            for row in rows:
+                code = str(row.get("status_code") or "")
+                row["status_label"] = labels.get(code, code)
+                val = row.get("estimated_value")
+                row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        return rows, meta
+
     def top_customers(self, limit: int = 10, order: str = "desc", start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """Rank customers by incident count (deterministic, read-only).
 
@@ -1011,14 +1108,60 @@ class IncidentSqlService:
                 return (None, candidate)
 
         # Bare entity AFTER the subject (list form): «تیکت X را لیست کن».
+        # Honorifics (آقای/خانم) and customer markers (شرکت/مشتری) must be respected
+        # just like in the count/latest forms, so "تیکت‌های خانم رضایی" resolves
+        # to owner "رضایی" instead of customer.
         m = re.search(
             r"\b(?:تیکت|کیس|case)(?:ها|های)?[\s\u200c]+(.+?)\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده)\b",
             q, re.IGNORECASE,
         )
         if m:
-            candidate = _validate_candidate(_candidate_name(m.group(1)))
+            rest = m.group(1).strip()
+            # Customer marker: name after «شرکت/مشتری».
+            if _CUSTOMER_MARKER_RE.search(rest):
+                name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+                if name:
+                    return ("customer", name)
+            # Owner honorific: name after «آقای/خانم/...».
+            if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+                name = normalize_person_name(rest)
+                if name:
+                    return ("owner", name)
+            # Bare name: up to 3 name-like tokens, resolved later against DB.
+            candidate = _validate_candidate(_candidate_name(rest))
             if candidate:
                 return (None, candidate)
+
+        # Opportunity (فرصت) forms: «فرصت‌های X» / «فرصت‌های باز X» /
+        # «لیست فرصت‌های X» / «تعداد فرصت‌های X». The فرصت word and any
+        # status adjective (باز/برنده/لغو/…) are question vocabulary, never
+        # part of the name. Placed after the ticket branches so a ticket
+        # question can never be hijacked by this branch.
+        m = re.search(
+            r"\b(?:لیست|نمایش|نشان)?[\s\u200c]*(?:تعداد|چند|چندتا)?[\s\u200c]*"
+            r"فرصت(?:[\s\u200c]*(?:های|هاي|ها|هایی|هايي))?[\s\u200c]+(.+)$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            rest = m.group(1).strip()
+            if rest:
+                if _CUSTOMER_MARKER_RE.search(rest):
+                    name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+                    if name:
+                        return ("customer", name)
+                if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+                    name = normalize_person_name(rest)
+                    if name:
+                        return ("owner", name)
+                # Strip a leading status adjective («باز/برنده/لغو …»).
+                rest = re.sub(
+                    r"^(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
+                    r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)[\s\u200c]+",
+                    "", rest, flags=re.IGNORECASE,
+                ).strip()
+                candidate = _validate_candidate(_candidate_name(rest))
+                if candidate:
+                    return (None, candidate)
 
         return None
 
@@ -1383,6 +1526,32 @@ def format_customer_answer(customer: str, rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def format_opportunity_count_answer(customer: str, count: int, statuses: list[int] | None) -> str:
+    if not count:
+        return f"مشتری‌ای با نام «{customer}» فرصت یافت نشد.\nمنبع: SQL Server / opportunity"
+    status_label = ""
+    if statuses:
+        if set(statuses) == {1, 2, 5}:
+            status_label = " (باز)"
+        elif set(statuses) == {3}:
+            status_label = " (برنده)"
+    return f"مشتری «{customer}» در مجموع {count} فرصت{status_label} دارد.\nمنبع: SQL Server / opportunity"
+
+
+def format_opportunity_answer(customer: str, rows: list[dict]) -> str:
+    if not rows:
+        return f"برای مشتری «{customer}» فرصت پیدا نشد.\nمنبع: SQL Server / opportunity"
+    lines = [f"فرصت‌های مشتری «{customer}» ({len(rows)} مورد):"]
+    for index, row in enumerate(rows, start=1):
+        name = row.get("name") or "بدون نام"
+        status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+        value = row.get("estimated_value_display") or "بدون مبلغ"
+        created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+        lines.append(f"{index}) {name} — {status} — {value} — {created}")
+    lines.append("منبع: SQL Server / opportunity")
+    return "\n".join(lines)
+
+
 def format_date_count_answer(day: date, count: int) -> str:
     return f"تعداد تیکت‌های ثبت‌شده در تاریخ {day.isoformat()} برابر {count} است.\nمنبع: SQL Server / incident"
 
@@ -1436,10 +1605,19 @@ def normalize_person_name(value: str) -> str:
 def normalize_customer_name(value: str) -> str:
     value = _clean_question_value(value)
     value = re.sub(r"\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده).*$", "", value, flags=re.IGNORECASE)
+    # Leading opportunity vocabulary («فرصت‌های باز/برنده/لغو X») is never
+    # part of the name.
+    value = re.sub(
+        r"^(?:فرصت(?:های|هاي|ها|هایی|هايي)?|لیست|نمایش|نشان)[\s\u200c]+"
+        r"(?:(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
+        r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)[\s\u200c]+)?",
+        "", value, flags=re.IGNORECASE,
+    )
     # Trailing question verbs / second-intent words ("... تعداد تیکت و آخرین
     # تیکت را بگو") must not become part of the customer name.
     value = re.sub(
-        r"\s+(?:لیست|نمایش|نشان|کن|بده|بگو|تیکت|کیس|case|تعداد|چند|چقدر|آخرین|اخرین|"
+        r"\s+(?:لیست|نمایش|نشان|کن|بده|بگو|تیکت|کیس|case|فرصت|فرصتها|فرصت‌ها|"
+        r"فرصتهای|فرصت‌های|تعداد|چند|چقدر|آخرین|اخرین|"
         r"جدیدترین|مجموع|میانگین|اطلاعات|وضعیت|خلاصه|گزارش)\b.*$",
         "", value, flags=re.IGNORECASE,
     )
@@ -1540,6 +1718,9 @@ _NON_NAME_TOKENS = frozenset({
     "پرداخت", "پرداخته", "بدهی", "طلب", "تسویه", "مرجوع", "بسته", "باز",
     "تیکت", "تیکتها", "کیس", "مشکل", "مشکلات", "خطا", "درخواست", "سفارش",
     "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
+    "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
+    "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی",
+    "برنده", "برده", "موفق",
 })
 
 

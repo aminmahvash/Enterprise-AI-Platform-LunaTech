@@ -59,6 +59,9 @@ class QuestionRoute(str, Enum):
     HYBRID = "HYBRID"
     GENERAL = "GENERAL"
     DEFINITION = "DEFINITION"
+    # Opportunity routes
+    OPPORTUNITY_COUNT_SQL = "OPPORTUNITY_COUNT_SQL"
+    OPPORTUNITY_LIST_SQL = "OPPORTUNITY_LIST_SQL"
 
 
 # Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
@@ -350,6 +353,9 @@ _FOLLOWUP_DATA_BLOCKERS = (
     # Broken/glued plurals of «جدول»: «جداول را توضیح بده» is a schema
     # question, not an anaphoric follow-up, so it must not be swallowed here.
     "جداول", "جدولها", "تیبل",
+    # Company/owner markers must block follow-up so «شرکت X را توضیح بده»
+    # is not mistaken for a short follow-up phrase.
+    "شرکت", "مشتری",
 )
 _FOLLOWUP_MAX_WORDS = 6
 _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
@@ -657,15 +663,48 @@ class QuestionRouter:
         # semantic retrieval. A vector miss cannot prove that a ticket is absent.
         if _TICKET_RE.search(q):
             # Thread ask: «تیکت CAS-… چه شد؟» / «جواب‌های تیکت CAS-…» / «پیگیری ...»
+            # / «فعالیت‌های تیکت X» / «کل گفتگو/گفتگوی تیکت X» / «تاریخچه تیکت X»
             # wants the reply thread, not the bare ticket record. Must be decided
             # BEFORE the plain ticket lookup (a bare «CAS-… چیست» stays lookup).
-            if re.search(r"\b(?:چه\s*شد|چه\s*شدند|جواب|جواب‌ها|پاسخ|پاسخ‌ها|پیگیری|چه\s*خبر)\b", q):
+            # Use lookahead for word boundary since \b doesn't work reliably with Persian.
+            if re.search(
+                r"(?:چه\s*شد|چه\s*شدند|جواب|جواب‌ها|پاسخ|پاسخ‌ها|پیگیری|چه\s*خبر"
+                r"|فعالیت\s*ها|فعالیت\s*های|فعالیت[-ـ]?ها|فعالیت[-ـ]?های|کل\s+گفتگو|گفتگوی\s+تیکت|تاریخچه\s+تیکت)(?=\s|$|[،؛؟!])",
+                q,
+            ):
                 ticket = _TICKET_RE.search(q).group(0).upper()
                 return RouteDecision(
                     QuestionRoute.TICKET_THREAD, 0.97, "ticket reply thread",
                     {"ticket": ticket},
                 )
             return RouteDecision(QuestionRoute.INCIDENT_TICKET_SQL, 1.0, "exact CAS ticket identifier")
+
+        # ---- Company 360: «توضیح بده/تعریف کن/بگو/درباره» + company name --------
+        # "شرکت نیرو فراب را توضیح بده" -> COMPANY_360 (not general chat).
+        # Anti-collision: «اینسیدنت چیه» -> DEFINITION (handled later);
+        # «تیکت CAS-... را توضیح بده» -> INCIDENT_TICKET_SQL (handled above).
+        # "برای مشتری X تعداد تیکت را بگو" -> INCIDENT_CUSTOMER_SQL (not 360).
+        # Match when explain/define verb is the MAIN intent with company as object.
+        # Pattern: (شرکت|مشتری) <name> را (توضیح بده|تعریف کن|درباره)
+        # Or: درباره (شرکت|مشتری) <name> (بگو|توضیح بده)
+        if re.search(
+            r"(?:"
+            r"(?:شرکت|مشتری)\s+.+?\s+(?:را|رو)\s+(?:توضیح\s*بده|تعریف\s*کن|درباره)\b"
+            r"|درباره\s+(?:شرکت|مشتری)\s+.+?\s+(?:بگو|توضیح\s*بده)\b"
+            r")",
+            q,
+        ):
+            candidate = IncidentSqlService.extract_entity_candidate(question)
+            if (
+                candidate is not None
+                and candidate[1]
+                and is_plausible_entity_name(candidate[1])
+                and not _TICKET_RE.search(q)
+            ):
+                return RouteDecision(
+                    QuestionRoute.COMPANY_360, 0.9, "company 360 via explain/define",
+                    {"name": candidate[1]},
+                )
 
         # ---- Company 360: «اطلاعات/وضعیت/چطور/۳۶۰» + a company name ----------
         # Decided BEFORE the entity-count/list branches so a 360 ask never gets a
@@ -690,17 +729,17 @@ class QuestionRouter:
                 and is_plausible_entity_name(candidate[1])
                 and (any(t in q for t in _CUSTOMER_TERMS) or candidate[0] is None)
                 and not any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
-            ):
+):
                 return RouteDecision(
                     QuestionRoute.COMPANY_360, 0.9, "company 360 card",
                     {"name": candidate[1]},
                 )
             # A 360-looking phrase with an explicit customer marker but no
-            # valid entity («وضعیت لرزش زمین چطور») is not permission to
-            # count all incidents. Ask for a complete customer name instead.
-            # Without any customer marker at all, fall through to other routes
-            # (e.g. «وضعیت پروژه چیست؟» must stay SQL_AGENT).
-            if any(t in q for t in _CUSTOMER_TERMS):
+            # valid entity returns CLARIFY.
+            # A leading «وضعیت/اطلاعات X چطور» without a customer marker also
+            # returns CLARIFY (not SQL_AGENT), since it's a recognisable 360
+            # intent with an invalid/unknown entity.
+            if any(t in q for t in _CUSTOMER_TERMS) or q.startswith(("وضعیت ", "اطلاعات ")):
                 return RouteDecision(QuestionRoute.CLARIFY, 0.95, "invalid/unknown company fragment")
 
         # ---- Bug 1 (batch 4.1): semantic-filter questions -> sql_agent ---------
@@ -940,6 +979,40 @@ class QuestionRouter:
             and not any(t in q for t in ("بیشترین", "کمترین", "برتر", "هر مشتری", "تفکیک"))
         ):
             return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL, 0.93, "customer count + latest ticket")
+
+        # ---- Opportunity (فرصت) count / list ------------------------------------
+        # Patterns: «فرصت‌های X» / «X چند فرصت دارد؟» / «فرصت‌های باز X»
+        # Must be AFTER ticket patterns so «نیرو فراب چند تیکت دارد» stays ticket.
+        # OPEN statuses = {1, 2, 5}; WON = {3}
+        # Note: ZWNJ (\u200c) is normalized to space by _norm(), so "فرصت‌ها" -> "فرصت ها"
+        _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
+        _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
+        _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
+        if any(t in q for t in _OPPORTUNITY_TERMS):
+            # Extract customer name via unified chain
+            candidate = IncidentSqlService.extract_entity_candidate(question)
+            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+                # Determine status filter
+                statuses: list[int] | None = None
+                if any(t in q for t in _OPPORTUNITY_OPEN):
+                    statuses = [1, 2, 5]
+                elif any(t in q for t in _OPPORTUNITY_WON):
+                    statuses = [3]
+                # Count vs list distinction (same as tickets)
+                wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+                if wants_list:
+                    return RouteDecision(
+                        QuestionRoute.OPPORTUNITY_LIST_SQL,
+                        0.92,
+                        "opportunity list request",
+                        {"kind": "opportunity_list", "name": candidate[1], "statuses": statuses},
+                    )
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                    0.92,
+                    "opportunity count request",
+                    {"kind": "opportunity_count", "name": candidate[1], "statuses": statuses},
+                )
 
         # These deterministic incident tools avoid an unnecessary LLM SQL
         # generation step and guarantee actual ORDER BY / COUNT behavior.

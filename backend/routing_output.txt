@@ -1,0 +1,10 @@
+'فرصت\u200cهای نیرو فراب' -> QuestionRoute.CLARIFY (unrecognized input)
+'نیرو فراب چند فرصت دارد؟' -> QuestionRoute.OPPORTUNITY_COUNT_SQL (opportunity count request)
+  params: {'kind': 'opportunity_count', 'name': 'نیرو فراب', 'statuses': None}
+'فرصت\u200cهای باز نیرو فراب' -> QuestionRoute.CLARIFY (unrecognized input)
+'فرصت\u200cهای برنده نیرو فراب' -> QuestionRoute.CLARIFY (unrecognized input)
+'لیست فرصت\u200cهای نیرو فراب' -> QuestionRoute.SQL_AGENT (sql-agent fallback)
+
+--- Anti-collision tests ---
+'نیرو فراب چند تیکت دارد؟' -> QuestionRoute.INCIDENT_OWNER_SQL (incident owner count request)
+'تیکت\u200cهای نیرو فراب' -> QuestionRoute.SQL_AGENT (sql-agent fallback)
