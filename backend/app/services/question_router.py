@@ -62,6 +62,8 @@ class QuestionRoute(str, Enum):
     # Opportunity routes
     OPPORTUNITY_COUNT_SQL = "OPPORTUNITY_COUNT_SQL"
     OPPORTUNITY_LIST_SQL = "OPPORTUNITY_LIST_SQL"
+    # Write-intent refusal (read-only system)
+    WRITE_REFUSAL = "WRITE_REFUSAL"
 
 
 # Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
@@ -111,6 +113,16 @@ _SMALLTALK_RE = re.compile(
     re.IGNORECASE,
 )
 _DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)", re.IGNORECASE)
+
+# Write-intent verbs that must be refused immediately (read-only system).
+# Matches: ببندش، ببند، بسته کن، حذف کن، آپدیت کن، تغییر بده، ویرایش کن
+# anywhere in a ticket/company question → immediate fixed refusal.
+_WRITE_INTENT_RE = re.compile(
+    r"(?:ببندش|ببند|بسته\s*کن|حذف\s*کن|آپدیت\s*کن|تغییر\s*بده|ویرایش\s*کن)",
+    re.IGNORECASE,
+)
+# CRM entity markers that indicate a ticket/company context for write-intent.
+_WRITE_CONTEXT_TERMS = ("تیکت", "کیس", "case", "incident", "شرکت", "مشتری", "فرصت", "رکورد", "مورد")
 
 # "اینسیدنت چیه" / "اسم این جدول چیه" / "تیکت یعنی چه" — a question about the
 # entity/table itself, never a data query. Only allowlisted table words, and must
@@ -331,7 +343,7 @@ _RAG_EVIDENCE_TERMS = (
     "درخواست مربوط به",
 )
 
-_TICKET_RE = re.compile(r"\bcas-\d{5}-[a-z0-9]{6}\b", re.IGNORECASE)
+_TICKET_RE = re.compile(r"\bcas-\d{5}(?:-[a-z0-9]{6})?\b", re.IGNORECASE)
 
 # ---- Follow-up / anaphoric questions (chat-history bug) ---------------------
 # Pure continuation asks like «به صورت کامل توضیح بده» / «بیشتر توضیح بده» /
@@ -634,6 +646,17 @@ class QuestionRouter:
             return RouteDecision(QuestionRoute.GENERAL, 1.0, "small talk")
         if _DIRECT_DOCS_RE.search(q):
             return RouteDecision(QuestionRoute.DOCUMENT_RAG, 1.0, "direct documentation")
+
+        # ---- Write-intent refusal (read-only system) ---------------------------
+        # Detect write-intent verbs (ببندش، ببند، بسته کن، حذف کن، آپدیت کن،
+        # تغییر بده، ویرایش کن) in a ticket/company/opportunity context.
+        # Immediate fixed answer, never routed to any LLM.
+        if _WRITE_INTENT_RE.search(q) and any(t in q for t in _WRITE_CONTEXT_TERMS):
+            return RouteDecision(
+                QuestionRoute.WRITE_REFUSAL,
+                1.0,
+                "write intent refused (read-only system)",
+            )
 
         # ---- Follow-up / anaphoric questions (chat-history bug) -------------
         # With history the general-chat path answers from the previous turn
@@ -998,8 +1021,14 @@ class QuestionRouter:
                     statuses = [1, 2, 5]
                 elif any(t in q for t in _OPPORTUNITY_WON):
                     statuses = [3]
-                # Count vs list distinction (same as tickets)
-                wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+                # Count vs list distinction:
+                # - Explicit list verbs ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو") -> list
+                # - Plural "فرصت‌ها" without count words -> list (implies listing multiple)
+                # - Count words ("چند", "تعداد", "چندتا") -> count
+                has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+                has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
+                has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
+                wants_list = has_explicit_list or (has_plural and not has_count_words)
                 if wants_list:
                     return RouteDecision(
                         QuestionRoute.OPPORTUNITY_LIST_SQL,

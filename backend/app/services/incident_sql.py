@@ -20,7 +20,7 @@ from app.sql_agent import catalog
 from app.services.timefilter import JALALI_MONTHS
 
 
-_TICKET_RE = re.compile(r"\b(CAS-\d{5}-[A-Z0-9]{6})\b", re.IGNORECASE)
+_TICKET_RE = re.compile(r"\b(CAS-\d{5}(?:-[A-Z0-9]{6})?)\b", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"\b(\d{1,2})\b")
 
 # Persian/Arabic-Indic digits -> ASCII, so every extractor below sees one form.
@@ -1094,8 +1094,9 @@ class IncidentSqlService:
         # «چند/تعداد تیکت X (دارد)؟» — total-count phrasings («چند تیکت ثبت شده»،
         # «چند تیکت داریم») yield None because their tail is functional/scope
         # noise, so those still reach the plain total-count tool.
+        # Allow hyphen/ZWNJ between subject and plural marker (تیکت‌های، تیکت‌ها).
         m = re.search(
-            r"\b(?:چند|تعداد|چندتا|چه\s*تعداد)\s+(?:تیکت|کیس|case)(?:های|هاي|ها)?[\s\u200c]+(.+)$",
+            r"\b(?:چند|تعداد|چندتا|چه\s*تعداد)\s+(?:تیکت|کیس|case)(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(.+)$",
             q, re.IGNORECASE,
         )
         if m:
@@ -1111,8 +1112,9 @@ class IncidentSqlService:
         # Honorifics (آقای/خانم) and customer markers (شرکت/مشتری) must be respected
         # just like in the count/latest forms, so "تیکت‌های خانم رضایی" resolves
         # to owner "رضایی" instead of customer.
+        # Allow hyphen/ZWNJ between subject and plural marker (تیکت‌های، تیکت‌ها).
         m = re.search(
-            r"\b(?:تیکت|کیس|case)(?:ها|های)?[\s\u200c]+(.+?)\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده)\b",
+            r"\b(?:تیکت|کیس|case)(?:[\s\u200c]*(?:ها|های|هاي))?[\s\u200c]+(.+?)\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده)\b",
             q, re.IGNORECASE,
         )
         if m:
@@ -1131,6 +1133,19 @@ class IncidentSqlService:
             candidate = _validate_candidate(_candidate_name(rest))
             if candidate:
                 return (None, candidate)
+
+        # Opportunity (فرصت) forms — entity BEFORE opportunity term:
+        # «X چند فرصت دارد/داره؟» / «X چند فرصت است؟» — mirror of the ticket
+        # shorthand patterns. Must come BEFORE the "فرصت‌های X" pattern so
+        # "نیرو فراب چند فرصت دارد" is not hijacked by ticket logic.
+        m = re.search(
+            r"^(.+?)\s+(?:چند|چه\s*تعداد|چندتا)\s+فرصت\s+(?:دارد|داره|است|هست|میباشد)\s*[؟?]?$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            raw = m.group(1).strip()
+            candidate = _validate_candidate(raw)
+            return (None, candidate) if candidate else None
 
         # Opportunity (فرصت) forms: «فرصت‌های X» / «فرصت‌های باز X» /
         # «لیست فرصت‌های X» / «تعداد فرصت‌های X». The فرصت word and any
@@ -1615,8 +1630,10 @@ def normalize_customer_name(value: str) -> str:
     )
     # Trailing question verbs / second-intent words ("... تعداد تیکت و آخرین
     # تیکت را بگو") must not become part of the customer name.
+    # Also strip company 360 command verbs: توضیح بده، توضیح، بنویس، نشان بده،
+    # تعریف کن، درباره
     value = re.sub(
-        r"\s+(?:لیست|نمایش|نشان|کن|بده|بگو|تیکت|کیس|case|فرصت|فرصتها|فرصت‌ها|"
+        r"\s+(?:لیست|نمایش|نشان|کن|بده|بگو|توضیح\s*بده|توضیح|بنویس|نشان\s*بده|تعریف\s*کن|درباره|تیکت|کیس|case|فرصت|فرصتها|فرصت‌ها|"
         r"فرصتهای|فرصت‌های|تعداد|چند|چقدر|آخرین|اخرین|"
         r"جدیدترین|مجموع|میانگین|اطلاعات|وضعیت|خلاصه|گزارش)\b.*$",
         "", value, flags=re.IGNORECASE,
