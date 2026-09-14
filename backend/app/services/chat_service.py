@@ -1560,36 +1560,38 @@ class ChatService:
                     meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
                     kind, resolved_name, resolution = service.resolve_entity(question)
-                    name = resolved_name or str(params.get("name") or "").strip() or ""
+                    lead_extracted = service.extract_entity_candidate(question)
+                    # Leads filter on CompanyName, which is often a short/variant
+                    # name; prefer the question's own company text over the
+                    # canonical account name resolved via CustomerIdName.
+                    name = (
+                        str(params.get("name") or "").strip()
+                        or (str(lead_extracted[1]).strip() if lead_extracted and lead_extracted[1] else "")
+                        or resolved_name
+                        or ""
+                    )
                     statuses = params.get("statuses")
-                    if kind == "none" or not name:
-                        if not name:
-                            extracted = service.extract_entity_candidate(question)
-                            name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
-                        if not name:
-                            # Whole-system count with status filter
-                            count, meta = service.count_leads(statuses, range_start, range_end)
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1}:
-                                    status_label = " (جدید)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (تماس گرفته شده)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (قابل پذیرش)"
-                                elif set(statuses) == {4}:
-                                    status_label = " (از دیگری خرید کرده)"
-                                elif set(statuses) == {5}:
-                                    status_label = " (موفق به تماس نکردیم)"
-                                elif set(statuses) == {6}:
-                                    status_label = " (دیگر علاقمند نیستند)"
-                                elif set(statuses) == {7}:
-                                    status_label = " (لغو شده)"
-                            answer = f"در کل {count} سرنخ{status_label} وجود دارد.\nمنبع: SQL Server / lead"
-                            table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
-                        else:
-                            answer = format_latest_entity_answer("none", name, None)
-                            table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                    if not name:
+                        # Whole-system count with status filter
+                        count, meta = service.count_leads(statuses, range_start, range_end)
+                        status_label = ""
+                        if statuses:
+                            if set(statuses) == {1}:
+                                status_label = " (جدید)"
+                            elif set(statuses) == {2}:
+                                status_label = " (تماس گرفته شده)"
+                            elif set(statuses) == {3}:
+                                status_label = " (قابل پذیرش)"
+                            elif set(statuses) == {4}:
+                                status_label = " (از دیگری خرید کرده)"
+                            elif set(statuses) == {5}:
+                                status_label = " (موفق به تماس نکردیم)"
+                            elif set(statuses) == {6}:
+                                status_label = " (دیگر علاقمند نیستند)"
+                            elif set(statuses) == {7}:
+                                status_label = " (لغو شده)"
+                        answer = f"در کل {count} سرنخ{status_label} وجود دارد.\nمنبع: SQL Server / lead"
+                        table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                     else:
                         count, meta = service.count_leads_of(name, statuses, range_start, range_end)
                         answer = format_lead_count_answer(name, count, statuses) + _resolution_note(resolution)
@@ -1604,9 +1606,16 @@ class ChatService:
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
-                    kind, name, resolution = service.resolve_entity(question)
+                    kind, resolved_name, resolution = service.resolve_entity(question)
+                    lead_extracted = service.extract_entity_candidate(question)
+                    name = (
+                        str(params.get("name") or "").strip()
+                        or (str(lead_extracted[1]).strip() if lead_extracted and lead_extracted[1] else "")
+                        or resolved_name
+                        or ""
+                    )
                     statuses = params.get("statuses")
-                    if kind == "none" or not name:
+                    if not name:
                         # Whole-system list with status filter
                         rows, meta = service.list_leads(statuses, service.extract_limit(question, default=10), range_start, range_end)
                         if not rows:
