@@ -62,6 +62,9 @@ class QuestionRoute(str, Enum):
     # Opportunity routes
     OPPORTUNITY_COUNT_SQL = "OPPORTUNITY_COUNT_SQL"
     OPPORTUNITY_LIST_SQL = "OPPORTUNITY_LIST_SQL"
+    # Lead routes
+    LEAD_COUNT_SQL = "LEAD_COUNT_SQL"
+    LEAD_LIST_SQL = "LEAD_LIST_SQL"
     # Write-intent refusal (read-only system)
     WRITE_REFUSAL = "WRITE_REFUSAL"
 
@@ -194,6 +197,16 @@ def _norm(text: str) -> str:
     # otherwise the exact-ticket regex stops matching.
     out = re.sub(r"(?<=[\u0600-\u06FF])[-\u2010\u2011\u2012\u2013\u2014_]+(?=[\u0600-\u06FF])", " ", out)
     return " ".join(out.replace("ي", "ی").replace("ك", "ک").lower().split())
+
+
+def _contains_word(text: str, word: str) -> bool:
+    """True when ``word`` appears as a whole token, not inside a larger word.
+
+    Plain substring matching made «باز» match inside «بازنده», so an unknown
+    status was silently read as the OPEN filter. The lookarounds check the
+    neighbouring characters are not Persian letters.
+    """
+    return bool(re.search(rf"(?<![\u0600-\u06FF]){re.escape(word)}(?![\u0600-\u06FF])", text))
 
 
 def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
@@ -536,6 +549,24 @@ class QuestionRouter:
         return {"start_date": start.isoformat(), "end_date": end.isoformat(), "date_kind": kind}
 
     @staticmethod
+    def _resolve_account(name: str) -> str | None:
+        """Resolve a company name against the CRM account/customer list (fuzzy).
+
+        Used only for the 360 fallbacks (C1/C2). Fail-open: any DB problem
+        returns ``None`` so the caller keeps its existing CLARIFY behaviour.
+        """
+        if not name or not name.strip():
+            return None
+        try:
+            svc = IncidentSqlService()
+            kind, matched, _note = svc.resolve_entity(f"مشتری {name.strip()}")
+            if kind == "customer" and matched:
+                return matched
+        except Exception:  # noqa: BLE001
+            return None
+        return None
+
+    @staticmethod
     def _is_analytical(q: str) -> bool:
         """True when the question mixes a ranking/analysis/period signal with an
         incident subject -- the kind of analytical question the safe Text-to-SQL
@@ -762,6 +793,31 @@ class QuestionRouter:
                     QuestionRoute.COMPANY_360, 0.9, "company 360 card",
                     {"name": candidate[1]},
                 )
+            # C1: «اطلاعات/کامل/جزییات NAME» with NO other subject keyword. The
+            # patterns above need a literal «شرکت/مشتری»; resolve the bare NAME
+            # against the account list so «اطلاعات ساتین را بده» reaches 360.
+            # Any ticket/opportunity/lead subject word wins (anti-collision).
+            if candidate is None and not any(
+                t in q for t in (
+                    "تیکت", "کیس", "case", "incident", "فرصت", "سرنخ", "لید",
+                    "جدول", "جداول", "رکورد", "قرارداد", "سند",
+                )
+            ):
+                info = re.match(r"^(?:اطلاعات|کامل|جزییات|جزئیات)\s+(.+)$", q)
+                if info:
+                    info_name = re.sub(
+                        r"\s+(?:را\s+)?(?:بده|بگو|بنویس|نشان\s*بده|نمایش\s*بده|"
+                        r"توضیح\s*بده|توضیح|تعریف\s*کن|کامل)\s*$",
+                        "", info.group(1),
+                    ).strip()
+                    info_name = IncidentSqlService._norm_domain(info_name)
+                    if info_name and is_plausible_entity_name(info_name):
+                        matched = self._resolve_account(info_name)
+                        if matched:
+                            return RouteDecision(
+                                QuestionRoute.COMPANY_360, 0.9,
+                                "company 360 by account resolution", {"name": matched},
+                            )
             # A 360-looking phrase with an explicit customer marker but no
             # valid entity returns CLARIFY.
             # A leading «وضعیت/اطلاعات X چطور» without a customer marker also
@@ -812,36 +868,145 @@ class QuestionRouter:
         # فرصت/قرارداد question can never be swallowed by the ticket-content
         # semantic fallback. The ticket / 360 / definition guards above already
         # ran, so «نیرو فراب چند تیکت دارد» stays a ticket question.
-        # OPEN statuses = {1, 2, 5}; WON = {3}
+        # OPEN statuses = {1, 2, 5}; WON = {3}; ON_HOLD = {2}
         # Note: ZWNJ is normalised to a space by _norm(), so «فرصت‌ها» -> «فرصت ها».
+        # Verb/pronoun tokens that must never be read as a status or a name.
+        _COUNT_VERBS = frozenset({
+            "دارم", "داریم", "دارن", "دارید", "داره", "دارد",
+            "هستم", "هستیم", "هستید", "هستند", "هست", "است",
+            "شد", "شدند", "کنم", "کنیم", "کنند",
+        })
         _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
         _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
         _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
+        _OPPORTUNITY_ON_HOLD = ("معلق", "متوقف")
         if any(t in q for t in _OPPORTUNITY_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
-            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
-                statuses: list[int] | None = None
-                if any(t in q for t in _OPPORTUNITY_OPEN):
-                    statuses = [1, 2, 5]
-                elif any(t in q for t in _OPPORTUNITY_WON):
-                    statuses = [3]
-                has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
-                has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
-                has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
-                wants_list = has_explicit_list or (has_plural and not has_count_words)
-                if wants_list:
-                    return RouteDecision(
-                        QuestionRoute.OPPORTUNITY_LIST_SQL,
-                        0.92,
-                        "opportunity list request",
-                        {"kind": "opportunity_list", "name": candidate[1], "statuses": statuses},
-                    )
+            statuses: list[int] | None = None
+            _num = re.search(r"وضعیت\s*(\d{1,2})", q)
+            if _num:
+                statuses = [int(_num.group(1))]
+            elif any(_contains_word(q, t) for t in _OPPORTUNITY_ON_HOLD):
+                statuses = [2]
+            elif any(_contains_word(q, t) for t in _OPPORTUNITY_OPEN):
+                statuses = [1, 2, 5]
+            elif any(_contains_word(q, t) for t in _OPPORTUNITY_WON):
+                statuses = [3]
+            # Unknown status is honest ONLY for the count form
+            # «چند فرصت <X> داریم/دارد». In the list form «فرصت‌های X», X is a
+            # company name: status interpretation happens only for a KNOWN
+            # status word (a status word alone is never a company candidate).
+            unknown_status = None
+            _known_present = any(
+                _contains_word(q, s)
+                for s in (*_OPPORTUNITY_OPEN, *_OPPORTUNITY_WON, *_OPPORTUNITY_ON_HOLD)
+            )
+            if statuses is None and not _known_present:
+                m = re.search(
+                    r"(?:چند\s+فرصت|فرصت[-\s]?های?)\s+(\S+)\s+"
+                    r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
+                if m and m.group(1) not in _COUNT_VERBS:
+                    unknown_status = m.group(1)
+            has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+            has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
+            has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
+            wants_list = has_explicit_list or (has_plural and not has_count_words)
+            if unknown_status:
                 return RouteDecision(
-                    QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                    QuestionRoute.OPPORTUNITY_LIST_SQL if wants_list else QuestionRoute.OPPORTUNITY_COUNT_SQL,
                     0.92,
-                    "opportunity count request",
-                    {"kind": "opportunity_count", "name": candidate[1], "statuses": statuses},
+                    "opportunity request (unknown status)",
+                    {"kind": "opportunity_list" if wants_list else "opportunity_count",
+                     "name": None, "statuses": None, "unknown_status": unknown_status},
                 )
+            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_LIST_SQL if wants_list else QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                    0.92,
+                    "opportunity list request" if wants_list else "opportunity count request",
+                    {"kind": "opportunity_list" if wants_list else "opportunity_count",
+                     "name": candidate[1], "statuses": statuses},
+                )
+            # Whole-system (no entity): status filter only, else total.
+            return RouteDecision(
+                QuestionRoute.OPPORTUNITY_LIST_SQL if wants_list else QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                0.9,
+                "whole-system opportunity list request" if wants_list else "whole-system opportunity count request",
+                {"kind": "opportunity_list" if wants_list else "opportunity_count",
+                 "name": None, "statuses": statuses},
+            )
+
+        # ---- Lead (سرنخ/لید) count / list --------------------------------------
+        # Patterns: «سرنخ‌های X» / «X چند سرنخ دارد؟» / «سرنخ‌های جدید/لغو شده»
+        # Decided AFTER opportunity, BEFORE semantic so a standalone
+        # سرنخ/لید question can never be swallowed by the ticket-content
+        # semantic fallback. The ticket / 360 / definition guards above already
+        # ran, so «نیرو فراب چند تیکت دارد» stays a ticket question.
+        # Lead statuses (from StringMap object_type=4):
+        # 1=جدید, 2=تماس گرفته شد, 3=قابل پذیرش, 4=از دیگری خرید کرد,
+        # 5=موفق به تماس نشدم, 6=دیگر علاقمند نیستند, 7=لغو شد
+        # Note: ZWNJ is normalised to a space by _norm().
+        _LEAD_TERMS = ("سرنخ", "سرنخ ها", "سرنخ هایی", "سرنخ های", "لید", "لید ها", "لیدهای", "لید های")
+        _LEAD_STATUS_WORDS = ("جدید", "تماس گرفته شد", "قابل پذیرش", "از دیگری خرید کرد", "موفق به تماس نشدم", "دیگر علاقمند نیستند", "لغو شد")
+        if any(t in q for t in _LEAD_TERMS):
+            candidate = IncidentSqlService.extract_entity_candidate(question)
+            statuses: list[int] | None = None
+            _num = re.search(r"وضعیت\s*(\d{1,2})", q)
+            if _num:
+                statuses = [int(_num.group(1))]
+            elif _contains_word(q, "جدید"):
+                statuses = [1]
+            elif _contains_word(q, "تماس گرفته شد") or _contains_word(q, "تماس گرفته شده"):
+                statuses = [2]
+            elif _contains_word(q, "قابل پذیرش"):
+                statuses = [3]
+            elif _contains_word(q, "از دیگری خرید کرد") or _contains_word(q, "از دیگری خرید کرده"):
+                statuses = [4]
+            elif _contains_word(q, "موفق به تماس نشدم") or _contains_word(q, "موفق به تماس نشدیم"):
+                statuses = [5]
+            elif _contains_word(q, "دیگر علاقمند نیستند"):
+                statuses = [6]
+            elif _contains_word(q, "لغو شد") or _contains_word(q, "لغو شده"):
+                statuses = [7]
+            # Unknown status is honest ONLY for the count form
+            # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
+            # company (status interpretation only for a KNOWN status word).
+            unknown_status = None
+            if statuses is None and not any(_contains_word(q, s) for s in _LEAD_STATUS_WORDS):
+                m = re.search(
+                    r"(?:چند\s+سرنخ|چند\s+لید|سرنخ[-\s]?های?|لید[-\s]?های?)\s+(\S+)\s+"
+                    r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
+                if m and m.group(1) not in _COUNT_VERBS:
+                    unknown_status = m.group(1)
+            has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+            has_plural = any(t in q for t in ("سرنخ ها", "سرنخ هایی", "سرنخ های", "لید ها", "لیدهای", "لید های"))
+            has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
+            wants_list = has_explicit_list or (has_plural and not has_count_words)
+            if unknown_status:
+                valid_statuses_str = "جدید/تماس گرفته شده/قابل پذیرش/از دیگری خرید کرده/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده"
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
+                    0.92,
+                    "lead request (unknown status)",
+                    {"kind": "lead_list" if wants_list else "lead_count",
+                     "name": None, "statuses": None, "unknown_status": unknown_status,
+                     "valid_statuses": valid_statuses_str},
+                )
+            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
+                    0.92,
+                    "lead list request" if wants_list else "lead count request",
+                    {"kind": "lead_list" if wants_list else "lead_count",
+                     "name": candidate[1], "statuses": statuses},
+                )
+            return RouteDecision(
+                QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
+                0.9,
+                "whole-system lead list request" if wants_list else "whole-system lead count request",
+                {"kind": "lead_list" if wants_list else "lead_count",
+                 "name": None, "statuses": statuses},
+            )
 
         # ---- Bug C: content/narrative questions take the semantic path ------
         # Checked before the aggregate branches so "مشکلات مربوط به دسترسی
@@ -1223,6 +1388,22 @@ class QuestionRouter:
         # 4) A specific single-record lookup is never a global statistic.
         if any(t in q for t in self._entity) and not ("مشکلات مربوط به" in q or "مشکلات درباره" in q):
             return RouteDecision(QuestionRoute.ENTITY_SQL_RAG, 0.85, "entity term")
+
+        # C2: a bare single name-like token that resolves against the account
+        # list is a 360 card («ساتین»); otherwise it stays a clarification.
+        # Subject/route words are already handled by earlier branches, and words
+        # in _MEANINGFUL_FALLBACK_TERMS keep their SQL-Agent path.
+        if (
+            re.fullmatch(r"[\u0600-\u06FF\u200c]{2,}", q)
+            and not any(term in q for term in _MEANINGFUL_FALLBACK_TERMS)
+            and is_plausible_entity_name(q)
+        ):
+            matched = self._resolve_account(q)
+            if matched:
+                return RouteDecision(
+                    QuestionRoute.COMPANY_360, 0.9, "bare company name", {"name": matched},
+                )
+            return RouteDecision(QuestionRoute.CLARIFY, 0.9, "unknown single name")
 
         # Unknown/noise must never reach the model-driven SQL fallback: a local
         # model can hallucinate DATA/count for a one-letter input and execute a

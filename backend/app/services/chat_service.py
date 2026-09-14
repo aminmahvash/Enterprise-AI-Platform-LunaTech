@@ -89,6 +89,32 @@ def _previous_entity_name(raw_question: str) -> str:
     return ""
 
 
+# Longest first so a multi-word qualifier wins over its substring.
+_OPPORTUNITY_STATUS_PHRASES = (
+    "در جریان", "موقتا متوقف", "پیش فروش", "پیش‌فروش", "برنده", "معلق", "متوقف", "باز",
+)
+_LEAD_STATUS_PHRASES = (
+    "تماس گرفته شده", "تماس گرفته شد", "از دیگری خرید کرد", "موفق به تماس نشدم",
+    "دیگر علاقمند نیستند", "قابل پذیرش", "لغو شده", "لغو شد", "جدید",
+)
+
+
+def _slot_status_phrase(fragment: str, subject: str) -> str:
+    """The known status qualifier present in a short follow-up fragment, or "".
+
+    Whole-token matching (not substring) so «باز» never matches inside
+    «بازنده». Used only by the table-aware slot-fill path.
+    """
+    from app.services.question_router import _contains_word
+
+    ql = fragment.replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک")
+    phrases = _LEAD_STATUS_PHRASES if subject == "سرنخ" else _OPPORTUNITY_STATUS_PHRASES
+    for phrase in phrases:
+        if _contains_word(ql, phrase):
+            return phrase
+    return ""
+
+
 def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
@@ -107,6 +133,24 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     # Verbose («کامل بنویس») re-renders the previous entity/ticket in full.
     if _VERBOSE_FRAGMENT_RE.search(q):
         return f"{raw} کامل"
+
+    # ---- Table-aware follow-ups (opportunity / lead) ------------------------
+    # After «<company> چند فرصت داره؟» a fragment such as «چند تا فرصت برنده
+    # داره» must keep the SAME company. It is longer than a normal slot
+    # fragment (5 tokens), so it is rebuilt here BEFORE the is_slot_fragment gate.
+    if prev_route.startswith(("OPPORTUNITY_", "LEAD_")):
+        subject = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
+        prev_entity = _previous_entity_name(raw)
+        # A company named IN the fragment wins over the previous one.
+        if prev_entity and not _previous_entity_name(q):
+            has_subject = subject in q or ("لید" in q and subject == "سرنخ")
+            status_phrase = _slot_status_phrase(q, subject)
+            if has_subject or status_phrase:
+                parts = [prev_entity, "چند", subject]
+                if status_phrase:
+                    parts.append(status_phrase)
+                parts.append("دارد؟")
+                return " ".join(parts)
 
     # Fail closed inside the function too (not only at ask/stream hooks): direct
     # callers/tests must never inject the previous entity into a complete
@@ -575,6 +619,20 @@ class ChatService:
                         kind="clarification", sources=[], session_id=session_id,
                         meta={"query_executed": False, "reason": "orphan_slot_fragment"},
                     )
+            # Table-aware ellipsis: an opportunity/lead follow-up keeps the
+            # previous company. Unlike the branch above, a missing template is
+            # harmless here, so the fresh-session whole-system answer stands.
+            if route in (
+                QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
+                QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+            ):
+                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                if rebuilt:
+                    question = rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[CHAT] table slot-fill rebuilt=%r route=%s", question, route.value)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None
@@ -1125,6 +1183,10 @@ class ChatService:
             format_latest_answer,
             format_latest_entity_answer,
             format_latest_field_answer,
+            format_lead_answer,
+            format_lead_count_answer,
+            format_opportunity_answer,
+            format_opportunity_count_answer,
             format_owner_comparison_answer,
             format_owner_count_answer,
             format_semantic_search_answer,
@@ -1156,6 +1218,10 @@ class ChatService:
             QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL,
             QuestionRoute.INCIDENT_YEAR_COUNT_SQL,
             QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL,
+            QuestionRoute.OPPORTUNITY_COUNT_SQL,
+            QuestionRoute.OPPORTUNITY_LIST_SQL,
+            QuestionRoute.LEAD_COUNT_SQL,
+            QuestionRoute.LEAD_LIST_SQL,
             QuestionRoute.COMPANY_360,
             QuestionRoute.TICKET_THREAD,
             QuestionRoute.LATEST_THREAD,
@@ -1394,32 +1460,206 @@ class ChatService:
                     answer = format_customer_answer(name, rows) + _resolution_note(resolution)
                     table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.OPPORTUNITY_COUNT_SQL:
-                # Count opportunities for a customer (resolved via unified chain)
-                kind, resolved_name, resolution = service.resolve_entity(question)
-                name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
-                statuses = (decision.params or {}).get("statuses")
-                if kind == "none" or not name:
-                    if not name:
-                        extracted = service.extract_entity_candidate(question)
-                        name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
-                    if not name:
-                        return None
-                    answer = format_latest_entity_answer("none", name, None)
-                    table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
-                else:
-                    count, meta = service.count_opportunities_of(name, statuses, range_start, range_end)
-                    answer = format_opportunity_count_answer(name, count, statuses) + _resolution_note(resolution)
-                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
-            elif decision.route is QuestionRoute.OPPORTUNITY_LIST_SQL:
-                kind, name, resolution = service.resolve_entity(question)
-                statuses = (decision.params or {}).get("statuses")
-                if kind == "none" or not name:
-                    answer = format_opportunity_answer(name or "؟", [])
+                # Count opportunities for a customer (resolved via unified chain), or whole-system with status filter
+                params = decision.params or {}
+                unknown_status = params.get("unknown_status")
+                if unknown_status:
+                    # Unknown status word - return honest error message
+                    answer = (
+                        f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
+                        "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                    )
                     table = {"columns": [], "rows": []}
+                    meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
-                    rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                    answer = format_opportunity_answer(name, rows) + _resolution_note(resolution)
-                    table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                    kind, resolved_name, resolution = service.resolve_entity(question)
+                    name = resolved_name or str(params.get("name") or "").strip() or ""
+                    statuses = params.get("statuses")
+                    if kind == "none" or not name:
+                        if not name:
+                            extracted = service.extract_entity_candidate(question)
+                            name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
+                        if not name:
+                            # Whole-system count with status filter
+                            count, meta = service.count_opportunities(statuses, range_start, range_end)
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1, 2, 5}:
+                                    status_label = " (باز)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (برنده)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (معلق)"
+                            answer = f"در کل {count} فرصت{status_label} وجود دارد.\nمنبع: SQL Server / opportunity"
+                            table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                        else:
+                            answer = format_latest_entity_answer("none", name, None)
+                            table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                    else:
+                        count, meta = service.count_opportunities_of(name, statuses, range_start, range_end)
+                        answer = format_opportunity_count_answer(name, count, statuses) + _resolution_note(resolution)
+                        table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+            elif decision.route is QuestionRoute.OPPORTUNITY_LIST_SQL:
+                params = decision.params or {}
+                unknown_status = params.get("unknown_status")
+                if unknown_status:
+                    # Unknown status word - return honest error message
+                    answer = (
+                        f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
+                        "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                    )
+                    table = {"columns": [], "rows": []}
+                    meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
+                else:
+                    kind, name, resolution = service.resolve_entity(question)
+                    statuses = params.get("statuses")
+                    if kind == "none" or not name:
+                        # Whole-system list with status filter
+                        rows, meta = service.list_opportunities(statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        if not rows:
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1, 2, 5}:
+                                    status_label = " (باز)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (برنده)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (معلق)"
+                            answer = f"فرصتی{status_label} پیدا نشد.\nمنبع: SQL Server / opportunity"
+                        else:
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1, 2, 5}:
+                                    status_label = " (باز)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (برنده)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (معلق)"
+                            answer = f"فرصت‌ها{status_label} ({len(rows)} مورد):"
+                            for index, row in enumerate(rows, start=1):
+                                opp_name = row.get("name") or "بدون نام"
+                                status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+                                value = row.get("estimated_value_display") or "بدون مبلغ"
+                                created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+                                answer += f"\n{index}) {opp_name} — {status} — {value} — {created}"
+                            answer += "\nمنبع: SQL Server / opportunity"
+                        table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                    else:
+                        rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        answer = format_opportunity_answer(name, rows) + _resolution_note(resolution)
+                        table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+            elif decision.route is QuestionRoute.LEAD_COUNT_SQL:
+                # Count leads for a company (resolved via unified chain), or whole-system with status filter
+                params = decision.params or {}
+                unknown_status = params.get("unknown_status")
+                valid_statuses = params.get("valid_statuses", "جدید/تماس گرفته شده/قابل پذیرش/از دیگری خرید کرده/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده")
+                if unknown_status:
+                    # Unknown status word - return honest error message
+                    answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
+                    table = {"columns": [], "rows": []}
+                    meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
+                else:
+                    kind, resolved_name, resolution = service.resolve_entity(question)
+                    name = resolved_name or str(params.get("name") or "").strip() or ""
+                    statuses = params.get("statuses")
+                    if kind == "none" or not name:
+                        if not name:
+                            extracted = service.extract_entity_candidate(question)
+                            name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
+                        if not name:
+                            # Whole-system count with status filter
+                            count, meta = service.count_leads(statuses, range_start, range_end)
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1}:
+                                    status_label = " (جدید)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (تماس گرفته شده)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (قابل پذیرش)"
+                                elif set(statuses) == {4}:
+                                    status_label = " (از دیگری خرید کرده)"
+                                elif set(statuses) == {5}:
+                                    status_label = " (موفق به تماس نکردیم)"
+                                elif set(statuses) == {6}:
+                                    status_label = " (دیگر علاقمند نیستند)"
+                                elif set(statuses) == {7}:
+                                    status_label = " (لغو شده)"
+                            answer = f"در کل {count} سرنخ{status_label} وجود دارد.\nمنبع: SQL Server / lead"
+                            table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                        else:
+                            answer = format_latest_entity_answer("none", name, None)
+                            table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                    else:
+                        count, meta = service.count_leads_of(name, statuses, range_start, range_end)
+                        answer = format_lead_count_answer(name, count, statuses) + _resolution_note(resolution)
+                        table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+            elif decision.route is QuestionRoute.LEAD_LIST_SQL:
+                params = decision.params or {}
+                unknown_status = params.get("unknown_status")
+                valid_statuses = params.get("valid_statuses", "جدید/تماس گرفته شده/قابل پذیرش/از دیگری خرید کرده/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده")
+                if unknown_status:
+                    # Unknown status word - return honest error message
+                    answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
+                    table = {"columns": [], "rows": []}
+                    meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
+                else:
+                    kind, name, resolution = service.resolve_entity(question)
+                    statuses = params.get("statuses")
+                    if kind == "none" or not name:
+                        # Whole-system list with status filter
+                        rows, meta = service.list_leads(statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        if not rows:
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1}:
+                                    status_label = " (جدید)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (تماس گرفته شده)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (قابل پذیرش)"
+                                elif set(statuses) == {4}:
+                                    status_label = " (از دیگری خرید کرده)"
+                                elif set(statuses) == {5}:
+                                    status_label = " (موفق به تماس نکردیم)"
+                                elif set(statuses) == {6}:
+                                    status_label = " (دیگر علاقمند نیستند)"
+                                elif set(statuses) == {7}:
+                                    status_label = " (لغو شده)"
+                            answer = f"سرنخی{status_label} پیدا نشد.\nمنبع: SQL Server / lead"
+                        else:
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1}:
+                                    status_label = " (جدید)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (تماس گرفته شده)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (قابل پذیرش)"
+                                elif set(statuses) == {4}:
+                                    status_label = " (از دیگری خرید کرده)"
+                                elif set(statuses) == {5}:
+                                    status_label = " (موفق به تماس نکردیم)"
+                                elif set(statuses) == {6}:
+                                    status_label = " (دیگر علاقمند نیستند)"
+                                elif set(statuses) == {7}:
+                                    status_label = " (لغو شده)"
+                            answer = f"سرنخ‌ها{status_label} ({len(rows)} مورد):"
+                            for index, row in enumerate(rows, start=1):
+                                full_name = row.get("full_name") or "بدون نام"
+                                company_name = row.get("company_name") or "نامشخص"
+                                subject = row.get("subject") or "بدون موضوع"
+                                status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+                                created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+                                qualified = row.get("qualified_opportunity_id")
+                                qualified_str = f" → فرصت: {qualified}" if qualified else ""
+                                answer += f"\n{index}) {full_name} ({company_name}) — {subject} — {status} — {created}{qualified_str}"
+                            answer += "\nمنبع: SQL Server / lead"
+                        table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                    else:
+                        rows, meta = service.list_leads_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        answer = format_lead_answer(name, rows) + _resolution_note(resolution)
+                        table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"
                 limit = service.extract_limit(question, default=1 if "کدام" in question else 10)
@@ -1848,6 +2088,19 @@ class ChatService:
                     yield {"type": "chunk", "content": "لطفاً سؤال را کامل‌تر مطرح کنید."}
                     yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
                     return
+            # Table-aware ellipsis: an opportunity/lead follow-up keeps the
+            # previous company; a missing template leaves the direct answer.
+            if route in (
+                QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
+                QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+            ):
+                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                if rebuilt:
+                    question = rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[STREAM] table slot-fill rebuilt=%r route=%s", question, route.value)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value

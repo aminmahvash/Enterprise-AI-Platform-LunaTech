@@ -6,7 +6,8 @@
     "annotation": 5,
     "activitypointer": 4200,
     "incident": 112,
-    "opportunity": 3
+    "opportunity": 3,
+    "lead": 4
   },
   "incident_customer": {
     "polymorphic": true,
@@ -24,6 +25,13 @@
     },
     "opportunity_status": {
       "object_type": "opportunity",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "lead_status": {
+      "object_type": "lead",
       "attribute": "statuscode",
       "table": "stringmap",
       "id_column": "AttributeValue",
@@ -115,6 +123,16 @@
         "OpportunityId", "Name", "CustomerId", "CustomerIdName", "StatusCode",
         "EstimatedValue", "CreatedOn", "ActualCloseDate", "CloseBy", "OwnerId", "OwnerIdName"
       ]
+    },
+    "lead": {
+      "physical_name": "LeadBase",
+      "kind": "base",
+      "id_column": "LeadId",
+      "note": "سرنخ/لید فروش (Dynamics 365 Lead)",
+      "columns": [
+        "LeadId", "FirstName", "LastName", "CompanyName", "Subject", "StatusCode",
+        "StateCode", "CreatedOn", "QualifyingOpportunityId", "CustomerId", "CustomerIdName"
+      ]
     }
   },
   "relationships": [
@@ -158,11 +176,16 @@
       "to": "account", "to_column": "AccountId",
       "polymorphic": { "from_type_column": "RegardingObjectTypeCode", "to_type_value": "1" }
     },
-    {
-      "name": "opportunity_customer_account",
-      "from": "opportunity", "from_column": "CustomerId",
-      "to": "account", "to_column": "AccountId",
-      "polymorphic": false
-    }
-  ]
-}
+{
+        "name": "opportunity_customer_account",
+        "from": "opportunity", "from_column": "CustomerId",
+        "to": "account", "to_column": "AccountId",
+        "polymorphic": false
+      },
+      {
+        "name": "lead_qualified_opportunity",
+        "from": "lead", "from_column": "QualifyingOpportunityId",
+        "to": "opportunity", "to_column": "OpportunityId"
+      }
+    ]
+  }

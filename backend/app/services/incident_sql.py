@@ -214,11 +214,26 @@ _COLUMN_CANDIDATES = {
         "customeridname", "CustomerIdName", "accountidname", "AccountIdName",
         "accountname", "AccountName", "customername", "CustomerName",
     ),
+    # Lead (LeadBase) roles. A lead's "company" is CompanyName; it has no
+    # CustomerIdName, so these separate roles keep the lead tools working
+    # without changing the incident/opportunity mappings.
+    "company": ("companyname", "CompanyName"),
+    "lead_id": ("leadid", "LeadId"),
+    "firstname": ("firstname", "FirstName"),
+    "lastname": ("lastname", "LastName"),
+    "subject": ("subject", "Subject"),
+    "status": ("statuscode", "StatusCode"),
+    # LeadBase exposes QualifyingOpportunityId (the live physical column), not
+    # QualifiedOpportunityId; accept both spellings for projection safety.
+    "qualified_opportunity_id": (
+        "qualifyingopportunityid", "QualifyingOpportunityId",
+        "qualifiedopportunityid", "QualifiedOpportunityId",
+    ),
 }
 
 # ---- Table-agnostic domain mapping (dict, not code) -------------------------
 # Maps a Persian domain word to a real table name / column role, so future tables
-# (contract, account, opportunity, ...) can be added as data without new code, only new entries.
+# (contract, account, opportunity, lead, ...) can be added as data without new code, only new entries.
 _DOMAIN_TABLES = {
     "تیکت": "incident",
     "اینسیدنت": "incident",
@@ -226,6 +241,9 @@ _DOMAIN_TABLES = {
     "کیس": "incident",
     "case": "incident",
     "فرصت": "opportunity",
+    "سرنخ": "lead",
+    "لید": "lead",
+    "lead": "lead",
 }
 _DOMAIN_COLUMNS = {
     "مالک": "owner",
@@ -279,8 +297,11 @@ class IncidentSqlService:
                 if candidate.lower() in actual:
                     mapping[key] = actual[candidate.lower()]
                     break
-        if "ticket" not in mapping and "customer" not in mapping:
-            raise ValueError("ستون شماره تیکت در schema جدول incident پیدا نشد.")
+        # A table is usable when at least one role is recognized. The old
+        # ticket/customer-only guard rejected non-incident tables such as
+        # LeadBase (no TicketNumber/CustomerIdName), breaking every lead tool.
+        if not mapping:
+            raise ValueError("هیچ ستون شناخته‌شده‌ای در schema جدول پیدا نشد.")
         return table, client.qualified_table(table, database=database), mapping
 
     @staticmethod
@@ -767,6 +788,26 @@ class IncidentSqlService:
         rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
+    def count_opportunities(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count all opportunities (whole-system) with optional status filter.
+
+        ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won, [2] for on-hold).
+        """
+        t, qualified, columns = self._mapping("opportunity")
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_col = self._qi(columns.get("status", "StatusCode"))
+            status_clause = f" WHERE {status_col} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        else:
+            status_clause = " WHERE 1 = 1"
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
     def list_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """List opportunities for one customer with status labels and value handling.
 
@@ -836,6 +877,273 @@ class IncidentSqlService:
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        return rows, meta
+
+    def list_opportunities(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """List all opportunities (whole-system) with status labels and value handling.
+
+        Returns OpportunityId, Name, CustomerId, StatusCode (with Persian label),
+        EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
+        """
+        t, qualified, columns = self._mapping("opportunity")
+        limit = max(1, min(int(limit), 50))
+        # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
+        select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
+        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        value_col = columns.get("estimated_value", "EstimatedValue")
+        select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        close_col = columns.get("close_by") or columns.get("actual_close_date")
+        if close_col:
+            select_parts.append(f"{self._qi(close_col)} AS [close_date]")
+        select = ", ".join(select_parts)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        else:
+            status_clause = " WHERE 1 = 1"
+        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
+        # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
+        if rows:
+            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
+            labels = {}
+            if status_codes:
+                cfg = catalog.optionset("opportunity_status")
+                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
+                attr_name = cfg.get("attribute") or "statuscode"
+                client = self._sql()
+                database = self._database()
+                sm_table = client.resolve_table("stringmap", database=database)
+                sm = client.qualified_table(sm_table, database=database)
+                placeholders = ", ".join(["?"] * len(status_codes))
+                sql_labels = (
+                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+                )
+                label_rows, _ = self._execute(
+                    sql_labels,
+                    [obj_code, attr_name, *[int(c) for c in status_codes]],
+                    sm_table,
+                    max_rows=len(status_codes),
+                )
+                for lr in label_rows:
+                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            for row in rows:
+                code = str(row.get("status_code") or "")
+                row["status_label"] = labels.get(code, code)
+                val = row.get("estimated_value")
+                row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        return rows, meta
+
+    # ---- Lead (سرنخ/لید) tools -----------------------------------------------
+    # Copy opportunity pattern exactly, adapted for LeadBase table and columns.
+    # Lead columns: LeadId, FirstName, LastName, CompanyName, Subject, StatusCode,
+    # StateCode, CreatedOn, QualifiedOpportunityId, CustomerId
+    # Status labels from StringMap (object_type=4/lead, attribute=statuscode):
+    # 1=جدید, 2=تماس گرفته شد, 3=قابل پذیرش, 4=از دیگری خرید کرد,
+    # 5=موفق به تماس نشدم, 6=دیگر علاقمند نیستند, 7=لغو شد
+    # CompanyName is the company field (like CustomerIdName for opportunity).
+
+    def count_leads_of(self, company_name: str, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count leads for one company by normalized parameterized LIKE on CompanyName.
+
+        ``statuses`` filters by StatusCode (e.g., [1] for جدید, [7] for لغو شده).
+        """
+        t, qualified, columns = self._mapping("lead")
+        if "company" not in columns:
+            raise ValueError("ستون شرکت در schema جدول lead پیدا نشد.")
+        normalized = normalize_customer_name(company_name)
+        if not normalized:
+            raise ValueError("نام شرکت از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["company"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_col = self._qi(columns.get("status", "StatusCode"))
+            status_clause = f" AND {status_col} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
+    def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count all leads (whole-system) with optional status filter.
+
+        ``statuses`` filters by StatusCode.
+        """
+        t, qualified, columns = self._mapping("lead")
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_col = self._qi(columns.get("status", "StatusCode"))
+            status_clause = f" WHERE {status_col} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        else:
+            status_clause = " WHERE 1 = 1"
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
+
+    def list_leads_of(self, company_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """List leads for one company with status labels.
+
+        Returns LeadId, FullName (LastName + CompanyName), CompanyName, Subject, StatusCode (with Persian label),
+        CreatedOn, QualifiedOpportunityId.
+        """
+        t, qualified, columns = self._mapping("lead")
+        if "company" not in columns:
+            raise ValueError("ستون شرکت در schema جدول lead پیدا نشد.")
+        normalized = normalize_customer_name(company_name)
+        if not normalized:
+            raise ValueError("نام شرکت از سؤال قابل تشخیص نیست.")
+        limit = max(1, min(int(limit), 50))
+        # Select columns: LeadId, FullName (LastName + CompanyName), CompanyName, Subject, StatusCode, CreatedOn, QualifiedOpportunityId
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
+        # FirstName is sometimes NULL -> display LastName + CompanyName
+        select_parts.append(
+            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
+            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
+            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
+            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
+            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
+        )
+        select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
+        select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        # Only select the qualifying-opportunity link when the object really has
+        # it: the physical column is QualifyingOpportunityId and a projection
+        # without it must not blow up the whole list query.
+        if "qualified_opportunity_id" in columns:
+            select_parts.append(f"{self._qi(columns['qualified_opportunity_id'])} AS [qualified_opportunity_id]")
+        select = ", ".join(select_parts)
+        expression = self._normalized_sql_expression(columns["company"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
+        # Post-process: decode StatusCode via StringMap join (catalog-driven)
+        if rows:
+            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
+            labels = {}
+            if status_codes:
+                cfg = catalog.optionset("lead_status")
+                obj_code = catalog.object_type_code(cfg.get("object_type") or "lead")
+                attr_name = cfg.get("attribute") or "statuscode"
+                client = self._sql()
+                database = self._database()
+                sm_table = client.resolve_table("stringmap", database=database)
+                sm = client.qualified_table(sm_table, database=database)
+                placeholders = ", ".join(["?"] * len(status_codes))
+                sql_labels = (
+                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+                )
+                label_rows, _ = self._execute(
+                    sql_labels,
+                    [obj_code, attr_name, *[int(c) for c in status_codes]],
+                    sm_table,
+                    max_rows=len(status_codes),
+                )
+                for lr in label_rows:
+                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            for row in rows:
+                code = str(row.get("status_code") or "")
+                row["status_label"] = labels.get(code, code)
+        return rows, meta
+
+    def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """List all leads (whole-system) with status labels.
+
+        Returns LeadId, FullName, CompanyName, Subject, StatusCode (with Persian label),
+        CreatedOn, QualifiedOpportunityId.
+        """
+        t, qualified, columns = self._mapping("lead")
+        limit = max(1, min(int(limit), 50))
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
+        select_parts.append(
+            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
+            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
+            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
+            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
+            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
+        )
+        select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
+        select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        # Only select the qualifying-opportunity link when the object really has
+        # it (see list_leads_of): missing on some projections.
+        if "qualified_opportunity_id" in columns:
+            select_parts.append(f"{self._qi(columns['qualified_opportunity_id'])} AS [qualified_opportunity_id]")
+        select = ", ".join(select_parts)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        status_clause = ""
+        status_params: list[str] = []
+        if statuses:
+            placeholders = ", ".join(["?"] * len(statuses))
+            status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
+            status_params = [str(s) for s in statuses]
+        else:
+            status_clause = " WHERE 1 = 1"
+        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
+        # Post-process: decode StatusCode via StringMap join (catalog-driven)
+        if rows:
+            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
+            labels = {}
+            if status_codes:
+                cfg = catalog.optionset("lead_status")
+                obj_code = catalog.object_type_code(cfg.get("object_type") or "lead")
+                attr_name = cfg.get("attribute") or "statuscode"
+                client = self._sql()
+                database = self._database()
+                sm_table = client.resolve_table("stringmap", database=database)
+                sm = client.qualified_table(sm_table, database=database)
+                placeholders = ", ".join(["?"] * len(status_codes))
+                sql_labels = (
+                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+                )
+                label_rows, _ = self._execute(
+                    sql_labels,
+                    [obj_code, attr_name, *[int(c) for c in status_codes]],
+                    sm_table,
+                    max_rows=len(status_codes),
+                )
+                for lr in label_rows:
+                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            for row in rows:
+                code = str(row.get("status_code") or "")
+                row["status_label"] = labels.get(code, code)
         return rows, meta
 
     def top_customers(self, limit: int = 10, order: str = "desc", start_date=None, end_date=None) -> tuple[list[dict], dict]:
@@ -1168,12 +1476,65 @@ class IncidentSqlService:
                     name = normalize_person_name(rest)
                     if name:
                         return ("owner", name)
-                # Strip a leading status adjective («باز/برنده/لغو …»), including
-                # the compound «لغو شده» / «برنده شده» where a participle follows.
+                # Strip a leading status qualifier («باز/برنده/معلق/متوقف/لغو …»),
+                # including the compound «لغو شده» / «برنده شده». Matches at
+                # END-OF-STRING too, so the verb-less «فرصت‌های باز» form never
+                # leaves a status word as a company candidate.
                 rest = re.sub(
-                    r"^(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
+                    r"^(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|"
                     r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)"
-                    r"(?:[\s\u200c]+شده)?[\s\u200c]+",
+                    r"(?:[\s\u200c]+شده)?(?:[\s\u200c]+|$)",
+                    "", rest, flags=re.IGNORECASE,
+                ).strip()
+                candidate = _validate_candidate(_candidate_name(rest))
+                if candidate:
+                    return (None, candidate)
+
+        # Lead (سرنخ/لید) forms — entity BEFORE lead term:
+        # «X چند سرنخ دارد/داره؟» / «X چند لید دارد؟» — mirror of the ticket/opportunity
+        # shorthand patterns. Must come BEFORE the "سرنخ‌های X" pattern so
+        # "نیرو فراب چند سرنخ دارد" is not hijacked by ticket logic.
+        m = re.search(
+            r"^(.+?)\s+(?:چند|چه\s*تعداد|چندتا)\s+(?:سرنخ|لید)\s+(?:دارد|داره|است|هست|میباشد)\s*[؟?]?$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            raw = m.group(1).strip()
+            candidate = _validate_candidate(raw)
+            return (None, candidate) if candidate else None
+
+        # Lead (سرنخ/لید) forms: «سرنخ‌های X» / «سرنخ‌های جدید X» /
+        # «لیست سرنخ‌های X» / «تعداد سرنخ‌های X». The سرنخ/لید word and any
+        # status adjective (جدید/تماس/قابل/لغو/…) are question vocabulary, never
+        # part of the name. Placed after the ticket/opportunity branches so a
+        # ticket/opportunity question can never be hijacked by this branch.
+        m = re.search(
+            r"\b(?:لیست|نمایش|نشان)?[\s\u200c]*(?:تعداد|چند|چندتا)?[\s\u200c]*"
+            r"(?:سرنخ|لید)(?:[\s\u200c]*(?:های|هاي|ها|هایی|هايي))?[\s\u200c]+(.+)$",
+            q, re.IGNORECASE,
+        )
+        if m:
+            rest = m.group(1).strip()
+            if rest:
+                if _CUSTOMER_MARKER_RE.search(rest):
+                    name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+                    if name:
+                        return ("customer", name)
+                if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+                    name = normalize_person_name(rest)
+                    if name:
+                        return ("owner", name)
+                # Strip a leading status qualifier (جدید/تماس گرفته شده/قابل پذیرش/
+                # از دیگری خرید کرد/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده).
+                # It must also match at END-OF-STRING (verb-less «سرنخ تماس گرفته شده»),
+                # not only when followed by a space, so a multi-word status never
+                # leaks into the company candidate.
+                rest = re.sub(
+                    r"^(?:جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|"
+                    r"از\s*دیگری\s*خرید\s*(?:کرد|کرده)|"
+                    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|"
+                    r"دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد))"
+                    r"(?:[\s\u200c]+شده)?(?:[\s\u200c]+|$)",
                     "", rest, flags=re.IGNORECASE,
                 ).strip()
                 candidate = _validate_candidate(_candidate_name(rest))
@@ -1569,6 +1930,45 @@ def format_opportunity_answer(customer: str, rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def format_lead_count_answer(company: str, count: int, statuses: list[int] | None) -> str:
+    if not count:
+        return f"شرکتی با نام «{company}» سرنخ یافت نشد.\nمنبع: SQL Server / lead"
+    status_label = ""
+    if statuses:
+        if set(statuses) == {1}:
+            status_label = " (جدید)"
+        elif set(statuses) == {2}:
+            status_label = " (تماس گرفته شده)"
+        elif set(statuses) == {3}:
+            status_label = " (قابل پذیرش)"
+        elif set(statuses) == {4}:
+            status_label = " (از دیگری خرید کرده)"
+        elif set(statuses) == {5}:
+            status_label = " (موفق به تماس نشدیم)"
+        elif set(statuses) == {6}:
+            status_label = " (دیگر علاقمند نیستند)"
+        elif set(statuses) == {7}:
+            status_label = " (لغو شده)"
+    return f"شرکت «{company}» در مجموع {count} سرنخ{status_label} دارد.\nمنبع: SQL Server / lead"
+
+
+def format_lead_answer(company: str, rows: list[dict]) -> str:
+    if not rows:
+        return f"برای شرکت «{company}» سرنخ پیدا نشد.\nمنبع: SQL Server / lead"
+    lines = [f"سرنخ‌های شرکت «{company}» ({len(rows)} مورد):"]
+    for index, row in enumerate(rows, start=1):
+        full_name = row.get("full_name") or "بدون نام"
+        company_name = row.get("company_name") or "نامشخص"
+        subject = row.get("subject") or "بدون موضوع"
+        status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+        created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+        qualified = row.get("qualified_opportunity_id")
+        qualified_str = f" → فرصت: {qualified}" if qualified else ""
+        lines.append(f"{index}) {full_name} ({company_name}) — {subject} — {status} — {created}{qualified_str}")
+    lines.append("منبع: SQL Server / lead")
+    return "\n".join(lines)
+
+
 def format_date_count_answer(day: date, count: int) -> str:
     return f"تعداد تیکت‌های ثبت‌شده در تاریخ {day.isoformat()} برابر {count} است.\nمنبع: SQL Server / incident"
 
@@ -1656,9 +2056,13 @@ _HONORIFIC_RE = re.compile(
 )
 _FUNCTIONAL_ENTITY_RE = re.compile(
     r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
-    r"شده|ثبت|است|هست|بود|دارد|داره|کیست|چیه|"
+    r"شده|شد|شدند|ثبت|است|هست|بود|دارد|داره|دارم|داریم|دارن|دارید|دارند|"
+    r"هستم|هستیم|هستید|هستند|کنم|کنیم|کنند|کیست|چیه|"
     r"چند|چندتا|چندتاست|چندتاس|چنداست|چنده|چقدر|چقدره|کدومه|کدوم|کدامه|"
-    r"میباشد|میباشه|را)\b",
+    r"میباشد|میباشه|را"
+    r"|برنده|موفق|برده|باز|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|پیش[\s\u200c]*فروش"
+    r"|جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|از\s*دیگری\s*خرید\s*(?:کرد|کرده)|"
+    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد))\b",
     re.IGNORECASE,
 )
 # Company/customer marker words that are part of the *question*, not the name.
