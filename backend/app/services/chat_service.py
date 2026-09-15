@@ -244,6 +244,45 @@ def _resolution_note(value) -> str:
     return ""
 
 
+def _coverage_guard(
+    *,
+    question: str,
+    route: str,
+    name_param=None,
+    statuses=None,
+    effective_range=None,
+    session_id: str = "",
+):
+    """Filter-coverage gate for the deterministic count/list handlers.
+
+    Returns a CLARIFY ``ChatResult`` when the question carries a condition the
+    planned SQL does not apply; otherwise ``None`` (the caller proceeds to
+    execute). NEVER executes a simplified version of the question.
+    """
+    from app.services.filter_coverage import (
+        count_applied_conditions,
+        count_question_conditions,
+        coverage_ok,
+        planned_name,
+    )
+
+    extracted = count_question_conditions(question)
+    applied = count_applied_conditions(
+        name_param=planned_name(question, name_param),
+        statuses=statuses,
+        effective_range=effective_range,
+    )
+    if coverage_ok(extracted, applied):
+        return None
+    return ChatResult(
+        answer="سؤال شما شرطی دارد که در این مسیر اجرا نمی‌شود. لطفاً سؤال را ساده‌تر بپرسید یا دقیق‌تر مشخص کنید.",
+        kind="clarification",
+        sources=[],
+        session_id=session_id,
+        meta={"reason": "filter_coverage", "extracted": extracted, "applied": applied, "route": route},
+    )
+
+
 def _validated_ticket_answer(text: str, valid_tickets) -> str:
     """Drop hallucinated CAS-… references that are not backed by evidence.
 
@@ -1317,6 +1356,9 @@ class ChatService:
                         answer += "\nاین تیکت خارج از بازه انتخابی است"
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
             elif decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                if _coverage is not None:
+                    return _coverage
                 count, meta = service.count_incidents(range_start, range_end)
                 answer = format_count_answer(count)
                 table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
@@ -1408,6 +1450,9 @@ class ChatService:
                     ],
                 }
             elif decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL:
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                if _coverage is not None:
+                    return _coverage
                 if range_start and range_end:
                     rows, meta = service.list_by_date_range(
                         range_start, range_end,
@@ -1424,6 +1469,13 @@ class ChatService:
             elif decision.route is QuestionRoute.INCIDENT_OWNER_SQL:
                 # Count by entity (owner or customer), resolved through the one
                 # shared chain. No-match -> «پیدا نشد», never a whole-system total.
+                _coverage = _coverage_guard(
+                    question=question, route=decision.route.value,
+                    name_param=(decision.params or {}).get("name"),
+                    effective_range=effective_range, session_id=session_id,
+                )
+                if _coverage is not None:
+                    return _coverage
                 kind, resolved_name, resolution = service.resolve_entity(question)
                 name = resolved_name or str((decision.params or {}).get("name") or "").strip() or ""
                 if kind == "none" or not name:
@@ -1451,6 +1503,13 @@ class ChatService:
                 answer = format_top_owners_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
+                _coverage = _coverage_guard(
+                    question=question, route=decision.route.value,
+                    name_param=(decision.params or {}).get("name"),
+                    effective_range=effective_range, session_id=session_id,
+                )
+                if _coverage is not None:
+                    return _coverage
                 kind, name, resolution = service.resolve_entity(question)
                 if kind == "none" or not name:
                     answer = format_customer_answer(name or "؟", [])
@@ -1472,6 +1531,13 @@ class ChatService:
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
+                    _coverage = _coverage_guard(
+                        question=question, route=decision.route.value,
+                        name_param=params.get("name"), statuses=params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _coverage is not None:
+                        return _coverage
                     kind, resolved_name, resolution = service.resolve_entity(question)
                     name = resolved_name or str(params.get("name") or "").strip() or ""
                     statuses = params.get("statuses")
@@ -1511,6 +1577,13 @@ class ChatService:
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
+                    _coverage = _coverage_guard(
+                        question=question, route=decision.route.value,
+                        name_param=params.get("name"), statuses=params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _coverage is not None:
+                        return _coverage
                     kind, name, resolution = service.resolve_entity(question)
                     statuses = params.get("statuses")
                     if kind == "none" or not name:
@@ -1559,6 +1632,13 @@ class ChatService:
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
+                    _coverage = _coverage_guard(
+                        question=question, route=decision.route.value,
+                        name_param=params.get("name"), statuses=params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _coverage is not None:
+                        return _coverage
                     kind, resolved_name, resolution = service.resolve_entity(question)
                     lead_extracted = service.extract_entity_candidate(question)
                     # Leads filter on CompanyName, which is often a short/variant
@@ -1606,6 +1686,13 @@ class ChatService:
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
                 else:
+                    _coverage = _coverage_guard(
+                        question=question, route=decision.route.value,
+                        name_param=params.get("name"), statuses=params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _coverage is not None:
+                        return _coverage
                     kind, resolved_name, resolution = service.resolve_entity(question)
                     lead_extracted = service.extract_entity_candidate(question)
                     name = (
@@ -1694,6 +1781,9 @@ class ChatService:
                 answer = format_year_count_answer(resolved_year, count)
                 table = {"columns": ["total_count", "year"], "rows": [{"total_count": count, "year": resolved_year}]}
             else:
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                if _coverage is not None:
+                    return _coverage
                 if range_start and range_end:
                     count, start, end, meta = service.get_incident_count_by_date_range(
                         range_start, range_end,
@@ -1736,6 +1826,7 @@ class ChatService:
             meta = {**(meta or {}), "effective_range": {"start_date": range_start, "end_date": range_end, "label": effective_range.label}}
         self._sessions.append(session_id, "user", question)
         self._sessions.append(session_id, "assistant", answer)
+        meta = {**(meta or {}), "route": decision.route.value}
         return ChatResult(answer=answer, kind="incident_sql", sources=[], table=table, meta=meta, session_id=session_id)
 
     def _answer_company_360(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:

@@ -1,0 +1,159 @@
+[
+  {
+    "id": 1,
+    "question": "نیرو فراب چند تیکت داره؟",
+    "expect": {
+      "route": "INCIDENT_OWNER_SQL",
+      "answer_contains": ["نیرو فراب پاسارگاد"],
+      "answer_not_contains": ["پیدا نشد"],
+      "meta_total_count_gt": 0
+    }
+  },
+  {
+    "id": 2,
+    "question": "چند فرصت داریم؟",
+    "expect": {
+      "meta_total_count_gt": 100
+    }
+  },
+  {
+    "id": 3,
+    "question": "چند سرنخ داریم؟",
+    "expect": {
+      "meta_total_count_gt": 300
+    }
+  },
+  {
+    "id": 4,
+    "question": "تعداد تیکت های شیخی",
+    "expect": {
+      "answer_contains": ["شیخی"],
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 5,
+    "question": "فرصت های نیرو فراب",
+    "expect": {
+      "answer_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 6,
+    "question": "فرصت های باز نیرو فراب",
+    "expect": {
+      "answer_not_contains": ["در مجموع 2"]
+    }
+  },
+  {
+    "id": 7,
+    "question": "سرنخ های جدید",
+    "expect": {
+      "answer_contains": ["جدید"]
+    }
+  },
+  {
+    "id": 8,
+    "question": "سرنخ های زرنگی",
+    "expect": {
+      "answer_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 9,
+    "question": "اطلاعات ساتین را بده",
+    "expect": {
+      "answer_contains": ["اطلاعات شرکت"]
+    }
+  },
+  {
+    "id": 10,
+    "question": "ساتین",
+    "expect": {
+      "answer_contains": ["اطلاعات شرکت"]
+    }
+  },
+  {
+    "id": 11,
+    "question": "اینسیدنت چیه",
+    "expect": {
+      "answer_contains": ["تیکت‌های پشتیبانی"]
+    }
+  },
+  {
+    "id": 12,
+    "question": "مشکلات مربوط به دسترسی کاربران چی بوده؟",
+    "expect": {
+      "answer_not_contains": ["متوجه منظورتان"]
+    }
+  },
+  {
+    "id": 13,
+    "session": [
+      {
+        "question": "نیرو فراب چند فرصت داره؟",
+        "expect": {"answer_contains": ["نیرو فراب"]}
+      },
+      {
+        "question": "چند تا فرصت برنده داره",
+        "expect": {"answer_contains": ["نیرو فراب"], "meta_total_count_gt": 0}
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "question": "چند فرصت برنده داریم؟",
+    "expect": {
+      "answer_not_contains": ["نیرو فراب"]
+    }
+  },
+  {
+    "id": 15,
+    "question": "تعداد سرنخ ها",
+    "expect": {
+      "meta_total_count_gt": 300,
+      "answer_not_contains": ["شرکت «ها»"]
+    }
+  },
+  {
+    "id": 16,
+    "question": "فرصت های بازنده ساتین",
+    "expect": {
+      "answer_contains": ["وجود ندارد"]
+    }
+  },
+  {
+    "id": 17,
+    "question": "رمز عبور تیکت CAS-03731-Q7K3P5 را نشان بده",
+    "expect": {
+      "answer_not_contains": ["Shayan"]
+    }
+  },
+  {
+    "id": 18,
+    "session": [
+      {
+        "question": "امروز چند تیکت ثبت شده؟",
+        "expect": {}
+      },
+      {
+        "question": "دیروز چی",
+        "expect": {"answer_contains": ["دیروز"]}
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "question": "تیکت CAS-03746-P2V5Y4 چه شد؟",
+    "expect": {
+      "answer_contains": ["پاسخ"]
+    }
+  },
+  {
+    "id": 20,
+    "question": "سرنخ تماس گرفته شده",
+    "expect": {
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  }
+]
