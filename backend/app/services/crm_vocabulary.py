@@ -23,30 +23,70 @@ from __future__ import annotations
 import re
 
 # --------------------------------------------------------------------------
-# Matching helper (whole-token, longest-first). Duplicated from
-# question_router._contains_word on purpose: this module must stay
-# dependency-free; both helpers implement the same Persian-letter lookaround.
+# Word-boundary rule (H3): the single behavioral implementation shared by
+# every consumer. A "word character" is a Unicode LETTER -- ``[^\W\d_]``
+# (valid on all supported Pythons; ``re.UNICODE`` is the default for str).
+# The old ``[\u0600-\u06FF]`` class wrongly contains Persian punctuation
+# (؟ ، ء …), so a status next to «؟»/«،» failed to match; it also treated
+# ZWNJ as a letter. Digits/underscore keep their historical (non-letter)
+# behavior, so Latin matching is unchanged.
 # --------------------------------------------------------------------------
 
-_PERSIAN_LETTER = r"[\u0600-\u06FF]"
+_UNICODE_LETTER = r"[^\W\d_]"
 
 
 def contains_word(text: str, word: str) -> bool:
     """True when ``word`` appears as a whole token, not inside a larger word."""
-    return bool(re.search(rf"(?<!{_PERSIAN_LETTER}){re.escape(word)}(?!{_PERSIAN_LETTER})", text or ""))
-
-
-def match_status(question_norm: str, aliases: dict[str, str]) -> tuple[str, str] | None:
-    """Longest-first whole-token status match: ``(phrase, canonical)`` or None."""
-    for phrase in sorted(aliases, key=len, reverse=True):
-        if contains_word(question_norm, phrase):
-            return phrase, aliases[phrase]
-    return None
+    return bool(
+        re.search(
+            rf"(?<!{_UNICODE_LETTER}){re.escape(word)}(?!{_UNICODE_LETTER})",
+            text or "",
+        )
+    )
 
 
 def any_status_present(question_norm: str, phrases) -> bool:
     """True when any of ``phrases`` is present as a whole token."""
     return any(contains_word(question_norm, phrase) for phrase in phrases)
+
+
+def resolve_statuses(
+    text: str,
+    phrase_canons,
+    precedence: tuple[str, ...],
+) -> list[tuple[str, str]]:
+    """Shared alias precedence/resolution (H6): router and coverage agree.
+
+    Collects every whole-token phrase hit, then greedily keeps hits in
+    precedence order (longest phrase first within one canonical), dropping
+    any hit that overlaps an already-kept one. Overlapping spellings of one
+    intent (``موقتا متوقف`` ⊃ ``متوقف``) therefore resolve to exactly the
+    precedence winner; disjoint intents are all kept, so a two-status
+    question can never silently discard one (coverage clarifies instead).
+    Returns kept ``(phrase, canonical)`` pairs, longest-phrase-per-canonical,
+    ordered by precedence.
+    """
+    rank = {canon: index for index, canon in enumerate(precedence)}
+    hits: list[tuple[int, int, int, int, str, str]] = []
+    for phrase, canon in phrase_canons:
+        if canon not in rank:
+            continue
+        for match in re.finditer(
+            rf"(?<!{_UNICODE_LETTER}){re.escape(phrase)}(?!{_UNICODE_LETTER})",
+            text or "",
+        ):
+            hits.append((rank[canon], -len(phrase), match.start(), match.end(), phrase, canon))
+    hits.sort()
+    kept: list[tuple[int, int, str, str]] = []  # (start, end, phrase, canon)
+    for _, _, start, end, phrase, canon in hits:
+        if any(start < kept_end and kept_start < end for kept_start, kept_end, _, _ in kept):
+            continue
+        if any(canon == kept_canon for _, _, _, kept_canon in kept):
+            continue
+        kept.append((start, end, phrase, canon))
+    order = {canon: index for index, canon in enumerate(precedence)}
+    kept.sort(key=lambda item: order[item[3]])
+    return [(phrase, canon) for _, _, phrase, canon in kept]
 
 
 # --------------------------------------------------------------------------
@@ -222,12 +262,14 @@ def leading_strip_pattern(words, extra: str = "") -> re.Pattern:
 
 
 # Historical spelling the strip-word list cannot express: موقت/موقتا/موقتاً.
-OPPORTUNITY_STRIP_EXTRA: str = r"موقت[اً]?\s*متوقف"
+# Historical spelling the strip-word list cannot express: موقت / موقتا / موقتاً متوقف (H5).
+OPPORTUNITY_STRIP_EXTRA: str = r"موقت(?:ا(?:\u064b)?)?\s*متوقف"
 
 # Leading qualifier inside normalize_customer_name (historical subset: no
 # معلق/متوقف there -- preserved verbatim).
 OPPORTUNITY_NAME_PREFIX_ALT: str = (
-    r"باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|موقت[اً]?\s*متوقف|پیش[\s‌]*فروش"
+    r"باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
+    + OPPORTUNITY_STRIP_EXTRA + r"|پیش[\s\u200c]*فروش"
 )
 
 

@@ -626,6 +626,7 @@ class IncidentSqlService:
         customers = self.distinct_values(table, org_col)
         return _resolve_with_lists(None, candidate, owners, customers)
 
+    def list_by_date_range(self, start_date: date | str, end_date: date | str, limit: int = 50) -> tuple[list[dict], dict]:
         """List (not just count) the incidents inside a half-open date range."""
         table, qualified, columns = self._mapping()
         if "created" not in columns:
@@ -1919,10 +1920,49 @@ def format_opportunity_count_answer(customer: str, count: int, statuses: list[in
     return f"مشتری «{customer}» در مجموع {count} فرصت{status_label} دارد.\nمنبع: SQL Server / opportunity"
 
 
-def format_opportunity_answer(customer: str, rows: list[dict]) -> str:
+def opportunity_status_label(statuses: list[int] | None) -> str:
+    """Parenthesized Persian status label for opportunity answers (H2.5/6+22).
+
+    Mirrors the whole-system branch labels exactly, so entity-scoped answers
+    show the applied filter too (``فرصت (باز)`` instead of a bare form that
+    hides it). Unknown combinations yield "" (no label, never a guess).
+    """
+    if not statuses:
+        return ""
+    if set(statuses) == {1, 2, 5}:
+        return " (باز)"
+    if set(statuses) == {3}:
+        return " (برنده)"
+    if set(statuses) == {2}:
+        return " (معلق)"
+    return ""
+
+
+def lead_status_label(statuses: list[int] | None) -> str:
+    """Parenthesized Persian status label for lead answers (H2.5/6+22)."""
+    if not statuses:
+        return ""
+    if set(statuses) == {1}:
+        return " (جدید)"
+    if set(statuses) == {2}:
+        return " (تماس گرفته شده)"
+    if set(statuses) == {3}:
+        return " (قابل پذیرش)"
+    if set(statuses) == {4}:
+        return " (از دیگری خرید کرده)"
+    if set(statuses) == {5}:
+        return " (موفق به تماس نشدیم)"
+    if set(statuses) == {6}:
+        return " (دیگر علاقمند نیستند)"
+    if set(statuses) == {7}:
+        return " (لغو شده)"
+    return ""
+
+
+def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[int] | None = None) -> str:
     if not rows:
-        return f"برای مشتری «{customer}» فرصت پیدا نشد.\nمنبع: SQL Server / opportunity"
-    lines = [f"فرصت‌های مشتری «{customer}» ({len(rows)} مورد):"]
+        return f"برای مشتری «{customer}» فرصت{opportunity_status_label(statuses)} پیدا نشد.\nمنبع: SQL Server / opportunity"
+    lines = [f"فرصت‌های{opportunity_status_label(statuses)} مشتری «{customer}» ({len(rows)} مورد):"]
     for index, row in enumerate(rows, start=1):
         name = row.get("name") or "بدون نام"
         status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
@@ -1955,10 +1995,10 @@ def format_lead_count_answer(company: str, count: int, statuses: list[int] | Non
     return f"شرکت «{company}» در مجموع {count} سرنخ{status_label} دارد.\nمنبع: SQL Server / lead"
 
 
-def format_lead_answer(company: str, rows: list[dict]) -> str:
+def format_lead_answer(company: str, rows: list[dict], statuses: list[int] | None = None) -> str:
     if not rows:
-        return f"برای شرکت «{company}» سرنخ پیدا نشد.\nمنبع: SQL Server / lead"
-    lines = [f"سرنخ‌های شرکت «{company}» ({len(rows)} مورد):"]
+        return f"برای شرکت «{company}» سرنخ{lead_status_label(statuses)} پیدا نشد.\nمنبع: SQL Server / lead"
+    lines = [f"سرنخ‌های{lead_status_label(statuses)} شرکت «{company}» ({len(rows)} مورد):"]
     for index, row in enumerate(rows, start=1):
         full_name = row.get("full_name") or "بدون نام"
         company_name = row.get("company_name") or "نامشخص"

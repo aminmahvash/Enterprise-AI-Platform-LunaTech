@@ -75,47 +75,41 @@ def _high_confidence_name(question: str) -> str:
         return ""
     return name
 
-def _matched_canonical_status(
-    question_norm: str,
-    aliases: dict[str, str],
-    precedence: tuple[str, ...],
-) -> str | None:
-    present: dict[str, str] = {}
+def _question_statuses(question_norm: str, route: str | None = None) -> set[str]:
+    """Namespaced canonical statuses in the question (H4/H6).
 
-    for phrase, canonical in aliases.items():
-        if (
-            crm_vocabulary.contains_word(question_norm, phrase)
-            and len(phrase) > len(present.get(canonical, ""))
-        ):
-            present[canonical] = phrase
-
-    for canonical in precedence:
-        if canonical in present:
-            return canonical
-
-    return None
-
-def _question_statuses(question_norm: str) -> set[str]:
+    The ROUTE is authoritative for the status namespace: OPPORTUNITY_*
+    routes read Opportunity vocabulary only, LEAD_* routes Lead vocabulary
+    only, so a status word is never accidentally extracted with foreign
+    semantics (e.g. a Lead follow-up fragment carrying no سرنخ token still
+    resolves its Lead status). The shared greedy-overlap resolver
+    (:func:`crm_vocabulary.resolve_statuses`) is the same logic the router
+    uses: overlapping spellings of one intent collapse to the precedence
+    winner, disjoint intents are all kept.
+    With ``route=None`` (low-level utility calls) both namespaces are
+    scanned explicitly -- a documented superset that may over-extract
+    (fail-closed toward clarification), never under-extract.
+    """
+    route_name = str(route or "")
+    namespaces: list[tuple[str, dict[str, str], tuple[str, ...]]]
+    if route_name.startswith("OPPORTUNITY_"):
+        namespaces = [("opp", crm_vocabulary.OPPORTUNITY_STATUS_ALIASES, crm_vocabulary.OPPORTUNITY_PRECEDENCE)]
+    elif route_name.startswith("LEAD_"):
+        # Full aliases (not the router subset): a variant the router does
+        # not map (e.g. «نکردیم») is still a question-side condition no plan
+        # covers, so it must surface as missing, never be silently ignored.
+        namespaces = [("lead", crm_vocabulary.LEAD_STATUS_ALIASES, crm_vocabulary.LEAD_PRECEDENCE)]
+    else:
+        namespaces = [
+            ("opp", crm_vocabulary.OPPORTUNITY_STATUS_ALIASES, crm_vocabulary.OPPORTUNITY_PRECEDENCE),
+            ("lead", crm_vocabulary.LEAD_STATUS_ALIASES, crm_vocabulary.LEAD_PRECEDENCE),
+        ]
     found: set[str] = set()
-
-    if "فرصت" in question_norm:
-        canonical = _matched_canonical_status(
-            question_norm,
-            crm_vocabulary.OPPORTUNITY_STATUS_ALIASES,
-            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
-        )
-        if canonical:
-            found.add(f"opp:{canonical}")
-
-    if "سرنخ" in question_norm or "لید" in question_norm:
-        canonical = _matched_canonical_status(
-            question_norm,
-            crm_vocabulary.LEAD_STATUS_ALIASES,
-            crm_vocabulary.LEAD_PRECEDENCE,
-        )
-        if canonical:
-            found.add(f"lead:{canonical}")
-
+    for prefix, aliases, precedence in namespaces:
+        for _phrase, canon in crm_vocabulary.resolve_statuses(
+            question_norm, aliases.items(), precedence
+        ):
+            found.add(f"{prefix}:{canon}")
     return found
 
 
@@ -141,8 +135,14 @@ def _question_semantic(question_norm: str) -> set[str]:
     return {term for term in _SEMANTIC_FILTER_TERMS if term in (question_norm or "")}
 
 
-def extract_question_conditions(question: str) -> FilterSet:
-    """High-confidence condition VALUES in the question, per dimension."""
+def extract_question_conditions(question: str, *, route: str | None = None) -> FilterSet:
+    """High-confidence condition VALUES in the question, per dimension.
+
+    ``route`` is authoritative for the status namespace (H4): pass the
+    effective route so a subject-less follow-up on a LEAD_* route still
+    resolves its Lead status. With ``route=None`` both CRM namespaces are
+    scanned explicitly (documented superset -- see :func:`_question_statuses`).
+    """
     question_norm = _norm(question or "")
     if not question_norm:
         return FilterSet()
@@ -153,7 +153,7 @@ def extract_question_conditions(question: str) -> FilterSet:
         entity = {name}
     return FilterSet(
         entity=entity,
-        status=_question_statuses(question_norm),
+        status=_question_statuses(question_norm, route=route),
         date=_question_date(question or "", question_norm),
         semantic=_question_semantic(question_norm),
     )

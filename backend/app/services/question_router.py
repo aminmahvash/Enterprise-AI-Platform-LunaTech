@@ -217,11 +217,14 @@ def _norm(text: str) -> str:
 def _contains_word(text: str, word: str) -> bool:
     """True when ``word`` appears as a whole token, not inside a larger word.
 
+    H3: delegates to the single behavioral implementation in
+    :mod:`crm_vocabulary` (Unicode-letter boundaries). Kept under this name
+    so existing call sites keep working.
+
     Plain substring matching made «باز» match inside «بازنده», so an unknown
-    status was silently read as the OPEN filter. The lookarounds check the
-    neighbouring characters are not Persian letters.
+    status was silently read as the OPEN filter.
     """
-    return bool(re.search(rf"(?<![\u0600-\u06FF]){re.escape(word)}(?![\u0600-\u06FF])", text))
+    return crm_vocabulary.contains_word(text, word)
 
 
 def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
@@ -904,18 +907,19 @@ class QuestionRouter:
         if any(t in q for t in _OPPORTUNITY_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
-            _present: dict[str, str] = {}
+            # H6: the shared greedy-overlap resolver -- the same resolution
+            # the coverage guard uses. Element [0] is the precedence winner
+            # (identical to the historical elif chain).
+            _resolved = crm_vocabulary.resolve_statuses(
+                q,
+                crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+                crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+            )
             _num = re.search(r"وضعیت\s*(\d{1,2})", q)
             if _num:
                 statuses = [int(_num.group(1))]
-            else:
-                for _phrase, _canon in crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items():
-                    if _contains_word(q, _phrase) and len(_phrase) > len(_present.get(_canon, "")):
-                        _present[_canon] = _phrase
-                for _canon in crm_vocabulary.OPPORTUNITY_PRECEDENCE:
-                    if _canon in _present and _canon in crm_vocabulary.OPPORTUNITY_STATUS_CODES:
-                        statuses = list(crm_vocabulary.OPPORTUNITY_STATUS_CODES[_canon])
-                        break
+            elif _resolved and _resolved[0][1] in crm_vocabulary.OPPORTUNITY_STATUS_CODES:
+                statuses = list(crm_vocabulary.OPPORTUNITY_STATUS_CODES[_resolved[0][1]])
             # Unknown status is honest for BOTH the count form
             # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
             # a lost-status word («بازنده/باخته/از دست رفته») has no StatusCode
@@ -924,7 +928,8 @@ class QuestionRouter:
             # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
             # while silently dropping the status (that asymmetry was the bug).
             unknown_status = None
-            lost_word = _present.get("lost")
+            _lost_phrases = [phrase for phrase, canon in _resolved if canon == "lost"]
+            lost_word = max(_lost_phrases, key=len) if _lost_phrases else None
             _known_present = crm_vocabulary.any_status_present(q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS)
             if lost_word:
                 unknown_status = lost_word
@@ -979,14 +984,17 @@ class QuestionRouter:
         if any(t in q for t in _LEAD_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
+            # H6: shared resolver over the exact historical router variants.
+            _lead_resolved = crm_vocabulary.resolve_statuses(
+                q,
+                crm_vocabulary.LEAD_ROUTER_PHRASES,
+                crm_vocabulary.LEAD_PRECEDENCE,
+            )
             _num = re.search(r"وضعیت\s*(\d{1,2})", q)
             if _num:
                 statuses = [int(_num.group(1))]
-            else:
-                for _phrase, _canon in crm_vocabulary.LEAD_ROUTER_PHRASES:
-                    if _contains_word(q, _phrase):
-                        statuses = list(crm_vocabulary.LEAD_STATUS_CODES[_canon])
-                        break
+            elif _lead_resolved:
+                statuses = list(crm_vocabulary.LEAD_STATUS_CODES[_lead_resolved[0][1]])
             # Unknown status is honest ONLY for the count form
             # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
             # company (status interpretation only for a KNOWN status word).

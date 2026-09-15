@@ -214,5 +214,27 @@
       "answer_contains": ["(باز)"],
       "answer_not_contains": ["برنده"]
     }
+  },
+  {
+    "id": 27,
+    "session": [
+      {
+        "question": "سرنخ‌های نیرو فراب را بده",
+        "expect": {
+          "route": "LEAD_LIST_SQL",
+          "answer_contains": ["نیرو فراب"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "question": "موفق به تماس نشدیم",
+        "expect": {
+          "route": "LEAD_COUNT_SQL",
+          "answer_contains": ["نیرو فراب"],
+          "answer_not_contains": ["در کل"],
+          "meta_query_executed": true
+        }
+      }
+    ]
   }
 ]

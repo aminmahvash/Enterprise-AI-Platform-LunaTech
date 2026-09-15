@@ -160,6 +160,32 @@ def _check_turn(question: str, expect: dict, result, case_id) -> list[tuple[str,
             failures.append(("meta", "meta_total_count_gt", "no total_count in result", f"> {threshold}"))
         elif not (total > threshold):
             failures.append(("meta", "meta_total_count_gt", f"total_count={total}", f"> {threshold}"))
+    # H2: asserted meta keys (route above is actually checked -- a wrong
+    # route fails here; these three make committed expectations like
+    # case 16/23/24 meaningful instead of silently ignored).
+    meta = getattr(result, "meta", None) or {}
+    if "meta_query_executed" in expect:
+        actual_qe = meta.get("query_executed") if isinstance(meta, dict) else None
+        if actual_qe is not expect["meta_query_executed"]:
+            failures.append(("meta", "meta_query_executed", _truncate(actual_qe), str(expect["meta_query_executed"])))
+    if "meta_reason" in expect:
+        actual_reason = meta.get("reason") if isinstance(meta, dict) else None
+        if actual_reason != expect["meta_reason"]:
+            failures.append(("meta", "meta_reason", _truncate(actual_reason), str(expect["meta_reason"])))
+    if "meta_missing_conditions" in expect:
+        actual_missing = meta.get("missing_conditions") if isinstance(meta, dict) else None
+        expected_missing = {
+            str(dim): sorted(str(v) for v in (values or []))
+            for dim, values in (expect["meta_missing_conditions"] or {}).items()
+        }
+        normalized_actual = None
+        if isinstance(actual_missing, dict):
+            normalized_actual = {
+                str(dim): sorted(str(v) for v in (values or []))
+                for dim, values in actual_missing.items()
+            }
+        if normalized_actual != expected_missing:
+            failures.append(("meta", "meta_missing_conditions", _truncate(normalized_actual), _truncate(expected_missing)))
     return failures
 
 

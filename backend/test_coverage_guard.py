@@ -111,6 +111,96 @@ def _range(start: str, end: str):
     return r
 
 
+def test_route_aware_status_extraction() -> None:
+    """H4: the route is authoritative for the status namespace."""
+    print("H4) route-aware status extraction")
+    # 1) Lead follow-up fragment on a LEAD route: canonical contact-failed.
+    lead = extract_question_conditions("موفق به تماس نشدیم", route="LEAD_LIST_SQL")
+    check("lead statuses", lead.status, {"lead:contact_failed"})
+    # 2) Same text on an OPPORTUNITY route: no Lead semantics.
+    opp = extract_question_conditions("موفق به تماس نشدیم", route="OPPORTUNITY_LIST_SQL")
+    check_true("no lead: on opp route", not any(s.startswith("lead:") for s in opp.status), f"got {opp.status}")
+    # 3) Absent route: explicit documented superset (both namespaces).
+    both = extract_question_conditions("موفق به تماس نشدیم")
+    check_true("unscoped covers lead", "lead:contact_failed" in both.status, f"got {both.status}")
+    # 4) The rebuilt follow-up agrees with its plan (no missing -> executes).
+    rebuilt = extract_question_conditions(
+        "نیرو فراب چند سرنخ موفق به تماس نشدیم دارد؟", route="LEAD_COUNT_SQL",
+    )
+    applied = conditions_from_query_plan(
+        route="LEAD_COUNT_SQL", name_param="نیرو فراب", statuses=[5],
+    )
+    check("follow-up plan executes", missing_conditions(rebuilt, applied), {})
+
+
+def test_shared_precedence() -> None:
+    """H6: router and coverage resolve overlapping aliases identically."""
+    print("H6) shared precedence resolution")
+    from app.services import crm_vocabulary as vocab
+    from app.services.question_router import _norm
+
+    opp_items = vocab.OPPORTUNITY_STATUS_ALIASES.items()
+    opp_prec = vocab.OPPORTUNITY_PRECEDENCE
+    check(
+        "موقتا متوقف single onhold",
+        [c for _, c in vocab.resolve_statuses(_norm("فرصت های موقتا متوقف ساتین"), opp_items, opp_prec)],
+        ["onhold"],
+    )
+    check(
+        "متوقف consistent",
+        [c for _, c in vocab.resolve_statuses(_norm("فرصت های متوقف ساتین"), opp_items, opp_prec)],
+        ["onhold"],
+    )
+    check(
+        "بازنده lost only",
+        [c for _, c in vocab.resolve_statuses(_norm("فرصت های بازنده ساتین"), opp_items, opp_prec)],
+        ["lost"],
+    )
+    multi = vocab.resolve_statuses(_norm("فرصت های باز برنده ساتین"), opp_items, opp_prec)
+    check("disjoint multi kept", [c for _, c in multi], ["open", "won"])
+    # ... so coverage clarifies instead of silently discarding «won».
+    multi_extracted = extract_question_conditions(
+        "فرصت‌های باز برنده ساتین", route="OPPORTUNITY_LIST_SQL",
+    )
+    multi_applied = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 5],
+    )
+    check_true(
+        "two-status clarifies",
+        "status" in missing_conditions(multi_extracted, multi_applied),
+        "must not silently discard one status",
+    )
+    # ... while a single overlapping spelling executes (H5: no false clarify).
+    single_extracted = extract_question_conditions(
+        "فرصت‌های موقتا متوقف ساتین", route="OPPORTUNITY_LIST_SQL",
+    )
+    single_applied = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[2],
+    )
+    check("single spelling executes", missing_conditions(single_extracted, single_applied), {})
+
+
+def test_h5_strip_variants() -> None:
+    """H5: موقت/موقتا/موقتاً strip identically with one canonical status."""
+    print("H5) موقت spelling variants")
+    from app.services.incident_sql import IncidentSqlService as _S
+
+    for form in ("موقت متوقف ساتین", "موقتا متوقف ساتین", "موقتاً متوقف ساتین"):
+        question = "فرصت‌های " + form
+        extracted = _S.extract_entity_candidate(question)
+        name = (extracted or (None, None))[1]
+        check(f"entity {form}", name, "ساتین")
+        conditions = extract_question_conditions(question, route="OPPORTUNITY_LIST_SQL")
+        check(f"status {form}", conditions.status, {"opp:onhold"})
+    # H3 regression pin: punctuation-adjacent matching still works here.
+    from app.services import crm_vocabulary as vocab
+
+    check_true(
+        "boundary برنده؟",
+        vocab.contains_word("چند فرصت برنده؟", "برنده"),
+    )
+
+
 def test_sql_not_executed() -> None:
     """P2.3: a coverage clarification never reaches the SQL executor."""
     print("P2.3) clarification short-circuits before SQL")
@@ -137,6 +227,9 @@ def test_sql_not_executed() -> None:
 def main() -> int:
     test_planned_name_removed()
     test_dimension_missing()
+    test_route_aware_status_extraction()
+    test_shared_precedence()
+    test_h5_strip_variants()
     test_sql_not_executed()
     if FAILURES:
         print(f"COVERAGE_GUARD: {len(FAILURES)} FAILURES: {FAILURES}")

@@ -111,6 +111,34 @@ def _slot_status_phrase(fragment: str, subject: str) -> str:
     return ""
 
 
+def _vocab_status_phrase(fragment: str, subject: str) -> str:
+    """Status phrase from the SHARED vocabulary (H4 follow-up fix).
+
+    ``_slot_status_phrase`` only knows the historical slot subset, so a
+    follow-up carrying another router-recognized variant (e.g. «نشدیم» next
+    to «نشدم») lost its table route and degraded to an unrelated ticket
+    entity search. This matches the full subject namespace with the same
+    whole-token rule and returns the longest matched phrase ("" when none),
+    so the rebuilt question keeps the previous company AND the status.
+    """
+    from app.services.question_router import _norm as _router_norm
+
+    qn = _router_norm(fragment or "")
+    if subject == "سرنخ":
+        resolved = crm_vocabulary.resolve_statuses(
+            qn,
+            crm_vocabulary.LEAD_STATUS_ALIASES.items(),
+            crm_vocabulary.LEAD_PRECEDENCE,
+        )
+    else:
+        resolved = crm_vocabulary.resolve_statuses(
+            qn,
+            crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+        )
+    return resolved[0][0] if resolved else ""
+
+
 def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
@@ -140,7 +168,7 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
         # A company named IN the fragment wins over the previous one.
         if prev_entity and not _previous_entity_name(q):
             has_subject = subject in q or ("لید" in q and subject == "سرنخ")
-            status_phrase = _slot_status_phrase(q, subject)
+            status_phrase = _slot_status_phrase(q, subject) or _vocab_status_phrase(q, subject)
             if has_subject or status_phrase:
                 parts = [prev_entity, "چند", subject]
                 if status_phrase:
@@ -264,7 +292,7 @@ def _coverage_guard(
         missing_conditions,
     )
 
-    extracted = extract_question_conditions(question)
+    extracted = extract_question_conditions(question, route=route)
     applied = conditions_from_query_plan(
         route=route,
         name_param=name_param,
@@ -1535,7 +1563,7 @@ class ChatService:
                         "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
                     )
                     table = {"columns": [], "rows": []}
-                    meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
+                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
@@ -1581,7 +1609,7 @@ class ChatService:
                         "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
                     )
                     table = {"columns": [], "rows": []}
-                    meta = {"source_type": "opportunity_sql", "query_executed": False, "unknown_status": unknown_status}
+                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
@@ -1625,7 +1653,7 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        answer = format_opportunity_answer(name, rows) + _resolution_note(resolution)
+                        answer = format_opportunity_answer(name, rows, statuses) + _resolution_note(resolution)
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.LEAD_COUNT_SQL:
                 # Count leads for a company (resolved via unified chain), or whole-system with status filter
@@ -1636,7 +1664,7 @@ class ChatService:
                     # Unknown status word - return honest error message
                     answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
                     table = {"columns": [], "rows": []}
-                    meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
+                    meta = {"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
@@ -1690,7 +1718,7 @@ class ChatService:
                     # Unknown status word - return honest error message
                     answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
                     table = {"columns": [], "rows": []}
-                    meta = {"source_type": "lead_sql", "query_executed": False, "unknown_status": unknown_status}
+                    meta = {"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
@@ -1760,7 +1788,7 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_leads_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        answer = format_lead_answer(name, rows) + _resolution_note(resolution)
+                        answer = format_lead_answer(name, rows, statuses) + _resolution_note(resolution)
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"

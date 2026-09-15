@@ -736,6 +736,31 @@ def test_glued_verb_extraction() -> None:
     check("'داینامیکس چیه' -> sql_agent (not entity)", route("داینامیکس چیه") not in (QuestionRoute.INCIDENT_OWNER_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL, QuestionRoute.INCIDENT_LATEST_ENTITY_SQL), True)
 
 
+def test_unicode_word_boundary() -> None:
+    """H3: one shared Unicode-letter boundary for status/word matching."""
+    print("M) unicode word boundary (shared implementation)")
+    from app.services import crm_vocabulary
+    from app.services.question_router import _contains_word as router_contains
+
+    cw = crm_vocabulary.contains_word
+    # Required probes: punctuation-adjacent phrases match ...
+    check("برنده؟ matches", cw("چند فرصت برنده؟", "برنده"), True)
+    check("برنده، matches", cw("فرصت برنده، ساتین", "برنده"), True)
+    # ... while a status inside a larger word never matches.
+    check("باز not in بازنده", cw("فرصت بازنده", "باز"), False)
+    check("بازنده matches", cw("فرصت بازنده ساتین", "بازنده"), True)
+    # Router delegates to the single implementation.
+    check("router delegates (punct)", router_contains("چند فرصت برنده؟", "برنده"), True)
+    check("router delegates (inside)", router_contains("فرصت بازنده", "باز"), False)
+    # Latin behavior unchanged.
+    check("latin token", cw("ticket CAS-03729-J4M1M2", "CAS-03729-J4M1M2"), True)
+    check("latin prefix is a token", cw("وضعیت 3", "3"), True)
+    # نیم‌فاصله behavior: ZWNJ is a boundary, not a letter.
+    check("zwnj spelling matches itself", cw("پیش‌فروش", "پیش‌فروش"), True)
+    check("space spelling matches itself", cw("پیش فروش", "پیش فروش"), True)
+    check("space vs zwnj still distinct", cw("پیش‌فروش", "پیش فروش"), False)
+
+
 def main() -> int:
     for test in (
         test_general_chat_routes,
@@ -764,6 +789,7 @@ def main() -> int:
         test_phase3_features,
         test_surrender_and_verbose,
         test_glued_verb_extraction,
+        test_unicode_word_boundary,
     ):
         test()
         print()
