@@ -42,7 +42,9 @@
     "id": 6,
     "question": "فرصت های باز نیرو فراب",
     "expect": {
-      "answer_not_contains": ["در مجموع 2"]
+    "route": "OPPORTUNITY_LIST_SQL",
+    "answer_contains": ["(باز)"],
+    "answer_not_contains": ["برنده"]
     }
   },
   {
@@ -119,7 +121,10 @@
     "id": 16,
     "question": "فرصت های بازنده ساتین",
     "expect": {
-      "answer_contains": ["وجود ندارد"]
+      "route": "OPPORTUNITY_LIST_SQL",
+      "answer_contains": ["وجود ندارد"],
+      "meta_reason": "unknown_status",
+      "meta_query_executed": false
     }
   },
   {
@@ -168,22 +173,30 @@
     "id": 22,
     "question": "سرنخ‌های جدید نیرو فراب",
     "expect": {
-      "answer_contains": ["نیرو فراب"]
+      "answer_contains": ["نیرو فراب", "جدید"]
     }
   },
   {
     "id": 23,
     "question": "فرصت‌های برنده این ماه",
     "expect": {
-      "answer_contains": ["برنده", "بازه مؤثر"]
+      "route": "OPPORTUNITY_LIST_SQL",
+      "answer_contains": ["برنده", "بازه مؤثر"],
+      "meta_query_executed": true
     }
   },
   {
     "id": 24,
     "question": "فرصت‌های فوری ساتین",
     "expect": {
+      "route": "OPPORTUNITY_LIST_SQL",
       "answer_contains": ["شرطی"],
-      "answer_not_contains": ["برنده"]
+      "answer_not_contains": ["برنده"],
+      "meta_reason": "filter_coverage",
+      "meta_query_executed": false,
+      "meta_missing_conditions": {
+        "semantic": ["فوری"]
+      }
     }
   },
   {

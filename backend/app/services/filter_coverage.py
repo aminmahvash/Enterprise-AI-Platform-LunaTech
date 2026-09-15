@@ -75,16 +75,47 @@ def _high_confidence_name(question: str) -> str:
         return ""
     return name
 
+def _matched_canonical_status(
+    question_norm: str,
+    aliases: dict[str, str],
+    precedence: tuple[str, ...],
+) -> str | None:
+    present: dict[str, str] = {}
+
+    for phrase, canonical in aliases.items():
+        if (
+            crm_vocabulary.contains_word(question_norm, phrase)
+            and len(phrase) > len(present.get(canonical, ""))
+        ):
+            present[canonical] = phrase
+
+    for canonical in precedence:
+        if canonical in present:
+            return canonical
+
+    return None
 
 def _question_statuses(question_norm: str) -> set[str]:
-    """Namespaced canonical statuses present in the question (whole-token)."""
     found: set[str] = set()
-    for phrase, canon in crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items():
-        if crm_vocabulary.contains_word(question_norm, phrase):
-            found.add(f"opp:{canon}")
-    for phrase, canon in crm_vocabulary.LEAD_STATUS_ALIASES.items():
-        if crm_vocabulary.contains_word(question_norm, phrase):
-            found.add(f"lead:{canon}")
+
+    if "فرصت" in question_norm:
+        canonical = _matched_canonical_status(
+            question_norm,
+            crm_vocabulary.OPPORTUNITY_STATUS_ALIASES,
+            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+        )
+        if canonical:
+            found.add(f"opp:{canonical}")
+
+    if "سرنخ" in question_norm or "لید" in question_norm:
+        canonical = _matched_canonical_status(
+            question_norm,
+            crm_vocabulary.LEAD_STATUS_ALIASES,
+            crm_vocabulary.LEAD_PRECEDENCE,
+        )
+        if canonical:
+            found.add(f"lead:{canonical}")
+
     return found
 
 

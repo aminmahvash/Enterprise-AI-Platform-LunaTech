@@ -65,7 +65,6 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
     "برنده": "won",
     "موفق": "won",
     "برده": "won",
-    "وعده": "won",
     "معلق": "onhold",
     "متوقف": "onhold",
     "از دست رفته": "lost",
