@@ -17,11 +17,26 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import Enum
 
+from app.services import crm_vocabulary
 from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name
 from app.services import timefilter
 
 
 logger = logging.getLogger(__name__)
+
+
+def _entity_params(question: str) -> dict | None:
+    """Route params carrying the extracted entity name (P2.2).
+
+    The filter-coverage guard builds its plan conditions ONLY from these
+    values (never re-derived from the question text), so an entity-count
+    decision must carry the name it was routed on. Returns ``None`` when no
+    high-confidence name is present (whole-system intent, unchanged).
+    """
+    candidate = IncidentSqlService.extract_entity_candidate(question)
+    if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+        return {"name": candidate[1]}
+    return None
 
 
 class QuestionRoute(str, Enum):
@@ -876,34 +891,31 @@ class QuestionRouter:
         # OPEN statuses = {1, 2, 5}; WON = {3}; ON_HOLD = {2}
         # Note: ZWNJ is normalised to a space by _norm(), so «فرصت‌ها» -> «فرصت ها».
         # Verb/pronoun tokens that must never be read as a status or a name.
+        # P2.1: status words come from crm_vocabulary (the one shared module);
+        # precedence mirrors the historical elif chain (onhold > open > won),
+        # "lost" overrides everything (unknown-status message, P1.2), and
+        # "cancelled" words apply no filter (historical behavior).
         _COUNT_VERBS = frozenset({
             "دارم", "داریم", "دارن", "دارید", "داره", "دارد",
             "هستم", "هستیم", "هستید", "هستند", "هست", "است",
             "شد", "شدند", "کنم", "کنیم", "کنند",
         })
         _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
-        _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
-        _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
-        _OPPORTUNITY_ON_HOLD = ("معلق", "متوقف")
-        # P1.2: lost-status words. This tenant's Dynamics opportunity
-        # StatusCode has no "lost" value (verified: 1=در جریان، 2=متوقف،
-        # 3=برنده، 4=لغو، 5=پیش‌فروش), so a lost word maps to the honest
-        # unknown-status message, never to a filter. Longest first so the
-        # compound «از دست رفته» wins over its parts. Whole-token matching
-        # via _contains_word (existing helper).
-        _OPPORTUNITY_LOST = ("از دست رفته", "بازنده", "باخته")
         if any(t in q for t in _OPPORTUNITY_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
+            _present: dict[str, str] = {}
             _num = re.search(r"وضعیت\s*(\d{1,2})", q)
             if _num:
                 statuses = [int(_num.group(1))]
-            elif any(_contains_word(q, t) for t in _OPPORTUNITY_ON_HOLD):
-                statuses = [2]
-            elif any(_contains_word(q, t) for t in _OPPORTUNITY_OPEN):
-                statuses = [1, 2, 5]
-            elif any(_contains_word(q, t) for t in _OPPORTUNITY_WON):
-                statuses = [3]
+            else:
+                for _phrase, _canon in crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items():
+                    if _contains_word(q, _phrase) and len(_phrase) > len(_present.get(_canon, "")):
+                        _present[_canon] = _phrase
+                for _canon in crm_vocabulary.OPPORTUNITY_PRECEDENCE:
+                    if _canon in _present and _canon in crm_vocabulary.OPPORTUNITY_STATUS_CODES:
+                        statuses = list(crm_vocabulary.OPPORTUNITY_STATUS_CODES[_canon])
+                        break
             # Unknown status is honest for BOTH the count form
             # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
             # a lost-status word («بازنده/باخته/از دست رفته») has no StatusCode
@@ -912,11 +924,8 @@ class QuestionRouter:
             # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
             # while silently dropping the status (that asymmetry was the bug).
             unknown_status = None
-            lost_word = next((t for t in _OPPORTUNITY_LOST if _contains_word(q, t)), None)
-            _known_present = any(
-                _contains_word(q, s)
-                for s in (*_OPPORTUNITY_OPEN, *_OPPORTUNITY_WON, *_OPPORTUNITY_ON_HOLD, *_OPPORTUNITY_LOST)
-            )
+            lost_word = _present.get("lost")
+            _known_present = crm_vocabulary.any_status_present(q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS)
             if lost_word:
                 unknown_status = lost_word
             elif statuses is None and not _known_present:
@@ -964,33 +973,25 @@ class QuestionRouter:
         # 1=جدید, 2=تماس گرفته شد, 3=قابل پذیرش, 4=از دیگری خرید کرد,
         # 5=موفق به تماس نشدم, 6=دیگر علاقمند نیستند, 7=لغو شد
         # Note: ZWNJ is normalised to a space by _norm().
+        # P2.1: status words come from crm_vocabulary (the one shared module);
+        # router precedence mirrors the historical elif chain exactly.
         _LEAD_TERMS = ("سرنخ", "سرنخ ها", "سرنخ هایی", "سرنخ های", "لید", "لید ها", "لیدهای", "لید های")
-        _LEAD_STATUS_WORDS = ("جدید", "تماس گرفته شد", "قابل پذیرش", "از دیگری خرید کرد", "موفق به تماس نشدم", "دیگر علاقمند نیستند", "لغو شد")
         if any(t in q for t in _LEAD_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
             _num = re.search(r"وضعیت\s*(\d{1,2})", q)
             if _num:
                 statuses = [int(_num.group(1))]
-            elif _contains_word(q, "جدید"):
-                statuses = [1]
-            elif _contains_word(q, "تماس گرفته شد") or _contains_word(q, "تماس گرفته شده"):
-                statuses = [2]
-            elif _contains_word(q, "قابل پذیرش"):
-                statuses = [3]
-            elif _contains_word(q, "از دیگری خرید کرد") or _contains_word(q, "از دیگری خرید کرده"):
-                statuses = [4]
-            elif _contains_word(q, "موفق به تماس نشدم") or _contains_word(q, "موفق به تماس نشدیم"):
-                statuses = [5]
-            elif _contains_word(q, "دیگر علاقمند نیستند"):
-                statuses = [6]
-            elif _contains_word(q, "لغو شد") or _contains_word(q, "لغو شده"):
-                statuses = [7]
+            else:
+                for _phrase, _canon in crm_vocabulary.LEAD_ROUTER_PHRASES:
+                    if _contains_word(q, _phrase):
+                        statuses = list(crm_vocabulary.LEAD_STATUS_CODES[_canon])
+                        break
             # Unknown status is honest ONLY for the count form
             # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
             # company (status interpretation only for a KNOWN status word).
             unknown_status = None
-            if statuses is None and not any(_contains_word(q, s) for s in _LEAD_STATUS_WORDS):
+            if statuses is None and not crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
                 m = re.search(
                     r"(?:چند\s+سرنخ|چند\s+لید|سرنخ[-\s]?های?|لید[-\s]?های?)\s+(\S+)\s+"
                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
@@ -1127,7 +1128,10 @@ class QuestionRouter:
             and any(t in q for t in ("لیست", "نمایش", "نشان"))
             and not any(t in q for t in _RANKING_TERMS)
         ):
-            return RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.92, "customer incident list request")
+            return RouteDecision(
+                QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.92, "customer incident list request",
+                _entity_params(question),
+            )
         # Bare-entity list: «تیکت X را لیست کن» (no شرکت/مشتری marker). Route to
         # the customer-list tool, which resolves the bare name against the DB
         # (owner/customer) exactly like the count tool.
@@ -1187,7 +1191,10 @@ class QuestionRouter:
                         QuestionRoute.SQL_AGENT, 0.8, "count with no valid entity name"
                     )
         if owner_count_intent:
-            return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request")
+            return RouteDecision(
+                QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident owner count request",
+                _entity_params(question),
+            )
 
         # ---- Bug (batch 2): «برای شرکت/مشتری X چند تیکت ثبت شده؟» -------------
         # A customer/company count MUST reach the deterministic entity-count tool
@@ -1202,7 +1209,10 @@ class QuestionRouter:
             and not any(t in q for t in _LATEST_TERMS)
             and not any(t in q for t in _BREAKDOWN_TERMS)
         ):
-            return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident customer count request")
+            return RouteDecision(
+                QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident customer count request",
+                _entity_params(question),
+            )
 
         # Colloquial count «X چندتاست/چنده» (glued copula) -> owner count only when
         # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
@@ -1213,7 +1223,10 @@ class QuestionRouter:
                 and colloquial_entity[1]
                 and is_plausible_entity_name(colloquial_entity[1])
             ):
-                return RouteDecision(QuestionRoute.INCIDENT_OWNER_SQL, 0.9, "colloquial owner count")
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_OWNER_SQL, 0.9, "colloquial owner count",
+                    {"name": colloquial_entity[1]},
+                )
 
         # ---- Average per customer -> deterministic tool (was Text-to-SQL) ----
         if "میانگین" in q and any(t in q for t in _CUSTOMER_TERMS) and has_subject:

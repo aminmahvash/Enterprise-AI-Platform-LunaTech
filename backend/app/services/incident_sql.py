@@ -15,9 +15,19 @@ from datetime import date, timedelta
 from typing import Any
 
 from app.core.config import Settings, get_settings
+from app.services import crm_vocabulary
 from app.sql.client import SqlClient
 from app.sql_agent import catalog
 from app.services.timefilter import JALALI_MONTHS
+
+
+# P2.1: leading status-qualifier stripping is built from the shared
+# vocabulary (same strip sets the router/slot-fill/coverage use), with the
+# historical spelling extras preserved.
+_OPP_STRIP_RE = crm_vocabulary.leading_strip_pattern(
+    crm_vocabulary.OPPORTUNITY_STRIP_WORDS, extra=crm_vocabulary.OPPORTUNITY_STRIP_EXTRA
+)
+_LEAD_STRIP_RE = crm_vocabulary.leading_strip_pattern(crm_vocabulary.LEAD_STRIP_WORDS)
 
 
 _TICKET_RE = re.compile(r"\b(CAS-\d{5}(?:-[A-Z0-9]{6})?)\b", re.IGNORECASE)
@@ -1483,12 +1493,8 @@ class IncidentSqlService:
                 # including the compound «لغو شده» / «برنده شده». Matches at
                 # END-OF-STRING too, so the verb-less «فرصت‌های باز» form never
                 # leaves a status word as a company candidate.
-                rest = re.sub(
-                    r"^(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|"
-                    r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)"
-                    r"(?:[\s\u200c]+شده)?(?:[\s\u200c]+|$)",
-                    "", rest, flags=re.IGNORECASE,
-                ).strip()
+                # P2.1: strip set comes from the shared vocabulary.
+                rest = _OPP_STRIP_RE.sub("", rest).strip()
                 candidate = _validate_candidate(_candidate_name(rest))
                 if candidate:
                     return (None, candidate)
@@ -1532,14 +1538,8 @@ class IncidentSqlService:
                 # It must also match at END-OF-STRING (verb-less «سرنخ تماس گرفته شده»),
                 # not only when followed by a space, so a multi-word status never
                 # leaks into the company candidate.
-                rest = re.sub(
-                    r"^(?:جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|"
-                    r"از\s*دیگری\s*خرید\s*(?:کرد|کرده)|"
-                    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|"
-                    r"دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد))"
-                    r"(?:[\s\u200c]+شده)?(?:[\s\u200c]+|$)",
-                    "", rest, flags=re.IGNORECASE,
-                ).strip()
+                # P2.1: strip set comes from the shared vocabulary.
+                rest = _LEAD_STRIP_RE.sub("", rest).strip()
                 candidate = _validate_candidate(_candidate_name(rest))
                 if candidate:
                     return (None, candidate)
@@ -2026,11 +2026,11 @@ def normalize_customer_name(value: str) -> str:
     value = _clean_question_value(value)
     value = re.sub(r"\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده).*$", "", value, flags=re.IGNORECASE)
     # Leading opportunity vocabulary («فرصت‌های باز/برنده/لغو X») is never
-    # part of the name.
+    # part of the name. P2.1: the qualifier alternation lives in the shared
+    # vocabulary.
     value = re.sub(
-        r"^(?:فرصت(?:های|هاي|ها|هایی|هايي)?|لیست|نمایش|نشان)[\s\u200c]+"
-        r"(?:(?:باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
-        r"موقت[ااً]?\s*متوقف|پیش[\s\u200c]*فروش)[\s\u200c]+)?",
+        r"^(?:فرصت(?:های|هاي|ها|هایی|هايي)?|لیست|نمایش|نشان)[\s‌]+"
+        r"(?:(?:" + crm_vocabulary.OPPORTUNITY_NAME_PREFIX_ALT + r")[\s‌]+)?",
         "", value, flags=re.IGNORECASE,
     )
     # Trailing question verbs / second-intent words ("... تعداد تیکت و آخرین
@@ -2057,16 +2057,20 @@ _HONORIFIC_RE = re.compile(
     r"\b(?:آقای|اقای|آقا|اقا|خانم|خانوم|سرکار|مهندس|دکتر|استاد|جناب|mr|mrs|ms)\b",
     re.IGNORECASE,
 )
+# P2.1: the status-word slots below come from the shared vocabulary
+# (OPPORTUNITY_NOISE_ALT / LEAD_NOISE_ALT); the remaining functional words
+# stay here. Behavior is unchanged (verified by router + golden suites).
 _FUNCTIONAL_ENTITY_RE = re.compile(
     r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
     r"شده|شد|شدند|ثبت|است|هست|بود|دارد|داره|دارم|داریم|دارن|دارید|دارند|"
     r"هستم|هستیم|هستید|هستند|کنم|کنیم|کنند|کیست|چیه|"
     r"چند|چندتا|چندتاست|چندتاس|چنداست|چنده|چقدر|چقدره|کدومه|کدوم|کدامه|"
     r"میباشد|میباشه|را"
-    r"|برنده|موفق|برده|باز|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|پیش[\s\u200c]*فروش"
-    r"|جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|از\s*دیگری\s*خرید\s*(?:کرد|کرده)|"
-    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد)|"
-    r"ها|های|هاي|هایی|هايي)\b",
+    r"|" + crm_vocabulary.OPPORTUNITY_NOISE_ALT +
+    r"|" + crm_vocabulary.LEAD_NOISE_ALT +
+    # P1.1: a plural suffix is never part of a name («ها» residue must break
+    # the candidate instead of becoming it).
+    r"|ها|های|هاي|هایی|هايي)\b",
     re.IGNORECASE,
 )
 # Company/customer marker words that are part of the *question*, not the name.

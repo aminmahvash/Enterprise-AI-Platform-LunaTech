@@ -22,6 +22,7 @@ from app.analytics.base import AnalyticsResult
 from app.rag.pipeline import RagContext
 from app.services.answer_style import style_for, system_prompt
 from app.services import timefilter
+from app.services import crm_vocabulary
 from app.services.file_repository import FileRepository
 from app.services.file_service import FileService, is_ready
 from app.services.hybrid_router import HybridRouter, TaskCategory
@@ -89,30 +90,21 @@ def _previous_entity_name(raw_question: str) -> str:
     return ""
 
 
-# Longest first so a multi-word qualifier wins over its substring.
-# P1.2: lost-status words included so slot-fill/coverage count them as status
-# signals (the router maps them to the honest unknown-status message since
-# this tenant has no "lost" StatusCode value).
-_OPPORTUNITY_STATUS_PHRASES = (
-    "در جریان", "موقتا متوقف", "پیش فروش", "پیش‌فروش", "از دست رفته",
-    "برنده", "بازنده", "باخته", "معلق", "متوقف", "باز",
-)
-_LEAD_STATUS_PHRASES = (
-    "تماس گرفته شده", "تماس گرفته شد", "از دیگری خرید کرد", "موفق به تماس نشدم",
-    "دیگر علاقمند نیستند", "قابل پذیرش", "لغو شده", "لغو شد", "جدید",
-)
-
-
 def _slot_status_phrase(fragment: str, subject: str) -> str:
     """The known status qualifier present in a short follow-up fragment, or "".
 
     Whole-token matching (not substring) so «باز» never matches inside
     «بازنده». Used only by the table-aware slot-fill path.
+    P2.1: phrases come straight from the shared vocabulary module.
     """
     from app.services.question_router import _contains_word
 
-    ql = fragment.replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک")
-    phrases = _LEAD_STATUS_PHRASES if subject == "سرنخ" else _OPPORTUNITY_STATUS_PHRASES
+    ql = fragment.replace("‌", " ").replace("ي", "ی").replace("ك", "ک")
+    phrases = (
+        crm_vocabulary.LEAD_SLOT_PHRASES
+        if subject == "سرنخ"
+        else crm_vocabulary.OPPORTUNITY_SLOT_PHRASES
+    )
     for phrase in phrases:
         if _contains_word(ql, phrase):
             return phrase
@@ -255,35 +247,45 @@ def _coverage_guard(
     name_param=None,
     statuses=None,
     effective_range=None,
+    semantic_filter_applied: bool = False,
     session_id: str = "",
 ):
-    """Filter-coverage gate for the deterministic count/list handlers.
+    """Filter-coverage gate for the deterministic count/list handlers (P2.2).
 
-    Returns a CLARIFY ``ChatResult`` when the question carries a condition the
-    planned SQL does not apply; otherwise ``None`` (the caller proceeds to
-    execute). NEVER executes a simplified version of the question.
+    Compares question condition VALUES against plan condition VALUES per
+    dimension (entity/status/date/semantic). Returns a CLARIFY ``ChatResult``
+    when the question carries a condition value the planned SQL does not
+    apply; otherwise ``None`` (the caller proceeds to execute). NEVER
+    executes a simplified version of the question.
     """
     from app.services.filter_coverage import (
-        count_applied_conditions,
-        count_question_conditions,
-        coverage_ok,
-        planned_name,
+        conditions_from_query_plan,
+        extract_question_conditions,
+        missing_conditions,
     )
 
-    extracted = count_question_conditions(question)
-    applied = count_applied_conditions(
-        name_param=planned_name(question, name_param),
+    extracted = extract_question_conditions(question)
+    applied = conditions_from_query_plan(
+        route=route,
+        name_param=name_param,
         statuses=statuses,
         effective_range=effective_range,
+        semantic_filter_applied=semantic_filter_applied,
     )
-    if coverage_ok(extracted, applied):
+    missing = missing_conditions(extracted, applied)
+    if not missing:
         return None
     return ChatResult(
         answer="سؤال شما شرطی دارد که در این مسیر اجرا نمی‌شود. لطفاً سؤال را ساده‌تر بپرسید یا دقیق‌تر مشخص کنید.",
         kind="clarification",
         sources=[],
         session_id=session_id,
-        meta={"reason": "filter_coverage", "extracted": extracted, "applied": applied, "route": route, "query_executed": False},
+        meta={
+            "reason": "filter_coverage",
+            "missing_conditions": {dim: sorted(values) for dim, values in missing.items()},
+            "query_executed": False,
+            "route": route,
+        },
     )
 
 

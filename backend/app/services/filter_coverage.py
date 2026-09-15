@@ -1,18 +1,23 @@
-"""Filter-coverage validator for the deterministic count/list routes.
+"""Filter-coverage validator for the deterministic count/list routes (P2.2).
 
 A deterministic single-table tool must never silently drop a condition the
 user asked for (that would answer a *simplified* question with a confident
-wrong number). This module counts condition signals in the question and
-compares them with what the planned SQL actually applies:
+wrong number). Conditions are compared per DIMENSION as sets of VALUES --
+not as bare counts, which could hide a swapped dimension (question carries
+status+entity, plan applies date+entity: both "2", yet the status is lost):
 
-    extracted > applied  -> NOT ok (a condition would be lost -> CLARIFY)
-    extracted <= applied -> ok (fail-open on counting, fail-closed on exec)
+    missing = {dim: extracted_values - applied_values}
+    missing non-empty -> NOT ok (a condition would be lost -> CLARIFY)
 
-All term lists are REUSED from the existing modules (never duplicated here):
+Dimensions: ``entity`` (the name string), ``status`` (namespaced canonicals,
+``opp:won`` / ``lead:new``), ``date`` (``start:end`` ISO range, or the
+symbolic ``relative`` marker), ``semantic`` (matched unexecutable terms).
+
+Term lists are REUSED from the existing modules (never duplicated here):
 
 - entity extraction: ``IncidentSqlService.extract_entity_candidate``
-- status words: opportunity/lead phrases (via ``chat_service``, lazy import
-  to avoid a circular import) matched with ``question_router._contains_word``
+- status words: ``crm_vocabulary`` (the one shared module -- no lazy
+  ``chat_service`` import anymore; vocabulary has no dependencies)
 - date/time ranges: ``timefilter.text_range`` (+ router relative-date regex)
 - semantic-filter terms: ``question_router._SEMANTIC_FILTER_TERMS``
 
@@ -23,15 +28,15 @@ whether a token is a condition, it is NOT counted (fail-open on counting).
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
 
-from app.services import timefilter
+from app.services import crm_vocabulary, timefilter
 from app.services.incident_sql import (
     _DATE_MONTH_RE,
     IncidentSqlService,
     is_plausible_entity_name,
 )
 from app.services.question_router import (
-    _contains_word,
     _norm,
     _RELATIVE_DATE_RE,
     _SEMANTIC_FILTER_TERMS,
@@ -40,53 +45,22 @@ from app.services.question_router import (
 logger = logging.getLogger(__name__)
 
 
-def _opportunity_lead_status_present(question_norm: str) -> bool:
-    """True when a known opportunity/lead status word is present.
+@dataclass
+class FilterSet:
+    """Condition values per dimension (sets of VALUES, not counts)."""
 
-    The phrase lists live in ``chat_service`` (table-aware slot-fill path);
-    they are imported lazily because ``chat_service`` imports this module
-    for the handler wiring (a top-level import would be circular).
-    """
-    from app.services import chat_service as _chat_service
+    entity: set[str] = field(default_factory=set)
+    status: set[str] = field(default_factory=set)
+    date: set[str] = field(default_factory=set)
+    semantic: set[str] = field(default_factory=set)
 
-    phrases = (
-        *_chat_service._OPPORTUNITY_STATUS_PHRASES,
-        *_chat_service._LEAD_STATUS_PHRASES,
-    )
-    return any(_contains_word(question_norm, phrase) for phrase in phrases)
-
-
-def count_question_conditions(question: str) -> int:
-    """Count HIGH-CONFIDENCE condition signals in the question (0-4)."""
-    q = _norm(question or "")
-    if not q:
-        return 0
-    count = 0
-
-    # +1 if an entity/company/person name is extracted (high-confidence only;
-    # a date-word candidate is a time condition, counted by the date signal).
-    if _high_confidence_name(question or ""):
-        count += 1
-
-    # +1 if a known opportunity/lead status word is present (whole-token, so
-    # «باز» never matches inside «بازنده»).
-    if _opportunity_lead_status_present(q):
-        count += 1
-
-    # +1 if a date/time range is present.
-    try:
-        if timefilter.text_range(question or "").start is not None:
-            count += 1
-        elif _RELATIVE_DATE_RE.search(q):
-            count += 1
-    except Exception:  # noqa: BLE001 - fail-open on counting
-        pass
-
-    # +1 if a semantic-filter term is present (بی جواب/یادداشت/فسخ...).
-    if any(term in q for term in _SEMANTIC_FILTER_TERMS):
-        count += 1
-
-    return count
+    def as_dict(self) -> dict[str, set[str]]:
+        return {
+            "entity": set(self.entity),
+            "status": set(self.status),
+            "date": set(self.date),
+            "semantic": set(self.semantic),
+        }
 
 
 def _high_confidence_name(question: str) -> str:
@@ -102,45 +76,135 @@ def _high_confidence_name(question: str) -> str:
     return name
 
 
-def planned_name(question: str, name_param: str | None) -> str:
-    """The name filter the handler will apply: explicit param wins, else the
-    high-confidence pure extract (mirrors the resolve_entity fallback without
-    touching the DB, so the guard runs BEFORE any SQL executes)."""
-    if name_param and str(name_param).strip():
-        return str(name_param).strip()
-    return _high_confidence_name(question)
+def _question_statuses(question_norm: str) -> set[str]:
+    """Namespaced canonical statuses present in the question (whole-token)."""
+    found: set[str] = set()
+    for phrase, canon in crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items():
+        if crm_vocabulary.contains_word(question_norm, phrase):
+            found.add(f"opp:{canon}")
+    for phrase, canon in crm_vocabulary.LEAD_STATUS_ALIASES.items():
+        if crm_vocabulary.contains_word(question_norm, phrase):
+            found.add(f"lead:{canon}")
+    return found
 
 
-def count_applied_conditions(
-    *,
-    name_param: str | None,
-    statuses: list[int] | None,
-    effective_range=None,
-    semantic_filter_applied: bool = False,
-) -> int:
-    """Count what the planned SQL actually applies (0-4)."""
-    count = 0
-    if name_param and str(name_param).strip():
-        count += 1
-    if statuses:
-        count += 1
+def _question_date(question: str, question_norm: str) -> set[str]:
+    """Date values asked for: the concrete ``start:end`` range, or the
+    symbolic ``relative`` marker when only a relative phrase is present."""
     try:
-        if effective_range is not None and getattr(effective_range, "start", None) is not None:
-            count += 1
+        text_range = timefilter.text_range(question or "")
+        if text_range is not None and getattr(text_range, "start", None) is not None:
+            return {f"{text_range.start_iso}:{text_range.end_iso}"}
     except Exception:  # noqa: BLE001 - fail-open on counting
         pass
-    if semantic_filter_applied:
-        count += 1
-    return count
+    try:
+        if _RELATIVE_DATE_RE.search(question_norm or ""):
+            return {"relative"}
+    except Exception:  # noqa: BLE001 - fail-open on counting
+        pass
+    return set()
 
 
-def coverage_ok(extracted: int, applied: int) -> bool:
-    """Fail-open on counting, fail-closed on execution."""
-    ok = not (extracted > applied)
-    logger.info(
-        "[FILTER_COVERAGE] extracted=%d applied=%d ok=%s",
-        extracted,
-        applied,
-        ok,
+def _question_semantic(question_norm: str) -> set[str]:
+    """Unexecutable semantic-filter terms present in the question."""
+    return {term for term in _SEMANTIC_FILTER_TERMS if term in (question_norm or "")}
+
+
+def extract_question_conditions(question: str) -> FilterSet:
+    """High-confidence condition VALUES in the question, per dimension."""
+    question_norm = _norm(question or "")
+    if not question_norm:
+        return FilterSet()
+    entity: set[str] = set()
+    # A date-word candidate is a time condition, counted by the date signal.
+    name = _high_confidence_name(question or "")
+    if name:
+        entity = {name}
+    return FilterSet(
+        entity=entity,
+        status=_question_statuses(question_norm),
+        date=_question_date(question or "", question_norm),
+        semantic=_question_semantic(question_norm),
     )
-    return ok
+
+
+def _plan_statuses(route: str | None, statuses: list[int] | None) -> set[str]:
+    """Canonical statuses the planned SQL actually filters by.
+
+    Derived from the route's REAL status-code mapping (route-aware: lead
+    code 1 is ``lead:new`` while opportunity codes map separately). An
+    unrecognized code combination can never equal a question value, so it
+    surfaces as missing (fail-closed) instead of passing silently.
+    """
+    if not statuses:
+        return set()
+    key = tuple(sorted(int(s) for s in statuses))
+    route_name = str(route or "")
+    if route_name.startswith("LEAD_"):
+        canon = crm_vocabulary.LEAD_CODES_TO_CANONICAL.get(key)
+        return {f"lead:{canon}"} if canon else {f"lead:codes:{'.'.join(str(s) for s in key)}"}
+    if route_name.startswith("OPPORTUNITY_"):
+        canon = crm_vocabulary.OPPORTUNITY_CODES_TO_CANONICAL.get(key)
+        return {f"opp:{canon}"} if canon else {f"opp:codes:{'.'.join(str(s) for s in key)}"}
+    return {f"codes:{'.'.join(str(s) for s in key)}"}
+
+
+def _plan_date(effective_range) -> set[str]:
+    """Date range the planned SQL actually applies (``start:end``)."""
+    try:
+        if effective_range is not None and getattr(effective_range, "start", None) is not None:
+            return {f"{effective_range.start_iso}:{effective_range.end_iso}"}
+    except Exception:  # noqa: BLE001 - fail-open on counting
+        pass
+    return set()
+
+
+def conditions_from_query_plan(
+    *,
+    route: str | None = None,
+    name_param: str | None = None,
+    statuses: list[int] | None = None,
+    effective_range=None,
+    semantic_filter_applied: bool = False,
+) -> FilterSet:
+    """Condition VALUES the planned SQL actually applies, per dimension.
+
+    Built ONLY from the actual plan values (``name_param`` / ``statuses`` /
+    ``effective_range``). It NEVER re-derives a name from the question text:
+    if the name didn't reach the plan parameters, it is NOT applied -- that
+    is exactly the dropped-condition bug this guard exists to catch.
+    """
+    entity: set[str] = set()
+    if name_param and str(name_param).strip():
+        entity = {str(name_param).strip()}
+    semantic: set[str] = set()
+    if semantic_filter_applied:
+        # "*" covers every question term: the plan applies this dimension's
+        # filter even though the concrete terms are unknown at plan level.
+        semantic = {"*"}
+    return FilterSet(
+        entity=entity,
+        status=_plan_statuses(route, statuses),
+        date=_plan_date(effective_range),
+        semantic=semantic,
+    )
+
+
+def missing_conditions(extracted: FilterSet, applied: FilterSet) -> dict[str, set[str]]:
+    """Per-dimension dropped values: ``{dimension: {values}}`` (empty == ok)."""
+    missing: dict[str, set[str]] = {}
+    for dimension, values in extracted.as_dict().items():
+        applied_values = set(getattr(applied, dimension, set()))
+        if "*" in applied_values:
+            continue
+        dropped = set(values) - applied_values
+        if dropped:
+            missing[dimension] = dropped
+    if missing:
+        logger.info(
+            "[FILTER_COVERAGE] missing=%s",
+            {dim: sorted(values) for dim, values in missing.items()},
+        )
+    else:
+        logger.info("[FILTER_COVERAGE] ok (no missing conditions)")
+    return missing
