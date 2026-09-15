@@ -455,6 +455,11 @@ _SEMANTIC_FILTER_TERMS = (
     "بی جواب", "بی‌جواب", "بی‌ پاس", "بی پاسخ", "بی‌پاسخ", "پاسخ نداده",
     "یادداشت", "یادداشت‌ها", "یادداشت ها", "نوشته", "نوشته روی",
     "فسخ", "در حال بررسی", "موضوع مشترک", "موضوع رایج",
+    # P1.7/seed-24: «فوری» (urgency) is not executable by any deterministic
+    # single-table tool; it must count as a condition so the coverage guard
+    # clarifies instead of silently dropping it (e.g. «فرصت‌های فوری ساتین»
+    # must never list ساتین as if «فوری» applied).
+    "فوری",
 )
 # Author/annotation-focused questions that need GROUP BY on AnnotationBase.
 _ANNOTATION_AUTHOR_TERMS = (
@@ -880,6 +885,13 @@ class QuestionRouter:
         _OPPORTUNITY_OPEN = ("باز", "در جریان", "موقتا متوقف", "پیش‌فروش", "پیش فروش")
         _OPPORTUNITY_WON = ("برنده", "موفق", "برده", "وعده")
         _OPPORTUNITY_ON_HOLD = ("معلق", "متوقف")
+        # P1.2: lost-status words. This tenant's Dynamics opportunity
+        # StatusCode has no "lost" value (verified: 1=در جریان، 2=متوقف،
+        # 3=برنده، 4=لغو، 5=پیش‌فروش), so a lost word maps to the honest
+        # unknown-status message, never to a filter. Longest first so the
+        # compound «از دست رفته» wins over its parts. Whole-token matching
+        # via _contains_word (existing helper).
+        _OPPORTUNITY_LOST = ("از دست رفته", "بازنده", "باخته")
         if any(t in q for t in _OPPORTUNITY_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
@@ -892,16 +904,22 @@ class QuestionRouter:
                 statuses = [1, 2, 5]
             elif any(_contains_word(q, t) for t in _OPPORTUNITY_WON):
                 statuses = [3]
-            # Unknown status is honest ONLY for the count form
-            # «چند فرصت <X> داریم/دارد». In the list form «فرصت‌های X», X is a
-            # company name: status interpretation happens only for a KNOWN
-            # status word (a status word alone is never a company candidate).
+            # Unknown status is honest for BOTH the count form
+            # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
+            # a lost-status word («بازنده/باخته/از دست رفته») has no StatusCode
+            # in this tenant, so it maps to the unknown-status message on
+            # either route. In the list form X would otherwise be read as a
+            # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
+            # while silently dropping the status (that asymmetry was the bug).
             unknown_status = None
+            lost_word = next((t for t in _OPPORTUNITY_LOST if _contains_word(q, t)), None)
             _known_present = any(
                 _contains_word(q, s)
-                for s in (*_OPPORTUNITY_OPEN, *_OPPORTUNITY_WON, *_OPPORTUNITY_ON_HOLD)
+                for s in (*_OPPORTUNITY_OPEN, *_OPPORTUNITY_WON, *_OPPORTUNITY_ON_HOLD, *_OPPORTUNITY_LOST)
             )
-            if statuses is None and not _known_present:
+            if lost_word:
+                unknown_status = lost_word
+            elif statuses is None and not _known_present:
                 m = re.search(
                     r"(?:چند\s+فرصت|فرصت[-\s]?های?)\s+(\S+)\s+"
                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)

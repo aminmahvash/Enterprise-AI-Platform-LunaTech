@@ -1341,6 +1341,9 @@ class IncidentSqlService:
 
         q = _clean_question_value(_normalize_digits(question or "")).lower()
         q = _normalize_alef(q)
+        # P1.1: collapse «subject + plural suffix» to the bare subject first,
+        # so the suffix can never survive as an entity-candidate residue.
+        q = _collapse_plural_subject(q)
 
         # Customer marker: name after «مشتری/شرکت».
         m = re.search(r"(?:مشتری|شرکت)\s+(.+)$", q, re.IGNORECASE)
@@ -2062,7 +2065,8 @@ _FUNCTIONAL_ENTITY_RE = re.compile(
     r"میباشد|میباشه|را"
     r"|برنده|موفق|برده|باز|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|پیش[\s\u200c]*فروش"
     r"|جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|از\s*دیگری\s*خرید\s*(?:کرد|کرده)|"
-    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد))\b",
+    r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد)|"
+    r"ها|های|هاي|هایی|هايي)\b",
     re.IGNORECASE,
 )
 # Company/customer marker words that are part of the *question*, not the name.
@@ -2131,6 +2135,42 @@ def _strip_trailing_question_words(value: str) -> str:
     return " ".join(text.split())
 
 
+# ---- P1.1: a plural suffix / quantifier word is never an entity -------------
+# «تعداد سرنخ ها» used to extract the company «ها» (LIKE %ها% -> a wrong
+# partial count). Any candidate that normalizes to one of these is rejected
+# in _validate_candidate / is_plausible_entity_name / _candidate_name, so the
+# fix is general (فرصت ها / تیکت ها / قرارداد ها recur the same way).
+_ENTITY_STOP_WORDS = frozenset({
+    "ها", "های", "هاي", "هایی", "هايي",
+    "تا", "عدد", "تعداد", "مورد",
+})
+
+# Subject words whose plural suffix must collapse to the bare subject BEFORE
+# extraction, so «سرنخ‌ها/سرنخ ها/سرنخهای/سرنخ های» all behave identically.
+_PLURAL_SUBJECT_RE = re.compile(
+    r"(سرنخ|لید|فرصت|تیکت|کیس|قرارداد)"
+    r"(?:[\s\u200c\-]*)(?:هایی|هايي|های|هاي|ها)(?![\u0600-\u06FF])",
+    re.IGNORECASE,
+)
+
+
+def _is_entity_stop_word(value: str | None) -> bool:
+    """True when a token/candidate is a bare plural suffix or quantifier."""
+    norm = _canon_token(value).replace("\u200c", " ").strip()
+    norm = " ".join(norm.split())
+    return norm in _ENTITY_STOP_WORDS
+
+
+def _collapse_plural_subject(question: str) -> str:
+    """Collapse «<subject> <plural-suffix>» to the bare subject.
+
+    Prevents the plural marker from surviving as an entity-candidate residue
+    when a branch regex backtracks (e.g. «تعداد سرنخ ها» -> «تعداد سرنخ»,
+    which then correctly yields no entity instead of the company «ها»).
+    """
+    return _PLURAL_SUBJECT_RE.sub(r"\1", question or "")
+
+
 # ---- Item 3 (repair batch): reject verb-phrase "entities" --------------------
 # «کدام مشتری قرارداد فسخ کرده» produced the customer «قرارداد فسخ کرده», which
 # then drove a confident but completely unrelated answer. A candidate made only
@@ -2157,6 +2197,10 @@ def is_plausible_entity_name(candidate: str | None) -> bool:
     name = " ".join((candidate or "").split())
     if not name or len(name) <= 1:
         return False
+    # P1.1: a bare plural suffix / quantifier word is never an entity
+    # («تعداد سرنخ ها» must not become the company «ها»).
+    if _is_entity_stop_word(name):
+        return False
     tokens = [_canon_token(t) for t in re.split(r"[\s\u200c]+", name) if t]
     if not tokens:
         return False
@@ -2181,6 +2225,10 @@ def _candidate_name(rest: str) -> str | None:
     name_tokens: list[str] = []
     for t in tokens:
         tn = _canon_token(t)
+        # P1.1: a plural-suffix / quantifier token is never part of a name;
+        # skip it instead of letting «ها» become the whole candidate.
+        if _is_entity_stop_word(t):
+            continue
         if (
             _FUNCTIONAL_ENTITY_RE.search(tn)
             or _HONORIFIC_RE.search(tn)
@@ -2202,6 +2250,9 @@ def _candidate_name(rest: str) -> str | None:
     name = normalize_person_name(" ".join(name_tokens)).strip("؟?،؛,.!؛")
     # A single-character or punctuation-only token is not a name.
     if not name or len(name) <= 1:
+        return None
+    # P1.1: the assembled candidate must not be a bare plural/quantifier word.
+    if _is_entity_stop_word(name):
         return None
     return name
 
@@ -2346,6 +2397,9 @@ def _validate_candidate(candidate: str) -> str | None:
     """
     if not candidate:
         return None
+    # P1.1: a bare plural suffix / quantifier word is never an entity.
+    if _is_entity_stop_word(candidate):
+        return None
     # Strip trailing question marks, exclamation, and question punctuation
     candidate = re.sub(r"[?!،.]\s*$", "", candidate, flags=re.IGNORECASE)
     # Strip common question words that may be attached to the end
@@ -2353,6 +2407,9 @@ def _validate_candidate(candidate: str) -> str | None:
     candidate = re.sub(r"\s*(?:چندتاش|چندتاست|چنداست|چنده|چه تعداد|چقدر|کی|کند|را|از|تو|تونی|چطوره|چطور|چی|چیه|کیه|کدوم|کدام|چه)\s*$", "", candidate, flags=re.IGNORECASE)
     # Strip remaining question marks and punctuation
     candidate = candidate.strip("?!،. ")
+    # P1.1: re-check after stripping (e.g. «ها چطور» -> «ها»).
+    if not candidate or _is_entity_stop_word(candidate):
+        return None
     # Check minimum length (at least 2 chars)
     if not candidate or len(candidate) <= 1:
         return None

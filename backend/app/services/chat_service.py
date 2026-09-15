@@ -90,8 +90,12 @@ def _previous_entity_name(raw_question: str) -> str:
 
 
 # Longest first so a multi-word qualifier wins over its substring.
+# P1.2: lost-status words included so slot-fill/coverage count them as status
+# signals (the router maps them to the honest unknown-status message since
+# this tenant has no "lost" StatusCode value).
 _OPPORTUNITY_STATUS_PHRASES = (
-    "در جریان", "موقتا متوقف", "پیش فروش", "پیش‌فروش", "برنده", "معلق", "متوقف", "باز",
+    "در جریان", "موقتا متوقف", "پیش فروش", "پیش‌فروش", "از دست رفته",
+    "برنده", "بازنده", "باخته", "معلق", "متوقف", "باز",
 )
 _LEAD_STATUS_PHRASES = (
     "تماس گرفته شده", "تماس گرفته شد", "از دیگری خرید کرد", "موفق به تماس نشدم",
@@ -279,7 +283,7 @@ def _coverage_guard(
         kind="clarification",
         sources=[],
         session_id=session_id,
-        meta={"reason": "filter_coverage", "extracted": extracted, "applied": applied, "route": route},
+        meta={"reason": "filter_coverage", "extracted": extracted, "applied": applied, "route": route, "query_executed": False},
     )
 
 

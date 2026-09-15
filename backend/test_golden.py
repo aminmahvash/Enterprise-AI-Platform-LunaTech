@@ -62,8 +62,9 @@ def _truncate(value, limit: int = 300) -> str:
 
 
 def _route_strings(result) -> list[str]:
-    """Candidate route strings from the result (kind + meta). Tolerant: the
-    caller matches by equality or substring since meta shapes vary."""
+    """Candidate route strings from the result (kind + meta). The caller
+    matches by EXACT equality only (P1.4): production stamps
+    ``meta["route"] = route.value`` centrally, so the test stays strict."""
     candidates = [str(getattr(result, "kind", "") or "")]
     meta = getattr(result, "meta", None) or {}
     if isinstance(meta, dict):
@@ -101,31 +102,57 @@ def _total_count(result) -> tuple[bool, int | None]:
     return True, max(found)
 
 
+def _is_verbatim_needle(needle: str) -> bool:
+    """Latin needles (e.g. credentials like "Shayan") match byte-for-byte.
+
+    P1.5 exception: Persian-normalized comparison applies only to
+    non-Latin needles; a needle containing ASCII letters is checked
+    verbatim against the raw answer/rows so a credential leak can never
+    hide behind normalization.
+    """
+    return any("A" <= ch <= "Z" or "a" <= ch <= "z" for ch in str(needle))
+
+
 def _check_turn(question: str, expect: dict, result, case_id) -> list[tuple[str, str, str, str]]:
     """Return a list of failures: (class, field, actual, expected)."""
     failures: list[tuple[str, str, str, str]] = []
     expect = expect or {}
     answer = getattr(result, "answer", "") or ""
-    rows_json = ""
-    normalized_answer = _normalize_fa_compact(answer)
-    normalized_rows = _normalize_fa_compact(rows_json)
     try:
         table = getattr(result, "table", None) or {}
         rows_json = json.dumps((table.get("rows") or []), ensure_ascii=False, default=str)
     except Exception:  # noqa: BLE001
         rows_json = ""
+    # P1.5: compare Persian needles on normalized text (ي→ی, ك→ک,
+    # ZWNJ→space, collapsed whitespace) to cut false failures from
+    # orthography variants. Latin needles stay verbatim (see above).
+    normalized_answer = _normalize_fa_compact(answer)
+    normalized_rows = _normalize_fa_compact(rows_json)
 
     if "route" in expect:
         ok, actual = _check_route(str(expect["route"]), result)
         if not ok:
             failures.append(("meta", "route", _truncate(actual), str(expect["route"])))
     for needle in expect.get("answer_contains") or []:
-        if str(needle) not in answer:
+        if _is_verbatim_needle(needle):
+            found = str(needle) in answer
+        else:
+            found = _normalize_fa_compact(str(needle)) in normalized_answer
+        if not found:
             failures.append(("content", "answer_contains", _truncate(answer), str(needle)))
     for needle in expect.get("answer_not_contains") or []:
-        if str(needle) in answer or str(needle) in rows_json:
-            where = "answer" if str(needle) in answer else "table.rows"
-            failures.append(("content", f"answer_not_contains (found in {where})", _truncate(answer if where == "answer" else rows_json), f"must not contain: {needle}"))
+        if _is_verbatim_needle(needle):
+            found_in = "answer" if str(needle) in answer else ("table.rows" if str(needle) in rows_json else "")
+        else:
+            norm_needle = _normalize_fa_compact(str(needle))
+            if norm_needle in normalized_answer:
+                found_in = "answer"
+            elif norm_needle in normalized_rows:
+                found_in = "table.rows"
+            else:
+                found_in = ""
+        if found_in:
+            failures.append(("content", f"answer_not_contains (found in {found_in})", _truncate(answer if found_in == "answer" else rows_json), f"must not contain: {needle}"))
     if "meta_total_count_gt" in expect:
         present, total = _total_count(result)
         threshold = expect["meta_total_count_gt"]

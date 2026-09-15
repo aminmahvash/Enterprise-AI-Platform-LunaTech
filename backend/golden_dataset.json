@@ -155,5 +155,51 @@
     "expect": {
       "answer_not_contains": ["پیدا نشد"]
     }
+  },
+  {
+    "id": 21,
+    "question": "فرصت‌های باز ساتین",
+    "expect": {
+      "answer_contains": ["پیدا نشد"],
+      "answer_not_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 22,
+    "question": "سرنخ‌های جدید نیرو فراب",
+    "expect": {
+      "answer_contains": ["نیرو فراب"]
+    }
+  },
+  {
+    "id": 23,
+    "question": "فرصت‌های برنده این ماه",
+    "expect": {
+      "answer_contains": ["برنده", "بازه مؤثر"]
+    }
+  },
+  {
+    "id": 24,
+    "question": "فرصت‌های فوری ساتین",
+    "expect": {
+      "answer_contains": ["شرطی"],
+      "answer_not_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 25,
+    "question": "تعداد فرصت های باز",
+    "expect": {
+      "answer_contains": ["(باز)"],
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 26,
+    "question": "فرصت های باز",
+    "expect": {
+      "answer_contains": ["(باز)"],
+      "answer_not_contains": ["برنده"]
+    }
   }
 ]
