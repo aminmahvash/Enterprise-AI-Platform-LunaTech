@@ -32,6 +32,49 @@ from test_golden import build_chat_service  # noqa: E402
 
 
 FAILURES: list[str] = []
+from app.services.crm_vocabulary import (
+    OPPORTUNITY_PRECEDENCE,
+    OPPORTUNITY_STATUS_ALIASES,
+    resolve_statuses,
+)
+
+
+def test_status_resolver_prefers_longest_overlapping_phrase():
+    resolved = resolve_statuses(
+        "فرصت موقتا متوقف ساتین",
+        OPPORTUNITY_STATUS_ALIASES.items(),
+        OPPORTUNITY_PRECEDENCE,
+    )
+
+    assert resolved == [
+        ("موقتا متوقف", "open"),
+    ], resolved
+
+
+def test_status_resolver_keeps_disjoint_statuses():
+    resolved = resolve_statuses(
+        "فرصت باز و برنده",
+        OPPORTUNITY_STATUS_ALIASES.items(),
+        OPPORTUNITY_PRECEDENCE,
+    )
+
+    assert resolved == [
+        ("باز", "open"),
+        ("برنده", "won"),
+    ], resolved
+
+
+def test_status_resolver_does_not_match_open_inside_lost():
+    resolved = resolve_statuses(
+        "فرصت بازنده",
+        OPPORTUNITY_STATUS_ALIASES.items(),
+        OPPORTUNITY_PRECEDENCE,
+    )
+
+    assert resolved == [
+        ("بازنده", "lost"),
+    ], resolved
+
 
 
 def check(label: str, actual, expected) -> None:

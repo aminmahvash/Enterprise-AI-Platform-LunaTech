@@ -55,39 +55,103 @@ def resolve_statuses(
     phrase_canons,
     precedence: tuple[str, ...],
 ) -> list[tuple[str, str]]:
-    """Shared alias precedence/resolution (H6): router and coverage agree.
+    """Resolve status aliases consistently for router and coverage.
 
-    Collects every whole-token phrase hit, then greedily keeps hits in
-    precedence order (longest phrase first within one canonical), dropping
-    any hit that overlaps an already-kept one. Overlapping spellings of one
-    intent (``موقتا متوقف`` ⊃ ``متوقف``) therefore resolve to exactly the
-    precedence winner; disjoint intents are all kept, so a two-status
-    question can never silently discard one (coverage clarifies instead).
-    Returns kept ``(phrase, canonical)`` pairs, longest-phrase-per-canonical,
-    ordered by precedence.
+    Resolution rules:
+
+    1. Match aliases only as whole tokens.
+    2. Prefer the longest overlapping phrase, so a compound such as
+       ``موقتا متوقف`` wins over its inner alias ``متوقف``.
+    3. Use canonical precedence only when overlapping matches have the
+       same length.
+    4. Keep at most one phrase for each canonical status.
+    5. Keep disjoint statuses from different canonicals, allowing the
+       coverage guard to detect and clarify multi-status questions.
+
+    Returns ``(phrase, canonical)`` pairs ordered by canonical precedence.
     """
-    rank = {canon: index for index, canon in enumerate(precedence)}
-    hits: list[tuple[int, int, int, int, str, str]] = []
-    for phrase, canon in phrase_canons:
-        if canon not in rank:
-            continue
-        for match in re.finditer(
-            rf"(?<!{_UNICODE_LETTER}){re.escape(phrase)}(?!{_UNICODE_LETTER})",
-            text or "",
-        ):
-            hits.append((rank[canon], -len(phrase), match.start(), match.end(), phrase, canon))
-    hits.sort()
-    kept: list[tuple[int, int, str, str]] = []  # (start, end, phrase, canon)
-    for _, _, start, end, phrase, canon in hits:
-        if any(start < kept_end and kept_start < end for kept_start, kept_end, _, _ in kept):
-            continue
-        if any(canon == kept_canon for _, _, _, kept_canon in kept):
-            continue
-        kept.append((start, end, phrase, canon))
-    order = {canon: index for index, canon in enumerate(precedence)}
-    kept.sort(key=lambda item: order[item[3]])
-    return [(phrase, canon) for _, _, phrase, canon in kept]
+    rank = {
+        canonical: index
+        for index, canonical in enumerate(precedence)
+    }
 
+    hits: list[tuple[int, int, str, str]] = []
+
+    for phrase, canonical in phrase_canons:
+        if canonical not in rank:
+            continue
+
+        pattern = (
+            rf"(?<!{_UNICODE_LETTER})"
+            rf"{re.escape(phrase)}"
+            rf"(?!{_UNICODE_LETTER})"
+        )
+
+        for match in re.finditer(pattern, text or ""):
+            hits.append(
+                (
+                    match.start(),
+                    match.end(),
+                    phrase,
+                    canonical,
+                )
+            )
+
+    # Most-specific phrase wins for overlapping matches.
+    #
+    # Example:
+    #   موقتا متوقف -> open
+    #          متوقف -> onhold
+    #
+    # The complete phrase is selected before the inner phrase.
+    hits.sort(
+        key=lambda item: (
+            -(item[1] - item[0]),  # longest phrase first
+            rank[item[3]],         # canonical precedence for equal lengths
+            item[0],               # earliest occurrence for determinism
+            item[2],               # stable lexical tie-breaker
+        )
+    )
+
+    kept: list[tuple[int, int, str, str]] = []
+
+    for start, end, phrase, canonical in hits:
+        overlaps_existing = any(
+            start < kept_end and kept_start < end
+            for kept_start, kept_end, _, _ in kept
+        )
+        if overlaps_existing:
+            continue
+
+        canonical_already_kept = any(
+            canonical == kept_canonical
+            for _, _, _, kept_canonical in kept
+        )
+        if canonical_already_kept:
+            continue
+
+        kept.append(
+            (
+                start,
+                end,
+                phrase,
+                canonical,
+            )
+        )
+
+    # Public result order follows the historical canonical precedence,
+    # regardless of where each phrase appeared in the question.
+    kept.sort(
+        key=lambda item: (
+            rank[item[3]],
+            item[0],
+        )
+    )
+
+    return [
+        (phrase, canonical)
+        for _, _, phrase, canonical in kept
+    ]
 
 # --------------------------------------------------------------------------
 # Opportunity (فرصت) statuses.
@@ -261,8 +325,8 @@ def leading_strip_pattern(words, extra: str = "") -> re.Pattern:
     )
 
 
-# Historical spelling the strip-word list cannot express: موقت/موقتا/موقتاً.
-# Historical spelling the strip-word list cannot express: موقت / موقتا / موقتاً متوقف (H5).
+# H5: spellings not expressible by the historical strip-word list:
+# موقت متوقف / موقتا متوقف / موقتاً متوقف.
 OPPORTUNITY_STRIP_EXTRA: str = r"موقت(?:ا(?:\u064b)?)?\s*متوقف"
 
 # Leading qualifier inside normalize_customer_name (historical subset: no
