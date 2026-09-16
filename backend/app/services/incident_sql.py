@@ -29,6 +29,27 @@ _OPP_STRIP_RE = crm_vocabulary.leading_strip_pattern(
 )
 _LEAD_STRIP_RE = crm_vocabulary.leading_strip_pattern(crm_vocabulary.LEAD_STRIP_WORDS)
 
+# Leading conjunction joining status qualifiers («باز و برنده …»). Stripped
+# only at the very start and only with a following space, so a legitimate
+# «و» inside a company name is never touched.
+_LEADING_CONJ_RE = re.compile(r"^(?:و|يا|یا)[\s\u200c]+", re.IGNORECASE)
+
+
+def _strip_leading_statuses(rest: str, strip_re: re.Pattern) -> str:
+    """Remove ALL leading status qualifiers plus their joining «و».
+
+    A single substitution handles «برنده ساتین» but leaves «و برنده ساتین»
+    behind for «باز و برنده ساتین», losing the company. Repeating to a fixed
+    point keeps single-status behavior identical while supporting unions.
+    """
+    rest = (rest or "").strip()
+    while True:
+        updated = strip_re.sub("", rest).strip()
+        updated = _LEADING_CONJ_RE.sub("", updated).strip()
+        if updated == rest:
+            return rest
+        rest = updated
+
 
 _TICKET_RE = re.compile(r"\b(CAS-\d{5}(?:-[A-Z0-9]{6})?)\b", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"\b(\d{1,2})\b")
@@ -1490,12 +1511,16 @@ class IncidentSqlService:
                     name = normalize_person_name(rest)
                     if name:
                         return ("owner", name)
-                # Strip a leading status qualifier («باز/برنده/معلق/متوقف/لغو …»),
+                # Strip leading status qualifiers («باز/برنده/معلق/متوقف/لغو …»),
                 # including the compound «لغو شده» / «برنده شده». Matches at
                 # END-OF-STRING too, so the verb-less «فرصت‌های باز» form never
                 # leaves a status word as a company candidate.
                 # P2.1: strip set comes from the shared vocabulary.
-                rest = _OPP_STRIP_RE.sub("", rest).strip()
+                # Phase 3: repeat so multi-status qualifiers («باز و برنده»,
+                # «باز و برنده و معلق») are ALL removed, with the «و» joining
+                # them. A single-strip left «و برنده …» behind and the company
+                # was lost (or misread as «و»).
+                rest = _strip_leading_statuses(rest, _OPP_STRIP_RE)
                 candidate = _validate_candidate(_candidate_name(rest))
                 if candidate:
                     return (None, candidate)
@@ -1540,7 +1565,8 @@ class IncidentSqlService:
                 # not only when followed by a space, so a multi-word status never
                 # leaks into the company candidate.
                 # P2.1: strip set comes from the shared vocabulary.
-                rest = _LEAD_STRIP_RE.sub("", rest).strip()
+                # Phase 3: repeat (see opportunity branch) for multi-status.
+                rest = _strip_leading_statuses(rest, _LEAD_STRIP_RE)
                 candidate = _validate_candidate(_candidate_name(rest))
                 if candidate:
                     return (None, candidate)
@@ -1908,9 +1934,12 @@ def format_customer_answer(customer: str, rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def format_opportunity_count_answer(customer: str, count: int, statuses: list[int] | None) -> str:
+def format_opportunity_count_answer(customer: str, count: int, statuses: list[int] | None, canonicals: list[str] | None = None) -> str:
     if not count:
         return f"مشتری‌ای با نام «{customer}» فرصت یافت نشد.\nمنبع: SQL Server / opportunity"
+    multi = opportunity_status_display(canonicals, statuses)
+    if multi and len(canonicals or []) > 1:
+        return f"مشتری «{customer}» در مجموع {count} فرصت با وضعیت‌های «{multi}» دارد.\nمنبع: SQL Server / opportunity"
     status_label = ""
     if statuses:
         if set(statuses) == {1, 2, 5}:
@@ -1938,6 +1967,28 @@ def opportunity_status_label(statuses: list[int] | None) -> str:
     return ""
 
 
+def opportunity_status_display(
+    canonicals: list[str] | None, statuses: list[int] | None = None
+) -> str:
+    """Persian «باز و برنده» label derived from REQUESTED canonicals.
+
+    The label must follow the request, not the codes: open+onhold unions to
+    the same [1,2,5] codes as open alone, so code-based labels cannot tell
+    them apart. Falls back to the legacy single-code label when no
+    canonicals are available (e.g. a numeric «وضعیت N» filter).
+    """
+    if canonicals:
+        labels = [
+            crm_vocabulary.OPPORTUNITY_CANONICAL_LABELS[c]
+            for c in crm_vocabulary.OPPORTUNITY_PRECEDENCE
+            if c in canonicals and c in crm_vocabulary.OPPORTUNITY_CANONICAL_LABELS
+        ]
+        if labels:
+            return " و ".join(labels)
+    legacy = opportunity_status_label(statuses).strip(" ()")
+    return legacy or ""
+
+
 def lead_status_label(statuses: list[int] | None) -> str:
     """Parenthesized Persian status label for lead answers (H2.5/6+22)."""
     if not statuses:
@@ -1959,7 +2010,36 @@ def lead_status_label(statuses: list[int] | None) -> str:
     return ""
 
 
-def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[int] | None = None) -> str:
+def lead_status_display(
+    canonicals: list[str] | None, statuses: list[int] | None = None
+) -> str:
+    """Persian multi-status label for lead answers (same contract as opportunity)."""
+    if canonicals:
+        labels = [
+            crm_vocabulary.LEAD_CANONICAL_LABELS[c]
+            for c in crm_vocabulary.LEAD_PRECEDENCE
+            if c in canonicals and c in crm_vocabulary.LEAD_CANONICAL_LABELS
+        ]
+        if labels:
+            return " و ".join(labels)
+    legacy = lead_status_label(statuses).strip(" ()")
+    return legacy or ""
+
+
+def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[int] | None = None, canonicals: list[str] | None = None) -> str:
+    multi = opportunity_status_display(canonicals, statuses)
+    if multi and len(canonicals or []) > 1:
+        if not rows:
+            return f"برای مشتری «{customer}» فرصت با وضعیت‌های «{multi}» پیدا نشد.\nمنبع: SQL Server / opportunity"
+        lines = [f"فرصت‌های مشتری «{customer}» با وضعیت‌های «{multi}» ({len(rows)} مورد):"]
+        for index, row in enumerate(rows, start=1):
+            name = row.get("name") or "بدون نام"
+            status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+            value = row.get("estimated_value_display") or "بدون مبلغ"
+            created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+            lines.append(f"{index}) {name} — {status} — {value} — {created}")
+        lines.append("منبع: SQL Server / opportunity")
+        return "\n".join(lines)
     if not rows:
         return f"برای مشتری «{customer}» فرصت{opportunity_status_label(statuses)} پیدا نشد.\nمنبع: SQL Server / opportunity"
     lines = [f"فرصت‌های{opportunity_status_label(statuses)} مشتری «{customer}» ({len(rows)} مورد):"]
@@ -1973,9 +2053,12 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
     return "\n".join(lines)
 
 
-def format_lead_count_answer(company: str, count: int, statuses: list[int] | None) -> str:
+def format_lead_count_answer(company: str, count: int, statuses: list[int] | None, canonicals: list[str] | None = None) -> str:
     if not count:
         return f"شرکتی با نام «{company}» سرنخ یافت نشد.\nمنبع: SQL Server / lead"
+    multi = lead_status_display(canonicals, statuses)
+    if multi and len(canonicals or []) > 1:
+        return f"شرکت «{company}» در مجموع {count} سرنخ با وضعیت‌های «{multi}» دارد.\nمنبع: SQL Server / lead"
     status_label = ""
     if statuses:
         if set(statuses) == {1}:
@@ -1995,7 +2078,23 @@ def format_lead_count_answer(company: str, count: int, statuses: list[int] | Non
     return f"شرکت «{company}» در مجموع {count} سرنخ{status_label} دارد.\nمنبع: SQL Server / lead"
 
 
-def format_lead_answer(company: str, rows: list[dict], statuses: list[int] | None = None) -> str:
+def format_lead_answer(company: str, rows: list[dict], statuses: list[int] | None = None, canonicals: list[str] | None = None) -> str:
+    multi = lead_status_display(canonicals, statuses)
+    if multi and len(canonicals or []) > 1:
+        if not rows:
+            return f"برای شرکت «{company}» سرنخ با وضعیت‌های «{multi}» پیدا نشد.\nمنبع: SQL Server / lead"
+        lines = [f"سرنخ‌های شرکت «{company}» با وضعیت‌های «{multi}» ({len(rows)} مورد):"]
+        for index, row in enumerate(rows, start=1):
+            full_name = row.get("full_name") or "بدون نام"
+            company_name = row.get("company_name") or "نامشخص"
+            subject = row.get("subject") or "بدون موضوع"
+            status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+            created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+            qualified = row.get("qualified_opportunity_id")
+            qualified_str = f" → فرصت: {qualified}" if qualified else ""
+            lines.append(f"{index}) {full_name} ({company_name}) — {subject} — {status} — {created}{qualified_str}")
+        lines.append("منبع: SQL Server / lead")
+        return "\n".join(lines)
     if not rows:
         return f"برای شرکت «{company}» سرنخ{lead_status_label(statuses)} پیدا نشد.\nمنبع: SQL Server / lead"
     lines = [f"سرنخ‌های{lead_status_label(statuses)} شرکت «{company}» ({len(rows)} مورد):"]

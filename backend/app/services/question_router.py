@@ -907,6 +907,7 @@ class QuestionRouter:
         if any(t in q for t in _OPPORTUNITY_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
+            status_canonicals: list[str] = []
             # H6: the shared greedy-overlap resolver -- the same resolution
             # the coverage guard uses. Element [0] is the precedence winner
             # (identical to the historical elif chain).
@@ -918,8 +919,14 @@ class QuestionRouter:
             _num = re.search(r"وضعیت\s*(\d{1,2})", q)
             if _num:
                 statuses = [int(_num.group(1))]
-            elif _resolved and _resolved[0][1] in crm_vocabulary.OPPORTUNITY_STATUS_CODES:
-                statuses = list(crm_vocabulary.OPPORTUNITY_STATUS_CODES[_resolved[0][1]])
+            elif _resolved:
+                # Phase 3: every disjoint requested status is kept (OR/union),
+                # never collapsed to resolved[0]. Unsupported canonicals
+                # (lost/cancelled) contribute no codes, so coverage clarifies.
+                _opp_plan = crm_vocabulary.build_opportunity_status_plan(_resolved)
+                if _opp_plan.status_codes:
+                    statuses = list(_opp_plan.status_codes)
+                    status_canonicals = list(_opp_plan.canonical_statuses)
             # Unknown status is honest for BOTH the count form
             # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
             # a lost-status word («بازنده/باخته/از دست رفته») has no StatusCode
@@ -957,7 +964,7 @@ class QuestionRouter:
                     0.92,
                     "opportunity list request" if wants_list else "opportunity count request",
                     {"kind": "opportunity_list" if wants_list else "opportunity_count",
-                     "name": candidate[1], "statuses": statuses},
+                     "name": candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
                 )
             # Whole-system (no entity): status filter only, else total.
             return RouteDecision(
@@ -965,7 +972,7 @@ class QuestionRouter:
                 0.9,
                 "whole-system opportunity list request" if wants_list else "whole-system opportunity count request",
                 {"kind": "opportunity_list" if wants_list else "opportunity_count",
-                 "name": None, "statuses": statuses},
+                 "name": None, "statuses": statuses, "status_canonicals": status_canonicals},
             )
 
         # ---- Lead (سرنخ/لید) count / list --------------------------------------
@@ -984,6 +991,7 @@ class QuestionRouter:
         if any(t in q for t in _LEAD_TERMS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
+            status_canonicals: list[str] = []
             # H6: shared resolver over the exact historical router variants.
             _lead_resolved = crm_vocabulary.resolve_statuses(
                 q,
@@ -994,7 +1002,11 @@ class QuestionRouter:
             if _num:
                 statuses = [int(_num.group(1))]
             elif _lead_resolved:
-                statuses = list(crm_vocabulary.LEAD_STATUS_CODES[_lead_resolved[0][1]])
+                # Phase 3: disjoint lead statuses union like opportunity.
+                _lead_plan = crm_vocabulary.build_lead_status_plan(_lead_resolved)
+                if _lead_plan.status_codes:
+                    statuses = list(_lead_plan.status_codes)
+                    status_canonicals = list(_lead_plan.canonical_statuses)
             # Unknown status is honest ONLY for the count form
             # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
             # company (status interpretation only for a KNOWN status word).
@@ -1025,14 +1037,14 @@ class QuestionRouter:
                     0.92,
                     "lead list request" if wants_list else "lead count request",
                     {"kind": "lead_list" if wants_list else "lead_count",
-                     "name": candidate[1], "statuses": statuses},
+                     "name": candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
                 )
             return RouteDecision(
                 QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
                 0.9,
                 "whole-system lead list request" if wants_list else "whole-system lead count request",
                 {"kind": "lead_list" if wants_list else "lead_count",
-                 "name": None, "statuses": statuses},
+                 "name": None, "statuses": statuses, "status_canonicals": status_canonicals},
             )
 
         # ---- Bug C: content/narrative questions take the semantic path ------

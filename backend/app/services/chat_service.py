@@ -139,16 +139,29 @@ def _vocab_status_phrase(fragment: str, subject: str) -> str:
     return resolved[0][0] if resolved else ""
 
 
-# Explicit global scope («در کل»): the current turn asks about the whole
-# system and must never inherit a previous turn's customer. ZWNJ-tolerant so
-# «درکل»/«در کل» behave identically; punctuation-agnostic (lookahead-free
-# substring on the raw fragment is sufficient here).
-_GLOBAL_SCOPE_RE = re.compile(r"در[\s\u200c]*کل")
+# Explicit global scope: the current turn asks about the whole system and must
+# never inherit a previous turn's customer. Matched on normalized text with
+# whole-token boundaries (never raw substring), so an entity name containing
+# these letters as part of a larger word is never corrupted. «کل» alone is a
+# scope token too (the extractor already rejects it as an entity name).
+_GLOBAL_SCOPE_PHRASES = (
+    "در کل",
+    "درکل",
+    "در مجموع",
+    "درمجموع",
+    "مجموعا",
+    "مجموعاً",
+    "به طور کلی",
+    "کل",
+)
 
 
 def _has_global_scope(text: str) -> bool:
-    """True when the current turn explicitly asks whole-system («در کل»)."""
-    return bool(_GLOBAL_SCOPE_RE.search(text or ""))
+    """True when the current turn explicitly asks whole-system scope."""
+    from app.services.question_router import _norm as _router_norm
+
+    qn = _router_norm(text or "")
+    return any(crm_vocabulary.contains_word(qn, phrase) for phrase in _GLOBAL_SCOPE_PHRASES)
 
 
 def _explicit_table_statuses(fragment: str, subject: str) -> list[tuple[str, str]]:
@@ -202,18 +215,19 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
         # Phase 2.5: an explicit whole-system turn never inherits a customer.
         if _has_global_scope(q):
             return None
-        # Phase 2.5: two disjoint explicit statuses in the CURRENT turn must
-        # never collapse to a single rebuilt status (that silently drops one
-        # requested filter and bypasses the coverage guard). Leave the
-        # fragment untouched so coverage clarifies on the original text.
-        _subj_probe = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
-        if len(_explicit_table_statuses(q, _subj_probe)) >= 2:
-            return None
-        subject = _subj_probe
+        subject = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
         prev_entity = _previous_entity_name(raw)
         # A company named IN the fragment wins over the previous one.
         if prev_entity and not _previous_entity_name(q):
             has_subject = subject in q or ("لید" in q and subject == "سرنخ")
+            # Phase 3: disjoint explicit statuses are preserved, never
+            # collapsed. The original fragment is kept verbatim and only the
+            # inherited customer is appended, so every requested status still
+            # reaches the router and the coverage guard on the rebuilt text.
+            if len(_explicit_table_statuses(q, subject)) >= 2:
+                if has_subject:
+                    return f"{q} {prev_entity}"
+                return None
             status_phrase = _slot_status_phrase(q, subject) or _vocab_status_phrase(q, subject)
             if has_subject or status_phrase:
                 parts = [prev_entity, "چند", subject]
@@ -314,8 +328,25 @@ def _resolution_note(value) -> str:
     return ""
 
 
-def _coverage_guard(
-    *,
+def _table_status_meta(params: dict | None) -> dict:
+    """Phase 3 status metadata for successful multi-status SQL results.
+
+    Only safe plan values (canonical names + numeric codes), never raw user
+    text or SQL parameters. Empty when no status filter applied.
+    """
+    params = params or {}
+    codes = list(params.get("statuses") or [])
+    if not codes:
+        return {}
+    canonicals = list(params.get("status_canonicals") or [])
+    return {
+        "requested_statuses": canonicals,
+        "applied_statuses": canonicals,
+        "status_codes": codes,
+    }
+
+
+def _coverage_guard(    *,
     question: str,
     route: str,
     name_param=None,
@@ -349,8 +380,14 @@ def _coverage_guard(
     missing = missing_conditions(extracted, applied)
     if not missing:
         return None
+    # Actionable but deterministic (no LLM): name the unsupported dimension
+    # without leaking internals. Keeps the historical «شرطی» wording the
+    # golden suite pins, and executes zero SQL (caller returns immediately).
+    detail = ""
+    if "status" in missing:
+        detail = " امکان اعمال یکی از وضعیت‌های درخواستی وجود ندارد؛ لطفاً وضعیت را جداگانه یا با یکی از وضعیت‌های پشتیبانی‌شده مطرح کنید."
     return ChatResult(
-        answer="سؤال شما شرطی دارد که در این مسیر اجرا نمی‌شود. لطفاً سؤال را ساده‌تر بپرسید یا دقیق‌تر مشخص کنید.",
+        answer="سؤال شما شرطی دارد که در این مسیر اجرا نمی‌شود." + detail + " لطفاً سؤال را ساده‌تر بپرسید یا دقیق‌تر مشخص کنید.",
         kind="clarification",
         sources=[],
         session_id=session_id,
@@ -1334,6 +1371,8 @@ class ChatService:
             format_top_owners_answer,
             format_top_owners_year_answer,
             format_year_count_answer,
+            lead_status_display,
+            opportunity_status_display,
         )
         from app.services.question_router import QuestionRoute, get_question_router
 
@@ -1647,22 +1686,31 @@ class ChatService:
                         if not name:
                             # Whole-system count with status filter
                             count, meta = service.count_opportunities(statuses, range_start, range_end)
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1, 2, 5}:
-                                    status_label = " (باز)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (برنده)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (معلق)"
-                            answer = f"در کل {count} فرصت{status_label} وجود دارد.\nمنبع: SQL Server / opportunity"
+                            meta = {**meta, **_table_status_meta(params)}
+                            canonicals = list(params.get("status_canonicals") or [])
+                            multi = opportunity_status_display(canonicals, statuses) if len(canonicals) > 1 else ""
+                            if multi:
+                                answer = f"در کل {count} فرصت با وضعیت‌های «{multi}» وجود دارد.\nمنبع: SQL Server / opportunity"
+                            else:
+                                status_label = ""
+                                if statuses:
+                                    if set(statuses) == {1, 2, 5}:
+                                        status_label = " (باز)"
+                                    elif set(statuses) == {3}:
+                                        status_label = " (برنده)"
+                                    elif set(statuses) == {2}:
+                                        status_label = " (معلق)"
+                                answer = f"در کل {count} فرصت{status_label} وجود دارد.\nمنبع: SQL Server / opportunity"
                             table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                         else:
                             answer = format_latest_entity_answer("none", name, None)
                             table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
                     else:
                         count, meta = service.count_opportunities_of(name, statuses, range_start, range_end)
-                        answer = format_opportunity_count_answer(name, count, statuses) + _resolution_note(resolution)
+                        meta = {**meta, **_table_status_meta(params)}
+                        answer = format_opportunity_count_answer(
+                            name, count, statuses, list(params.get("status_canonicals") or [])
+                        ) + _resolution_note(resolution)
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.OPPORTUNITY_LIST_SQL:
                 params = decision.params or {}
@@ -1688,26 +1736,35 @@ class ChatService:
                     if kind == "none" or not name:
                         # Whole-system list with status filter
                         rows, meta = service.list_opportunities(statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        meta = {**meta, **_table_status_meta(params)}
+                        canonicals = list(params.get("status_canonicals") or [])
+                        multi = opportunity_status_display(canonicals, statuses) if len(canonicals) > 1 else ""
                         if not rows:
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1, 2, 5}:
-                                    status_label = " (باز)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (برنده)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (معلق)"
-                            answer = f"فرصتی{status_label} پیدا نشد.\nمنبع: SQL Server / opportunity"
+                            if multi:
+                                answer = f"فرصتی با وضعیت‌های «{multi}» پیدا نشد.\nمنبع: SQL Server / opportunity"
+                            else:
+                                status_label = ""
+                                if statuses:
+                                    if set(statuses) == {1, 2, 5}:
+                                        status_label = " (باز)"
+                                    elif set(statuses) == {3}:
+                                        status_label = " (برنده)"
+                                    elif set(statuses) == {2}:
+                                        status_label = " (معلق)"
+                                answer = f"فرصتی{status_label} پیدا نشد.\nمنبع: SQL Server / opportunity"
                         else:
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1, 2, 5}:
-                                    status_label = " (باز)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (برنده)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (معلق)"
-                            answer = f"فرصت‌ها{status_label} ({len(rows)} مورد):"
+                            if multi:
+                                answer = f"فرصت‌ها با وضعیت‌های «{multi}» ({len(rows)} مورد):"
+                            else:
+                                status_label = ""
+                                if statuses:
+                                    if set(statuses) == {1, 2, 5}:
+                                        status_label = " (باز)"
+                                    elif set(statuses) == {3}:
+                                        status_label = " (برنده)"
+                                    elif set(statuses) == {2}:
+                                        status_label = " (معلق)"
+                                answer = f"فرصت‌ها{status_label} ({len(rows)} مورد):"
                             for index, row in enumerate(rows, start=1):
                                 opp_name = row.get("name") or "بدون نام"
                                 status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
@@ -1718,7 +1775,10 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        answer = format_opportunity_answer(name, rows, statuses) + _resolution_note(resolution)
+                        meta = {**meta, **_table_status_meta(params)}
+                        answer = format_opportunity_answer(
+                            name, rows, statuses, list(params.get("status_canonicals") or [])
+                        ) + _resolution_note(resolution)
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.LEAD_COUNT_SQL:
                 # Count leads for a company (resolved via unified chain), or whole-system with status filter
@@ -1753,27 +1813,36 @@ class ChatService:
                     if not name:
                         # Whole-system count with status filter
                         count, meta = service.count_leads(statuses, range_start, range_end)
-                        status_label = ""
-                        if statuses:
-                            if set(statuses) == {1}:
-                                status_label = " (جدید)"
-                            elif set(statuses) == {2}:
-                                status_label = " (تماس گرفته شده)"
-                            elif set(statuses) == {3}:
-                                status_label = " (قابل پذیرش)"
-                            elif set(statuses) == {4}:
-                                status_label = " (از دیگری خرید کرده)"
-                            elif set(statuses) == {5}:
-                                status_label = " (موفق به تماس نکردیم)"
-                            elif set(statuses) == {6}:
-                                status_label = " (دیگر علاقمند نیستند)"
-                            elif set(statuses) == {7}:
-                                status_label = " (لغو شده)"
-                        answer = f"در کل {count} سرنخ{status_label} وجود دارد.\nمنبع: SQL Server / lead"
+                        meta = {**meta, **_table_status_meta(params)}
+                        canonicals = list(params.get("status_canonicals") or [])
+                        multi = lead_status_display(canonicals, statuses) if len(canonicals) > 1 else ""
+                        if multi:
+                            answer = f"در کل {count} سرنخ با وضعیت‌های «{multi}» وجود دارد.\nمنبع: SQL Server / lead"
+                        else:
+                            status_label = ""
+                            if statuses:
+                                if set(statuses) == {1}:
+                                    status_label = " (جدید)"
+                                elif set(statuses) == {2}:
+                                    status_label = " (تماس گرفته شده)"
+                                elif set(statuses) == {3}:
+                                    status_label = " (قابل پذیرش)"
+                                elif set(statuses) == {4}:
+                                    status_label = " (از دیگری خرید کرده)"
+                                elif set(statuses) == {5}:
+                                    status_label = " (موفق به تماس نکردیم)"
+                                elif set(statuses) == {6}:
+                                    status_label = " (دیگر علاقمند نیستند)"
+                                elif set(statuses) == {7}:
+                                    status_label = " (لغو شده)"
+                            answer = f"در کل {count} سرنخ{status_label} وجود دارد.\nمنبع: SQL Server / lead"
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                     else:
                         count, meta = service.count_leads_of(name, statuses, range_start, range_end)
-                        answer = format_lead_count_answer(name, count, statuses) + _resolution_note(resolution)
+                        meta = {**meta, **_table_status_meta(params)}
+                        answer = format_lead_count_answer(
+                            name, count, statuses, list(params.get("status_canonicals") or [])
+                        ) + _resolution_note(resolution)
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.LEAD_LIST_SQL:
                 params = decision.params or {}
@@ -1804,42 +1873,51 @@ class ChatService:
                     if not name:
                         # Whole-system list with status filter
                         rows, meta = service.list_leads(statuses, service.extract_limit(question, default=10), range_start, range_end)
+                        meta = {**meta, **_table_status_meta(params)}
+                        canonicals = list(params.get("status_canonicals") or [])
+                        multi = lead_status_display(canonicals, statuses) if len(canonicals) > 1 else ""
                         if not rows:
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1}:
-                                    status_label = " (جدید)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (تماس گرفته شده)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (قابل پذیرش)"
-                                elif set(statuses) == {4}:
-                                    status_label = " (از دیگری خرید کرده)"
-                                elif set(statuses) == {5}:
-                                    status_label = " (موفق به تماس نکردیم)"
-                                elif set(statuses) == {6}:
-                                    status_label = " (دیگر علاقمند نیستند)"
-                                elif set(statuses) == {7}:
-                                    status_label = " (لغو شده)"
-                            answer = f"سرنخی{status_label} پیدا نشد.\nمنبع: SQL Server / lead"
+                            if multi:
+                                answer = f"سرنخی با وضعیت‌های «{multi}» پیدا نشد.\nمنبع: SQL Server / lead"
+                            else:
+                                status_label = ""
+                                if statuses:
+                                    if set(statuses) == {1}:
+                                        status_label = " (جدید)"
+                                    elif set(statuses) == {2}:
+                                        status_label = " (تماس گرفته شده)"
+                                    elif set(statuses) == {3}:
+                                        status_label = " (قابل پذیرش)"
+                                    elif set(statuses) == {4}:
+                                        status_label = " (از دیگری خرید کرده)"
+                                    elif set(statuses) == {5}:
+                                        status_label = " (موفق به تماس نکردیم)"
+                                    elif set(statuses) == {6}:
+                                        status_label = " (دیگر علاقمند نیستند)"
+                                    elif set(statuses) == {7}:
+                                        status_label = " (لغو شده)"
+                                answer = f"سرنخی{status_label} پیدا نشد.\nمنبع: SQL Server / lead"
                         else:
-                            status_label = ""
-                            if statuses:
-                                if set(statuses) == {1}:
-                                    status_label = " (جدید)"
-                                elif set(statuses) == {2}:
-                                    status_label = " (تماس گرفته شده)"
-                                elif set(statuses) == {3}:
-                                    status_label = " (قابل پذیرش)"
-                                elif set(statuses) == {4}:
-                                    status_label = " (از دیگری خرید کرده)"
-                                elif set(statuses) == {5}:
-                                    status_label = " (موفق به تماس نکردیم)"
-                                elif set(statuses) == {6}:
-                                    status_label = " (دیگر علاقمند نیستند)"
-                                elif set(statuses) == {7}:
-                                    status_label = " (لغو شده)"
-                            answer = f"سرنخ‌ها{status_label} ({len(rows)} مورد):"
+                            if multi:
+                                answer = f"سرنخ‌ها با وضعیت‌های «{multi}» ({len(rows)} مورد):"
+                            else:
+                                status_label = ""
+                                if statuses:
+                                    if set(statuses) == {1}:
+                                        status_label = " (جدید)"
+                                    elif set(statuses) == {2}:
+                                        status_label = " (تماس گرفته شده)"
+                                    elif set(statuses) == {3}:
+                                        status_label = " (قابل پذیرش)"
+                                    elif set(statuses) == {4}:
+                                        status_label = " (از دیگری خرید کرده)"
+                                    elif set(statuses) == {5}:
+                                        status_label = " (موفق به تماس نکردیم)"
+                                    elif set(statuses) == {6}:
+                                        status_label = " (دیگر علاقمند نیستند)"
+                                    elif set(statuses) == {7}:
+                                        status_label = " (لغو شده)"
+                                answer = f"سرنخ‌ها{status_label} ({len(rows)} مورد):"
                             for index, row in enumerate(rows, start=1):
                                 full_name = row.get("full_name") or "بدون نام"
                                 company_name = row.get("company_name") or "نامشخص"
@@ -1853,7 +1931,10 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_leads_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        answer = format_lead_answer(name, rows, statuses) + _resolution_note(resolution)
+                        meta = {**meta, **_table_status_meta(params)}
+                        answer = format_lead_answer(
+                            name, rows, statuses, list(params.get("status_canonicals") or [])
+                        ) + _resolution_note(resolution)
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL:
                 order = "asc" if service.is_least_customers(question) else "desc"
@@ -2289,17 +2370,38 @@ class ChatService:
                     return
             # Table-aware ellipsis: an opportunity/lead follow-up keeps the
             # previous company; a missing template leaves the direct answer.
+            # Phase 3 parity with ask(): the CURRENT turn's explicit filters
+            # are validated BEFORE any inherited context, and an explicit
+            # global scope never inherits a customer.
             if route in (
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
             ):
-                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
-                if rebuilt:
-                    question = rebuilt
-                    route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id)
-                    start_date, end_date = self._rag_dates(effective_range)
-                    logger.info("[STREAM] table slot-fill rebuilt=%r route=%s", question, route.value)
+                _orig_decision = get_question_router().classify(question, history=history)
+                _orig_params = _orig_decision.params or {}
+                if not _orig_params.get("unknown_status"):
+                    _pre = _coverage_guard(
+                        question=question, route=_orig_decision.route.value,
+                        name_param=_orig_params.get("name"),
+                        statuses=_orig_params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _pre is not None:
+                        yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": _pre.meta}
+                        if _pre.answer:
+                            yield {"type": "chunk", "content": _pre.answer}
+                        yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                        return
+                if _has_global_scope(question):
+                    logger.info("[STREAM] table slot-fill skipped (explicit global scope)")
+                else:
+                    rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                    if rebuilt:
+                        question = rebuilt
+                        route = get_question_router().classify(question, history=history).route
+                        effective_range = self._resolve_range(question, date_filter, session_id)
+                        start_date, end_date = self._rag_dates(effective_range)
+                        logger.info("[STREAM] table slot-fill rebuilt=%r route=%s", question, route.value)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value

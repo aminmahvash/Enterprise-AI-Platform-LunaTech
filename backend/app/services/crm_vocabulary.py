@@ -21,6 +21,7 @@ Conventions:
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 
 # --------------------------------------------------------------------------
 # Word-boundary rule (H3): the single behavioral implementation shared by
@@ -262,6 +263,128 @@ LEAD_KNOWN_WORDS: tuple[str, ...] = (
 LEAD_CODES_TO_CANONICAL: dict[tuple[int, ...], str] = {
     tuple(sorted(codes)): canon for canon, codes in LEAD_STATUS_CODES.items()
 }
+
+# --------------------------------------------------------------------------
+# Multi-status plans (Phase 3): ONE shared representation for requested
+# statuses, reused by the router, the coverage guard, the count/list
+# handlers, the contextual follow-up logic, and the answer formatter.
+#
+# A plan retains BOTH the canonical requested intents (["open", "won"]) AND
+# the deduplicated SQL status codes ([1, 2, 3, 5]). Multi-status conditions
+# are OR/union semantics: open=[1,2,5] OR won=[3] -> [1,2,3,5], executed as
+# ONE parameterized ``StatusCode IN (?, ?, ...)`` query. Overlapping aliases
+# of one mention collapse (greedy resolver); disjoint statuses stay separate;
+# codes are deduplicated with deterministic (sorted) ordering. No status is
+# silently discarded: an unsupported canonical (lost/cancelled) contributes
+# no codes, so the coverage guard still clarifies instead of executing a
+# simplified filter.
+# --------------------------------------------------------------------------
+
+OPPORTUNITY_CANONICAL_LABELS: dict[str, str] = {
+    "open": "باز",
+    "won": "برنده",
+    "onhold": "معلق",
+}
+
+LEAD_CANONICAL_LABELS: dict[str, str] = {
+    "new": "جدید",
+    "contacted": "تماس گرفته شده",
+    "accepted": "قابل پذیرش",
+    "bought_elsewhere": "از دیگری خرید کرده",
+    "contact_failed": "موفق به تماس نشدیم",
+    "not_interested": "دیگر علاقمند نیستند",
+    "cancelled": "لغو شده",
+}
+
+
+@dataclass(frozen=True)
+class StatusPlan:
+    """Requested statuses + deduplicated SQL codes (Phase 3 shared plan)."""
+
+    requested_phrases: tuple[str, ...] = ()
+    canonical_statuses: tuple[str, ...] = ()
+    status_codes: tuple[int, ...] = ()
+    display_labels: tuple[str, ...] = ()
+
+    @property
+    def display(self) -> str:
+        """Persian «باز و برنده» label for multi-status answers."""
+        return " و ".join(self.display_labels)
+
+
+def _build_status_plan(
+    resolved: list[tuple[str, str]] | None,
+    codes_map: dict[str, list[int]],
+    labels_map: dict[str, str],
+    precedence: tuple[str, ...],
+) -> StatusPlan:
+    """Build a plan from shared-resolver output (never from raw wording).
+
+    Only canonicals present in ``codes_map`` contribute codes; unsupported
+    canonicals (e.g. opportunity lost/cancelled) are kept in
+    ``canonical_statuses`` with no codes so coverage sees them as uncovered.
+    """
+    rank = {canon: index for index, canon in enumerate(precedence)}
+    seen: list[str] = []
+    phrases: list[str] = []
+    for phrase, canon in resolved or []:
+        if canon not in seen:
+            seen.append(canon)
+            phrases.append(phrase)
+    seen.sort(key=lambda c: rank.get(c, len(rank)))
+    codes: list[int] = []
+    for canon in seen:
+        for code in codes_map.get(canon, []):
+            if code not in codes:
+                codes.append(code)
+    codes.sort()
+    labels = tuple(labels_map[c] for c in seen if c in labels_map)
+    return StatusPlan(
+        requested_phrases=tuple(phrases),
+        canonical_statuses=tuple(seen),
+        status_codes=tuple(codes),
+        display_labels=labels,
+    )
+
+
+def build_opportunity_status_plan(
+    resolved: list[tuple[str, str]] | None,
+) -> StatusPlan:
+    """Multi-status plan for Opportunity (open/won/onhold union)."""
+    return _build_status_plan(
+        resolved, OPPORTUNITY_STATUS_CODES, OPPORTUNITY_CANONICAL_LABELS, OPPORTUNITY_PRECEDENCE
+    )
+
+
+def build_lead_status_plan(
+    resolved: list[tuple[str, str]] | None,
+) -> StatusPlan:
+    """Multi-status plan for Lead (disjoint singleton codes union)."""
+    return _build_status_plan(
+        resolved, LEAD_STATUS_CODES, LEAD_CANONICAL_LABELS, LEAD_PRECEDENCE
+    )
+
+
+def codes_cover_canonicals(
+    statuses: list[int] | None,
+    codes_map: dict[str, list[int]],
+    precedence: tuple[str, ...],
+) -> set[str]:
+    """Canonicals whose full code set is contained in ``statuses``.
+
+    OR/union coverage: plan codes [1,2,3,5] cover open ({1,2,5}), won ({3})
+    AND onhold ({2}) because every group's codes are present. A single-group
+    plan covers exactly its own canonical(s).
+    """
+    if not statuses:
+        return set()
+    have = {int(s) for s in statuses}
+    covered = {
+        canon
+        for canon in precedence
+        if codes_map.get(canon) and set(codes_map[canon]) <= have
+    }
+    return covered
 
 # --------------------------------------------------------------------------
 # Slot-fill phrases (table-aware follow-up path). Byte-identical to the

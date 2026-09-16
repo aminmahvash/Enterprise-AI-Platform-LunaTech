@@ -160,23 +160,31 @@ def extract_question_conditions(question: str, *, route: str | None = None) -> F
 
 
 def _plan_statuses(route: str | None, statuses: list[int] | None) -> set[str]:
-    """Canonical statuses the planned SQL actually filters by.
+    """Canonical statuses the planned SQL actually filters by (Phase 3).
 
-    Derived from the route's REAL status-code mapping (route-aware: lead
-    code 1 is ``lead:new`` while opportunity codes map separately). An
-    unrecognized code combination can never equal a question value, so it
-    surfaces as missing (fail-closed) instead of passing silently.
+    OR/union coverage via the shared vocabulary: a canonical is covered when
+    its FULL code set is contained in the plan codes, so plan [1,2,3,5]
+    covers open ({1,2,5}), won ({3}) and onhold ({2}) at once. A single-group
+    plan covers exactly its own canonical(s), preserving the historical
+    single-status behavior. An unrecognized code combination covers nothing,
+    so it surfaces as missing (fail-closed) instead of passing silently.
     """
     if not statuses:
         return set()
-    key = tuple(sorted(int(s) for s in statuses))
     route_name = str(route or "")
     if route_name.startswith("LEAD_"):
-        canon = crm_vocabulary.LEAD_CODES_TO_CANONICAL.get(key)
-        return {f"lead:{canon}"} if canon else {f"lead:codes:{'.'.join(str(s) for s in key)}"}
+        covered = crm_vocabulary.codes_cover_canonicals(
+            statuses, crm_vocabulary.LEAD_STATUS_CODES, crm_vocabulary.LEAD_PRECEDENCE
+        )
+        return {f"lead:{canon}" for canon in covered}
     if route_name.startswith("OPPORTUNITY_"):
-        canon = crm_vocabulary.OPPORTUNITY_CODES_TO_CANONICAL.get(key)
-        return {f"opp:{canon}"} if canon else {f"opp:codes:{'.'.join(str(s) for s in key)}"}
+        covered = crm_vocabulary.codes_cover_canonicals(
+            statuses,
+            crm_vocabulary.OPPORTUNITY_STATUS_CODES,
+            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+        )
+        return {f"opp:{canon}" for canon in covered}
+    key = tuple(sorted(int(s) for s in statuses))
     return {f"codes:{'.'.join(str(s) for s in key)}"}
 
 

@@ -32,49 +32,6 @@ from test_golden import build_chat_service  # noqa: E402
 
 
 FAILURES: list[str] = []
-from app.services.crm_vocabulary import (
-    OPPORTUNITY_PRECEDENCE,
-    OPPORTUNITY_STATUS_ALIASES,
-    resolve_statuses,
-)
-
-
-def test_status_resolver_prefers_longest_overlapping_phrase():
-    resolved = resolve_statuses(
-        "فرصت موقتا متوقف ساتین",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
-    )
-
-    assert resolved == [
-        ("موقتا متوقف", "onhold"),
-    ], resolved
-
-
-def test_status_resolver_keeps_disjoint_statuses():
-    resolved = resolve_statuses(
-        "فرصت باز و برنده",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
-    )
-
-    assert resolved == [
-        ("باز", "open"),
-        ("برنده", "won"),
-    ], resolved
-
-
-def test_status_resolver_does_not_match_open_inside_lost():
-    resolved = resolve_statuses(
-        "فرصت بازنده",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
-    )
-
-    assert resolved == [
-        ("بازنده", "lost"),
-    ], resolved
-
 
 
 def check(label: str, actual, expected) -> None:
@@ -283,90 +240,404 @@ def _check_clarification(label: str, result, calls: list) -> None:
 
 
 def test_phase25_direct_multi_status() -> None:
-    """Phase 2.5 /1: direct multi-status without context clarifies, zero SQL."""
-    print("P2.5/1) direct multi-status without context")
+    """Phase 3: a direct multi-status count now EXECUTES (was P2.5 clarify)."""
+    print("P3) direct multi-status executes")
     service = build_chat_service()
-    calls: list[tuple] = []
-    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
+    with _stubbed_table_data() as calls:
         result = service.ask(
-            "تعداد فرصت های باز و برنده", session_id=f"p25-1-{uuid.uuid4().hex[:8]}",
+            "تعداد فرصت های باز و برنده", session_id=f"p3-1-{uuid.uuid4().hex[:8]}",
         )
-    _check_clarification("direct multi", result, calls)
+    _check_execution("direct multi", result, calls["count_all"], [1, 2, 3, 5])
+    check_true(
+        "global wording",
+        "در کل" in (getattr(result, "answer", "") or "")
+        and "باز و برنده" in (getattr(result, "answer", "") or ""),
+    )
 
 
 def test_phase25_explicit_customer_multi_status() -> None:
-    """Phase 2.5 /2: explicit customer + two disjoint statuses clarifies."""
-    print("P2.5/2) explicit customer multi-status")
+    """Phase 3: explicit customer + two disjoint statuses executes."""
+    print("P3) explicit customer multi-status executes")
+    service = build_chat_service()
+    with _stubbed_table_data() as calls:
+        result = service.ask(
+            "فرصت های باز و برنده نیرو فراب", session_id=f"p3-2-{uuid.uuid4().hex[:8]}",
+        )
+    check("list_of calls", len(calls["list_of"]), 1)
+    check("customer kept", calls["list_of"][0]["name"], "نیرو فراب")
+    check("union codes", calls["list_of"][0]["statuses"], [1, 2, 3, 5])
+    _check_execution("explicit customer multi", result, calls["list_of"], [1, 2, 3, 5])
+
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def _stubbed_table_data():
+    """Stub the table data layer: name resolution + opportunity/lead fetch.
+
+    No live SQL Server is required. Only the deterministic fetch/resolution
+    layer is stubbed; router params, coverage guard, slot-fill, SQL-method
+    arguments, formatting, and metadata stay real.
+    """
+    from app.services.incident_sql import IncidentSqlService as _S
+
+    calls: dict[str, list] = {
+        "count_of": [], "count_all": [], "list_of": [], "list_all": [],
+        "lead_count_of": [], "lead_count_all": [],
+    }
+
+    def _meta(table: str) -> dict:
+        return {"source_type": "stub", "table": table, "query_executed": True}
+
+    def _resolve(self, question):
+        q = question or ""
+        if "نیرو فراب" in q:
+            return ("customer", "نیرو فراب", False)
+        if "ساتین" in q:
+            return ("customer", "ساتین", False)
+        return ("none", None, False)
+
+    def _count_of(self, name, statuses=None, start_date=None, end_date=None):
+        calls["count_of"].append({"name": name, "statuses": list(statuses or [])})
+        return 3, _meta("opportunity")
+
+    def _count_all(self, statuses=None, start_date=None, end_date=None):
+        calls["count_all"].append({"statuses": list(statuses or [])})
+        return 7, _meta("opportunity")
+
+    def _list_of(self, name, statuses=None, limit=10, start_date=None, end_date=None):
+        calls["list_of"].append({"name": name, "statuses": list(statuses or [])})
+        return [], _meta("opportunity")
+
+    def _list_all(self, statuses=None, limit=10, start_date=None, end_date=None):
+        calls["list_all"].append({"statuses": list(statuses or [])})
+        return [], _meta("opportunity")
+
+    def _lead_count_of(self, name, statuses=None, start_date=None, end_date=None):
+        calls["lead_count_of"].append({"name": name, "statuses": list(statuses or [])})
+        return 2, _meta("lead")
+
+    def _lead_count_all(self, statuses=None, start_date=None, end_date=None):
+        calls["lead_count_all"].append({"statuses": list(statuses or [])})
+        return 5, _meta("lead")
+
+    with patch.object(_S, "resolve_entity", _resolve), \
+        patch.object(_S, "count_opportunities_of", _count_of), \
+        patch.object(_S, "count_opportunities", _count_all), \
+        patch.object(_S, "list_opportunities_of", _list_of), \
+        patch.object(_S, "list_opportunities", _list_all), \
+        patch.object(_S, "count_leads_of", _lead_count_of), \
+        patch.object(_S, "count_leads", _lead_count_all):
+        yield calls
+
+
+def _check_execution(label: str, result, recorded: list, expected_statuses) -> None:
+    """A successful deterministic execution: one SQL fetch, real metadata."""
+    check(f"{label} kind", getattr(result, "kind", None), "incident_sql")
+    meta = getattr(result, "meta", None) or {}
+    check(f"{label} query_executed", meta.get("query_executed"), True)
+    check(f"{label} status codes", meta.get("status_codes"), expected_statuses)
+    check_true(
+        f"{label} requested==applied",
+        meta.get("requested_statuses") == meta.get("applied_statuses") and bool(meta.get("applied_statuses")),
+        f"got {meta}",
+    )
+    check(f"{label} exactly one fetch", len(recorded), 1)
+    check(f"{label} deduped statuses", recorded[0]["statuses"], expected_statuses)
+    check_true(f"{label} no sources leak", getattr(result, "sources", None) == [], "")
+    table = getattr(result, "table", None) or {}
+    check_true(f"{label} has table", bool(table.get("rows") is not None), "")
+
+
+def _two_turn_stubbed(first: str, second: str):
+    """Two turns sharing one session with the stubbed data layer."""
+    service = build_chat_service()
+    session_id = f"p3-{uuid.uuid4().hex[:8]}"
+    with _stubbed_table_data() as calls:
+        r1 = service.ask(first, session_id=session_id)
+        r2 = service.ask(second, session_id=session_id)
+    return r1, r2, calls
+
+
+def test_phase3_resolver_variants() -> None:
+    """Phase 3/A: pure resolver checks for multi-status wording."""
+    print("P3/A) resolver variants")
+    from app.services import crm_vocabulary as vocab
+    from app.services.question_router import _norm
+
+    def canons(text: str) -> list[str]:
+        return [
+            canon
+            for _, canon in vocab.resolve_statuses(
+                _norm(text), vocab.OPPORTUNITY_STATUS_ALIASES.items(), vocab.OPPORTUNITY_PRECEDENCE
+            )
+        ]
+
+    check("باز و برنده", canons("فرصت‌های باز و برنده"), ["open", "won"])
+    check("باز، برنده", canons("فرصت‌های باز، برنده"), ["open", "won"])
+    check("باز یا برنده", canons("فرصت‌های باز یا برنده"), ["open", "won"])
+    check("triple", canons("فرصت‌های باز و برنده و معلق"), ["onhold", "open", "won"])
+    for form in ("موقتا متوقف", "موقتاً متوقف", "موقت متوقف"):
+        check(f"onhold {form}", canons("فرصت‌های " + form), ["onhold"])
+    check("بازنده lost only", canons("فرصت‌های بازنده"), ["lost"])
+    check("برنده؟", canons("فرصت‌های برنده؟"), ["won"])
+    check("برنده،", canons("فرصت‌های برنده، ساتین"), ["won"])
+
+
+def test_phase3_numeric_planning() -> None:
+    """Phase 3/B: union codes are deduplicated with deterministic ordering."""
+    print("P3/B) numeric planning")
+    from app.services import crm_vocabulary as vocab
+    from app.services.question_router import _norm
+
+    def plan(text: str):
+        resolved = vocab.resolve_statuses(
+            _norm(text), vocab.OPPORTUNITY_STATUS_ALIASES.items(), vocab.OPPORTUNITY_PRECEDENCE
+        )
+        return vocab.build_opportunity_status_plan(resolved)
+
+    check("open codes", list(plan("فرصت‌های باز").status_codes), [1, 2, 5])
+    check("won codes", list(plan("فرصت‌های برنده").status_codes), [3])
+    check("onhold codes", list(plan("فرصت‌های معلق").status_codes), [2])
+    multi = plan("فرصت‌های باز و برنده")
+    check("open+won codes", list(multi.status_codes), [1, 2, 3, 5])
+    check("open+won canonicals", list(multi.canonical_statuses), ["open", "won"])
+    check("open+onhold codes", list(plan("فرصت‌های باز و معلق").status_codes), [1, 2, 5])
+    triple = plan("فرصت‌های باز و برنده و معلق")
+    check("triple codes dedup 2", list(triple.status_codes), [1, 2, 3, 5])
+    check("triple display", triple.display, "معلق و باز و برنده")
+    check("pair display", multi.display, "باز و برنده")
+
+    def lead_plan(text: str):
+        resolved = vocab.resolve_statuses(
+            _norm(text), vocab.LEAD_STATUS_ALIASES.items(), vocab.LEAD_PRECEDENCE
+        )
+        return vocab.build_lead_status_plan(resolved)
+
+    check("lead new+cancelled", list(lead_plan("سرنخ‌های جدید و لغو شده").status_codes), [1, 7])
+    check(
+        "lead display",
+        lead_plan("سرنخ‌های جدید و لغو شده").display,
+        "جدید و لغو شده",
+    )
+
+
+def test_phase3_coverage_multi() -> None:
+    """Phase 3/C: full union executes; a dropped status still clarifies."""
+    print("P3/C) coverage for unions")
+    full = extract_question_conditions("فرصت‌های باز و برنده ساتین", route="OPPORTUNITY_LIST_SQL")
+    applied = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[1, 2, 3, 5],
+    )
+    check("union executes", missing_conditions(full, applied), {})
+    triple = extract_question_conditions(
+        "فرصت‌های باز و برنده و معلق ساتین", route="OPPORTUNITY_LIST_SQL",
+    )
+    check("triple covered by union", missing_conditions(triple, applied), {})
+    dropped = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[1, 2, 5],
+    )
+    missing = missing_conditions(full, dropped)
+    check_true("dropped won clarifies", "status" in missing, f"got {missing}")
+    check("dropped names won", sorted(missing.get("status", set())), ["opp:won"])
+    lead_q = extract_question_conditions("سرنخ‌های جدید و لغو شده", route="LEAD_COUNT_SQL")
+    lead_ok = conditions_from_query_plan(route="LEAD_COUNT_SQL", name_param=None, statuses=[1, 7])
+    check("lead union executes", missing_conditions(lead_q, lead_ok), {})
+
+
+def test_phase3_dropped_status_zero_sql() -> None:
+    """Phase 3/C: a genuinely uncovered status clarifies with zero SQL."""
+    print("P3/C) dropped status executes zero SQL")
     service = build_chat_service()
     calls: list[tuple] = []
     with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
         result = service.ask(
-            "فرصت های باز و برنده نیرو فراب", session_id=f"p25-2-{uuid.uuid4().hex[:8]}",
+            "چند سرنخ موفق به تماس نکردیم داریم؟", session_id=f"p3-c-{uuid.uuid4().hex[:8]}",
         )
-    _check_clarification("explicit customer multi", result, calls)
+    _check_clarification("uncovered lead status", result, calls)
 
 
-def _two_turn(session_questions: list[str]):
-    """Run two turns sharing one session with a boom executor (T1 template is
-    still stored even though T1 SQL raises -> unavailable). Returns (svc, r1, r2, calls2)."""
+def test_phase3_single_sql_call_deduped() -> None:
+    """Phase 3/C: one parameterized IN query with deduplicated codes."""
+    print("P3/C) single SQL call, deduped params")
+    from app.services.incident_sql import IncidentSqlService as _S
+
+    mapping = ("opportunity", "[dbo].[Opportunity]", {"customer": "CustomerId", "status": "StatusCode"})
+    exec_calls: list[dict] = []
+
+    def _fake_execute(self, sql, params, table, max_rows):
+        exec_calls.append({"sql": sql, "params": list(params or [])})
+        meta = {"source_type": "stub", "table": table, "query_executed": True}
+        if sql.strip().upper().startswith("SELECT COUNT"):
+            return [{"total_count": 9}], meta
+        return [], meta
+
+    with patch.object(_S, "_mapping", lambda self, table=None: mapping), \
+        patch.object(_S, "_execute", _fake_execute):
+        svc = _S()
+        count, _meta = svc.count_opportunities([1, 2, 3, 5])
+        check("count value", count, 9)
+        rows, _meta2 = svc.list_opportunities([1, 2, 3, 5], limit=10)
+        check("empty list rows", rows, [])
+    check("exactly two data calls", len(exec_calls), 2)
+    for call in exec_calls:
+        check_true("IN clause", "IN (" in call["sql"], call["sql"][:120])
+        check("deduped params", call["params"], ["1", "2", "3", "5"])
+        check_true("no string interpolation", "ساتین" not in call["sql"], "")
+
+
+def test_phase3_direct_questions() -> None:
+    """Phase 3/D: every required direct multi-status form executes."""
+    print("P3/D) direct questions")
     service = build_chat_service()
-    session_id = f"p25-{uuid.uuid4().hex[:8]}"
-    with patch.object(SqlClient, "exec_readonly", side_effect=AssertionError("boom-t1")):
-        try:
-            r1 = service.ask(session_questions[0], session_id=session_id)
-        except Exception:  # noqa: BLE001 - ask catches executor errors itself
-            r1 = None
-    calls: list[tuple] = []
-    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
-        r2 = service.ask(session_questions[1], session_id=session_id)
-    return service, session_id, r1, r2, calls
+    cases = [
+        ("فرصت‌های باز و برنده ساتین", "list_of", "ساتین"),
+        ("فرصت‌های باز و برنده نیرو فراب", "list_of", "نیرو فراب"),
+        ("فرصت‌های باز و برنده و معلق ساتین", "list_of", "ساتین"),
+    ]
+    for question, bucket, name in cases:
+        with _stubbed_table_data() as calls:
+            result = service.ask(question, session_id=f"p3-d-{uuid.uuid4().hex[:8]}")
+        check(f"{question} fetch count", len(calls[bucket]), 1)
+        check(f"{question} customer", calls[bucket][0]["name"], name)
+        check(f"{question} union codes", calls[bucket][0]["statuses"], [1, 2, 3, 5])
+        _check_execution(question, result, calls[bucket], [1, 2, 3, 5])
+        check_true(f"{question} names both", "باز و برنده" in (result.answer or ""), result.answer[:120])
+    for question in ("فرصت‌های باز و برنده در کل", "فرصت‌های باز و برنده در مجموع"):
+        with _stubbed_table_data() as calls:
+            result = service.ask(question, session_id=f"p3-d-{uuid.uuid4().hex[:8]}")
+        check(f"{question} global fetch", len(calls["list_all"]), 1)
+        check(f"{question} union codes", calls["list_all"][0]["statuses"], [1, 2, 3, 5])
+        check_true(f"{question} no satin", "ساتین" not in (result.answer or ""), result.answer[:120])
+
+
+def test_phase3_same_session() -> None:
+    """Phase 3/E: inheritance keeps both statuses; globals stay global."""
+    print("P3/E) same-session contract")
+    first = "فرصت‌های موقتا متوقف ساتین"
+    _r1, r2, calls = _two_turn_stubbed(first, "تعداد فرصت‌های باز")
+    check("single inherits fetch", len(calls["count_of"]), 1)
+    check("single inherits satin", calls["count_of"][0]["name"], "ساتین")
+    check("single open codes", calls["count_of"][0]["statuses"], [1, 2, 5])
+    check_true("single not clarify", r2.kind != "clarification", r2.kind)
+
+    _r1, r2, calls = _two_turn_stubbed(first, "تعداد فرصت‌های باز و برنده")
+    check("multi inherits fetch", len(calls["count_of"]), 1)
+    check("multi inherits satin", calls["count_of"][0]["name"], "ساتین")
+    check("multi union codes", calls["count_of"][0]["statuses"], [1, 2, 3, 5])
+    _check_execution("inherited multi", r2, calls["count_of"], [1, 2, 3, 5])
+
+    for global_q in ("تعداد فرصت‌های باز و برنده در کل", "تعداد فرصت‌های باز و برنده در مجموع"):
+        _r1, r2, calls = _two_turn_stubbed(first, global_q)
+        check(f"{global_q} global fetch", len(calls["count_all"]), 1)
+        check(f"{global_q} no entity fetch", len(calls["count_of"]), 0)
+        check_true(f"{global_q} no satin", "ساتین" not in (r2.answer or ""), (r2.answer or "")[:120])
+        _check_execution(global_q, r2, calls["count_all"], [1, 2, 3, 5])
+
+    _r1, r2, calls = _two_turn_stubbed(first, "تعداد فرصت‌های برنده در مجموع")
+    check("single global fetch", len(calls["count_all"]), 1)
+    check("single global codes", calls["count_all"][0]["statuses"], [3])
+    check_true("single global no satin", "ساتین" not in (r2.answer or ""), (r2.answer or "")[:120])
+
+    for punct_q in ("فرصت‌های برنده،", "فرصت‌های برنده؟"):
+        _r1, r2, calls = _two_turn_stubbed(first, punct_q)
+        check(f"{punct_q} inherits", len(calls["count_of"]), 1)
+        check(f"{punct_q} satin", calls["count_of"][0]["name"], "ساتین")
+        check(f"{punct_q} won codes", calls["count_of"][0]["statuses"], [3])
+
+
+def test_phase3_explicit_entity_precedence() -> None:
+    """Phase 3/F: a current-turn customer wins over inherited context."""
+    print("P3/F) explicit entity precedence")
+    _r1, r2, calls = _two_turn_stubbed(
+        "فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده نیرو فراب",
+    )
+    # Turn 1 (onhold Satin) + Turn 2 (union Niroo Farab) share the bucket.
+    check("both turns fetched", len(calls["list_of"]), 2)
+    check("current customer wins", calls["list_of"][-1]["name"], "نیرو فراب")
+    check("union codes", calls["list_of"][-1]["statuses"], [1, 2, 3, 5])
+    check_true("satin gone", "ساتین" not in (r2.answer or ""), (r2.answer or "")[:160])
+    check_true("niroo present", "نیرو فراب" in (r2.answer or ""), (r2.answer or "")[:160])
+
+
+def test_phase3_lead_multi() -> None:
+    """Phase 3/Lead: shared union pipeline for deterministic lead statuses."""
+    print("P3/Lead) lead multi-status")
+    service = build_chat_service()
+    with _stubbed_table_data() as calls:
+        result = service.ask(
+            "تعداد سرنخ‌های جدید و لغو شده", session_id=f"p3-l-{uuid.uuid4().hex[:8]}",
+        )
+    check("lead fetch", len(calls["lead_count_all"]), 1)
+    check("lead union codes", calls["lead_count_all"][0]["statuses"], [1, 7])
+    check("lead kind", result.kind, "incident_sql")
+    meta = result.meta or {}
+    check("lead query_executed", meta.get("query_executed"), True)
+    check_true("lead names both", "جدید و لغو شده" in (result.answer or ""), (result.answer or "")[:120])
 
 
 def test_phase25_inherited_context_multi_status() -> None:
-    """Phase 2.5 /3: same-session inherited customer must not drop a status."""
-    print("P2.5/3) inherited context multi-status")
-    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده"])
-    _check_clarification("inherited multi", r2, calls)
+    """Phase 3 (was P2.5/3): inherited customer + multi-status now executes."""
+    print("P3) inherited context multi-status executes")
+    _r1, r2, calls = _two_turn_stubbed("فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده")
+    # Turn 1 (onhold Satin) + Turn 2 (union Satin) share the bucket.
+    check("inherited list fetch", len(calls["list_of"]), 2)
+    check("inherited satin", calls["list_of"][-1]["name"], "ساتین")
+    _check_execution("inherited multi", r2, calls["list_of"][-1:], [1, 2, 3, 5])
 
 
 def test_phase25_global_scope_multi_status() -> None:
-    """Phase 2.5 /4: «در کل» after customer context clarifies; no inheritance."""
-    print("P2.5/4) global wording after customer context")
+    """Phase 3 (was P2.5/4): «در کل» executes globally, never inherits."""
+    print("P3) global wording executes globally")
     from app.services.chat_service import _has_global_scope, fill_slots
 
     check_true("در کل is global", _has_global_scope("فرصت‌های باز و برنده در کل"))
+    check_true("در مجموع is global", _has_global_scope("تعداد فرصت‌های برنده در مجموع"))
+    check_true("مجموعاً is global", _has_global_scope("فرصت‌های باز و برنده مجموعاً"))
+    check_true("به طور کلی is global", _has_global_scope("فرصت‌ها به طور کلی"))
+    check_true("plain not global", not _has_global_scope("فرصت‌های باز ساتین"))
     check(
         "global blocks slot-fill",
         fill_slots({"route": "OPPORTUNITY_LIST_SQL", "raw_question": "فرصت‌های موقتا متوقف ساتین"},
                    "فرصت‌های باز و برنده در کل"),
         None,
     )
-    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در کل"])
-    _check_clarification("global multi", r2, calls)
+    check(
+        "aggregate blocks slot-fill",
+        fill_slots({"route": "OPPORTUNITY_LIST_SQL", "raw_question": "فرصت‌های موقتا متوقف ساتین"},
+                   "تعداد فرصت‌های باز و برنده در مجموع"),
+        None,
+    )
+    _r1, r2, calls = _two_turn_stubbed("فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در کل")
+    check("global fetch", len(calls["list_all"]), 1)
+    _check_execution("global multi", r2, calls["list_all"], [1, 2, 3, 5])
 
 
 def test_phase25_aggregate_wording_multi_status() -> None:
-    """Phase 2.5 /5: «در مجموع» after customer context still clarifies."""
-    print("P2.5/5) aggregate wording after customer context")
-    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در مجموع"])
-    _check_clarification("aggregate multi", r2, calls)
+    """Phase 3 (was P2.5/5): «در مجموع» executes globally, never inherits."""
+    print("P3) aggregate wording executes globally")
+    _r1, r2, calls = _two_turn_stubbed("فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در مجموع")
+    check("aggregate fetch", len(calls["list_all"]), 1)
+    check("aggregate codes", calls["list_all"][0]["statuses"], [1, 2, 3, 5])
+    _check_execution("aggregate multi", r2, calls["list_all"], [1, 2, 3, 5])
 
 
 def test_phase25_single_status_context_preserved() -> None:
-    """Phase 2.5 /6: valid single-status follow-up keeps inherited customer.
+    """Phase 3 (was P2.5/6): valid single-status follow-up keeps «ساتین».
 
-    Documented product behavior: Turn 2 inherits «ساتین» and executes a real
-    count (live SQL Server, no executor mock). Must NOT clarify.
+    Stubbed data layer (no live SQL Server): Turn 2 inherits «ساتین» and
+    executes a real count through the real guard/router/slot-fill path.
+    Must NOT clarify.
     """
-    print("P2.5/6) single-status context preserved")
-    service = build_chat_service()
-    session_id = f"p25-6-{uuid.uuid4().hex[:8]}"
-    service.ask("فرصت‌های موقتا متوقف ساتین", session_id=session_id)
-    result = service.ask("تعداد فرصت‌های باز", session_id=session_id)
+    print("P3) single-status context preserved")
+    _r1, result, calls = _two_turn_stubbed("فرصت‌های موقتا متوقف ساتین", "تعداد فرصت‌های باز")
     meta = getattr(result, "meta", None) or {}
     check_true("not filter_coverage", meta.get("reason") != "filter_coverage", f"got {meta}")
     check_true("not clarification", getattr(result, "kind", None) != "clarification", f"got kind={result.kind}")
-    check_true("inherits satin", "ساتین" in (getattr(result, "answer", "") or ""), f"got {getattr(result, 'answer', '')[:200]}")
+    check("inherits satin", calls["count_of"][0]["name"], "ساتین")
+    check("open codes", calls["count_of"][0]["statuses"], [1, 2, 5])
+    check_true("inherits satin answer", "ساتین" in (getattr(result, "answer", "") or ""))
 
 
 def test_phase25_substring_and_compound() -> None:
@@ -396,6 +667,15 @@ def main() -> int:
     test_sql_not_executed()
     test_phase25_direct_multi_status()
     test_phase25_explicit_customer_multi_status()
+    test_phase3_resolver_variants()
+    test_phase3_numeric_planning()
+    test_phase3_coverage_multi()
+    test_phase3_dropped_status_zero_sql()
+    test_phase3_single_sql_call_deduped()
+    test_phase3_direct_questions()
+    test_phase3_same_session()
+    test_phase3_explicit_entity_precedence()
+    test_phase3_lead_multi()
     test_phase25_inherited_context_multi_status()
     test_phase25_global_scope_multi_status()
     test_phase25_aggregate_wording_multi_status()

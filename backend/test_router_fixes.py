@@ -43,40 +43,42 @@ from app.services.crm_vocabulary import (
 
 
 def test_status_resolver_prefers_longest_overlapping_phrase():
-    resolved = resolve_statuses(
-        "فرصت موقتا متوقف ساتین",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
+    print("H5) longest overlapping phrase wins")
+    check(
+        "موقتا متوقف single onhold",
+        resolve_statuses(
+            "فرصت موقتا متوقف ساتین",
+            OPPORTUNITY_STATUS_ALIASES.items(),
+            OPPORTUNITY_PRECEDENCE,
+        ),
+        [("موقتا متوقف", "onhold")],
     )
-
-    assert resolved == [
-        ("موقتا متوقف", "onhold"),
-    ], resolved
 
 
 def test_status_resolver_keeps_disjoint_statuses():
-    resolved = resolve_statuses(
-        "فرصت باز و برنده",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
+    print("H5) disjoint statuses kept")
+    check(
+        "باز + برنده kept",
+        resolve_statuses(
+            "فرصت باز و برنده",
+            OPPORTUNITY_STATUS_ALIASES.items(),
+            OPPORTUNITY_PRECEDENCE,
+        ),
+        [("باز", "open"), ("برنده", "won")],
     )
-
-    assert resolved == [
-        ("باز", "open"),
-        ("برنده", "won"),
-    ], resolved
 
 
 def test_status_resolver_does_not_match_open_inside_lost():
-    resolved = resolve_statuses(
-        "فرصت بازنده",
-        OPPORTUNITY_STATUS_ALIASES.items(),
-        OPPORTUNITY_PRECEDENCE,
+    print("H5) no substring match inside lost")
+    check(
+        "بازنده lost only",
+        resolve_statuses(
+            "فرصت بازنده",
+            OPPORTUNITY_STATUS_ALIASES.items(),
+            OPPORTUNITY_PRECEDENCE,
+        ),
+        [("بازنده", "lost")],
     )
-
-    assert resolved == [
-        ("بازنده", "lost"),
-    ], resolved
 
 
 def check(label: str, actual, expected) -> None:
@@ -804,8 +806,104 @@ def test_unicode_word_boundary() -> None:
     check("space vs zwnj still distinct", cw("پیش‌فروش", "پیش فروش"), False)
 
 
+def test_opportunity_multi_status_params() -> None:
+    """Phase 3: disjoint opportunity statuses union (never resolved[0]-only)."""
+    print("P3) opportunity multi-status params")
+    router = get_question_router()
+
+    direct = router.classify("فرصت‌های باز و برنده")
+    check("'فرصت‌های باز و برنده' -> LIST", direct.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+    check("union codes", (direct.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("canonicals", (direct.params or {}).get("status_canonicals"), ["open", "won"])
+    check("no entity", (direct.params or {}).get("name"), None)
+
+    count = router.classify("تعداد فرصت‌های باز و برنده")
+    check("'تعداد ... باز و برنده' -> COUNT", count.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
+    check("count union codes", (count.params or {}).get("statuses"), [1, 2, 3, 5])
+
+    satin = router.classify("فرصت‌های باز و برنده ساتین")
+    check("satin name", (satin.params or {}).get("name"), "ساتین")
+    check("satin codes", (satin.params or {}).get("statuses"), [1, 2, 3, 5])
+
+    niroo = router.classify("فرصت‌های باز و برنده نیرو فراب")
+    check("niroo name", (niroo.params or {}).get("name"), "نیرو فراب")
+
+    for global_q in ("فرصت‌های باز و برنده در کل", "فرصت‌های باز و برنده در مجموع"):
+        gdec = router.classify(global_q)
+        check(f"{global_q[:22]} no entity", (gdec.params or {}).get("name"), None)
+        check(f"{global_q[:22]} codes", (gdec.params or {}).get("statuses"), [1, 2, 3, 5])
+
+    triple = router.classify("فرصت‌های باز و برنده و معلق ساتین")
+    check("triple codes dedup", (triple.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("triple canonicals", (triple.params or {}).get("status_canonicals"), ["onhold", "open", "won"])
+    check("triple name", (triple.params or {}).get("name"), "ساتین")
+
+    # Single-status behavior unchanged.
+    check("open stays [1,2,5]", (router.classify("فرصت‌های باز ساتین").params or {}).get("statuses"), [1, 2, 5])
+    check("won stays [3]", (router.classify("فرصت‌های برنده ساتین").params or {}).get("statuses"), [3])
+    check("onhold stays [2]", (router.classify("فرصت‌های معلق ساتین").params or {}).get("statuses"), [2])
+    # Unknown status still honest, never a filter.
+    lost = router.classify("فرصت‌های بازنده ساتین")
+    check("lost unknown_status", (lost.params or {}).get("unknown_status"), "بازنده")
+    check("lost no filter", (lost.params or {}).get("statuses"), None)
+
+
+def test_lead_multi_status_params() -> None:
+    """Phase 3: disjoint lead statuses union through the shared mechanism."""
+    print("P3) lead multi-status params")
+    router = get_question_router()
+    whole = router.classify("تعداد سرنخ‌های جدید و لغو شده")
+    check("lead whole COUNT", whole.route, QuestionRoute.LEAD_COUNT_SQL)
+    check("lead union codes", (whole.params or {}).get("statuses"), [1, 7])
+    check("lead canonicals", (whole.params or {}).get("status_canonicals"), ["new", "cancelled"])
+    named = router.classify("سرنخ‌های جدید و لغو شده نیرو فراب")
+    check("lead LIST", named.route, QuestionRoute.LEAD_LIST_SQL)
+    check("lead name", (named.params or {}).get("name"), "نیرو فراب")
+    check("lead named codes", (named.params or {}).get("statuses"), [1, 7])
+    single = router.classify("سرنخ‌های جدید نیرو فراب")
+    check("lead single stays [1]", (single.params or {}).get("statuses"), [1])
+
+
+def test_global_scope_phrases() -> None:
+    """Phase 3: every approved global phrase blocks customer inheritance."""
+    print("P3) global scope phrases")
+    from app.services.chat_service import _has_global_scope, fill_slots
+
+    tpl = {"route": "OPPORTUNITY_LIST_SQL", "raw_question": "فرصت‌های موقتا متوقف ساتین"}
+    for phrase_q in (
+        "تعداد فرصت‌های باز و برنده در کل",
+        "تعداد فرصت‌های باز و برنده در مجموع",
+        "تعداد فرصت‌های برنده در مجموع",
+        "فرصت‌های باز و برنده مجموعاً",
+        "فرصت‌های باز و برنده مجموعا",
+        "فرصت‌ها به طور کلی",
+        "تعداد فرصت‌های برنده کل",
+    ):
+        check_true(f"global: {phrase_q[:30]}", _has_global_scope(phrase_q), phrase_q)
+        check(f"blocks inherit: {phrase_q[:30]}", fill_slots(tpl, phrase_q), None)
+    # An explicit customer is still extracted (it wins for the SQL plan).
+    check_true("explicit satin not global-only", not _has_global_scope("فرصت‌های باز ساتین"))
+    check_true("explicit niroo not global", not _has_global_scope("فرصت‌های باز و برنده نیرو فراب"))
+
+
+def test_multi_status_slot_fill() -> None:
+    """Phase 3: follow-up inherits the customer and keeps every status."""
+    print("P3) multi-status slot-fill")
+    tpl = {"route": "OPPORTUNITY_LIST_SQL", "raw_question": "فرصت‌های موقتا متوقف ساتین"}
+    rebuilt = fill_slots(tpl, "تعداد فرصت‌های باز و برنده")
+    check("multi inherits satin", rebuilt, "تعداد فرصت‌های باز و برنده ساتین")
+    check("rebuilt routes COUNT", route(rebuilt), QuestionRoute.OPPORTUNITY_COUNT_SQL)
+    # Explicit entity in the fragment wins; nothing is inherited.
+    check("explicit wins", fill_slots(tpl, "فرصت‌های باز و برنده نیرو فراب"), None)
+    # Single-status rebuild shape unchanged.
+    check("single rebuild", fill_slots(tpl, "تعداد فرصت‌های باز"), "ساتین چند فرصت باز دارد؟")
+
+
 def main() -> int:
     for test in (
+        test_status_resolver_prefers_longest_overlapping_phrase,
+        test_status_resolver_keeps_disjoint_statuses,
+        test_status_resolver_does_not_match_open_inside_lost,
         test_general_chat_routes,
         test_unrecognized_inputs_clarify,
         test_count_synonyms,
@@ -833,6 +931,10 @@ def main() -> int:
         test_surrender_and_verbose,
         test_glued_verb_extraction,
         test_unicode_word_boundary,
+        test_opportunity_multi_status_params,
+        test_lead_multi_status_params,
+        test_global_scope_phrases,
+        test_multi_status_slot_fill,
     ):
         test()
         print()
