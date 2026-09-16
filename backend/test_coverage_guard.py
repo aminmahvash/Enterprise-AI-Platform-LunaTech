@@ -68,11 +68,14 @@ def test_dimension_missing() -> None:
     """Pure unit checks on the dimension diff (no service, no SQL)."""
     print("P2.2) dimension diff semantics")
     # Acceptance: semantic term on a plain count route clarifies, and the
-    # missing set names the semantic dimension + term.
-    extracted = extract_question_conditions("چند سرنخ جدید یادداشت داریم؟")
+    # missing set names the semantic dimension + term. Route-scoped: this is
+    # a Lead question, so only the Lead namespace is extracted (the unscoped
+    # superset would also surface opp:foreign for «جدید», by design).
+    extracted = extract_question_conditions("چند سرنخ جدید یادداشت داریم؟", route="LEAD_COUNT_SQL")
     check_true("semantic extracted", bool(extracted.semantic), f"got {extracted.semantic}")
     applied = conditions_from_query_plan(
         route="LEAD_COUNT_SQL", name_param="یادداشت", statuses=[1],
+        status_canonicals=["new"],
     )
     missing = missing_conditions(extracted, applied)
     check_true("semantic missing", "semantic" in missing, f"got {missing}")
@@ -285,6 +288,7 @@ def _stubbed_table_data():
     calls: dict[str, list] = {
         "count_of": [], "count_all": [], "list_of": [], "list_all": [],
         "lead_count_of": [], "lead_count_all": [],
+        "lead_list_of": [], "lead_list_all": [],
     }
 
     def _meta(table: str) -> dict:
@@ -322,13 +326,23 @@ def _stubbed_table_data():
         calls["lead_count_all"].append({"statuses": list(statuses or [])})
         return 5, _meta("lead")
 
+    def _lead_list_of(self, name, statuses=None, limit=10, start_date=None, end_date=None):
+        calls["lead_list_of"].append({"name": name, "statuses": list(statuses or [])})
+        return [], _meta("lead")
+
+    def _lead_list_all(self, statuses=None, limit=10, start_date=None, end_date=None):
+        calls["lead_list_all"].append({"statuses": list(statuses or [])})
+        return [], _meta("lead")
+
     with patch.object(_S, "resolve_entity", _resolve), \
         patch.object(_S, "count_opportunities_of", _count_of), \
         patch.object(_S, "count_opportunities", _count_all), \
         patch.object(_S, "list_opportunities_of", _list_of), \
         patch.object(_S, "list_opportunities", _list_all), \
         patch.object(_S, "count_leads_of", _lead_count_of), \
-        patch.object(_S, "count_leads", _lead_count_all):
+        patch.object(_S, "count_leads", _lead_count_all), \
+        patch.object(_S, "list_leads_of", _lead_list_of), \
+        patch.object(_S, "list_leads", _lead_list_all):
         yield calls
 
 
@@ -553,7 +567,9 @@ def test_phase3_single_sql_call_deduped() -> None:
     check("exactly two data calls", len(exec_calls), 2)
     for call in exec_calls:
         check_true("IN clause", "IN (" in call["sql"], call["sql"][:120])
-        check("deduped params", call["params"], ["1", "2", "3", "5"])
+        check("deduped integer params", call["params"], [1, 2, 3, 5])
+        check_true("params are ints", all(type(p) is int for p in call["params"]),
+                   call["params"])
         check_true("no string interpolation", "ساتین" not in call["sql"], "")
 
 
@@ -668,11 +684,14 @@ def test_phase3v_session_a_reject_then_valid() -> None:
     check_true("T2 both labels", "معلق" in (r2.answer or "") and "باز" in (r2.answer or ""),
                (r2.answer or "")[:120])
     check_true("T2 no stale lost", "بازنده" not in (r2.answer or ""), (r2.answer or "")[:120])
+    check_true("T2 global no satin", "ساتین" not in (r2.answer or ""), (r2.answer or "")[:120])
 
 
 def test_phase3v_session_b_valid_reject_followup() -> None:
     """Phase 3V/§5 Session B: rejection keeps the prior valid template."""
     print("P3V) session B: valid, reject, follow-up")
+    import json as _json
+
     service = build_chat_service()
     session_id = f"p3v-b-{uuid.uuid4().hex[:8]}"
     with _stubbed_table_data() as calls:
@@ -680,6 +699,7 @@ def test_phase3v_session_b_valid_reject_followup() -> None:
     check("T1 executes", (r1.meta or {}).get("query_executed"), True)
     template_t1 = service._sessions.get_template(session_id)
     check_true("T1 template stored", bool(template_t1 and template_t1.get("raw_question")), template_t1)
+    template_t1_bytes = _json.dumps(template_t1, ensure_ascii=False, sort_keys=True)
     boom_calls: list[tuple] = []
     with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom_calls)):
         r2 = service.ask("فرصت‌های باز و بازنده نیرو فراب", session_id=session_id)
@@ -687,6 +707,9 @@ def test_phase3v_session_b_valid_reject_followup() -> None:
     check("T2 query_executed", (r2.meta or {}).get("query_executed"), False)
     check_true("T2 zero SQL", len(boom_calls) == 0, f"calls={len(boom_calls)}")
     check("T2 template unchanged", service._sessions.get_template(session_id), template_t1)
+    check("T2 template byte-identical", _json.dumps(
+        service._sessions.get_template(session_id), ensure_ascii=False, sort_keys=True),
+        template_t1_bytes)
     with _stubbed_table_data() as calls3:
         r3 = service.ask("برنده چطور؟", session_id=session_id)
     check("T3 executes", (r3.meta or {}).get("query_executed"), True)
@@ -887,14 +910,19 @@ def test_phase3v_reported_phrases() -> None:
         check("shared valid executes", (valid.meta or {}).get("query_executed"), True)
         check("shared valid codes", (valid.meta or {}).get("status_codes"), [1, 2, 5])
         check_true("shared no stale lost", "بازنده" not in (valid.answer or ""), (valid.answer or "")[:120])
-    # «جدید/نکردیم» are not opportunity conditions (legacy unknown-adjective
-    # behavior): whole-system list with no status filter, documented here.
-    with _stubbed_table_data() as calls5:
-        r5 = service.ask("فرصت های جدید و نکردیم", session_id=f"p3v-r5-{uuid.uuid4().hex[:8]}")
-    check("unrecognized adjectives execute", (r5.meta or {}).get("query_executed"), True)
-    check("no status filter applied", (r5.meta or {}).get("status_codes"), None)
-    check("one unfiltered fetch", len(calls5["list_all"]), 1)
-    check("unfiltered codes", calls5["list_all"][0]["statuses"], [])
+    # «جدید/نکردیم» under an Opportunity subject: «جدید» is a foreign
+    # (Lead-namespace) condition, so the request clarifies with zero SQL and
+    # no template -- it never executes as an unfiltered Opportunity query.
+    sid5 = f"p3v-r5-{uuid.uuid4().hex[:8]}"
+    boom5: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom5)):
+        r5 = service.ask("فرصت های جدید و نکردیم", session_id=sid5)
+    check("foreign adjectives clarify", r5.kind, "clarification")
+    check("foreign qe false", (r5.meta or {}).get("query_executed"), False)
+    check_true("foreign zero SQL", len(boom5) == 0, f"calls={len(boom5)}")
+    check("foreign no template", service._sessions.get_template(sid5), None)
+    check_true("foreign names condition", "جدید" in (r5.answer or "") or "شرطی" in (r5.answer or ""),
+               (r5.answer or "")[:120])
 
 
 def test_phase3v_guard_level_mismatch() -> None:
@@ -955,6 +983,236 @@ def test_phase3v_numeric_status_regression() -> None:
     check("numeric executes", (result.meta or {}).get("query_executed"), True)
     check("numeric one fetch", len(calls["count_all"]), 1)
     check("numeric fetch codes", calls["count_all"][0]["statuses"], [3])
+
+
+def _turn(service, runner: str, question: str, session_id: str):
+    """One turn via ask or the real stream_ask: (kind, meta, answer)."""
+    if runner == "ask":
+        result = service.ask(question, session_id=session_id)
+        return result.kind, result.meta or {}, result.answer or ""
+    meta_event, answer, _events = _run_stream(service, question, session_id)
+    return meta_event.get("kind"), meta_event.get("meta") or {}, answer
+
+
+def test_phase3v_fresh_unsupported_opportunity() -> None:
+    """Phase 3V/§10.1: fresh-session unsupported Opportunity phrases fail closed."""
+    print("P3V) fresh unsupported opportunity")
+    phrases = [
+        "فرصت‌های جدید",
+        "فرصت های جدید",
+        "فرصتهای جدید",
+        "فرصت‌های جدید ساتین",
+        "فرصتهای جدید ساتین",
+        "فرصت‌های جدید نیرو فراب",
+        "فرصت‌های باز و جدید ساتین",
+        "فرصت‌های برنده و جدید ساتین",
+        "فرصت‌های برنده و لغو شده ساتین",
+        "فرصت‌های برنده و لغوشده ساتین",
+        "فرصت‌های باز و بازنده ساتین",
+    ]
+    service = build_chat_service()
+    for question in phrases:
+        sid = f"p3v-f-{uuid.uuid4().hex[:8]}"
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            result = service.ask(question, session_id=sid)
+        label = question[:26]
+        check(f"clarify: {label}", result.kind, "clarification")
+        check(f"qe false: {label}", (result.meta or {}).get("query_executed"), False)
+        check_true(f"SQL=0: {label}", len(boom) == 0, f"calls={len(boom)}")
+        check(f"no template: {label}", service._sessions.get_template(sid), None)
+        check_true(f"no rows: {label}", not ((result.table or {}).get("rows") or []), "")
+        answer = result.answer or ""
+        check_true(f"no result claim: {label}",
+                   "وجود دارد" not in answer and "مورد" not in answer, answer[:100])
+
+
+def test_phase3v_lead_glued_cancelled() -> None:
+    """Phase 3V/§10.2: Lead glued «لغوشده» unions to [1,7] (ask+stream)."""
+    print("P3V) lead glued cancelled")
+    for runner in ("ask", "stream"):
+        for question in ("سرنخ‌های جدید و لغو شده", "سرنخ‌های جدید و لغوشده",
+                         "سرنخهای جدید و لغوشده"):
+            service = build_chat_service()
+            sid = f"p3v-lg-{runner}-{uuid.uuid4().hex[:8]}"
+            with _stubbed_table_data() as calls:
+                kind, meta, answer = _turn(service, runner, question, sid)
+            label = f"{runner} {question[:26]}"
+            check(f"{label} route", meta.get("route"), "LEAD_LIST_SQL")
+            check(f"{label} kind", kind, "incident_sql")
+            check(f"{label} canonicals", meta.get("applied_statuses"), ["new", "cancelled"])
+            check(f"{label} codes", meta.get("status_codes"), [1, 7])
+            check(f"{label} one fetch", len(calls["lead_list_all"]), 1)
+            check_true(f"{label} labels", "جدید و لغو شده" in answer, answer[:100])
+            check_true(f"{label} template", bool(service._sessions.get_template(sid)), "")
+    # The same wording under an Opportunity subject is NOT a Lead query.
+    service = build_chat_service()
+    sid = f"p3v-lg-opp-{uuid.uuid4().hex[:8]}"
+    boom: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+        result = service.ask("فرصت‌های جدید و لغوشده", session_id=sid)
+    check("opp لغوشده clarifies", result.kind, "clarification")
+    check("opp لغوشده qe", (result.meta or {}).get("query_executed"), False)
+    check_true("opp لغوشده SQL=0", len(boom) == 0, "")
+    check("opp لغوشده no template", service._sessions.get_template(sid), None)
+
+
+def test_phase3v_context_replacement() -> None:
+    """Phase 3V/§10.4: a later successful request legitimately replaces context."""
+    print("P3V) valid context replacement")
+    import json as _json
+
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-cr-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data() as calls:
+            k1, m1, _a1 = _turn(service, runner, "فرصت‌های باز ساتین", sid)
+        check(f"{runner} T1 executes", m1.get("query_executed"), True)
+        tpl_t1 = _json.dumps(service._sessions.get_template(sid), ensure_ascii=False, sort_keys=True)
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            k2, m2, _a2 = _turn(service, runner, "فرصت‌های باز و بازنده نیرو فراب", sid)
+        check(f"{runner} T2 clarification", k2, "clarification")
+        check(f"{runner} T2 qe false", m2.get("query_executed"), False)
+        check_true(f"{runner} T2 SQL=0", len(boom) == 0, "")
+        check(f"{runner} T2 template kept", _json.dumps(
+            service._sessions.get_template(sid), ensure_ascii=False, sort_keys=True), tpl_t1)
+        with _stubbed_table_data() as calls3:
+            k3, m3, _a3 = _turn(service, runner, "فرصت‌های باز نیرو فراب", sid)
+        check(f"{runner} T3 executes", m3.get("query_executed"), True)
+        check(f"{runner} T3 niroo fetch", len(calls3["list_of"]), 1)
+        check(f"{runner} T3 niroo name", calls3["list_of"][0]["name"], "نیرو فراب")
+        with _stubbed_table_data() as calls4:
+            k4, m4, a4 = _turn(service, runner, "برنده چطور؟", sid)
+        check(f"{runner} T4 executes", m4.get("query_executed"), True)
+        check(f"{runner} T4 won codes", m4.get("status_codes"), [3])
+        check(f"{runner} T4 niroo fetch", len(calls4["count_of"]), 1)
+        check(f"{runner} T4 inherits niroo", calls4["count_of"][0]["name"], "نیرو فراب")
+        check_true(f"{runner} T4 no satin", "ساتین" not in a4, a4[:160])
+        check_true(f"{runner} T4 no lost", "بازنده" not in a4, a4[:160])
+
+
+def test_phase3v_unsupported_after_valid() -> None:
+    """Phase 3V/§10.5: rejected complete question keeps context; explicit wins."""
+    print("P3V) unsupported after valid context")
+    import json as _json
+
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-uav-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data():
+            k1, m1, _a1 = _turn(service, runner, "فرصت‌های باز نیرو فراب", sid)
+        check(f"{runner} T1 executes", m1.get("query_executed"), True)
+        tpl_t1 = _json.dumps(service._sessions.get_template(sid), ensure_ascii=False, sort_keys=True)
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            k2, m2, a2 = _turn(service, runner, "فرصت‌های جدید ساتین", sid)
+        check(f"{runner} T2 clarification", k2, "clarification")
+        check(f"{runner} T2 qe false", m2.get("query_executed"), False)
+        check_true(f"{runner} T2 SQL=0", len(boom) == 0, "")
+        check(f"{runner} T2 template kept", _json.dumps(
+            service._sessions.get_template(sid), ensure_ascii=False, sort_keys=True), tpl_t1)
+        check_true(f"{runner} T2 not against satin", "ساتین" not in a2 or "جدید" in a2 or "شرطی" in a2,
+                   a2[:120])
+        with _stubbed_table_data() as calls3:
+            k3, m3, a3 = _turn(service, runner, "برنده چطور؟", sid)
+        check(f"{runner} T3 executes", m3.get("query_executed"), True)
+        check(f"{runner} T3 inherits niroo", calls3["count_of"][0]["name"], "نیرو فراب")
+        check(f"{runner} T3 won", m3.get("status_codes"), [3])
+        with _stubbed_table_data():
+            k4, m4, _a4 = _turn(service, runner, "فرصت‌های باز ساتین", sid)
+        check(f"{runner} T4 executes", m4.get("query_executed"), True)
+        tpl_t4 = _json.dumps(service._sessions.get_template(sid), ensure_ascii=False, sort_keys=True)
+        check_true(f"{runner} T4 template changed", tpl_t4 != tpl_t1, "")
+        check_true(f"{runner} T4 satin now", "ساتین" in tpl_t4, tpl_t4[:120])
+        with _stubbed_table_data() as calls5:
+            k5, m5, _a5 = _turn(service, runner, "برنده چطور؟", sid)
+        check(f"{runner} T5 executes", m5.get("query_executed"), True)
+        check(f"{runner} T5 inherits satin", calls5["count_of"][0]["name"], "ساتین")
+        check(f"{runner} T5 won", m5.get("status_codes"), [3])
+
+
+def test_phase3v_explicit_global() -> None:
+    """Phase 3V/§10.7: explicit global scope never inherits a customer."""
+    print("P3V) explicit global scope")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-eg-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data():
+            _turn(service, runner, "فرصت‌های باز ساتین", sid)
+        cases = [
+            ("فرصت‌های متوقف در کل", "list_all", [2]),
+            ("فرصت‌های معلق در مجموع", "list_all", [2]),
+            ("تعداد فرصت‌های باز و برنده در کل", "count_all", [1, 2, 3, 5]),
+        ]
+        for question, bucket, codes in cases:
+            with _stubbed_table_data() as calls:
+                kind, meta, answer = _turn(service, runner, question, sid)
+            label = f"{runner} {question[:26]}"
+            check(f"{label} executes", meta.get("query_executed"), True)
+            check(f"{label} one fetch", len(calls[bucket]), 1)
+            check(f"{label} codes", meta.get("status_codes"), codes)
+            check_true(f"{label} no satin", "ساتین" not in answer, answer[:120])
+            check_true(f"{label} no niroo", "نیرو فراب" not in answer, answer[:120])
+
+
+def test_phase3v_isolation_exact() -> None:
+    """Phase 3V/§10.8: identical follow-ups resolve per-session context."""
+    print("P3V) exact session isolation")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid1 = f"p3v-x1-{runner}-{uuid.uuid4().hex[:8]}"
+        sid2 = f"p3v-x2-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data():
+            _turn(service, runner, "فرصت‌های باز ساتین", sid1)
+            _turn(service, runner, "فرصت‌های باز نیرو فراب", sid2)
+        with _stubbed_table_data() as calls:
+            k1, m1, _a1 = _turn(service, runner, "برنده چطور؟", sid1)
+            k2, m2, _a2 = _turn(service, runner, "برنده چطور؟", sid2)
+        check(f"{runner} sid1 executes", m1.get("query_executed"), True)
+        check(f"{runner} sid2 executes", m2.get("query_executed"), True)
+        check(f"{runner} sid1 satin", calls["count_of"][0]["name"], "ساتین")
+        check(f"{runner} sid2 niroo", calls["count_of"][1]["name"], "نیرو فراب")
+        check(f"{runner} sid1 won", m1.get("status_codes"), [3])
+        check(f"{runner} sid2 won", m2.get("status_codes"), [3])
+
+
+def test_phase3v_sql_exception_zero_row() -> None:
+    """Phase 3V/§10.9: SQL exception commits nothing; zero-row success may commit."""
+    print("P3V) SQL exception and zero-row")
+    from app.services.incident_sql import IncidentSqlService as _S
+
+    mapping = ("opportunity", "[dbo].[Opportunity]",
+               {"customer": "CustomerId", "status": "StatusCode"})
+    for runner in ("ask", "stream"):
+        # Exception on a fresh session: no template created.
+        service = build_chat_service()
+        sid = f"p3v-se-{runner}-{uuid.uuid4().hex[:8]}"
+        with patch.object(_S, "_mapping", lambda self, table=None: mapping), \
+             patch.object(_S, "_execute", side_effect=RuntimeError("db down")):
+            kind, meta, _ans = _turn(service, runner, "تعداد فرصت‌های باز و برنده", sid)
+        check(f"{runner} exc unavailable", meta.get("query_executed"), False)
+        check(f"{runner} exc no template", service._sessions.get_template(sid), None)
+        # Exception after a valid template: previous template kept.
+        service2 = build_chat_service()
+        sid2 = f"p3v-se2-{runner}-{uuid.uuid4().hex[:8]}"
+        import json as _json
+        with _stubbed_table_data():
+            _turn(service2, runner, "فرصت‌های باز ساتین", sid2)
+        tpl_before = _json.dumps(service2._sessions.get_template(sid2), ensure_ascii=False, sort_keys=True)
+        with patch.object(_S, "_mapping", lambda self, table=None: mapping), \
+             patch.object(_S, "_execute", side_effect=RuntimeError("db down")):
+            kind2, meta2, _ans2 = _turn(service2, runner, "تعداد فرصت‌های باز و برنده", sid2)
+        check(f"{runner} exc2 qe false", meta2.get("query_executed"), False)
+        check(f"{runner} exc2 template kept", _json.dumps(
+            service2._sessions.get_template(sid2), ensure_ascii=False, sort_keys=True), tpl_before)
+        # Valid zero-row execution commits its template.
+        service3 = build_chat_service()
+        sid3 = f"p3v-se3-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data():
+            kind3, meta3, _ans3 = _turn(service3, runner, "فرصت‌های باز و برنده در کل", sid3)
+        check(f"{runner} zero-row executes", meta3.get("query_executed"), True)
+        check_true(f"{runner} zero-row commits", service3._sessions.get_template(sid3) is not None, "")
 
 
 def test_phase25_inherited_context_multi_status() -> None:
@@ -1060,6 +1318,13 @@ def main() -> int:
     test_phase3v_reported_phrases()
     test_phase3v_guard_level_mismatch()
     test_phase3v_numeric_status_regression()
+    test_phase3v_fresh_unsupported_opportunity()
+    test_phase3v_lead_glued_cancelled()
+    test_phase3v_context_replacement()
+    test_phase3v_unsupported_after_valid()
+    test_phase3v_explicit_global()
+    test_phase3v_isolation_exact()
+    test_phase3v_sql_exception_zero_row()
     test_phase3_dropped_status_zero_sql()
     test_phase3_single_sql_call_deduped()
     test_phase3_direct_questions()

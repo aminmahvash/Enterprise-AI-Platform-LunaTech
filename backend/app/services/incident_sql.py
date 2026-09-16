@@ -815,7 +815,7 @@ class IncidentSqlService:
             placeholders = ", ".join(["?"] * len(statuses))
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" AND {status_col} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
         rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
@@ -833,7 +833,7 @@ class IncidentSqlService:
             placeholders = ", ".join(["?"] * len(statuses))
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" WHERE {status_col} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         else:
             status_clause = " WHERE 1 = 1"
         sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
@@ -874,7 +874,7 @@ class IncidentSqlService:
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
             status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
         rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
@@ -939,7 +939,7 @@ class IncidentSqlService:
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
             status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         else:
             status_clause = " WHERE 1 = 1"
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
@@ -1006,7 +1006,7 @@ class IncidentSqlService:
             placeholders = ", ".join(["?"] * len(statuses))
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" AND {status_col} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
         rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
@@ -1024,7 +1024,7 @@ class IncidentSqlService:
             placeholders = ", ".join(["?"] * len(statuses))
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" WHERE {status_col} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         else:
             status_clause = " WHERE 1 = 1"
         sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
@@ -1073,7 +1073,7 @@ class IncidentSqlService:
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
             status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
         rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
@@ -1141,7 +1141,7 @@ class IncidentSqlService:
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
             status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
-            status_params = [str(s) for s in statuses]
+            status_params = [int(s) for s in statuses]
         else:
             status_clause = " WHERE 1 = 1"
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""

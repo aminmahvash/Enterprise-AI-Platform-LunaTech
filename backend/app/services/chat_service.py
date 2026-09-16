@@ -216,6 +216,19 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
         if _has_global_scope(q):
             return None
         subject = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
+        # Current-turn validation precedes inheritance: a complete question
+        # carrying an unknown/unsupported/foreign status (e.g. «بازنده»,
+        # «لغوشده», or Lead «جدید» under an Opportunity subject) must clarify
+        # on its own text. Inheriting the previous customer first would hide
+        # the unsupported condition behind a rebuilt question.
+        _explicit_statuses = _explicit_table_statuses(q, subject)
+        _executable = (
+            crm_vocabulary.OPPORTUNITY_STATUS_CODES
+            if subject == "فرصت"
+            else crm_vocabulary.LEAD_STATUS_CODES
+        )
+        if any(canon not in _executable for _, canon in _explicit_statuses):
+            return None
         prev_entity = _previous_entity_name(raw)
         # A company named IN the fragment wins over the previous one.
         if prev_entity and not _previous_entity_name(q):
@@ -224,7 +237,9 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
             # collapsed. The original fragment is kept verbatim and only the
             # inherited customer is appended, so every requested status still
             # reaches the router and the coverage guard on the rebuilt text.
-            if len(_explicit_table_statuses(q, subject)) >= 2:
+            # (Unsupported canonicals already returned None above, so every
+            # status here is executable.)
+            if len(_explicit_statuses) >= 2:
                 if has_subject:
                     return f"{q} {prev_entity}"
                 return None
@@ -1695,10 +1710,13 @@ class ChatService:
                 if unknown_status:
                     # Unknown status word - honest clarification (fail-closed:
                     # no SQL, no template commit - see _committable_table_result).
+                    # Lists only executable Opportunity choices: لغو is
+                    # intentionally unsupported and must not be advertised.
                     return ChatResult(
                         answer=(
                             f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
-                            "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                            "وضعیت‌های قابل استفاده برای فرصت‌ها: "
+                            "باز/در جریان، متوقف/معلق، برنده و پیش‌فروش."
                         ),
                         kind="clarification",
                         sources=[],
@@ -1757,10 +1775,13 @@ class ChatService:
                 if unknown_status:
                     # Unknown status word - honest clarification (fail-closed:
                     # no SQL, no template commit - see _committable_table_result).
+                    # Lists only executable Opportunity choices: لغو is
+                    # intentionally unsupported and must not be advertised.
                     return ChatResult(
                         answer=(
                             f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
-                            "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                            "وضعیت‌های قابل استفاده برای فرصت‌ها: "
+                            "باز/در جریان، متوقف/معلق، برنده و پیش‌فروش."
                         ),
                         kind="clarification",
                         sources=[],

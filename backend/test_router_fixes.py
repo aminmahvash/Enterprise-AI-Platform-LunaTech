@@ -920,8 +920,10 @@ def test_opportunity_unsupported_words() -> None:
     check("باز open", [c for _, c in resolved("فرصت‌های باز")], ["open"])
     check("برنده won", [c for _, c in resolved("فرصت‌های برنده")], ["won"])
     check("duplicate aliases collapse", resolved("فرصت موقتا متوقف متوقف"), [("موقتا متوقف", "onhold")])
-    # No namespace mixing: lead-only words are invisible to opportunity ...
-    check("جدید invisible to opp", resolved("فرصت‌های جدید"), [])
+    # No namespace mixing into execution: lead-only words are visible to
+    # opportunity only as the unsupported «foreign» canonical (fail-closed),
+    # never as an executable filter.
+    check("جدید foreign to opp", resolved("فرصت‌های جدید"), [("جدید", "foreign")])
     check("نکردیم bare invisible", resolved("نکردیم"), [])
     # ... and opportunity-only words are invisible to lead.
     lead_resolved = vocab.resolve_statuses(
@@ -935,6 +937,45 @@ def test_opportunity_unsupported_words() -> None:
     mixed_plan = vocab.build_opportunity_status_plan(resolved("فرصت‌های برنده و لغوشده"))
     check("won+لغوشده canonicals", list(mixed_plan.canonical_statuses), ["won"])
     check("won+لغوشده codes", list(mixed_plan.status_codes), [3])
+
+
+def test_opportunity_subject_variants() -> None:
+    """Phase 3V/§10.10: subject spellings route identically; unsupported stays visible."""
+    print("P3V) opportunity subject variants")
+    router = get_question_router()
+    for question in ("فرصت‌های باز", "فرصتهای باز"):
+        decision = router.classify(question)
+        check(f"{question[:20]} route", decision.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
+        check(f"{question[:20]} codes", (decision.params or {}).get("statuses"), [1, 2, 5])
+        check(f"{question[:20]} canonicals", (decision.params or {}).get("status_canonicals"), ["open"])
+    for question, codes, canonicals in (
+        ("فرصت‌های در جریان", [1, 2, 5], ["open"]),
+        ("فرصت‌های متوقف", [2], ["onhold"]),
+        ("فرصت‌های برنده", [3], ["won"]),
+        ("فرصت‌های باز و برنده", [1, 2, 3, 5], ["open", "won"]),
+        ("فرصت‌های در جریان و متوقف", [1, 2, 5], ["onhold", "open"]),
+    ):
+        decision = router.classify(question)
+        check(f"{question[:24]} codes", (decision.params or {}).get("statuses"), codes)
+        check(f"{question[:24]} canonicals", (decision.params or {}).get("status_canonicals"), canonicals)
+    # Unsupported: router preserves rejection info, never an unfiltered plan.
+    # «بازنده» carries unknown_status; «جدید»/«لغوشده» carry no filter so the
+    # coverage guard clarifies instead of executing.
+    lost = router.classify("فرصت‌های بازنده")
+    check("بازنده unknown", (lost.params or {}).get("unknown_status"), "بازنده")
+    for question in ("فرصت‌های جدید", "فرصتهای جدید", "فرصت‌های لغوشده"):
+        params = router.classify(question).params or {}
+        check(f"{question[:20]} no filter", params.get("statuses"), None)
+        check(f"{question[:20]} no unknown collapse", params.get("unknown_status"), None)
+    # Lead side stays namespaced.
+    for question, codes, canonicals in (
+        ("سرنخ‌های جدید", [1], ["new"]),
+        ("سرنخهای جدید و لغوشده", [1, 7], ["new", "cancelled"]),
+    ):
+        decision = router.classify(question)
+        check(f"{question[:24]} lead route", decision.route, QuestionRoute.LEAD_LIST_SQL)
+        check(f"{question[:24]} lead codes", (decision.params or {}).get("statuses"), codes)
+        check(f"{question[:24]} lead canonicals", (decision.params or {}).get("status_canonicals"), canonicals)
 
 
 def test_global_scope_phrases() -> None:
@@ -1006,6 +1047,7 @@ def main() -> int:
         test_unicode_word_boundary,
         test_opportunity_multi_status_params,
         test_lead_multi_status_params,
+        test_opportunity_subject_variants,
         test_opportunity_union_canonicals,
         test_opportunity_unsupported_words,
         test_global_scope_phrases,

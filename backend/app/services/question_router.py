@@ -904,8 +904,9 @@ class QuestionRouter:
             "هستم", "هستیم", "هستید", "هستند", "هست", "است",
             "شد", "شدند", "کنم", "کنیم", "کنند",
         })
-        _OPPORTUNITY_TERMS = ("فرصت", "فرصت ها", "فرصت هایی", "فرصت های")
-        if any(t in q for t in _OPPORTUNITY_TERMS):
+        # Whole-token subject gate (shared vocabulary): glued spellings such as
+        # «فرصتهای» route here, while unrelated larger words can never match.
+        if crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
@@ -948,7 +949,7 @@ class QuestionRouter:
                 if m and m.group(1) not in _COUNT_VERBS:
                     unknown_status = m.group(1)
             has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
-            has_plural = any(t in q for t in ("فرصت ها", "فرصت هایی", "فرصت های"))
+            has_plural = crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_PLURALS)
             has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
             wants_list = has_explicit_list or (has_plural and not has_count_words)
             if unknown_status:
@@ -988,8 +989,9 @@ class QuestionRouter:
         # Note: ZWNJ is normalised to a space by _norm().
         # P2.1: status words come from crm_vocabulary (the one shared module);
         # router precedence mirrors the historical elif chain exactly.
-        _LEAD_TERMS = ("سرنخ", "سرنخ ها", "سرنخ هایی", "سرنخ های", "لید", "لید ها", "لیدهای", "لید های")
-        if any(t in q for t in _LEAD_TERMS):
+        # Whole-token subject gate (shared vocabulary): glued spellings such as
+        # «سرنخهای» route here without namespace collisions.
+        if crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
@@ -1019,7 +1021,7 @@ class QuestionRouter:
                 if m and m.group(1) not in _COUNT_VERBS:
                     unknown_status = m.group(1)
             has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
-            has_plural = any(t in q for t in ("سرنخ ها", "سرنخ هایی", "سرنخ های", "لید ها", "لیدهای", "لید های"))
+            has_plural = crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_PLURALS)
             has_count_words = any(t in q for t in ("چند", "تعداد", "چندتا", "چه تعداد", "چقدر"))
             wants_list = has_explicit_list or (has_plural and not has_count_words)
             if unknown_status:

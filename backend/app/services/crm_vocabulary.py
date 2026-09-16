@@ -182,6 +182,10 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
     "لغوشده": "cancelled",
     "کنسل": "cancelled",
     "باطل": "cancelled",
+    # Foreign-namespace word: a Lead status under an Opportunity subject.
+    # Never a StatusCode filter; it exists so the coverage guard sees the
+    # condition and clarifies instead of executing an unfiltered query.
+    "جدید": "foreign",
 }
 
 OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
@@ -192,14 +196,16 @@ OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
 
 # Router precedence, mirroring the historical elif chain (onhold > open >
 # won); "lost" overrides everything (unknown-status message); "cancelled"
-# applies no filter (legacy).
-OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "open", "won", "cancelled")
+# applies no filter (legacy); "foreign" (Lead words under Opportunity) also
+# applies no filter and is always uncovered by any plan (fail-closed).
+OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "open", "won", "cancelled", "foreign")
 
 # Words that count as a KNOWN status for the unknown-status honesty check.
 # "cancelled" words are deliberately excluded: «چند فرصت لغو داریم؟» keeps
 # its historical honest unknown-status message instead of silently counting.
+# "foreign" words are excluded for the same reason.
 OPPORTUNITY_KNOWN_WORDS: tuple[str, ...] = tuple(
-    phrase for phrase, canon in OPPORTUNITY_STATUS_ALIASES.items() if canon != "cancelled"
+    phrase for phrase, canon in OPPORTUNITY_STATUS_ALIASES.items() if canon not in ("cancelled", "foreign")
 )
 
 # Reverse map for the coverage guard: actual SQL plan codes -> canonical.
@@ -226,6 +232,10 @@ LEAD_STATUS_ALIASES: dict[str, str] = {
     "دیگر علاقمند نیستند": "not_interested",
     "لغو شده": "cancelled",
     "لغو شد": "cancelled",
+    # Glued spelling of «لغو شده»; same existing canonical (alias
+    # normalization, not a new mapping). Flows into LEAD_ROUTER_PHRASES
+    # automatically so «جدید و لغوشده» unions to [1,7].
+    "لغوشده": "cancelled",
 }
 
 LEAD_STATUS_CODES: dict[str, list[int]] = {
@@ -420,7 +430,7 @@ OPPORTUNITY_STRIP_WORDS: tuple[str, ...] = (
 LEAD_STRIP_WORDS: tuple[str, ...] = (
     "تماس گرفته شده", "تماس گرفته شد", "از دیگری خرید کرده", "از دیگری خرید کرد",
     "موفق به تماس نکردیم", "موفق به تماس نشدم", "موفق به تماس نشدیم",
-    "دیگر علاقمند نیستند", "قابل پذیرش", "لغو شده", "لغو شد", "جدید",
+    "دیگر علاقمند نیستند", "قابل پذیرش", "لغو شده", "لغو شد", "لغوشده", "جدید",
 )
 
 
@@ -478,3 +488,40 @@ LEAD_NOISE_ALT: str = (
     r"موفق\s*به\s*تماس\s*(?:نکردیم|نشدم|نشدیم)|"
     r"دیگر\s*علاقمند\s*نیستند|لغو\s*(?:شده|شد)"
 )
+
+# --------------------------------------------------------------------------
+# Table-subject detectors: whole-token, spelling-tolerant.
+#
+# Callers match against ``question_router._norm`` text (ZWNJ already folded
+# to a space), so spaced forms cover the ZWNJ spellings and the glued forms
+# below cover raw concatenations such as ``فرصتهای``. Whole-token matching
+# (never raw substring) so a subject can never match inside an unrelated
+# larger word. Namespaces stay separate: Opportunity subjects never fire on
+# Lead text and vice versa.
+# --------------------------------------------------------------------------
+
+OPPORTUNITY_SUBJECTS: tuple[str, ...] = (
+    "فرصت", "فرصت ها", "فرصت هایی", "فرصت های",
+    "فرصتها", "فرصتهای", "فرصتهایی",
+)
+OPPORTUNITY_PLURALS: tuple[str, ...] = (
+    "فرصت ها", "فرصت هایی", "فرصت های",
+    "فرصتها", "فرصتهای", "فرصتهایی",
+)
+LEAD_SUBJECTS: tuple[str, ...] = (
+    "سرنخ", "سرنخ ها", "سرنخ هایی", "سرنخ های",
+    "سرنخها", "سرنخهای", "سرنخهایی",
+    "لید", "لید ها", "لید هایی", "لید های",
+    "لیدها", "لیدهای", "لیدهایی",
+)
+LEAD_PLURALS: tuple[str, ...] = (
+    "سرنخ ها", "سرنخ هایی", "سرنخ های",
+    "سرنخها", "سرنخهای", "سرنخهایی",
+    "لید ها", "لید هایی", "لید های",
+    "لیدها", "لیدهای", "لیدهایی",
+)
+
+
+def is_table_subject(text_norm: str, subjects) -> bool:
+    """True when any subject spelling occurs as a whole token."""
+    return any(contains_word(text_norm or "", subject) for subject in subjects)
