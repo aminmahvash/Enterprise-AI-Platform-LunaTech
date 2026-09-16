@@ -328,6 +328,24 @@ def _resolution_note(value) -> str:
     return ""
 
 
+def _committable_table_result(route, result) -> bool:
+    """True when a table-route result may become the session template.
+
+    Only a successful deterministic execution (``query_executed is True``,
+    including valid zero-row results) commits. Clarifications, unknown /
+    unsupported statuses, coverage failures, and SQL exceptions never do,
+    so a rejected turn cannot overwrite the previous valid context.
+    """
+    from app.services.question_router import QuestionRoute
+
+    if route not in (
+        QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
+        QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+    ):
+        return False
+    return bool(result is not None and (result.meta or {}).get("query_executed") is True)
+
+
 def _table_status_meta(params: dict | None) -> dict:
     """Phase 3 status metadata for successful multi-status SQL results.
 
@@ -346,11 +364,13 @@ def _table_status_meta(params: dict | None) -> dict:
     }
 
 
-def _coverage_guard(    *,
+def _coverage_guard(
+    *,
     question: str,
     route: str,
     name_param=None,
     statuses=None,
+    status_canonicals=None,
     effective_range=None,
     semantic_filter_applied: bool = False,
     session_id: str = "",
@@ -374,6 +394,7 @@ def _coverage_guard(    *,
         route=route,
         name_param=name_param,
         statuses=statuses,
+        status_canonicals=status_canonicals,
         effective_range=effective_range,
         semantic_filter_applied=semantic_filter_applied,
     )
@@ -792,6 +813,7 @@ class ChatService:
                         question=question, route=_orig_decision.route.value,
                         name_param=_orig_params.get("name"),
                         statuses=_orig_params.get("statuses"),
+                        status_canonicals=_orig_params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _pre is not None:
@@ -808,7 +830,15 @@ class ChatService:
                         effective_range = self._resolve_range(question, date_filter, session_id)
                         start_date, end_date = self._rag_dates(effective_range)
                         logger.info("[CHAT] table slot-fill rebuilt=%r route=%s", question, route.value)
-            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
+            # Table routes (opportunity/lead) commit their template ONLY after a
+            # successful deterministic execution (see below): a clarification,
+            # unknown/unsupported status, coverage failure, or SQL exception
+            # must never create or overwrite the session's valid context.
+            # All other routes keep the historical pre-execution commit.
+            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY) and route not in (
+                QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
+                QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+            ):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None
             if route is QuestionRoute.CLARIFY:
@@ -846,6 +876,8 @@ class ChatService:
                     )
                 direct_result.progress = stage_label("done")
                 direct_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                if _committable_table_result(route, direct_result):
+                    self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
                 return direct_result
         if not selected_ids or has_image:
             if not has_image:
@@ -1661,17 +1693,24 @@ class ChatService:
                 params = decision.params or {}
                 unknown_status = params.get("unknown_status")
                 if unknown_status:
-                    # Unknown status word - return honest error message
-                    answer = (
-                        f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
-                        "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                    # Unknown status word - honest clarification (fail-closed:
+                    # no SQL, no template commit - see _committable_table_result).
+                    return ChatResult(
+                        answer=(
+                            f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
+                            "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                        ),
+                        kind="clarification",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status, "route": decision.route.value},
+                        session_id=session_id,
                     )
-                    table = {"columns": [], "rows": []}
-                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
                         name_param=params.get("name"), statuses=params.get("statuses"),
+                        status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _coverage is not None:
@@ -1716,17 +1755,24 @@ class ChatService:
                 params = decision.params or {}
                 unknown_status = params.get("unknown_status")
                 if unknown_status:
-                    # Unknown status word - return honest error message
-                    answer = (
-                        f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
-                        "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                    # Unknown status word - honest clarification (fail-closed:
+                    # no SQL, no template commit - see _committable_table_result).
+                    return ChatResult(
+                        answer=(
+                            f"وضعیت \"{unknown_status}\" وجود ندارد؛ "
+                            "وضعیت‌ها: در جریان/متوقف/برنده/لغو/پیش‌فروش"
+                        ),
+                        kind="clarification",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status, "route": decision.route.value},
+                        session_id=session_id,
                     )
-                    table = {"columns": [], "rows": []}
-                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
                         name_param=params.get("name"), statuses=params.get("statuses"),
+                        status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _coverage is not None:
@@ -1786,14 +1832,21 @@ class ChatService:
                 unknown_status = params.get("unknown_status")
                 valid_statuses = params.get("valid_statuses", "جدید/تماس گرفته شده/قابل پذیرش/از دیگری خرید کرده/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده")
                 if unknown_status:
-                    # Unknown status word - return honest error message
-                    answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
-                    table = {"columns": [], "rows": []}
-                    meta = {"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
+                    # Unknown status word - honest clarification (fail-closed:
+                    # no SQL, no template commit - see _committable_table_result).
+                    return ChatResult(
+                        answer=f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}",
+                        kind="clarification",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status, "route": decision.route.value},
+                        session_id=session_id,
+                    )
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
                         name_param=params.get("name"), statuses=params.get("statuses"),
+                        status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _coverage is not None:
@@ -1849,14 +1902,21 @@ class ChatService:
                 unknown_status = params.get("unknown_status")
                 valid_statuses = params.get("valid_statuses", "جدید/تماس گرفته شده/قابل پذیرش/از دیگری خرید کرده/موفق به تماس نکردیم/دیگر علاقمند نیستند/لغو شده")
                 if unknown_status:
-                    # Unknown status word - return honest error message
-                    answer = f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}"
-                    table = {"columns": [], "rows": []}
-                    meta = {"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status}
+                    # Unknown status word - honest clarification (fail-closed:
+                    # no SQL, no template commit - see _committable_table_result).
+                    return ChatResult(
+                        answer=f"وضعیت \"{unknown_status}\" وجود ندارد؛ وضعیت‌ها: {valid_statuses}",
+                        kind="clarification",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "lead_sql", "query_executed": False, "reason": "unknown_status", "unknown_status": unknown_status, "route": decision.route.value},
+                        session_id=session_id,
+                    )
                 else:
                     _coverage = _coverage_guard(
                         question=question, route=decision.route.value,
                         name_param=params.get("name"), statuses=params.get("statuses"),
+                        status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _coverage is not None:
@@ -2384,6 +2444,7 @@ class ChatService:
                         question=question, route=_orig_decision.route.value,
                         name_param=_orig_params.get("name"),
                         statuses=_orig_params.get("statuses"),
+                        status_canonicals=_orig_params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
                     )
                     if _pre is not None:
@@ -2402,7 +2463,10 @@ class ChatService:
                         effective_range = self._resolve_range(question, date_filter, session_id)
                         start_date, end_date = self._rag_dates(effective_range)
                         logger.info("[STREAM] table slot-fill rebuilt=%r route=%s", question, route.value)
-            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
+            if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY) and route not in (
+                QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
+                QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+            ):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value
             if route is QuestionRoute.CLARIFY:
@@ -2451,6 +2515,8 @@ class ChatService:
                         effective_range,
                         empty=self._direct_result_is_empty(direct_result),
                     )
+                if _committable_table_result(route, direct_result):
+                    self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
                 yield {"type": "meta", "provider": direct_result.provider, "model": direct_result.model,
                        "kind": direct_result.kind, "sources": direct_result.sources, "session_id": session_id,
                        "table": direct_result.table, "meta": direct_result.meta}

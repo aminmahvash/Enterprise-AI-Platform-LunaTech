@@ -864,6 +864,79 @@ def test_lead_multi_status_params() -> None:
     check("lead single stays [1]", (single.params or {}).get("statuses"), [1])
 
 
+def test_opportunity_union_canonicals() -> None:
+    """Phase 3V/§4+§6: every union preserves canonicals, codes, and labels."""
+    print("P3V) opportunity union canonicals")
+    from app.services import crm_vocabulary as vocab
+
+    def plan(text: str):
+        return vocab.build_opportunity_status_plan([
+            (p, c) for p, c in vocab.resolve_statuses(
+                text, vocab.OPPORTUNITY_STATUS_ALIASES.items(), vocab.OPPORTUNITY_PRECEDENCE
+            )
+        ])
+
+    single_open = plan("باز")
+    check("open canonicals", list(single_open.canonical_statuses), ["open"])
+    check("open codes", list(single_open.status_codes), [1, 2, 5])
+    single_won = plan("برنده")
+    check("won canonicals", list(single_won.canonical_statuses), ["won"])
+    check("won codes", list(single_won.status_codes), [3])
+    open_won = plan("باز برنده")
+    check("open+won canonicals", list(open_won.canonical_statuses), ["open", "won"])
+    check("open+won codes", list(open_won.status_codes), [1, 2, 3, 5])
+    check("open+won labels", open_won.display, "باز و برنده")
+    open_onhold = plan("باز معلق")
+    check("open+onhold canonicals", list(open_onhold.canonical_statuses), ["onhold", "open"])
+    check("open+onhold codes", list(open_onhold.status_codes), [1, 2, 5])
+    check_true("open+onhold both labels", open_onhold.display == "معلق و باز", open_onhold.display)
+    won_onhold = plan("برنده معلق")
+    check("won+onhold canonicals", list(won_onhold.canonical_statuses), ["onhold", "won"])
+    check("won+onhold codes", list(won_onhold.status_codes), [2, 3])
+    check("won+onhold labels", won_onhold.display, "معلق و برنده")
+    triple = plan("باز برنده معلق")
+    check("triple canonicals", list(triple.canonical_statuses), ["onhold", "open", "won"])
+    check("triple codes", list(triple.status_codes), [1, 2, 3, 5])
+    check_true("codes are ints", all(type(c) is int for c in triple.status_codes), triple.status_codes)
+    check("codes sorted deduped", list(triple.status_codes), sorted(set(triple.status_codes)))
+
+
+def test_opportunity_unsupported_words() -> None:
+    """Phase 3V/§6: lost/cancelled contribute no codes and no canonicals."""
+    print("P3V) unsupported opportunity words")
+    from app.services import crm_vocabulary as vocab
+    from app.services.question_router import _norm
+
+    def resolved(text: str):
+        return vocab.resolve_statuses(
+            _norm(text), vocab.OPPORTUNITY_STATUS_ALIASES.items(), vocab.OPPORTUNITY_PRECEDENCE
+        )
+
+    check("بازنده lost", resolved("فرصت‌های بازنده"), [("بازنده", "lost")])
+    check("لغو شده cancelled", [c for _, c in resolved("فرصت‌های لغو شده")], ["cancelled"])
+    check("لغوشده cancelled", [c for _, c in resolved("فرصت‌های لغوشده")], ["cancelled"])
+    check("در جریان open", [c for _, c in resolved("فرصت‌های در جریان")], ["open"])
+    check("متوقف onhold", [c for _, c in resolved("فرصت‌های متوقف")], ["onhold"])
+    check("باز open", [c for _, c in resolved("فرصت‌های باز")], ["open"])
+    check("برنده won", [c for _, c in resolved("فرصت‌های برنده")], ["won"])
+    check("duplicate aliases collapse", resolved("فرصت موقتا متوقف متوقف"), [("موقتا متوقف", "onhold")])
+    # No namespace mixing: lead-only words are invisible to opportunity ...
+    check("جدید invisible to opp", resolved("فرصت‌های جدید"), [])
+    check("نکردیم bare invisible", resolved("نکردیم"), [])
+    # ... and opportunity-only words are invisible to lead.
+    lead_resolved = vocab.resolve_statuses(
+        _norm("سرنخ‌های برنده"), vocab.LEAD_STATUS_ALIASES.items(), vocab.LEAD_PRECEDENCE
+    )
+    check("برنده invisible to lead", lead_resolved, [])
+    # Unsupported words never reach a plan's canonicals or codes.
+    lost_plan = vocab.build_opportunity_status_plan(resolved("فرصت‌های بازنده"))
+    check("lost plan canonicals", list(lost_plan.canonical_statuses), [])
+    check("lost plan codes", list(lost_plan.status_codes), [])
+    mixed_plan = vocab.build_opportunity_status_plan(resolved("فرصت‌های برنده و لغوشده"))
+    check("won+لغوشده canonicals", list(mixed_plan.canonical_statuses), ["won"])
+    check("won+لغوشده codes", list(mixed_plan.status_codes), [3])
+
+
 def test_global_scope_phrases() -> None:
     """Phase 3: every approved global phrase blocks customer inheritance."""
     print("P3) global scope phrases")
@@ -933,6 +1006,8 @@ def main() -> int:
         test_unicode_word_boundary,
         test_opportunity_multi_status_params,
         test_lead_multi_status_params,
+        test_opportunity_union_canonicals,
+        test_opportunity_unsupported_words,
         test_global_scope_phrases,
         test_multi_status_slot_fill,
     ):

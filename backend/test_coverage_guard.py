@@ -61,7 +61,7 @@ def test_planned_name_removed() -> None:
     check_true("no planned_name symbol", not hasattr(fc, "planned_name"))
     params = set(inspect.signature(conditions_from_query_plan).parameters)
     check_true("no question param", "question" not in params, f"params={sorted(params)}")
-    check("plan params", params, {"route", "name_param", "statuses", "effective_range", "semantic_filter_applied"})
+    check("plan params", params, {"route", "name_param", "statuses", "status_canonicals", "effective_range", "semantic_filter_applied"})
 
 
 def test_dimension_missing() -> None:
@@ -429,21 +429,91 @@ def test_phase3_coverage_multi() -> None:
     full = extract_question_conditions("فرصت‌های باز و برنده ساتین", route="OPPORTUNITY_LIST_SQL")
     applied = conditions_from_query_plan(
         route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[1, 2, 3, 5],
+        status_canonicals=["open", "won"],
     )
     check("union executes", missing_conditions(full, applied), {})
     triple = extract_question_conditions(
         "فرصت‌های باز و برنده و معلق ساتین", route="OPPORTUNITY_LIST_SQL",
     )
-    check("triple covered by union", missing_conditions(triple, applied), {})
+    triple_applied = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[1, 2, 3, 5],
+        status_canonicals=["onhold", "open", "won"],
+    )
+    check("triple covered by union", missing_conditions(triple, triple_applied), {})
+    check_true(
+        "onhold missing from pair plan",
+        "status" in missing_conditions(triple, applied),
+        "pair plan must not absorb onhold",
+    )
     dropped = conditions_from_query_plan(
         route="OPPORTUNITY_LIST_SQL", name_param="ساتین", statuses=[1, 2, 5],
+        status_canonicals=["open"],
     )
     missing = missing_conditions(full, dropped)
     check_true("dropped won clarifies", "status" in missing, f"got {missing}")
     check("dropped names won", sorted(missing.get("status", set())), ["opp:won"])
     lead_q = extract_question_conditions("سرنخ‌های جدید و لغو شده", route="LEAD_COUNT_SQL")
-    lead_ok = conditions_from_query_plan(route="LEAD_COUNT_SQL", name_param=None, statuses=[1, 7])
+    lead_ok = conditions_from_query_plan(
+        route="LEAD_COUNT_SQL", name_param=None, statuses=[1, 7],
+        status_canonicals=["new", "cancelled"],
+    )
     check("lead union executes", missing_conditions(lead_q, lead_ok), {})
+
+
+def test_phase3v_canonical_code_contract() -> None:
+    """Phase 3V/§3: canonicals and codes must agree; codes never imply intent."""
+    print("P3V) canonical/code contract")
+    # 1. requested [onhold], plan canonicals [open], codes [1,2,5] => FAIL.
+    # The [2] inside open's codes must not read as onhold coverage.
+    req_onhold = extract_question_conditions("x", route="OPPORTUNITY_LIST_SQL")
+    req_onhold.status = {"opp:onhold"}
+    plan_open = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 5],
+        status_canonicals=["open"],
+    )
+    miss1 = missing_conditions(req_onhold, plan_open)
+    check_true("onhold not covered by open plan", "status" in miss1, f"got {miss1}")
+    # 2. requested [open], plan canonicals [onhold], codes [2] => FAIL.
+    req_open = extract_question_conditions("x", route="OPPORTUNITY_LIST_SQL")
+    req_open.status = {"opp:open"}
+    plan_onhold = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[2],
+        status_canonicals=["onhold"],
+    )
+    miss2 = missing_conditions(req_open, plan_onhold)
+    check_true("open not covered by onhold plan", "status" in miss2, f"got {miss2}")
+    # 3. requested/planned [open,won], codes [1,2,3,5] => PASS.
+    req_both = extract_question_conditions("x", route="OPPORTUNITY_LIST_SQL")
+    req_both.status = {"opp:open", "opp:won"}
+    plan_both = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 3, 5],
+        status_canonicals=["open", "won"],
+    )
+    check("union pass", missing_conditions(req_both, plan_both), {})
+    # 4. plan canonicals [open,won] but codes [1,2,5] => FAIL (no partial).
+    plan_short = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 5],
+        status_canonicals=["open", "won"],
+    )
+    miss4 = missing_conditions(req_both, plan_short)
+    check_true("short codes fail", "status" in miss4, f"got {miss4}")
+    # 5. requested [open,cancelled], plan applies open only => clarification.
+    req_cancel = extract_question_conditions("x", route="OPPORTUNITY_LIST_SQL")
+    req_cancel.status = {"opp:open", "opp:cancelled"}
+    plan_open_only = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 5],
+        status_canonicals=["open"],
+    )
+    miss5 = missing_conditions(req_cancel, plan_open_only)
+    check("cancelled missing", sorted(miss5.get("status", set())), ["opp:cancelled"])
+    # open+onhold share codes [1,2,5] but intents differ: canonicals decide.
+    plan_open_onhold = conditions_from_query_plan(
+        route="OPPORTUNITY_LIST_SQL", name_param=None, statuses=[1, 2, 5],
+        status_canonicals=["open", "onhold"],
+    )
+    req_open_onhold = extract_question_conditions("x", route="OPPORTUNITY_LIST_SQL")
+    req_open_onhold.status = {"opp:open", "opp:onhold"}
+    check("open+onhold pass", missing_conditions(req_open_onhold, plan_open_onhold), {})
 
 
 def test_phase3_dropped_status_zero_sql() -> None:
@@ -577,6 +647,211 @@ def test_phase3_lead_multi() -> None:
     check_true("lead names both", "جدید و لغو شده" in (result.answer or ""), (result.answer or "")[:120])
 
 
+def test_phase3v_session_a_reject_then_valid() -> None:
+    """Phase 3V/§5 Session A: rejected open+lost stores nothing; next turn is clean."""
+    print("P3V) session A: reject then valid")
+    service = build_chat_service()
+    session_id = f"p3v-a-{uuid.uuid4().hex[:8]}"
+    boom_calls: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom_calls)):
+        r1 = service.ask("فرصت‌های باز و بازنده ساتین", session_id=session_id)
+    check("T1 clarification", r1.kind, "clarification")
+    check("T1 query_executed", (r1.meta or {}).get("query_executed"), False)
+    check_true("T1 zero SQL", len(boom_calls) == 0, f"calls={len(boom_calls)}")
+    check("T1 no template", service._sessions.get_template(session_id), None)
+    with _stubbed_table_data() as calls:
+        r2 = service.ask("فرصت های در جریان و متوقف", session_id=session_id)
+    check("T2 executes", (r2.meta or {}).get("query_executed"), True)
+    check("T2 one fetch", len(calls["list_all"]), 1)
+    check("T2 open+onhold codes", calls["list_all"][0]["statuses"], [1, 2, 5])
+    check("T2 canonicals", (r2.meta or {}).get("applied_statuses"), ["onhold", "open"])
+    check_true("T2 both labels", "معلق" in (r2.answer or "") and "باز" in (r2.answer or ""),
+               (r2.answer or "")[:120])
+    check_true("T2 no stale lost", "بازنده" not in (r2.answer or ""), (r2.answer or "")[:120])
+
+
+def test_phase3v_session_b_valid_reject_followup() -> None:
+    """Phase 3V/§5 Session B: rejection keeps the prior valid template."""
+    print("P3V) session B: valid, reject, follow-up")
+    service = build_chat_service()
+    session_id = f"p3v-b-{uuid.uuid4().hex[:8]}"
+    with _stubbed_table_data() as calls:
+        r1 = service.ask("فرصت‌های باز ساتین", session_id=session_id)
+    check("T1 executes", (r1.meta or {}).get("query_executed"), True)
+    template_t1 = service._sessions.get_template(session_id)
+    check_true("T1 template stored", bool(template_t1 and template_t1.get("raw_question")), template_t1)
+    boom_calls: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom_calls)):
+        r2 = service.ask("فرصت‌های باز و بازنده نیرو فراب", session_id=session_id)
+    check("T2 clarification", r2.kind, "clarification")
+    check("T2 query_executed", (r2.meta or {}).get("query_executed"), False)
+    check_true("T2 zero SQL", len(boom_calls) == 0, f"calls={len(boom_calls)}")
+    check("T2 template unchanged", service._sessions.get_template(session_id), template_t1)
+    with _stubbed_table_data() as calls3:
+        r3 = service.ask("برنده چطور؟", session_id=session_id)
+    check("T3 executes", (r3.meta or {}).get("query_executed"), True)
+    check("T3 inherits fetch", len(calls3["count_of"]), 1)
+    check("T3 inherits satin", calls3["count_of"][0]["name"], "ساتین")
+    check("T3 won codes", calls3["count_of"][0]["statuses"], [3])
+    check_true("T3 no niroo", "نیرو فراب" not in (r3.answer or ""), (r3.answer or "")[:160])
+    check_true("T3 no lost", "بازنده" not in (r3.answer or ""), (r3.answer or "")[:160])
+
+
+def test_phase3v_session_isolation() -> None:
+    """Phase 3V/§5: two synthetic session IDs never share templates."""
+    print("P3V) session isolation")
+    service = build_chat_service()
+    sid1 = f"p3v-i1-{uuid.uuid4().hex[:8]}"
+    sid2 = f"p3v-i2-{uuid.uuid4().hex[:8]}"
+    with _stubbed_table_data():
+        service.ask("فرصت‌های باز ساتین", session_id=sid1)
+    check_true("sid1 has template", service._sessions.get_template(sid1) is not None, "")
+    check("sid2 has no template", service._sessions.get_template(sid2), None)
+    with _stubbed_table_data() as calls:
+        r = service.ask("تعداد فرصت‌های باز", session_id=sid2)
+    check("sid2 whole-system fetch", len(calls["count_all"]), 1)
+    check_true("sid2 no satin leak", "ساتین" not in (r.answer or ""), (r.answer or "")[:120])
+
+
+def _run_stream(service, question: str, session_id: str):
+    """Collect the real stream_ask events: (meta_event, answer_text, events)."""
+    events = list(service.stream_ask(question, session_id=session_id))
+    meta_event = next((e for e in events if e.get("type") == "meta"), {})
+    answer = "".join(e.get("content", "") for e in events if e.get("type") == "chunk")
+    return meta_event, answer, events
+
+
+def _check_stream_parity(label: str, ask_result, meta_event, answer) -> None:
+    check(f"{label} kind", meta_event.get("kind"), ask_result.kind)
+    check(f"{label} query_executed", (meta_event.get("meta") or {}).get("query_executed"),
+          (ask_result.meta or {}).get("query_executed"))
+    check(f"{label} answer", answer, ask_result.answer)
+
+
+def test_phase3v_stream_parity() -> None:
+    """Phase 3V/§7: ask and the real stream_ask behave equivalently."""
+    print("P3V) ask/stream parity")
+    # Successful open+won.
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-s-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data() as calls:
+            if runner == "ask":
+                result = service.ask("تعداد فرصت‌های باز و برنده", session_id=sid)
+                kind, meta, answer = result.kind, result.meta or {}, result.answer or ""
+            else:
+                meta_event, answer, _ev = _run_stream(service, "تعداد فرصت‌های باز و برنده", sid)
+                kind, meta = meta_event.get("kind"), meta_event.get("meta") or {}
+            check(f"{runner} kind", kind, "incident_sql")
+            check(f"{runner} query_executed", meta.get("query_executed"), True)
+            check(f"{runner} codes", meta.get("status_codes"), [1, 2, 3, 5])
+            check(f"{runner} canonicals", meta.get("applied_statuses"), ["open", "won"])
+            check_true(f"{runner} labels", "باز و برنده" in answer, answer[:100])
+            check(f"{runner} one fetch", len(calls["count_all"]), 1)
+            check_true(f"{runner} template", (service._sessions.get_template(sid) or {}).get("route")
+                       == "OPPORTUNITY_COUNT_SQL", service._sessions.get_template(sid))
+    # Rejected open+lost: clarification, zero SQL, no template (both paths).
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-sl-{runner}-{uuid.uuid4().hex[:8]}"
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            if runner == "ask":
+                result = service.ask("فرصت‌های باز و بازنده ساتین", session_id=sid)
+                kind, meta = result.kind, result.meta or {}
+            else:
+                meta_event, _ans, _ev = _run_stream(service, "فرصت‌های باز و بازنده ساتین", sid)
+                kind, meta = meta_event.get("kind"), meta_event.get("meta") or {}
+            check(f"{runner} reject kind", kind, "clarification")
+            check(f"{runner} reject qe", meta.get("query_executed"), False)
+            check_true(f"{runner} zero SQL", len(boom) == 0, f"calls={len(boom)}")
+            check(f"{runner} no template", service._sessions.get_template(sid), None)
+    # Successful در جریان و متوقف (in-progress + onhold).
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-so-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data() as calls:
+            if runner == "ask":
+                result = service.ask("فرصت های در جریان و متوقف", session_id=sid)
+                kind, meta, answer = result.kind, result.meta or {}, result.answer or ""
+            else:
+                meta_event, answer, _ev = _run_stream(service, "فرصت های در جریان و متوقف", sid)
+                kind, meta = meta_event.get("kind"), meta_event.get("meta") or {}
+            check(f"{runner} oh kind", kind, "incident_sql")
+            check(f"{runner} oh codes", meta.get("status_codes"), [1, 2, 5])
+            check(f"{runner} oh canonicals", meta.get("applied_statuses"), ["onhold", "open"])
+    # Successful Lead new+cancelled.
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-slead-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data() as calls:
+            if runner == "ask":
+                result = service.ask("تعداد سرنخ‌های جدید و لغو شده", session_id=sid)
+                kind, meta, answer = result.kind, result.meta or {}, result.answer or ""
+            else:
+                meta_event, answer, _ev = _run_stream(service, "تعداد سرنخ‌های جدید و لغو شده", sid)
+                kind, meta = meta_event.get("kind"), meta_event.get("meta") or {}
+            check(f"{runner} lead kind", kind, "incident_sql")
+            check(f"{runner} lead codes", meta.get("status_codes"), [1, 7])
+            check_true(f"{runner} lead labels", "جدید و لغو شده" in answer, answer[:100])
+    # Successful won+onhold preserves both labels.
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"p3v-sw-{runner}-{uuid.uuid4().hex[:8]}"
+        with _stubbed_table_data():
+            if runner == "ask":
+                result = service.ask("فرصت‌های برنده و معلق ساتین", session_id=sid)
+                meta, answer = result.meta or {}, result.answer or ""
+            else:
+                meta_event, answer, _ev = _run_stream(service, "فرصت‌های برنده و معلق ساتین", sid)
+                meta = meta_event.get("meta") or {}
+            check(f"{runner} wh canonicals", meta.get("applied_statuses"), ["onhold", "won"])
+            check(f"{runner} wh codes", meta.get("status_codes"), [2, 3])
+            check_true(f"{runner} wh labels", "معلق و برنده" in answer, answer[:120])
+
+
+def test_phase3v_stream_invalid_then_valid() -> None:
+    """Phase 3V/§7: stream rejects first, then executes cleanly (Session A)."""
+    print("P3V) stream invalid then valid")
+    service = build_chat_service()
+    sid = f"p3v-siv-{uuid.uuid4().hex[:8]}"
+    boom: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+        meta_event, _ans, _ev = _run_stream(service, "فرصت‌های باز و بازنده ساتین", sid)
+    check("stream T1 kind", meta_event.get("kind"), "clarification")
+    check_true("stream T1 zero SQL", len(boom) == 0, "")
+    check("stream T1 no template", service._sessions.get_template(sid), None)
+    with _stubbed_table_data() as calls:
+        meta_event2, answer2, _ev2 = _run_stream(service, "فرصت های در جریان و متوقف", sid)
+    check("stream T2 qe", (meta_event2.get("meta") or {}).get("query_executed"), True)
+    check("stream T2 fetch", len(calls["list_all"]), 1)
+    check_true("stream T2 labels", "معلق" in answer2 and "باز" in answer2, answer2[:120])
+
+
+def test_phase3v_stream_valid_invalid_followup() -> None:
+    """Phase 3V/§7: stream keeps the valid template across a rejection (Session B)."""
+    print("P3V) stream valid, invalid, follow-up")
+    service = build_chat_service()
+    sid = f"p3v-svif-{uuid.uuid4().hex[:8]}"
+    with _stubbed_table_data():
+        _m1, _a1, _e1 = _run_stream(service, "فرصت‌های باز ساتین", sid)
+    template_t1 = service._sessions.get_template(sid)
+    check_true("stream T1 template", bool(template_t1), template_t1)
+    boom: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+        meta_event, _ans, _ev = _run_stream(service, "فرصت‌های باز و بازنده نیرو فراب", sid)
+    check("stream T2 kind", meta_event.get("kind"), "clarification")
+    check_true("stream T2 zero SQL", len(boom) == 0, "")
+    check("stream T2 template unchanged", service._sessions.get_template(sid), template_t1)
+    with _stubbed_table_data() as calls:
+        _m3, answer3, _e3 = _run_stream(service, "برنده چطور؟", sid)
+    check("stream T3 fetch", len(calls["count_of"]), 1)
+    check("stream T3 satin", calls["count_of"][0]["name"], "ساتین")
+    check("stream T3 won", calls["count_of"][0]["statuses"], [3])
+    check_true("stream T3 clean", "نیرو فراب" not in answer3 and "بازنده" not in answer3,
+               answer3[:160])
+
+
 def test_phase25_inherited_context_multi_status() -> None:
     """Phase 3 (was P2.5/3): inherited customer + multi-status now executes."""
     print("P3) inherited context multi-status executes")
@@ -670,6 +945,13 @@ def main() -> int:
     test_phase3_resolver_variants()
     test_phase3_numeric_planning()
     test_phase3_coverage_multi()
+    test_phase3v_canonical_code_contract()
+    test_phase3v_session_a_reject_then_valid()
+    test_phase3v_session_b_valid_reject_followup()
+    test_phase3v_session_isolation()
+    test_phase3v_stream_parity()
+    test_phase3v_stream_invalid_then_valid()
+    test_phase3v_stream_valid_invalid_followup()
     test_phase3_dropped_status_zero_sql()
     test_phase3_single_sql_call_deduped()
     test_phase3_direct_questions()

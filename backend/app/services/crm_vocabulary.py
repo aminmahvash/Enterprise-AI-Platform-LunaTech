@@ -177,7 +177,9 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
     "باخته": "lost",
     # Legacy: stripped as question vocabulary by the extractor but never a
     # StatusCode filter (router keeps the historical no-filter behavior).
+    # «لغوشده» is the glued spelling of «لغو شده»; same unsupported canonical.
     "لغو": "cancelled",
+    "لغوشده": "cancelled",
     "کنسل": "cancelled",
     "باطل": "cancelled",
 }
@@ -320,9 +322,13 @@ def _build_status_plan(
 ) -> StatusPlan:
     """Build a plan from shared-resolver output (never from raw wording).
 
-    Only canonicals present in ``codes_map`` contribute codes; unsupported
-    canonicals (e.g. opportunity lost/cancelled) are kept in
-    ``canonical_statuses`` with no codes so coverage sees them as uncovered.
+    ``canonical_statuses`` keeps ONLY code-contributing canonicals, so the
+    propagated plan can never claim an unsupported canonical (e.g.
+    opportunity lost/cancelled) as applied: with codes [3] for a won-only
+    filter, ``canonical_statuses`` is ("won",) even when the question also
+    mentioned a cancelled word, and coverage still reports the cancelled
+    condition as missing (fail-closed). ``requested_phrases`` retains every
+    distinct mention for audit.
     """
     rank = {canon: index for index, canon in enumerate(precedence)}
     seen: list[str] = []
@@ -331,17 +337,18 @@ def _build_status_plan(
         if canon not in seen:
             seen.append(canon)
             phrases.append(phrase)
-    seen.sort(key=lambda c: rank.get(c, len(rank)))
+    supported = [canon for canon in seen if canon in codes_map]
+    supported.sort(key=lambda c: rank.get(c, len(rank)))
     codes: list[int] = []
-    for canon in seen:
+    for canon in supported:
         for code in codes_map.get(canon, []):
             if code not in codes:
                 codes.append(code)
     codes.sort()
-    labels = tuple(labels_map[c] for c in seen if c in labels_map)
+    labels = tuple(labels_map[c] for c in supported if c in labels_map)
     return StatusPlan(
         requested_phrases=tuple(phrases),
-        canonical_statuses=tuple(seen),
+        canonical_statuses=tuple(supported),
         status_codes=tuple(codes),
         display_labels=labels,
     )
@@ -408,7 +415,7 @@ LEAD_SLOT_PHRASES: tuple[str, ...] = (
 
 OPPORTUNITY_STRIP_WORDS: tuple[str, ...] = (
     "در جریان", "موقتا متوقف", "پیش فروش",
-    "باز", "برنده", "برده", "موفق", "لغو", "کنسل", "باطل", "معلق", "متوقف",
+    "باز", "برنده", "برده", "موفق", "لغو", "لغوشده", "کنسل", "باطل", "معلق", "متوقف",
 )
 LEAD_STRIP_WORDS: tuple[str, ...] = (
     "تماس گرفته شده", "تماس گرفته شد", "از دیگری خرید کرده", "از دیگری خرید کرد",
@@ -455,7 +462,7 @@ OPPORTUNITY_STRIP_EXTRA: str = r"موقت(?:ا(?:\u064b)?)?\s*متوقف"
 # Leading qualifier inside normalize_customer_name (historical subset: no
 # معلق/متوقف there -- preserved verbatim).
 OPPORTUNITY_NAME_PREFIX_ALT: str = (
-    r"باز|برنده|برده|موفق|لغو|کنسل|باطل|در\s*جریان|"
+    r"باز|برنده|برده|موفق|لغو|لغوشده|کنسل|باطل|در\s*جریان|"
     + OPPORTUNITY_STRIP_EXTRA + r"|پیش[\s\u200c]*فروش"
 )
 
@@ -463,7 +470,7 @@ OPPORTUNITY_NAME_PREFIX_ALT: str = (
 # Prebuilt alternations for the functional-noise regex (historical \s* joins
 # preserved verbatim so behavior cannot drift).
 OPPORTUNITY_NOISE_ALT: str = (
-    r"برنده|موفق|برده|باز|لغو|کنسل|باطل|معلق|متوقف|در\s*جریان|پیش[\s‌]*فروش"
+    r"برنده|موفق|برده|باز|لغو|لغوشده|کنسل|باطل|معلق|متوقف|در\s*جریان|پیش[\s‌]*فروش"
 )
 LEAD_NOISE_ALT: str = (
     r"جدید|تماس\s*گرفته\s*(?:شده|شد)|قابل\s*پذیرش|"

@@ -159,33 +159,54 @@ def extract_question_conditions(question: str, *, route: str | None = None) -> F
     )
 
 
-def _plan_statuses(route: str | None, statuses: list[int] | None) -> set[str]:
-    """Canonical statuses the planned SQL actually filters by (Phase 3).
+def _plan_statuses(
+    route: str | None,
+    statuses: list[int] | None,
+    status_canonicals: list[str] | None = None,
+) -> set[str]:
+    """Canonical statuses the planned SQL actually filters by (Phase 3V).
 
-    OR/union coverage via the shared vocabulary: a canonical is covered when
-    its FULL code set is contained in the plan codes, so plan [1,2,3,5]
-    covers open ({1,2,5}), won ({3}) and onhold ({2}) at once. A single-group
-    plan covers exactly its own canonical(s), preserving the historical
-    single-status behavior. An unrecognized code combination covers nothing,
-    so it surfaces as missing (fail-closed) instead of passing silently.
+    Canonical identity is NEVER reverse-inferred from codes alone: code sets
+    overlap (open=[1,2,5] contains onhold's [2]), so the same codes do not
+    imply the same intent. When the router propagates explicit
+    ``status_canonicals``, both must hold:
+
+    1. the codes are exactly the union for those canonicals
+       (``expected_codes_for_applied == actual_plan_codes``), otherwise the
+       plan covers NOTHING (fail-closed);
+    2. the caller then compares requested ⊆ applied on canonical values.
+
+    Without explicit canonicals (legacy numeric ``وضعیت N`` filters) the
+    historical code-subset rule applies unchanged.
     """
-    if not statuses:
-        return set()
     route_name = str(route or "")
     if route_name.startswith("LEAD_"):
-        covered = crm_vocabulary.codes_cover_canonicals(
-            statuses, crm_vocabulary.LEAD_STATUS_CODES, crm_vocabulary.LEAD_PRECEDENCE
-        )
-        return {f"lead:{canon}" for canon in covered}
-    if route_name.startswith("OPPORTUNITY_"):
-        covered = crm_vocabulary.codes_cover_canonicals(
-            statuses,
-            crm_vocabulary.OPPORTUNITY_STATUS_CODES,
-            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
-        )
-        return {f"opp:{canon}" for canon in covered}
-    key = tuple(sorted(int(s) for s in statuses))
-    return {f"codes:{'.'.join(str(s) for s in key)}"}
+        codes_map: dict[str, list[int]] = crm_vocabulary.LEAD_STATUS_CODES
+        prefix = "lead"
+    elif route_name.startswith("OPPORTUNITY_"):
+        codes_map = crm_vocabulary.OPPORTUNITY_STATUS_CODES
+        prefix = "opp"
+    else:
+        key = tuple(sorted(int(s) for s in (statuses or [])))
+        return {f"codes:{'.'.join(str(s) for s in key)}"} if key else set()
+    if status_canonicals:
+        canonicals = [str(c) for c in status_canonicals]
+        if any(canon not in codes_map for canon in canonicals):
+            return set()
+        expected: list[int] = []
+        for canon in canonicals:
+            for code in codes_map[canon]:
+                if code not in expected:
+                    expected.append(code)
+        if sorted(expected) != sorted(int(s) for s in (statuses or [])):
+            return set()
+        return {f"{prefix}:{canon}" for canon in canonicals}
+    if not statuses:
+        return set()
+    covered = crm_vocabulary.codes_cover_canonicals(
+        statuses, codes_map, crm_vocabulary.LEAD_PRECEDENCE if prefix == "lead" else crm_vocabulary.OPPORTUNITY_PRECEDENCE
+    )
+    return {f"{prefix}:{canon}" for canon in covered}
 
 
 def _plan_date(effective_range) -> set[str]:
@@ -203,15 +224,18 @@ def conditions_from_query_plan(
     route: str | None = None,
     name_param: str | None = None,
     statuses: list[int] | None = None,
+    status_canonicals: list[str] | None = None,
     effective_range=None,
     semantic_filter_applied: bool = False,
 ) -> FilterSet:
     """Condition VALUES the planned SQL actually applies, per dimension.
 
     Built ONLY from the actual plan values (``name_param`` / ``statuses`` /
-    ``effective_range``). It NEVER re-derives a name from the question text:
-    if the name didn't reach the plan parameters, it is NOT applied -- that
-    is exactly the dropped-condition bug this guard exists to catch.
+    ``status_canonicals`` / ``effective_range``). It NEVER re-derives a name
+    from the question text: if the name didn't reach the plan parameters, it
+    is NOT applied -- that is exactly the dropped-condition bug this guard
+    exists to catch. ``status_canonicals`` is the router's explicit intent;
+    when present the codes must match it exactly (see :func:`_plan_statuses`).
     """
     entity: set[str] = set()
     if name_param and str(name_param).strip():
@@ -223,7 +247,7 @@ def conditions_from_query_plan(
         semantic = {"*"}
     return FilterSet(
         entity=entity,
-        status=_plan_statuses(route, statuses),
+        status=_plan_statuses(route, statuses, status_canonicals),
         date=_plan_date(effective_range),
         semantic=semantic,
     )
