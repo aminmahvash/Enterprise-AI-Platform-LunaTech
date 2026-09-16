@@ -139,6 +139,42 @@ def _vocab_status_phrase(fragment: str, subject: str) -> str:
     return resolved[0][0] if resolved else ""
 
 
+# Explicit global scope («در کل»): the current turn asks about the whole
+# system and must never inherit a previous turn's customer. ZWNJ-tolerant so
+# «درکل»/«در کل» behave identically; punctuation-agnostic (lookahead-free
+# substring on the raw fragment is sufficient here).
+_GLOBAL_SCOPE_RE = re.compile(r"در[\s\u200c]*کل")
+
+
+def _has_global_scope(text: str) -> bool:
+    """True when the current turn explicitly asks whole-system («در کل»)."""
+    return bool(_GLOBAL_SCOPE_RE.search(text or ""))
+
+
+def _explicit_table_statuses(fragment: str, subject: str) -> list[tuple[str, str]]:
+    """All disjoint explicit statuses in the CURRENT turn (never collapsed).
+
+    Uses the shared greedy-overlap resolver so overlapping spellings of one
+    intent (e.g. «موقتا متوقف» + «متوقف») count as ONE, while disjoint
+    intents (e.g. «باز» + «برنده») count as TWO. The caller must not select
+    only one of them.
+    """
+    from app.services.question_router import _norm as _router_norm
+
+    qn = _router_norm(fragment or "")
+    if subject == "سرنخ":
+        return crm_vocabulary.resolve_statuses(
+            qn,
+            crm_vocabulary.LEAD_STATUS_ALIASES.items(),
+            crm_vocabulary.LEAD_PRECEDENCE,
+        )
+    return crm_vocabulary.resolve_statuses(
+        qn,
+        crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+        crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+    )
+
+
 def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
@@ -163,7 +199,17 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     # داره» must keep the SAME company. It is longer than a normal slot
     # fragment (5 tokens), so it is rebuilt here BEFORE the is_slot_fragment gate.
     if prev_route.startswith(("OPPORTUNITY_", "LEAD_")):
-        subject = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
+        # Phase 2.5: an explicit whole-system turn never inherits a customer.
+        if _has_global_scope(q):
+            return None
+        # Phase 2.5: two disjoint explicit statuses in the CURRENT turn must
+        # never collapse to a single rebuilt status (that silently drops one
+        # requested filter and bypasses the coverage guard). Leave the
+        # fragment untouched so coverage clarifies on the original text.
+        _subj_probe = "فرصت" if prev_route.startswith("OPPORTUNITY_") else "سرنخ"
+        if len(_explicit_table_statuses(q, _subj_probe)) >= 2:
+            return None
+        subject = _subj_probe
         prev_entity = _previous_entity_name(raw)
         # A company named IN the fragment wins over the previous one.
         if prev_entity and not _previous_entity_name(q):
@@ -695,17 +741,36 @@ class ChatService:
             # Table-aware ellipsis: an opportunity/lead follow-up keeps the
             # previous company. Unlike the branch above, a missing template is
             # harmless here, so the fresh-session whole-system answer stands.
+            # Phase 2.5 (context-safe coverage): the CURRENT turn's explicit
+            # filters are validated BEFORE any inherited context can discard
+            # one of them, and an explicit «در کل» never inherits a customer.
             if route in (
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
             ):
-                rebuilt = fill_slots(self._sessions.get_template(session_id), question)
-                if rebuilt:
-                    question = rebuilt
-                    route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id)
-                    start_date, end_date = self._rag_dates(effective_range)
-                    logger.info("[CHAT] table slot-fill rebuilt=%r route=%s", question, route.value)
+                _orig_decision = get_question_router().classify(question, history=history)
+                _orig_params = _orig_decision.params or {}
+                if not _orig_params.get("unknown_status"):
+                    _pre = _coverage_guard(
+                        question=question, route=_orig_decision.route.value,
+                        name_param=_orig_params.get("name"),
+                        statuses=_orig_params.get("statuses"),
+                        effective_range=effective_range, session_id=session_id,
+                    )
+                    if _pre is not None:
+                        _pre.progress = stage_label("done")
+                        _pre.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                        return _pre
+                if _has_global_scope(question):
+                    logger.info("[CHAT] table slot-fill skipped (explicit global scope)")
+                else:
+                    rebuilt = fill_slots(self._sessions.get_template(session_id), question)
+                    if rebuilt:
+                        question = rebuilt
+                        route = get_question_router().classify(question, history=history).route
+                        effective_range = self._resolve_range(question, date_filter, session_id)
+                        start_date, end_date = self._rag_dates(effective_range)
+                        logger.info("[CHAT] table slot-fill rebuilt=%r route=%s", question, route.value)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None

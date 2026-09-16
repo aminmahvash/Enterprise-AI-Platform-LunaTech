@@ -50,7 +50,7 @@ def test_status_resolver_prefers_longest_overlapping_phrase():
     )
 
     assert resolved == [
-        ("موقتا متوقف", "open"),
+        ("موقتا متوقف", "onhold"),
     ], resolved
 
 

@@ -100,7 +100,7 @@ def resolve_statuses(
     # Most-specific phrase wins for overlapping matches.
     #
     # Example:
-    #   موقتا متوقف -> open
+    #   موقتا متوقف -> onhold
     #          متوقف -> onhold
     #
     # The complete phrase is selected before the inner phrase.

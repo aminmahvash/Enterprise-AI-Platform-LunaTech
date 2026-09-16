@@ -47,7 +47,7 @@ def test_status_resolver_prefers_longest_overlapping_phrase():
     )
 
     assert resolved == [
-        ("موقتا متوقف", "open"),
+        ("موقتا متوقف", "onhold"),
     ], resolved
 
 
@@ -267,6 +267,126 @@ def test_sql_not_executed() -> None:
     check_true("executor never reached", len(calls) == 0, f"calls={len(calls)}")
 
 
+def _boom_executor(calls: list):
+    def _boom(sql, params=None, **kwargs):
+        calls.append((sql, params))
+        raise AssertionError("SQL executor must not be reached by a coverage clarification")
+    return _boom
+
+
+def _check_clarification(label: str, result, calls: list) -> None:
+    check(f"{label} kind", getattr(result, "kind", None), "clarification")
+    meta = getattr(result, "meta", None) or {}
+    check(f"{label} meta reason", meta.get("reason"), "filter_coverage")
+    check(f"{label} query_executed", meta.get("query_executed"), False)
+    check_true(f"{label} executor never reached", len(calls) == 0, f"calls={len(calls)}")
+
+
+def test_phase25_direct_multi_status() -> None:
+    """Phase 2.5 /1: direct multi-status without context clarifies, zero SQL."""
+    print("P2.5/1) direct multi-status without context")
+    service = build_chat_service()
+    calls: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
+        result = service.ask(
+            "تعداد فرصت های باز و برنده", session_id=f"p25-1-{uuid.uuid4().hex[:8]}",
+        )
+    _check_clarification("direct multi", result, calls)
+
+
+def test_phase25_explicit_customer_multi_status() -> None:
+    """Phase 2.5 /2: explicit customer + two disjoint statuses clarifies."""
+    print("P2.5/2) explicit customer multi-status")
+    service = build_chat_service()
+    calls: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
+        result = service.ask(
+            "فرصت های باز و برنده نیرو فراب", session_id=f"p25-2-{uuid.uuid4().hex[:8]}",
+        )
+    _check_clarification("explicit customer multi", result, calls)
+
+
+def _two_turn(session_questions: list[str]):
+    """Run two turns sharing one session with a boom executor (T1 template is
+    still stored even though T1 SQL raises -> unavailable). Returns (svc, r1, r2, calls2)."""
+    service = build_chat_service()
+    session_id = f"p25-{uuid.uuid4().hex[:8]}"
+    with patch.object(SqlClient, "exec_readonly", side_effect=AssertionError("boom-t1")):
+        try:
+            r1 = service.ask(session_questions[0], session_id=session_id)
+        except Exception:  # noqa: BLE001 - ask catches executor errors itself
+            r1 = None
+    calls: list[tuple] = []
+    with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(calls)):
+        r2 = service.ask(session_questions[1], session_id=session_id)
+    return service, session_id, r1, r2, calls
+
+
+def test_phase25_inherited_context_multi_status() -> None:
+    """Phase 2.5 /3: same-session inherited customer must not drop a status."""
+    print("P2.5/3) inherited context multi-status")
+    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده"])
+    _check_clarification("inherited multi", r2, calls)
+
+
+def test_phase25_global_scope_multi_status() -> None:
+    """Phase 2.5 /4: «در کل» after customer context clarifies; no inheritance."""
+    print("P2.5/4) global wording after customer context")
+    from app.services.chat_service import _has_global_scope, fill_slots
+
+    check_true("در کل is global", _has_global_scope("فرصت‌های باز و برنده در کل"))
+    check(
+        "global blocks slot-fill",
+        fill_slots({"route": "OPPORTUNITY_LIST_SQL", "raw_question": "فرصت‌های موقتا متوقف ساتین"},
+                   "فرصت‌های باز و برنده در کل"),
+        None,
+    )
+    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در کل"])
+    _check_clarification("global multi", r2, calls)
+
+
+def test_phase25_aggregate_wording_multi_status() -> None:
+    """Phase 2.5 /5: «در مجموع» after customer context still clarifies."""
+    print("P2.5/5) aggregate wording after customer context")
+    _svc, _sid, _r1, r2, calls = _two_turn(["فرصت‌های موقتا متوقف ساتین", "فرصت‌های باز و برنده در مجموع"])
+    _check_clarification("aggregate multi", r2, calls)
+
+
+def test_phase25_single_status_context_preserved() -> None:
+    """Phase 2.5 /6: valid single-status follow-up keeps inherited customer.
+
+    Documented product behavior: Turn 2 inherits «ساتین» and executes a real
+    count (live SQL Server, no executor mock). Must NOT clarify.
+    """
+    print("P2.5/6) single-status context preserved")
+    service = build_chat_service()
+    session_id = f"p25-6-{uuid.uuid4().hex[:8]}"
+    service.ask("فرصت‌های موقتا متوقف ساتین", session_id=session_id)
+    result = service.ask("تعداد فرصت‌های باز", session_id=session_id)
+    meta = getattr(result, "meta", None) or {}
+    check_true("not filter_coverage", meta.get("reason") != "filter_coverage", f"got {meta}")
+    check_true("not clarification", getattr(result, "kind", None) != "clarification", f"got kind={result.kind}")
+    check_true("inherits satin", "ساتین" in (getattr(result, "answer", "") or ""), f"got {getattr(result, 'answer', '')[:200]}")
+
+
+def test_phase25_substring_and_compound() -> None:
+    """Phase 2.5 /7-8: substring protection + compound onhold spellings."""
+    print("P2.5/7-8) substring + compound")
+    from app.services import crm_vocabulary as vocab
+    from app.services.question_router import _norm
+
+    opp_items = vocab.OPPORTUNITY_STATUS_ALIASES.items()
+    opp_prec = vocab.OPPORTUNITY_PRECEDENCE
+    check(
+        "باز not inside بازنده",
+        [c for _, c in vocab.resolve_statuses(_norm("فرصت های بازنده"), opp_items, opp_prec)],
+        ["lost"],
+    )
+    for form, label in (("موقت متوقف", "short"), ("موقتا متوقف", "with-alef"), ("موقتاً متوقف", "tanwin")):
+        resolved = vocab.resolve_statuses(_norm("فرصت های " + form), opp_items, opp_prec)
+        check(f"compound {label} onhold", [c for _, c in resolved], ["onhold"])
+
+
 def main() -> int:
     test_planned_name_removed()
     test_dimension_missing()
@@ -274,6 +394,13 @@ def main() -> int:
     test_shared_precedence()
     test_h5_strip_variants()
     test_sql_not_executed()
+    test_phase25_direct_multi_status()
+    test_phase25_explicit_customer_multi_status()
+    test_phase25_inherited_context_multi_status()
+    test_phase25_global_scope_multi_status()
+    test_phase25_aggregate_wording_multi_status()
+    test_phase25_single_status_context_preserved()
+    test_phase25_substring_and_compound()
     if FAILURES:
         print(f"COVERAGE_GUARD: {len(FAILURES)} FAILURES: {FAILURES}")
         return 1
