@@ -1,48 +1,86 @@
 @echo off
-setlocal EnableDelayedExpansion
-REM ============================================
-REM  validate_backend.bat - offline regression gate
-REM  - runnable from any working directory
-REM  - uses backend\.venv\Scripts\python.exe only
-REM  - never starts the backend, installs, or modifies data
-REM ============================================
+setlocal EnableExtensions
+
+REM ============================================================
+REM validate_backend.bat - offline backend regression gate
+REM
+REM Properties:
+REM   - Can be executed from any working directory.
+REM   - Uses backend\.venv\Scripts\python.exe only.
+REM   - Does not start the backend.
+REM   - Does not install packages.
+REM   - Does not modify application data.
+REM   - Checks both staged and unstaged diffs.
+REM ============================================================
+
 cd /d "%~dp0"
-set "ROOT=%~dp0"
+
 set "PYEXE=%~dp0backend\.venv\Scripts\python.exe"
+set /a FAILED=0
+
 if not exist "%PYEXE%" (
-    echo [FAIL] Virtual environment not found at backend\.venv
-    echo        Create it with:  python -m venv backend\.venv
+    echo [FAIL] Virtual environment was not found:
+    echo        %PYEXE%
+    echo.
+    echo Create it with:
+    echo        python -m venv backend\.venv
     exit /b 1
 )
 
-set "FAILED=0"
-
-call :RUN "compileall" "%PYEXE%" -m compileall backend\app
-call :RUN "test_golden" "%PYEXE%" backend\test_golden.py
-call :RUN "test_router_fixes" "%PYEXE%" backend\test_router_fixes.py
-call :RUN "test_coverage_guard" "%PYEXE%" backend\test_coverage_guard.py
-call :RUN "test_incident_date_range" "%PYEXE%" backend\test_incident_date_range.py
-call :RUN "git diff --check" git diff --check
+echo.
+echo === compileall ===
+"%PYEXE%" -m compileall backend\app
+call :RECORD_RESULT "compileall" %ERRORLEVEL%
 
 echo.
-if "%FAILED%"=="0" (
+echo === test_golden ===
+"%PYEXE%" backend\test_golden.py
+call :RECORD_RESULT "test_golden" %ERRORLEVEL%
+
+echo.
+echo === test_router_fixes ===
+"%PYEXE%" backend\test_router_fixes.py
+call :RECORD_RESULT "test_router_fixes" %ERRORLEVEL%
+
+echo.
+echo === test_coverage_guard ===
+"%PYEXE%" backend\test_coverage_guard.py
+call :RECORD_RESULT "test_coverage_guard" %ERRORLEVEL%
+
+echo.
+echo === test_incident_date_range ===
+"%PYEXE%" backend\test_incident_date_range.py
+call :RECORD_RESULT "test_incident_date_range" %ERRORLEVEL%
+
+echo.
+echo === git diff --check ===
+git diff --check
+call :RECORD_RESULT "git diff --check" %ERRORLEVEL%
+
+echo.
+echo === git diff --cached --check ===
+git diff --cached --check
+call :RECORD_RESULT "git diff --cached --check" %ERRORLEVEL%
+
+echo.
+if %FAILED% EQU 0 (
     echo VALIDATE: PASS - all checks passed
     exit /b 0
-) else (
-    echo VALIDATE: FAIL - %FAILED% check^(s^) failed
-    exit /b 1
 )
 
-:RUN
-set "LABEL=%~1"
-shift
-echo.
-echo === %LABEL% ===
-call %1 %2 %3 %4 %5 %6 %7 %8 %9
-if errorlevel 1 (
-    echo [%LABEL%] FAIL
-    set /a FAILED+=1
+echo VALIDATE: FAIL - %FAILED% check^(s^) failed
+exit /b 1
+
+
+:RECORD_RESULT
+set "CHECK_LABEL=%~1"
+set "CHECK_CODE=%~2"
+
+if "%CHECK_CODE%"=="0" (
+    echo [%CHECK_LABEL%] PASS
 ) else (
-    echo [%LABEL%] PASS
+    echo [%CHECK_LABEL%] FAIL - exit code %CHECK_CODE%
+    set /a FAILED+=1
 )
+
 exit /b 0

@@ -685,7 +685,8 @@ class QuestionRouter:
             return True
         if re.search(r"(?:جوابش|پاسخش|چرا|کنسل|لغو|تماس(?:\s*هاش)?|تیکتاش)", q):
             return True
-        return bool(re.search(r"(?:چی|چطور|چطوره|چنده|چندتا)$", q))
+        q_stripped = q.strip("؟?،,!.").strip()
+        return bool(re.search(r"(?:چی|چطور|چطوره|چنده|چندتا)$", q_stripped))
 
     def _classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
         q = _norm(question)
