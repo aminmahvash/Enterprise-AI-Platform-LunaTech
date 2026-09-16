@@ -162,13 +162,13 @@ def resolve_statuses(
 
 OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
     "در جریان": "open",
-    "موقتا متوقف": "open",
     "پیش فروش": "open",
     "پیش‌فروش": "open",
     "باز": "open",
     "برنده": "won",
     "موفق": "won",
     "برده": "won",
+    "موقتا متوقف": "onhold",
     "معلق": "onhold",
     "متوقف": "onhold",
     "از دست رفته": "lost",
