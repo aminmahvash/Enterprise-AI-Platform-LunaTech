@@ -798,7 +798,7 @@ def test_phase3v_stream_parity() -> None:
     for runner in ("ask", "stream"):
         service = build_chat_service()
         sid = f"p3v-sw-{runner}-{uuid.uuid4().hex[:8]}"
-        with _stubbed_table_data():
+        with _stubbed_table_data() as calls:
             if runner == "ask":
                 result = service.ask("فرصت‌های برنده و معلق ساتین", session_id=sid)
                 meta, answer = result.meta or {}, result.answer or ""
@@ -808,6 +808,8 @@ def test_phase3v_stream_parity() -> None:
             check(f"{runner} wh canonicals", meta.get("applied_statuses"), ["onhold", "won"])
             check(f"{runner} wh codes", meta.get("status_codes"), [2, 3])
             check_true(f"{runner} wh labels", "معلق و برنده" in answer, answer[:120])
+            check(f"{runner} wh one fetch", len(calls["list_of"]), 1)
+            check(f"{runner} wh fetch params", calls["list_of"][0]["statuses"], [2, 3])
 
 
 def test_phase3v_stream_invalid_then_valid() -> None:
@@ -850,6 +852,109 @@ def test_phase3v_stream_valid_invalid_followup() -> None:
     check("stream T3 won", calls["count_of"][0]["statuses"], [3])
     check_true("stream T3 clean", "نیرو فراب" not in answer3 and "بازنده" not in answer3,
                answer3[:160])
+
+
+def test_phase3v_reported_phrases() -> None:
+    """Phase 3V/§8: reported phrases, fresh session first, then shared."""
+    print("P3V) reported phrases")
+    service = build_chat_service()
+    rejected = [
+        ("فرصت‌های باز و بازنده ساتین", "unknown_status"),
+        ("فرصت های برنده و لغو شده ساتین", "filter_coverage"),
+        ("فرصت های برنده و لغوشده ساتین", "filter_coverage"),
+        ("تعداد فرصت های باز و بازنده", "unknown_status"),
+    ]
+    for question, reason in rejected:
+        sid = f"p3v-r-{uuid.uuid4().hex[:8]}"
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            result = service.ask(question, session_id=sid)
+        check(f"fresh reject kind: {question[:24]}", result.kind, "clarification")
+        check(f"fresh reject reason: {question[:24]}", (result.meta or {}).get("reason"), reason)
+        check(f"fresh reject qe: {question[:24]}", (result.meta or {}).get("query_executed"), False)
+        check_true(f"fresh zero SQL: {question[:24]}", len(boom) == 0, f"calls={len(boom)}")
+        check(f"fresh no template: {question[:24]}", service._sessions.get_template(sid), None)
+    # Shared session: rejections store nothing, later turns stay clean.
+    sid = f"p3v-rs-{uuid.uuid4().hex[:8]}"
+    with _stubbed_table_data() as calls:
+        for question, reason in rejected:
+            result = service.ask(question, session_id=sid)
+            check(f"shared reject: {question[:24]}", result.kind, "clarification")
+            check(f"shared reason: {question[:24]}", (result.meta or {}).get("reason"), reason)
+        check("shared no fetches for rejects", len(calls["list_of"]) + len(calls["count_all"])
+              + len(calls["count_of"]) + len(calls["list_all"]), 0)
+        valid = service.ask("فرصت های در جریان و متوقف", session_id=sid)
+        check("shared valid executes", (valid.meta or {}).get("query_executed"), True)
+        check("shared valid codes", (valid.meta or {}).get("status_codes"), [1, 2, 5])
+        check_true("shared no stale lost", "بازنده" not in (valid.answer or ""), (valid.answer or "")[:120])
+    # «جدید/نکردیم» are not opportunity conditions (legacy unknown-adjective
+    # behavior): whole-system list with no status filter, documented here.
+    with _stubbed_table_data() as calls5:
+        r5 = service.ask("فرصت های جدید و نکردیم", session_id=f"p3v-r5-{uuid.uuid4().hex[:8]}")
+    check("unrecognized adjectives execute", (r5.meta or {}).get("query_executed"), True)
+    check("no status filter applied", (r5.meta or {}).get("status_codes"), None)
+    check("one unfiltered fetch", len(calls5["list_all"]), 1)
+    check("unfiltered codes", calls5["list_all"][0]["statuses"], [])
+
+
+def test_phase3v_guard_level_mismatch() -> None:
+    """Phase 3V rows 8/9/10: the real _coverage_guard fails closed, SQL=0.
+
+    Each row reports requested canonicals, planned canonicals, actual codes,
+    the comparison result, and the primary SQL call count (boom executor).
+    """
+    print("P3V) guard-level mismatch rows 8/9/10")
+    from app.services.chat_service import _coverage_guard
+
+    rows = [
+        # (label, question, route, planned canonicals, actual codes)
+        ("row8 onhold-vs-open", "فرصت‌های معلق", "OPPORTUNITY_LIST_SQL", ["open"], [1, 2, 5]),
+        ("row9 open-vs-onhold", "فرصت‌های باز", "OPPORTUNITY_LIST_SQL", ["onhold"], [2]),
+        ("row10 pair-short-codes", "فرصت‌های باز و برنده", "OPPORTUNITY_LIST_SQL",
+         ["open", "won"], [1, 2, 5]),
+    ]
+    for label, question, route, planned_canonicals, codes in rows:
+        boom: list[tuple] = []
+        with patch.object(SqlClient, "exec_readonly", side_effect=_boom_executor(boom)):
+            result = _coverage_guard(
+                question=question, route=route, name_param=None,
+                statuses=codes, status_canonicals=planned_canonicals,
+                session_id=f"p3v-g-{uuid.uuid4().hex[:8]}",
+            )
+        requested = sorted(
+            extract_question_conditions(question, route=route).status
+        )
+        print(f"  info {label}: requested={requested} planned={planned_canonicals} "
+              f"codes={codes} missing={(result.meta or {}).get('missing_conditions') if result else None} "
+              f"sql={len(boom)}")
+        check_true(f"{label} clarifies", result is not None and result.kind == "clarification",
+                   result.kind if result else None)
+        check(f"{label} query_executed", (result.meta or {}).get("query_executed"), False)
+        check_true(f"{label} SQL=0", len(boom) == 0, f"calls={len(boom)}")
+    # Row 11: exact open+won canonical/code plan passes the same wrapper.
+    ok = _coverage_guard(
+        question="فرصت‌های باز و برنده", route="OPPORTUNITY_LIST_SQL", name_param=None,
+        statuses=[1, 2, 3, 5], status_canonicals=["open", "won"],
+        session_id=f"p3v-g-{uuid.uuid4().hex[:8]}",
+    )
+    check("row11 exact plan passes", ok, None)
+
+
+def test_phase3v_numeric_status_regression() -> None:
+    """Phase 3V row 19: legacy numeric «وضعیت N» keeps working end to end."""
+    print("P3V) numeric status regression")
+    from app.services.question_router import QuestionRoute, get_question_router
+
+    decision = get_question_router().classify("تعداد فرصت‌های وضعیت 3")
+    check("numeric route", decision.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
+    check("numeric codes", (decision.params or {}).get("statuses"), [3])
+    check("numeric canonicals", (decision.params or {}).get("status_canonicals"), [])
+    service = build_chat_service()
+    with _stubbed_table_data() as calls:
+        result = service.ask("تعداد فرصت‌های وضعیت 3", session_id=f"p3v-n-{uuid.uuid4().hex[:8]}")
+    check("numeric executes", (result.meta or {}).get("query_executed"), True)
+    check("numeric one fetch", len(calls["count_all"]), 1)
+    check("numeric fetch codes", calls["count_all"][0]["statuses"], [3])
 
 
 def test_phase25_inherited_context_multi_status() -> None:
@@ -952,6 +1057,9 @@ def main() -> int:
     test_phase3v_stream_parity()
     test_phase3v_stream_invalid_then_valid()
     test_phase3v_stream_valid_invalid_followup()
+    test_phase3v_reported_phrases()
+    test_phase3v_guard_level_mismatch()
+    test_phase3v_numeric_status_regression()
     test_phase3_dropped_status_zero_sql()
     test_phase3_single_sql_call_deduped()
     test_phase3_direct_questions()
