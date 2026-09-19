@@ -416,16 +416,25 @@ def validate_and_bound(
     max_rows: int = DEFAULT_MAX_ROWS,
     max_length: int = DEFAULT_MAX_LENGTH,
 ) -> str:
-    """Validate SQL and log the exact pass/rejection reason at the entry gate."""
-    logger.info("[SQL_AGENT_VALIDATOR] started sql=%r", sql)
+    """Validate SQL and log the pass/rejection outcome without user data.
+
+    Full statements are never logged: generated SQL may embed customer names
+    or dates as literals. Only shape metadata (length, statement kind) and
+    the rule name are recorded.
+    """
+    logger.info("[SQL_AGENT_VALIDATOR] started sql_len=%d", len(sql or ""))
     try:
         bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length)
     except SqlValidationError as exc:
         logger.warning(
-            "[SQL_AGENT_VALIDATOR] rejected sql=%r rule=%s",
-            sql,
+            "[SQL_AGENT_VALIDATOR] rejected sql_len=%d rule=%s",
+            len(sql or ""),
             exc,
         )
         raise
-    logger.info("[SQL_AGENT_VALIDATOR] passed sql=%r bounded_sql=%r", sql, bounded)
+    head = (bounded or "").lstrip()[:4].upper()
+    logger.info(
+        "[SQL_AGENT_VALIDATOR] passed sql_len=%d bounded_len=%d head=%s",
+        len(sql or ""), len(bounded or ""), head,
+    )
     return bounded

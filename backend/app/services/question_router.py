@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from enum import Enum
 
 from app.services import crm_vocabulary
-from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name
+from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS
 from app.services import timefilter
 
 
@@ -67,6 +67,12 @@ class QuestionRoute(str, Enum):
     LATEST_THREAD = "LATEST_THREAD"
     COMPANY_LIST_SQL = "COMPANY_LIST_SQL"
     COMPANY_COMPARE_SQL = "COMPANY_COMPARE_SQL"
+    # Deterministic incident follow-ups against structured session context.
+    INCIDENT_FOLLOWUP_SQL = "INCIDENT_FOLLOWUP_SQL"
+    # Bounded N-latest-tickets list for one resolved customer/owner.
+    INCIDENT_N_LATEST_SQL = "INCIDENT_N_LATEST_SQL"
+    # Deterministic two-customer comparison over equivalent metrics.
+    CUSTOMER_COMPARE_SQL = "CUSTOMER_COMPARE_SQL"
     SCHEMA_OVERVIEW = "SCHEMA_OVERVIEW"
     DOCUMENT_RAG = "DOCUMENT_RAG"
     ENTITY_SQL_RAG = "ENTITY_SQL_RAG"
@@ -150,6 +156,9 @@ _DEFINITION_WHAT_TERMS = ("چیه", "چیست", "چی هست", "یعنی چه", 
 _DEFINITION_BLOCKERS = (
     "آخرین", "اخرین", "جدیدترین", "تعداد", "چند", "چقدر", "لیست", "نمایش",
     "نشان", "کدام", "کدوم", "بیشترین", "کمترین", "مالک", "مشتری", "شرکت",
+    # Ticket-field words: a question about a ticket's ثبت/وضعیت is a data
+    # question, never a schema description («این تیکت چه زمانی ثبت شده؟»).
+    "وضعیت", "ثبت", "ایجاد", "خلاصه",
 )
 
 # A free-form question may reach the SQL-Agent only when it contains at least
@@ -408,7 +417,7 @@ _FOLLOWUP_DATA_BLOCKERS = (
 _FOLLOWUP_MAX_WORDS = 6
 _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
 _COUNT_TERMS = ("تعداد", "چند رکورد", "count")
-_OWNER_TERMS = ("مالک", "مسئول", "جواب داده", "پاسخ داده", "owner")
+_OWNER_TERMS = ("مالک", "مسئول", "مسعول", "مسئوول", "جواب داده", "پاسخ داده", "owner")
 _CUSTOMER_TERMS = ("مشتری", "customer", "شرکت")
 # Whole-scope tokens: a count phrase prefixed only by these («در کل چند تیکت
 # دارد؟») is a TOTAL count, not a named-entity count with an invalid name.
@@ -496,6 +505,257 @@ _COMPLETE_INTENT_BLOCKERS = (
 _DATE_FRAGMENT_TERMS_FOR_SLOT = (
     "امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش",
 )
+
+# ---- Deterministic incident follow-ups (Route A) ---------------------------
+# A follow-up refers to the previously returned ticket(s) through a pronoun
+# or possessive, carries a field intent, and names NO explicit entity. The
+# router only detects the *shape*; the handler binds it against structured
+# session context (no context -> targeted clarification, never SQL).
+_FOLLOWUP_TICKET_REFS = (
+    "این تیکت", "آن تیکت", "اون تیکت", "تیکت قبلی", "تیکتش",
+    "همین تیکت", "همون تیکت",
+)
+_FOLLOWUP_DATE_WORDS = (
+    "ثبت شده", "ثبتش", "ثبت شده است", "ایجاد شده", "ایجادش", "تاریخ ثبت",
+    "تاریخ", "چه زمانی", "چه روزی", "چه تاریخی", "کی ثبت",
+)
+_FOLLOWUP_STATUS_WORDS = (
+    "وضعیت", "وضعیتش", "باز است", "بازاست", "بازه", "بسته شده", "بسته است",
+    "هنوز باز", "هنوز بازه", "باز هست", "هنوز هست",
+)
+_FOLLOWUP_OWNER_WORDS = (
+    "مسئول", "مسعول", "مسئوول", "مسئولش", "مسعولش", "مسئوولش",
+    "مالک", "مالکش", "پیگیری", "چه کسی", "کیست", "کیه",
+)
+_FOLLOWUP_SUMMARY_WORDS = ("خلاصه",)
+_FOLLOWUP_SET_MARKERS = ("شان", "شان")
+_CUSTOMER_REF_WORDS = ("این مشتری", "مشتری فعلی", "مشتری قبلی", "آن مشتری", "اون مشتری")
+# Bare-fragment referent markers (whole tokens only): «خلاصه اش کن» is a
+# follow-up, «خلاصه گزارش ماه» is not. Substring matching would misfire on
+# words like «باشگاه», so these are whole-token checks at the call site.
+_BARE_REF_TOKENS = ("اش", "شان", "این", "آن", "همین", "همون", "قبلی")
+# Unicode-letter boundaries (same rule as crm_vocabulary.contains_word): «اول»
+# inside «جداول» must never count as an ordinal.
+_ORDINAL_CUSTOMER_RE = re.compile(
+    r"(?<![^\W\d_])(?:مشتری\s+)?(?:اول|دوم|سوم|اولی|دومی|سومی)(?![^\W\d_])",
+    re.IGNORECASE,
+)
+_COMPARISON_WORDS = ("تفاوت", "مقایسه", "فرق", "اختلاف")
+
+
+def _has_ticket_ref(q: str) -> bool:
+    """Pronoun/possessive ticket reference with no explicit entity."""
+    if any(t in q for t in _FOLLOWUP_TICKET_REFS):
+        return True
+    # Bare «آن» with a field intent («مسئول پیگیری آن چه کسی است؟») refers
+    # to the last ticket. Whole-token so «آنان/آنها» never trigger.
+    if _contains_word(q, "آن") and any(
+        t in q for t in _FOLLOWUP_DATE_WORDS + _FOLLOWUP_STATUS_WORDS
+        + _FOLLOWUP_OWNER_WORDS + _FOLLOWUP_SUMMARY_WORDS
+    ) and len(q.split()) <= 7:
+        return True
+    # Possessive field forms («وضعیتش», «مسئولش», «خلاصه‌اش», «ثبتش») refer
+    # to the last ticket without naming it. Matched as whole tokens so
+    # ordinary words can never trigger them.
+    for word in (
+        "وضعیتش", "مسئولش", "مسعولش", "مسئوولش", "مالکش", "تاریخش",
+        "ثبتش", "ایجادش", "عنوانش", "شرحش",
+    ):
+        if _contains_word(q, word):
+            return True
+    # «خلاصه اش/شان» after norm splits into whole tokens.
+    if _contains_word(q, "خلاصه") and any(
+        _contains_word(q, t) for t in ("اش", "شان")
+    ):
+        return True
+    return False
+
+
+def _has_bare_ref(q: str) -> bool:
+    """A bare fragment carrying a pronominal referent («خلاصه اش کن»)."""
+    return any(_contains_word(q, t) for t in _BARE_REF_TOKENS)
+
+
+def _detect_incident_followup(question: str, q: str) -> dict | None:
+    """Detect a deterministic incident follow-up shape (Route A).
+
+    Returns handler params ``{intent, scope, ordinal}`` or ``None``. Never
+    fires when the turn names an explicit entity/ticket, carries a
+    latest-term (complete latest question), or is a write/semantic request --
+    those keep their existing routes.
+    """
+    if _TICKET_RE.search(q):
+        return None
+    # A latest-term with a ticket subject («آخرین تیکت») is a complete
+    # latest question, never an ellipsis. Other latest uses («آخرین فعالیت
+    # مشتری دوم») may still resolve against session context.
+    if any(t in q for t in _LATEST_TERMS) and any(
+        t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد")
+    ):
+        return None
+    # An explicitly named entity keeps its normal route. Pure plural or
+    # possessive residue («هایشان», «شان») is not a name, so a question like
+    # «فرصت‌هایشان را مقایسه کن» is still treated as entity-free.
+    _entity = IncidentSqlService.extract_entity_candidate(question)
+    if _entity is not None and _entity[1]:
+        _residue = re.sub(
+            r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
+            str(_entity[1]), flags=re.IGNORECASE,
+        )
+        if " ".join(_residue.split()):
+            return None
+    if any(t in q for t in _SEMANTIC_FILTER_TERMS):
+        return None
+
+    ordinal_match = _ORDINAL_CUSTOMER_RE.search(q)
+    has_customer_ref = any(t in q for t in _CUSTOMER_REF_WORDS) or ordinal_match is not None
+
+    is_summary = any(t in q for t in _FOLLOWUP_SUMMARY_WORDS)
+    is_owner = any(t in q for t in _FOLLOWUP_OWNER_WORDS)
+    is_status = any(t in q for t in _FOLLOWUP_STATUS_WORDS)
+    is_date = any(t in q for t in _FOLLOWUP_DATE_WORDS)
+    ticket_ref = _has_ticket_ref(q)
+
+    # Ordinal / current-customer references («مشتری دوم», «این مشتری»).
+    # A ranking/count/breakdown frame («۲ مشتری اول از نظر تعداد تیکت») or a
+    # date frame («از اول شهریور ...») is a complete request, never an
+    # ordinal follow-up.
+    if has_customer_ref and not ticket_ref:
+        if any(t in q for t in _RANKING_TERMS) or any(t in q for t in _BREAKDOWN_TERMS):
+            return None
+        if _RELATIVE_DATE_RE.search(q) or any(
+            m.replace("آ", "ا") in q for m in timefilter.JALALI_MONTHS
+        ):
+            return None
+        ordinal = None
+        if ordinal_match:
+            word = ordinal_match.group(0)
+            ordinal = 1 if ("اول" in word) else 2 if ("دوم" in word) else 3
+        return {"intent": "customer", "scope": "ordinal" if ordinal else "current",
+                "ordinal": ordinal}
+    if not ticket_ref:
+        # Comparison-context follow-ups: answerable only from an ACTIVE
+        # two-customer comparison (the handler clarifies without one).
+        # Explicit entities are already excluded above, so these shapes
+        # cannot hijack fresh owner/customer/ranking questions. The
+        # owner-comparison shape («بین A و B چه کسی ...») keeps its
+        # dedicated route and never reaches here.
+        if re.search(r"\bبین\b.*\b(?:چه\s*کسی|کدام|کدوم|کی)\b", q):
+            return None
+        aspect = (
+            "tickets" if any(t in q for t in ("تیکت", "کیس", "case", "incident"))
+            else "opportunities" if "فرصت" in q
+            else "activities" if "فعالیت" in q
+            else "all"
+        )
+        if re.search(r"(?:کدام|کدوم)[\s\u200c]*یک\b", q) and re.search(
+            r"(?:بیشتر|کمتر)(?:ی\b)?(?!ین)", q
+        ) and not any(t in q for t in _OWNER_TERMS):
+            return {"intent": "compare_more", "scope": "comparison", "ordinal": None,
+                    "aspect": aspect}
+        # NOTE: «آخرین فعالیت مشتری دوم» resolves the customer via the
+        # ordinal branch above; the handler answers the activity aspect
+        # from the question text.
+        if any(t in q for t in ("تفاوت", "فرق", "اختلاف", "مقایسه")) and (
+            "فقط" in q or _contains_word(q, "شان") or aspect != "all"
+        ):
+            return {"intent": "compare_repeat", "scope": "comparison", "ordinal": None,
+                    "aspect": aspect}
+        # Bare fragments with a pronominal referent («خلاصه اش کن») are
+        # follow-ups; bare field nouns without one («خلاصه گزارش ماه»,
+        # «بازه زمانی») keep their existing routes. A bare status question
+        # needs «هنوز» («آیا هنوز بازه») so time-range nouns never qualify.
+        if is_summary and _has_bare_ref(q) and len(q.split()) <= 4 and not any(
+            t in q for t in ("تیکت", "کیس", "case", "incident", "مشتری", "شرکت", "مالک")
+        ):
+            return {"intent": "summary", "scope": "bare", "ordinal": None}
+        if is_status and ("هنوز" in q or (
+            "وضعیت" in q and any(_contains_word(q, t) for t in ("این", "آن", "همین", "همون"))
+        )) and not any(
+            t in q for t in ("تیکت", "کیس", "case", "incident", "مشتری", "شرکت", "مالک")
+        ):
+            return {"intent": "status", "scope": "unknown", "ordinal": None}
+        return None
+
+    # Set scope: plural possessives («خلاصه‌شان کن» -> «خلاصه شان» whole
+    # tokens) or explicit multi markers. Whole-token matching keeps «نشان»
+    # (which merely contains «شان») from ever counting as plural.
+    scope = "single"
+    if (
+        any(_contains_word(q, t) for t in ("شان", "شان", "هایشان", "هاشان"))
+        or re.search(r"(?:این|آن|همین|همون)\s+(?:\S+\s+)?تیکت ها\b", q)
+        or "سه تیکت" in q or "چند تیکت" in q or "تعداد" in q
+    ):
+        scope = "set"
+    if is_summary:
+        return {"intent": "summary", "scope": scope, "ordinal": None}
+    if is_owner:
+        return {"intent": "owner", "scope": scope, "ordinal": None}
+    if is_status and is_date:
+        # Both asked («چه زمانی ثبت شده و وضعیت فعلی آن چیست»): answer both,
+        # never a supported subset.
+        return {"intent": "date_status", "scope": scope, "ordinal": None}
+    if is_status:
+        return {"intent": "status", "scope": scope, "ordinal": None}
+    if is_date:
+        return {"intent": "date", "scope": scope, "ordinal": None}
+    return None
+
+
+def _extract_customer_comparison(question: str, q: str) -> dict | None:
+    """Two customer sides for «تفاوت/فرق/اختلاف X با Y» (pronoun-aware).
+
+    Returns ``{first, second}`` where a side is either a literal name or the
+    marker ``@current`` (resolve «این مشتری» from session context in the
+    handler). ``None`` when fewer than two sides are identifiable.
+
+    The owner-comparison shape («بین A و B چه کسی ...») keeps its existing
+    INCIDENT_OWNER_COMPARE_SQL route and never reaches here.
+    """
+    if not any(t in q for t in ("تفاوت", "فرق", "اختلاف")):
+        return None
+    if _TICKET_RE.search(q):
+        return None
+    if re.search(r"\bبین\b.*\b(?:چه\s*کسی|کدام|کدوم|کی)\b", q):
+        return None
+    work = _clean_for_comparison(question)
+    if work is None:
+        return None
+    first_raw, second_raw = work
+    first = _comparison_side(first_raw)
+    second = _comparison_side(second_raw)
+    if first is None or second is None or first == second:
+        return None
+    return {"first": first, "second": second}
+
+
+def _clean_for_comparison(question: str) -> tuple[str, str] | None:
+    """Split a تفاوت/فرق/اختلاف question into its two raw sides."""
+    from app.services.incident_sql import _clean_question_value
+
+    text = _clean_question_value(question or "")
+    for word in ("تفاوت", "فرق", "اختلاف", "وضعیت", "چیست", "چیه", "است", "؟", "?", "را", "رو"):
+        text = re.sub(rf"\b{re.escape(word)}\b", " ", text, flags=re.IGNORECASE)
+    text = " ".join(text.split())
+    match = re.search(r"(.+?)\s+(?:و|با|از)\s+(.+)$", text, re.IGNORECASE)
+    if not match:
+        return None
+    return match.group(1).strip(), match.group(2).strip()
+
+
+def _comparison_side(raw: str) -> str | None:
+    """One comparison side: pronoun marker or a validated literal name."""
+    from app.services.incident_sql import (
+        _validate_candidate, is_plausible_entity_name, normalize_customer_name,
+    )
+
+    lowered = (raw or "").lower()
+    if any(t in lowered for t in ("این مشتری", "مشتری فعلی", "آن مشتری", "اون مشتری")):
+        return "@current"
+    name = _validate_candidate(normalize_customer_name(raw))
+    if name and is_plausible_entity_name(name):
+        return name
+    return None
 
 
 @dataclass
@@ -624,8 +884,8 @@ class QuestionRouter:
         """
         decision = self._classify(question, today=today, history=history)
         logger.info(
-            "[ROUTER] classified question=%r route=%s matched=%s",
-            question,
+            "[ROUTER] classified qlen=%d route=%s matched=%s",
+            len(question or ""),
             decision.route.value,
             decision.reason or None,
         )
@@ -642,6 +902,10 @@ class QuestionRouter:
         if not words or len(words) > _FOLLOWUP_MAX_WORDS:
             return False
         if not _FOLLOWUP_TRIGGER_RE.search(q):
+            return False
+        # A summary of a referenced ticket («خلاصه اش کن») is a deterministic
+        # record follow-up, not general chat; let the follow-up branch own it.
+        if "خلاصه" in q and _has_ticket_ref(q):
             return False
         if _VERBOSE_MARKER_RE.search(q):
             return False
@@ -762,6 +1026,33 @@ class QuestionRouter:
                 )
             return RouteDecision(QuestionRoute.INCIDENT_TICKET_SQL, 1.0, "exact CAS ticket identifier")
 
+        # ---- Customer comparison with pronoun side («تفاوت ... این مشتری با X»)
+        # Must precede the company-360 branch: «تفاوت وضعیت این مشتری با
+        # ساتین» carries «وضعیت» and would otherwise become a one-customer
+        # 360 card for a misread name («با ساتین»).
+        _comparison = _extract_customer_comparison(question, q)
+        if _comparison is not None:
+            return RouteDecision(
+                QuestionRoute.CUSTOMER_COMPARE_SQL, 0.93,
+                "two-customer comparison",
+                {"first": _comparison["first"], "second": _comparison["second"]},
+            )
+
+        # ---- Deterministic incident follow-ups (Route A) --------------------
+        # A pronoun/possessive reference to the previously returned ticket(s)
+        # with a field intent and NO explicit entity. The router detects only
+        # the shape; the handler binds it against structured session context
+        # (absent context -> targeted clarification, never SQL). Placed before
+        # company-360/DEFINITION so «این تیکت چه زمانی ثبت شده...» can never
+        # become a schema description.
+        _followup = _detect_incident_followup(question, q)
+        if _followup is not None:
+            return RouteDecision(
+                QuestionRoute.INCIDENT_FOLLOWUP_SQL, 0.93,
+                f"incident follow-up ({_followup['intent']}/{_followup['scope']})",
+                _followup,
+            )
+
         # ---- Company 360: «توضیح بده/تعریف کن/بگو/درباره» + company name --------
         # "شرکت نیرو فراب را توضیح بده" -> COMPANY_360 (not general chat).
         # Anti-collision: «اینسیدنت چیه» -> DEFINITION (handled later);
@@ -877,10 +1168,18 @@ class QuestionRouter:
 
         # ---- DEFINITION: «اینسیدنت چیه» / «اسم این جدول چیه» — a what-is-the-table
         # ask, answered without LLM. Blocked by any other intent or entity term.
+        # A pronominal ticket reference («این/آن تیکت») also blocks: even with a
+        # «چیست», the question is about a record, never the schema («این جدول
+        # چیست» stays schema). Whole-token matching keeps «اینسیدنت» itself
+        # from triggering on «این».
+        _ticket_pronoun = any(t in q for t in ("تیکت", "کیس", "case", "incident")) and (
+            _contains_word(q, "این") or _contains_word(q, "آن")
+        )
         if (
             any(t in q for t in _DEFINITION_TABLE_WORDS)
             and any(t in q for t in _DEFINITION_WHAT_TERMS)
             and not any(t in q for t in _DEFINITION_BLOCKERS)
+            and not _ticket_pronoun
         ):
             return RouteDecision(QuestionRoute.DEFINITION, 0.95, "table definition")
 
@@ -1267,6 +1566,18 @@ class QuestionRouter:
 
         # These deterministic incident tools avoid an unnecessary LLM SQL
         # generation step and guarantee actual ORDER BY / COUNT behavior.
+        # ---- N latest tickets OF a named owner/customer («سه تیکت آخر X») --
+        # Bounded TOP-N list, newest first. Placed before the singular latest
+        # branch so an explicit count never collapses to TOP 1.
+        latest_list = IncidentSqlService.extract_latest_list(question)
+        if latest_list is not None:
+            kind, name, limit = latest_list
+            return RouteDecision(
+                QuestionRoute.INCIDENT_N_LATEST_SQL,
+                0.95,
+                f"{limit} latest tickets of a {kind} entity",
+                {"kind": kind, "name": name, "limit": limit},
+            )
         # ---- latest ticket OF a named owner/customer (entity AFTER subject) ---
         # Placed AFTER the field-of-latest branch above (which needs the field
         # word BEFORE «آخرین») and BEFORE the generic INCIDENT_LATEST_SQL

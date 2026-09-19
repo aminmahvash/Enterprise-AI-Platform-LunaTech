@@ -79,7 +79,7 @@ _COUNT_SUBJECT_RE = re.compile(r"\b(\d{1,2})\s*(?:تا\s*)?(?:تیکت|کیس|ca
 # otherwise "آخرین ۳ تیکت را با عنوان و تاریخ بگو" would collapse to one field.
 _LATEST_FIELD_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("customer", ("شرکت", "مشتری", "customer", "company")),
-    ("owner", ("مالک", "مسئول", "کارشناس", "owner")),
+    ("owner", ("مالک", "مسئول", "مسعول", "مسئوول", "کارشناس", "owner")),
     ("title", ("عنوان", "موضوع", "title", "subject")),
     ("created", ("تاریخ ثبت", "زمان ثبت", "تاریخ")),
     ("ticket", ("شماره", "کد تیکت")),
@@ -254,6 +254,10 @@ _COLUMN_CANDIDATES = {
     "lastname": ("lastname", "LastName"),
     "subject": ("subject", "Subject"),
     "status": ("statuscode", "StatusCode"),
+    # Incident state (StateCode) is a catalog-verified raw fact. It is selected
+    # alongside statuscode so follow-ups can report it, but it is never
+    # interpreted here -- human labels come only from StringMap.
+    "state": ("statecode", "StateCode"),
     # LeadBase exposes QualifyingOpportunityId (the live physical column), not
     # QualifiedOpportunityId; accept both spellings for projection safety.
     "qualified_opportunity_id": (
@@ -597,7 +601,7 @@ class IncidentSqlService:
         normalized = self._normalize_entity_value(field_key, value)
         if not normalized:
             raise ValueError("نام فیلتر قابل تشخیص نیست.")
-        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer") if key in columns]
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns[field_key])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
@@ -606,6 +610,97 @@ class IncidentSqlService:
             f"ORDER BY {self._qi(columns['created'])} DESC"
         )
         return self._execute_one(sql, [f"%{normalized}%", *date_params], t)
+
+    def latest_incidents_by_entity(self, field_key: str, name: str, limit: int = 5, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+        """N latest rows for one owner/customer, newest first (bounded).
+
+        Parameterized ``TOP N ... ORDER BY CreatedOn DESC`` with ``1 <= N <= 50``.
+        Rows carry the same fields as :meth:`latest_by` (including status/state
+        codes when the projection exposes them) so follow-ups and list answers
+        never need a second per-row query.
+        """
+        t, qualified, columns = self._mapping("incident")
+        resolved_key = IncidentSqlService.resolve_domain_column(field_key)
+        if resolved_key not in columns:
+            raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
+        if "created" not in columns:
+            raise ValueError("ستون تاریخ ثبت در schema جدول پیدا نشد.")
+        normalized = self._normalize_entity_value(resolved_key, name)
+        if not normalized:
+            raise ValueError("نام فیلتر قابل تشخیص نیست.")
+        limit = max(1, min(int(limit), 50))
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
+        select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+        expression = self._normalized_sql_expression(columns[resolved_key])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        sql = (
+            f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
+            f"ORDER BY {self._qi(columns['created'])} DESC"
+        )
+        return self._execute(sql, [f"%{normalized}%", *date_params], t, max_rows=limit)
+
+    def incident_status_labels(self, codes) -> dict[str, str]:
+        """Decode incident StatusCode values via StringMap (catalog-driven).
+
+        Mirrors the opportunity/lead label lookups: Persian (LangId 1065)
+        preferred. Unknown codes map to themselves; an empty input issues no
+        SQL at all.
+        """
+        wanted = {str(c) for c in (codes or []) if c is not None and str(c) != ""}
+        if not wanted:
+            return {}
+        cfg = catalog.optionset("incident_status")
+        obj_code = catalog.object_type_code(cfg.get("object_type") or "incident")
+        attr_name = cfg.get("attribute") or "statuscode"
+        client = self._sql()
+        database = self._database()
+        sm_table = client.resolve_table("stringmap", database=database)
+        sm = client.qualified_table(sm_table, database=database)
+        placeholders = ", ".join(["?"] * len(wanted))
+        sql = (
+            f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
+            f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
+            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+        )
+        rows, _meta = self._execute(
+            sql,
+            [obj_code, attr_name, *[int(c) for c in wanted]],
+            sm_table,
+            max_rows=len(wanted),
+        )
+        return {str(r.get("code")): (r.get("label") or "") for r in rows}
+
+    def tickets_by_status_counts(self, customer_name: str) -> tuple[list[tuple[str, int]], dict]:
+        """Per-status ticket counts for one customer (parameterized GROUP BY).
+
+        Returns ``[([fa]label or code, count)]`` ordered by count descending,
+        with labels decoded through the same StringMap lookup. A second
+        element carries the group-query meta. Raises like the other tools
+        when the projection lacks the needed columns.
+        """
+        t, qualified, columns = self._mapping("incident")
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        if "status" not in columns:
+            raise ValueError("ستون وضعیت در schema جدول incident پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["customer"])
+        status_col = self._qi(columns["status"])
+        sql = (
+            f"SELECT {status_col} AS [code], COUNT(*) AS [n] FROM {qualified} "
+            f"WHERE {expression} LIKE ? "
+            f"GROUP BY {status_col} ORDER BY COUNT(*) DESC, {status_col} ASC"
+        )
+        rows, meta = self._execute(sql, [f"%{normalized}%"], t, max_rows=50)
+        codes = {str(r.get("code")) for r in rows if r.get("code") is not None}
+        labels = self.incident_status_labels(codes)
+        breakdown = [
+            (labels.get(str(r.get("code")), str(r.get("code"))), int(r.get("n") or 0))
+            for r in rows
+        ]
+        return breakdown, meta
 
     def top_by(self, table, group_col, order: str = "desc", limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """Rank ``group_col`` values in ``table`` by count (parameterized)."""
@@ -1305,6 +1400,69 @@ class IncidentSqlService:
     )
 
     @staticmethod
+    def extract_latest_list(question: str) -> tuple[str, str, int] | None:
+        """Return ``(kind, name, limit)`` for «N تیکت آخر <entity>».
+
+        Covers both «سه تیکت آخر ساتین» and «آخرین ۳ تیکت ساتین». The entity
+        must be explicit (marker/honorific/bare name); a missing entity or a
+        field word before the subject returns ``None`` so the whole-system
+        latest and field-of-latest routes are never hijacked.
+        """
+        q = _clean_question_value(_normalize_digits(question or "")).lower()
+        q = _normalize_alef(q)
+        # Persian number words («سه تیکت آخر X») behave like digits.
+        q = re.sub(
+            r"^(یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\b",
+            lambda m: {
+                "یک": "1", "دو": "2", "سه": "3", "سه": "3", "چهار": "4",
+                "پنج": "5", "شش": "6", "هفت": "7", "هشت": "8", "نه": "9",
+                "ده": "10",
+            }[m.group(1)],
+            q,
+        )
+        rest: str | None = None
+        limit = 1
+        m = re.search(
+            r"^(?:(\d{1,2})\s+)?(?:تیکت|کیس|case)"
+            # NOTE: _normalize_alef folds «آخر» to «اخر», so both the bare and
+            # ین-suffixed alef-normalized forms must be accepted here.
+            r"(?:[\s\u200c]*(?:های|هاي|ها))?\s+(?:آخر|اخر|اخرین)\s+(.+)$",
+            q,
+            re.IGNORECASE,
+        )
+        if m:
+            if m.group(1):
+                limit = max(1, min(int(m.group(1)), 50))
+            rest = (m.group(2) or "").strip()
+        else:
+            m2 = re.search(
+                r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(\d{1,2})\s*"
+                r"(?:تا\s*)?(?:تیکت|کیس|case)(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(.+)$",
+                q,
+                re.IGNORECASE,
+            )
+            if not m2:
+                return None
+            limit = max(1, min(int(m2.group(1)), 50))
+            rest = (m2.group(2) or "").strip()
+        if not rest:
+            return None
+        # A field word BEFORE the subject («مالک سه تیکت آخر X») marks a
+        # field-of-latest question, never an N-latest list.
+        if _LATEST_FIELD_PREFIX_RE.search(q[: max(0, q.find(rest))]):
+            return None
+        if _CUSTOMER_MARKER_RE.search(rest):
+            name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+            return ("customer", name, limit) if name else None
+        if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+            name = normalize_person_name(rest)
+            return ("owner", name, limit) if name else None
+        candidate = _candidate_name(rest)
+        if candidate:
+            return ("candidate", candidate, limit)
+        return None
+
+    @staticmethod
     def extract_latest_entity(question: str) -> tuple[str, str] | None:
         """Return ``(kind, name)`` for «آخرین تیکتِ <owner/customer entity>».
 
@@ -1384,7 +1542,7 @@ class IncidentSqlService:
             return ("customer", candidate) if candidate else None
 
         # Owner: name BEFORE «مالک/مسئول/…» (the common «X مالک …» form).
-        m = re.search(r"(.+?)\s+(?:مالک|مسئول|پاسخ\s*داده|جواب\s*داده)\b", q, re.IGNORECASE)
+        m = re.search(r"(.+?)\s+(?:" + _OWNER_WORD_ALT_RE + r"|پاسخ\s*داده|جواب\s*داده)\b", q, re.IGNORECASE)
         if m:
             candidate = _validate_candidate(normalize_person_name(m.group(1)))
             return ("owner", candidate) if candidate else None
@@ -1774,6 +1932,119 @@ def format_average_per_customer_answer(average: float, total: int, customers: in
     )
 
 
+def _ticket_ref_line(row: dict[str, Any]) -> str:
+    """Short ticket identifier used by follow-up answers («T-001 …»)."""
+    ticket = row.get("ticket") or "بدون شماره"
+    title = mask_secrets(row.get("title")) or "بدون عنوان"
+    return f"{ticket} — {title}"
+
+
+def format_ticket_datetime_answer(row: dict[str, Any]) -> str:
+    """Creation date of one cached ticket (zero extra SQL)."""
+    created = str(row.get("created") or "")[:10] or "تاریخ نامشخص"
+    return (
+        f"تیکت {_ticket_ref_line(row)} در تاریخ {created} ثبت شده است.\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_ticket_status_answer(row: dict[str, Any], status_label: str | None) -> str:
+    """Current status from the verified status field -- never inferred.
+
+    When the projection carries no decodable status, the answer says the
+    status is unavailable instead of guessing from text or age.
+    """
+    label = (status_label or "").strip()
+    if label:
+        return (
+            f"وضعیت فعلی تیکت {_ticket_ref_line(row)}: {label}.\n"
+            "منبع: SQL Server / incident"
+        )
+    return (
+        f"وضعیت فعلی تیکت {_ticket_ref_line(row)} در دسترس نیست؛ "
+        "فیلد وضعیت از این منبع بازیابی نشد.\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_ticket_owner_answer(row: dict[str, Any]) -> str:
+    """Owner of one cached ticket (zero extra SQL).
+
+    The CRM record exposes a single Owner field, so the answer names the
+    registered owner explicitly instead of implying a separate assignee.
+    """
+    owner = row.get("owner") or ""
+    if owner:
+        return (
+            f"مالک/مسئول ثبت‌شده تیکت {_ticket_ref_line(row)}: {owner}.\n"
+            "منبع: SQL Server / incident"
+        )
+    return (
+        f"برای تیکت {_ticket_ref_line(row)} مالکی ثبت نشده است.\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_ticket_summary_answer(row: dict[str, Any], status_label: str | None = None) -> str:
+    """Concise factual summary of exactly one verified ticket."""
+    lines = [f"خلاصه تیکت {_ticket_ref_line(row)}:"]
+    if row.get("created"):
+        lines.append(f"تاریخ ثبت: {str(row['created'])[:10]}")
+    if row.get("owner"):
+        lines.append(f"مالک: {row['owner']}")
+    if row.get("customer"):
+        lines.append(f"مشتری: {row['customer']}")
+    if (status_label or "").strip():
+        lines.append(f"وضعیت: {status_label.strip()}")
+    description = mask_secrets(str(row.get("description") or "").strip())
+    if description:
+        lines.append(f"شرح: {' '.join(description.split())[:300]}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_ticket_set_summary_answer(rows: list[dict]) -> str:
+    """Aggregate summary of one cached multi-ticket result set."""
+    if not rows:
+        return "تیکتی برای خلاصه‌سازی وجود ندارد.\nمنبع: SQL Server / incident"
+    lines = [f"خلاصه {len(rows)} تیکت اخیر:"]
+    for index, row in enumerate(rows, start=1):
+        created = str(row.get("created") or "")[:10] or "تاریخ نامشخص"
+        owner = row.get("owner") or "نامشخص"
+        status = row.get("status_label") or ""
+        suffix = f" — وضعیت: {status}" if status else ""
+        lines.append(
+            f"{index}) {_ticket_ref_line(row)} — تاریخ: {created} — مالک: {owner}{suffix}"
+        )
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_ticket_list_answer(rows: list[dict], customer: str, limit: int) -> str:
+    """N latest tickets of one customer, newest first (bounded query)."""
+    if not rows:
+        return f"برای مشتری «{customer}» تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
+    lines = [f"{len(rows)} تیکت آخر مشتری «{customer}» به ترتیب تاریخ:"]
+    for index, row in enumerate(rows, start=1):
+        created = str(row.get("created") or "")[:10] or "تاریخ نامشخص"
+        owner = f" — مالک: {row['owner']}" if row.get("owner") else ""
+        status = row.get("status_label") or ""
+        suffix = f" — وضعیت: {status}" if status else ""
+        lines.append(f"{index}) {_ticket_ref_line(row)} — تاریخ: {created}{owner}{suffix}")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def format_ambiguous_ticket_clarification(ticket_numbers: list[str]) -> str:
+    """Targeted clarification: which ticket of the cached set is meant."""
+    choices = "، ".join(f"«{t}»" for t in ticket_numbers[:10] if t)
+    return (
+        "منظورتان کدام تیکت است؟ "
+        + (f"تیکت‌های اخیر: {choices}. " if choices else "")
+        + "لطفاً شماره تیکت یا ترتیب آن (اول/دوم/...) را مشخص کنید."
+    )
+
+
 def format_customer_summary_answer(customer: str, count: int, latest: dict | None) -> str:
     if not count:
         return f"برای مشتری «{customer}» تیکتی پیدا نشد.\nمنبع: SQL Server / incident"
@@ -1818,6 +2089,87 @@ def format_owner_comparison_answer(first: str, first_count: int, second: str, se
         winner, loser = (first, second) if first_count > second_count else (second, first)
         lines.append(f"{winner} تیکت بیشتری از {loser} دارد و اختلاف {difference} تیکت است.")
     lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
+
+
+def _compare_side_lines(facts: dict[str, Any]) -> list[str]:
+    """Render one customer's verified facts (unavailable marked as such)."""
+    name = facts.get("name") or "نامشخص"
+    lines = [f"• مشتری «{name}»:"]
+    total = facts.get("ticket_count")
+    lines.append(f"  - تعداد تیکت: {total if total is not None else 'نامشخص'}")
+    by_status = facts.get("tickets_by_status") or []
+    if by_status:
+        breakdown = "، ".join(f"{label}: {count}" for label, count in by_status)
+        lines.append(f"  - تفکیک وضعیت: {breakdown}")
+    elif facts.get("status_breakdown_available") is False:
+        lines.append("  - تفکیک وضعیت: نامشخص")
+    latest = facts.get("latest_ticket") or {}
+    if latest.get("ticket"):
+        status = f" — وضعیت: {latest['status']}" if latest.get("status") else ""
+        days = latest.get("days_ago")
+        age = f" ({days} روز پیش)" if isinstance(days, int) and days >= 0 else ""
+        lines.append(
+            f"  - آخرین تیکت: {latest['ticket']} — تاریخ: {latest.get('created') or 'نامشخص'}{age}{status}"
+        )
+    else:
+        lines.append("  - آخرین تیکت: یافت نشد")
+    opp_count = facts.get("opportunity_count")
+    lines.append(f"  - تعداد فرصت: {opp_count if opp_count is not None else 'نامشخص'}")
+    latest_opp = facts.get("latest_opportunity") or {}
+    if latest_opp.get("name"):
+        lines.append(
+            f"  - آخرین فرصت: {latest_opp['name']} — تاریخ: {latest_opp.get('created') or 'نامشخص'}"
+        )
+    latest_activity = facts.get("latest_activity") or ""
+    activity_days = facts.get("activity_days_ago")
+    activity_age = f" ({activity_days} روز پیش)" if isinstance(activity_days, int) and activity_days >= 0 else ""
+    lines.append(f"  - آخرین فعالیت: {latest_activity or 'ثبت نشده'}{activity_age if latest_activity else ''}")
+    return lines
+
+
+def format_customer_compare_answer(
+    first: dict[str, Any], second: dict[str, Any], aspect: str = "all",
+) -> str:
+    """Deterministic two-customer comparison over equivalent metrics.
+
+    Facts only; no winner/loser judgement beyond the code-computed ticket
+    difference. Unavailable dimensions are marked, never invented.
+    """
+    name_a = (first.get("name") or "").strip() or "نامشخص"
+    name_b = (second.get("name") or "").strip() or "نامشخص"
+    lines = [f"مقایسه «{name_a}» با «{name_b}»:"]
+    if aspect in ("all", "tickets"):
+        lines.append("حقایق تیکت:")
+        lines.extend(_compare_side_lines({**first, "name": name_a})[1:])
+        lines.extend(_compare_side_lines({**second, "name": name_b})[1:])
+        ta = first.get("ticket_count") or 0
+        tb = second.get("ticket_count") or 0
+        if ta != tb:
+            more, less = (name_a, name_b) if ta > tb else (name_b, name_a)
+            lines.append(
+                f"تحلیل: {more} {abs(ta - tb)} تیکت بیشتر از {less} دارد "
+                f"({ta} در برابر {tb})."
+            )
+        else:
+            lines.append(f"تحلیل: هر دو {ta} تیکت دارند.")
+    if aspect in ("all", "opportunities"):
+        lines.append("حقایق فرصت:")
+        for facts, name in ((first, name_a), (second, name_b)):
+            opp = facts.get("opportunity_count")
+            lines.append(f"  - «{name}»: {opp if opp is not None else 'نامشخص'} فرصت")
+            latest_opp = facts.get("latest_opportunity") or {}
+            if latest_opp.get("name"):
+                lines.append(
+                    f"    آخرین فرصت: {latest_opp['name']} — "
+                    f"{latest_opp.get('created') or 'نامشخص'}"
+                )
+    if aspect in ("all", "activities"):
+        lines.append("حقایق فعالیت:")
+        for facts, name in ((first, name_a), (second, name_b)):
+            lines.append(f"  - «{name}»: آخرین فعالیت {facts.get('latest_activity') or 'ثبت نشده'}")
+    lines.append("پیشنهاد اقدام: تیکت‌های اخیر هر دو مشتری را مرور و موارد باز را پیگیری کنید.")
+    lines.append("منبع: SQL Server / incident, opportunity, activitypointer")
     return "\n".join(lines)
 
 
@@ -2155,6 +2507,7 @@ def format_year_count_answer(year: int, count: int) -> str:
 
 def normalize_person_name(value: str) -> str:
     value = _clean_question_value(value)
+    value = _strip_command_suffix(value)
     value = re.sub(r"\b(چند|چه تعداد|چقدر|تیکت|کیس|case|است|هست|دارد|را|رو)\b.*$", "", value, flags=re.IGNORECASE)
     value = _strip_entity_noise(value)
     value = _strip_trailing_question_words(value)
@@ -2163,6 +2516,7 @@ def normalize_person_name(value: str) -> str:
 
 def normalize_customer_name(value: str) -> str:
     value = _clean_question_value(value)
+    value = _strip_command_suffix(value)
     value = re.sub(r"\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده).*$", "", value, flags=re.IGNORECASE)
     # Leading opportunity vocabulary («فرصت‌های باز/برنده/لغو X») is never
     # part of the name. P2.1: the qualifier alternation lives in the shared
@@ -2214,6 +2568,35 @@ _FUNCTIONAL_ENTITY_RE = re.compile(
 )
 # Company/customer marker words that are part of the *question*, not the name.
 _CUSTOMER_MARKER_RE = re.compile(r"\b(?:شرکت|مشتری|customer)\b", re.IGNORECASE)
+# Owner-word spellings, including common typos. Used for owner detection in
+# extraction and latest-field regexes. Narrow: these exact tokens only, never
+# fuzzy-matched, so entity names cannot be corrupted by over-normalization.
+OWNER_WORD_ALTS: tuple[str, ...] = ("مالک", "مسئول", "مسعول", "مسئوول")
+_OWNER_WORD_ALT_RE = r"مالک|مسئول|مسعول|مسئوول"
+# Trailing command suffixes glued to a customer name («نیرو فراب رابگو»).
+# Suffix-aware: stripped only at the very end of the candidate, and only when
+# a non-empty remainder survives, so a real name is never eaten.
+_COMMAND_SUFFIX_RE = re.compile(
+    r"(?:\s*(?:را|رو))?\s*(?:بگو|بگین|بگید|نشان\s*بده|نشون\s*بده|نمایش\s*بده|"
+    r"نمایش\s*بدین|بده|بدین|بنویس|بنویسید|توضیح\s*بده|توضیح\s*بدین|"
+    r"تعریف\s*کن|تعریف\s*کنید|لیست\s*کن|درباره)\s*$",
+    re.IGNORECASE,
+)
+_LEADING_PLEASE_RE = re.compile(
+    r"^(?:لطفا|لطفاً|خواهشا|خواهشاً)\s+(?:بگو|بگین|بگید)?\s*",
+    re.IGNORECASE,
+)
+
+
+def _strip_command_suffix(value: str) -> str:
+    """Remove a trailing command tail from an entity candidate (narrow)."""
+    text = (value or "").strip()
+    if not text:
+        return text
+    stripped = _COMMAND_SUFFIX_RE.sub("", text).strip()
+    stripped = _LEADING_PLEASE_RE.sub("", stripped).strip()
+    # Never return an empty remainder: the whole value may itself be a name.
+    return stripped if stripped else text
 # Time / month words must NEVER become an entity candidate: «تعداد تیکت های
 # امروز» / «... شهریور» is a date question, not an entity named «امروز».
 _DATE_WORDS = ("امروز", "دیروز", "هفته", "ماه", "سال", "اخیر", "گذشته", "قبل", "پیش", "تاریخ")
@@ -2234,7 +2617,7 @@ def _canon_token(value: str) -> str:
 # A field word BEFORE the latest subject ("مالکِ آخرین تیکت") marks a
 # field-of-latest question, never a named entity.
 _LATEST_FIELD_PREFIX_RE = re.compile(
-    r"\b(?:مالک|مسئول|کارشناس|مشتری|شرکت|عنوان|موضوع|شماره|تاریخ)\b",
+    r"\b(?:مالک|مسئول|مسعول|مسئوول|کارشناس|مشتری|شرکت|عنوان|موضوع|شماره|تاریخ)\b",
     re.IGNORECASE,
 )
 
@@ -2540,6 +2923,9 @@ def _validate_candidate(candidate: str) -> str | None:
     """
     if not candidate:
         return None
+    # Suffix-aware command-tail strip («نیرو فراب رابگو» -> «نیرو فراب»).
+    # Runs before every other check so the tail can never survive as a name.
+    candidate = _strip_command_suffix(candidate)
     # P1.1: a bare plural suffix / quantifier word is never an entity.
     if _is_entity_stop_word(candidate):
         return None

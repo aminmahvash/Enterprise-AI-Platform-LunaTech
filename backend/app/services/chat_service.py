@@ -356,9 +356,22 @@ def _committable_table_result(route, result) -> bool:
     if route not in (
         QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
         QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+        QuestionRoute.INCIDENT_FOLLOWUP_SQL, QuestionRoute.INCIDENT_N_LATEST_SQL,
+        QuestionRoute.CUSTOMER_COMPARE_SQL,
     ):
         return False
     return bool(result is not None and (result.meta or {}).get("query_executed") is True)
+
+
+def _days_since(day_text: str | None) -> int | None:
+    """Whole days from a ``YYYY-MM-DD`` string until today (None when unknown)."""
+    from datetime import date as _date
+
+    try:
+        day = _date.fromisoformat(str(day_text or "")[:10])
+    except ValueError:
+        return None
+    return (_date.today() - day).days
 
 
 def _table_status_meta(params: dict | None) -> dict:
@@ -377,6 +390,109 @@ def _table_status_meta(params: dict | None) -> dict:
         "applied_statuses": canonicals,
         "status_codes": codes,
     }
+
+
+def _new_conversation_context() -> dict:
+    """Blank structured session context (see SessionStore)."""
+    return {
+        "customer": None,
+        "recent_customers": [],
+        "last_record": None,
+        "last_result_set": None,
+        "comparison": None,
+    }
+
+
+def _push_recent_customer(context: dict, name: str | None, limit: int = 5) -> None:
+    """Record a successfully resolved customer (most-recent-first, distinct)."""
+    name = (name or "").strip()
+    if not name:
+        return
+    recent = [c for c in (context.get("recent_customers") or []) if (c.get("name") or "") != name]
+    recent.insert(0, {"name": name})
+    context["recent_customers"] = recent[:limit]
+    context["customer"] = {"name": name}
+
+
+def _record_to_context_row(row: dict | None) -> dict | None:
+    """Project an incident SQL row onto the minimal cached record shape.
+
+    Select aliases differ per tool (``status`` vs ``status_code``), so both
+    spellings are accepted here; downstream code uses the canonical keys.
+    """
+    if not isinstance(row, dict):
+        return None
+    return {
+        "ticket": row.get("ticket"),
+        "title": row.get("title"),
+        "description": row.get("description"),
+        "created": row.get("created"),
+        "owner": row.get("owner"),
+        "customer": row.get("customer"),
+        "status_code": row.get("status_code", row.get("status")),
+        "status_label": row.get("status_label"),
+        "state_code": row.get("state_code", row.get("state")),
+    }
+
+
+def _expected_answer_type(question: str) -> str:
+    """Coarse expected answer type for the result-kind compatibility guard."""
+    from app.services.question_router import _norm
+
+    q = _norm(question or "")
+    if any(t in q for t in ("جدول", "جداول", "فیلد", "ساختار داده", "ستون")):
+        return "schema"
+    if any(t in q for t in ("تفاوت", "مقایسه", "فرق", "اختلاف")):
+        return "comparison"
+    if any(t in q for t in ("چند", "تعداد", "میانگین", "مجموع", "آمار")):
+        return "count"
+    if any(t in q for t in ("لیست", "نمایش", "آخرین", "اخرین", "جدیدترین")):
+        return "record_list"
+    if any(t in q for t in ("وضعیت", "ثبت", "مالک", "مسئول", "مسعول", "خلاصه", "تاریخ", "کیست", "کیه", "کجاست")):
+        return "field"
+    return "general"
+
+
+def _check_result_kind(question: str, route_value: str, result) -> "ChatResult | None":
+    """Result-kind compatibility guard (§11): reject mismatched answers.
+
+    Returns a targeted clarification when a data-seeking question received a
+    schema explanation, or a comparison-seeking question received a single
+    profile. Returns ``None`` when the result is compatible. Never executes
+    SQL and never touches session state; the caller restores the template.
+    """
+    if result is None or getattr(result, "kind", "") == "clarification":
+        return None
+    expected = _expected_answer_type(question)
+    actual_kind = str(getattr(result, "kind", "") or "")
+    meta = getattr(result, "meta", None) or {}
+    route = str(meta.get("route") or route_value or "")
+    if expected in ("field", "record_list", "record") and (
+        actual_kind == "definition" or route in ("DEFINITION", "SCHEMA_OVERVIEW")
+    ):
+        return ChatResult(
+            answer=(
+                "به نظر می‌رسد درباره یک تیکت خاص پرسیده‌اید، اما پاسخی درباره "
+                "ساختار جدول آماده شد که به سؤال شما مربوط نیست. لطفاً شماره "
+                "تیکت یا نام مشتری را مشخص کنید."
+            ),
+            kind="clarification", sources=[], table={"columns": [], "rows": []},
+            meta={"query_executed": False, "reason": "result_kind_mismatch", "route": route},
+            session_id=getattr(result, "session_id", ""),
+        )
+    if expected == "comparison" and route in ("COMPANY_360",) and actual_kind != "clarification":
+        second = meta.get("compared_with")
+        if not second:
+            return ChatResult(
+                answer=(
+                    "برای مقایسه به دو مشتری نیاز است. لطفاً هر دو مشتری را "
+                    "مشخص کنید؛ مثلاً «تفاوت وضعیت نیرو فراب با ساتین چیست؟»."
+                ),
+                kind="clarification", sources=[], table={"columns": [], "rows": []},
+                meta={"query_executed": False, "reason": "result_kind_mismatch", "route": route},
+                session_id=getattr(result, "session_id", ""),
+            )
+    return None
 
 
 def _coverage_guard(
@@ -528,6 +644,10 @@ class SessionStore:
         self._sessions: dict[str, list[dict[str, str]]] = {}
         self._date_filters: dict[str, str] = {}
         self._templates: dict[str, dict] = {}
+        # Structured conversation context (Route A follow-ups, ordinals,
+        # comparisons). Updated ONLY after successful validated turns; read
+        # the commit rules on set_conversation_context before touching this.
+        self._contexts: dict[str, dict] = {}
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -548,6 +668,22 @@ class SessionStore:
 
     def get_template(self, session_id: str) -> dict | None:
         return self._templates.get(session_id)
+
+    def clear_template(self, session_id: str) -> None:
+        """Drop the slot-fill template (result-kind guard rollback)."""
+        self._templates.pop(session_id, None)
+
+    def set_conversation_context(self, session_id: str, context: dict) -> None:
+        """Store structured context after a successful validated turn ONLY.
+
+        Clarifications, failed resolutions, coverage failures, SQL errors and
+        unrelated questions must never call this (they keep the previous
+        valid context intact).
+        """
+        self._contexts[session_id] = context
+
+    def get_conversation_context(self, session_id: str) -> dict | None:
+        return self._contexts.get(session_id)
 
 
 class ChatService:
@@ -801,7 +937,7 @@ class ChatService:
                     route = get_question_router().classify(question, history=history).route
                     effective_range = self._resolve_range(question, date_filter, session_id)
                     start_date, end_date = self._rag_dates(effective_range)
-                    logger.info("[CHAT] slot-fill rebuilt=%r route=%s", question, route.value)
+                    logger.info("[CHAT] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
                     # A true fragment without prior context is not a fresh SQL
                     # question. Ask for a complete question instead of letting
@@ -844,15 +980,23 @@ class ChatService:
                         route = get_question_router().classify(question, history=history).route
                         effective_range = self._resolve_range(question, date_filter, session_id)
                         start_date, end_date = self._rag_dates(effective_range)
-                        logger.info("[CHAT] table slot-fill rebuilt=%r route=%s", question, route.value)
+                        logger.info("[CHAT] table slot-fill rebuilt_len=%d route=%s", len(question), route.value)
             # Table routes (opportunity/lead) commit their template ONLY after a
             # successful deterministic execution (see below): a clarification,
             # unknown/unsupported status, coverage failure, or SQL exception
             # must never create or overwrite the session's valid context.
+            # Incident follow-ups, N-latest lists and customer comparisons
+            # follow the same rule: their raw questions carry pronouns, so a
+            # committed template would poison later slot-fills.
             # All other routes keep the historical pre-execution commit.
+            # Snapshot for the result-kind guard: a mismatched answer must not
+            # mutate session state, so the pre-execution template is restored.
+            _template_snapshot = self._sessions.get_template(session_id)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY) and route not in (
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+                QuestionRoute.INCIDENT_FOLLOWUP_SQL, QuestionRoute.INCIDENT_N_LATEST_SQL,
+                QuestionRoute.CUSTOMER_COMPARE_SQL,
             ):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             direct_result = None
@@ -889,10 +1033,21 @@ class ChatService:
                         effective_range,
                         empty=self._direct_result_is_empty(direct_result),
                     )
+                _kind_mismatch = _check_result_kind(
+                    question, route.value if route else "", direct_result)
+                if _kind_mismatch is not None:
+                    if _template_snapshot is not None:
+                        self._sessions.set_template(session_id, _template_snapshot)
+                    else:
+                        self._sessions.clear_template(session_id)
+                    _kind_mismatch.progress = stage_label("done")
+                    _kind_mismatch.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                    return _kind_mismatch
                 direct_result.progress = stage_label("done")
                 direct_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
                 if _committable_table_result(route, direct_result):
                     self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
+                self._commit_conversation_context(session_id, direct_result)
                 return direct_result
         if not selected_ids or has_image:
             if not has_image:
@@ -1452,6 +1607,9 @@ class ChatService:
             QuestionRoute.COMPANY_LIST_SQL,
             QuestionRoute.COMPANY_COMPARE_SQL,
             QuestionRoute.SCHEMA_OVERVIEW,
+            QuestionRoute.INCIDENT_FOLLOWUP_SQL,
+            QuestionRoute.INCIDENT_N_LATEST_SQL,
+            QuestionRoute.CUSTOMER_COMPARE_SQL,
         }
         # Bug C: semantic ticket-content questions get their own handler that
         # combines a deterministic keyword search with RAG evidence.
@@ -1512,6 +1670,10 @@ class ChatService:
                 return self._answer_ticket_thread(question, decision, session_id, rid)
             if decision.route is QuestionRoute.COMPANY_COMPARE_SQL:
                 return self._answer_company_compare(question, decision, session_id, rid, effective_range)
+            if decision.route is QuestionRoute.CUSTOMER_COMPARE_SQL:
+                return self._answer_customer_compare(question, decision, session_id, rid, effective_range)
+            if decision.route is QuestionRoute.INCIDENT_FOLLOWUP_SQL:
+                return self._answer_incident_followup(question, decision, session_id, rid)
             if decision.route is QuestionRoute.COMPANY_LIST_SQL:
                 return self._answer_company_list(question, decision, session_id, rid, effective_range)
             if decision.route is QuestionRoute.LATEST_THREAD:
@@ -1540,6 +1702,9 @@ class ChatService:
                     if created and not (range_start <= created < range_end):
                         answer += "\nاین تیکت خارج از بازه انتخابی است"
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+                if row:
+                    meta = {**meta, "context_customer": row.get("customer"),
+                            "context_record": _record_to_context_row(row)}
             elif decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
                 _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
                 if _coverage is not None:
@@ -1589,6 +1754,51 @@ class ChatService:
                 if answer_note:
                     answer += answer_note
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+                if row:
+                    meta = {**meta, "context_customer": row.get("customer") or name,
+                            "context_record": _record_to_context_row(row)}
+            elif decision.route is QuestionRoute.INCIDENT_N_LATEST_SQL:
+                # Bounded N-latest list for one resolved owner/customer,
+                # newest first. No-match entity -> «پیدا نشد», never an
+                # unfiltered whole-system list.
+                from app.services.incident_sql import format_ticket_list_answer
+
+                entity = decision.params or {}
+                kind = str(entity.get("kind") or "owner").strip()
+                name = str(entity.get("name") or "").strip()
+                try:
+                    limit = max(1, min(int(entity.get("limit") or 1), 50))
+                except (TypeError, ValueError):
+                    limit = 1
+                if not name:
+                    return None
+                answer_note = ""
+                if kind == "candidate":
+                    owners, customers = service.distinct_entity_lists()
+                    kind, resolved, ambiguous = disambiguate_entity(name, owners, customers)
+                    if kind == "none":
+                        meta = {"source_type": "incident_sql", "query_executed": False}
+                        return ChatResult(
+                            answer=format_latest_entity_answer("none", name, None),
+                            kind="incident_sql", sources=[],
+                            table={"columns": [], "rows": []}, meta=meta,
+                            session_id=session_id,
+                        )
+                    name = resolved or name
+                    answer_note = _resolution_note(ambiguous)
+                field_key = "customer" if kind == "customer" else "owner"
+                rows, meta = service.latest_incidents_by_entity(field_key, name, limit, range_start, range_end)
+                labels = service.incident_status_labels({r.get("status") for r in rows if r.get("status") is not None})
+                for row in rows:
+                    code = str(row.get("status") or "")
+                    if code:
+                        row["status_label"] = labels.get(code, "")
+                answer = format_ticket_list_answer(rows, name, limit)
+                if answer_note:
+                    answer += answer_note
+                table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                meta = {**meta, "context_customer": name,
+                        "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
             elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
                 average, total, customers, meta = service.average_incidents_per_customer(range_start, range_end)
                 answer = format_average_per_customer_answer(average, total, customers)
@@ -1703,6 +1913,8 @@ class ChatService:
                     rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
                     answer = format_customer_answer(name, rows) + _resolution_note(resolution)
                     table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                    meta = {**meta, "context_customer": name,
+                            "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
             elif decision.route is QuestionRoute.OPPORTUNITY_COUNT_SQL:
                 # Count opportunities for a customer (resolved via unified chain), or whole-system with status filter
                 params = decision.params or {}
@@ -1764,7 +1976,7 @@ class ChatService:
                             table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
                     else:
                         count, meta = service.count_opportunities_of(name, statuses, range_start, range_end)
-                        meta = {**meta, **_table_status_meta(params)}
+                        meta = {**meta, **_table_status_meta(params), "context_customer": name}
                         answer = format_opportunity_count_answer(
                             name, count, statuses, list(params.get("status_canonicals") or [])
                         ) + _resolution_note(resolution)
@@ -1842,7 +2054,7 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_opportunities_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        meta = {**meta, **_table_status_meta(params)}
+                        meta = {**meta, **_table_status_meta(params), "context_customer": name}
                         answer = format_opportunity_answer(
                             name, rows, statuses, list(params.get("status_canonicals") or [])
                         ) + _resolution_note(resolution)
@@ -1913,7 +2125,7 @@ class ChatService:
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                     else:
                         count, meta = service.count_leads_of(name, statuses, range_start, range_end)
-                        meta = {**meta, **_table_status_meta(params)}
+                        meta = {**meta, **_table_status_meta(params), "context_customer": name}
                         answer = format_lead_count_answer(
                             name, count, statuses, list(params.get("status_canonicals") or [])
                         ) + _resolution_note(resolution)
@@ -2012,7 +2224,7 @@ class ChatService:
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                     else:
                         rows, meta = service.list_leads_of(name, statuses, service.extract_limit(question, default=10), range_start, range_end)
-                        meta = {**meta, **_table_status_meta(params)}
+                        meta = {**meta, **_table_status_meta(params), "context_customer": name}
                         answer = format_lead_answer(
                             name, rows, statuses, list(params.get("status_canonicals") or [])
                         ) + _resolution_note(resolution)
@@ -2136,7 +2348,8 @@ class ChatService:
         return ChatResult(
             answer=answer, kind="company_360", sources=[],
             table={"columns": [], "rows": []},
-            meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": True},
+            meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": True,
+                  "context_customer": name},
             session_id=session_id,
         )
 
@@ -2244,6 +2457,543 @@ class ChatService:
             meta={"source_type": "company_compare", "request_id": rid, "query_executed": True},
             session_id=session_id,
         )
+
+    class _SimpleDecision:
+        """Minimal decision stub carrying route params for internal delegation."""
+        def __init__(self, params: dict | None = None) -> None:
+            self.params = params or {}
+
+    @staticmethod
+    def _followup_clarification(answer: str, reason: str, session_id: str, request_id: str) -> ChatResult:
+        """Targeted clarification for unresolvable follow-ups (zero SQL)."""
+        return ChatResult(
+            answer=answer, kind="clarification", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "incident_followup", "request_id": request_id,
+                  "query_executed": False, "reason": reason, "route": "INCIDENT_FOLLOWUP_SQL"},
+            session_id=session_id,
+        )
+
+    def _resolve_followup_customer(self, question: str, params: dict, session_id: str) -> tuple[str | None, ChatResult | None]:
+        """Resolve the customer for a customer-ordinal/current follow-up.
+
+        Returns ``(name, None)`` on success or ``(None, clarification)`` when
+        no active comparison (ordinals) or no current customer exists. Reads
+        structured context only -- never SQL, never guessing.
+        """
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        ordinal = params.get("ordinal")
+        if params.get("scope") == "ordinal" and ordinal:
+            comp = ctx.get("comparison") or {}
+            sides = [comp.get("first") or {}, comp.get("second") or {}]
+            try:
+                index = int(ordinal) - 1
+            except (TypeError, ValueError):
+                index = -1
+            if 0 <= index < len(sides):
+                name = (sides[index].get("name") or "").strip()
+                if name:
+                    return name, None
+            return None, self._followup_clarification(
+                "منظورتان مشتری دوم در کدام مقایسه است؟ لطفاً هر دو مشتری را "
+                "مشخص کنید؛ مثلاً «تفاوت وضعیت نیرو فراب با ساتین چیست؟».",
+                "no_active_comparison", session_id, "",
+            )
+        current = ctx.get("customer") or {}
+        name = (current.get("name") or "").strip()
+        if name:
+            return name, None
+        return None, self._followup_clarification(
+            "مشتری فعلی مشخص نیست. لطفاً نام مشتری را بگویید؛ مثلاً "
+            "«آخرین تیکت ساتین».",
+            "no_current_customer", session_id, "",
+        )
+
+    def _answer_incident_followup(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
+        """Deterministic incident follow-up against structured session context.
+
+        Answers date/status/owner/summary and customer-ordinal questions from
+        the cached last record / result set / comparison. Issues at most one
+        targeted prepared query (status-label decode or latest activity);
+        anything unresolvable becomes a targeted clarification with zero SQL.
+        """
+        from app.services.incident_sql import (
+            format_ambiguous_ticket_clarification,
+            format_ticket_datetime_answer,
+            format_ticket_owner_answer,
+            format_ticket_set_summary_answer,
+            format_ticket_status_answer,
+            format_ticket_summary_answer,
+        )
+
+        rid = request_id or ""
+        params = decision.params or {}
+        intent = str(params.get("intent") or "")
+        scope = str(params.get("scope") or "single")
+        sql_calls = 0
+
+        def _clarify(answer: str, reason: str) -> ChatResult:
+            return self._followup_clarification(answer, reason, session_id, rid)
+
+        def _status_label_for(service, record: dict) -> tuple[str | None, int]:
+            code = record.get("status_code")
+            if code is None or str(code) == "":
+                return None, 0
+            labels = service.incident_status_labels({code})
+            return labels.get(str(code)) or None, 1
+
+        # ---- customer ordinals / current-customer references ----------------
+        if intent == "customer":
+            name, problem = self._resolve_followup_customer(question, params, session_id)
+            if problem is not None or not name:
+                return problem if problem is not None else _clarify(
+                    "مشتری مشخص نیست.", "no_current_customer")
+            if "فعالیت" in (question or ""):
+                try:
+                    from app.services.company_360 import Company360Service
+
+                    service360 = Company360Service(self._settings)
+                    account = service360.resolve_account(name)
+                    if not account:
+                        return _clarify(
+                            f"برای مشتری «{name}» حسابی پیدا نشد.\nمنبع: SQL Server / Account",
+                            "account_not_found",
+                        )
+                    activities = service360.latest_activities(account["account_id"], 1)
+                    sql_calls += 2
+                    if not activities:
+                        return self._finalize_followup(
+                            f"برای مشتری «{name}» فعالیتی ثبت نشده است.\n"
+                            "منبع: SQL Server / activitypointer",
+                            session_id, question, rid, sql_calls, name,
+                        )
+                    latest = activities[0]
+                    return self._finalize_followup(
+                        f"آخرین فعالیت مشتری «{name}»: {latest.get('created') or 'تاریخ نامشخص'} — "
+                        f"{(latest.get('subject') or '').strip()[:200]}\n"
+                        "منبع: SQL Server / activitypointer",
+                        session_id, question, rid, sql_calls, name,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("[INCIDENT_FOLLOWUP] activity failed request_id=%s type=%s",
+                                   rid or "-", type(exc).__name__)
+                    return self._unavailable_result(session_id, rid)
+            delegated = self._answer_company_360(
+                question, self._SimpleDecision({"name": name}), session_id, rid)
+            if (delegated.meta or {}).get("query_executed") is True and (delegated.meta or {}).get("found"):
+                self._store_customer_context(session_id, name)
+            return delegated
+
+        # ---- comparison-context follow-ups ----------------------------------
+        if intent in ("compare_more", "compare_repeat"):
+            ctx = self._sessions.get_conversation_context(session_id) or {}
+            comp = ctx.get("comparison") or {}
+            first = (comp.get("first") or {}).get("name") or ""
+            second = (comp.get("second") or {}).get("name") or ""
+            if not first or not second:
+                return _clarify(
+                    "مقایسه فعالی وجود ندارد. لطفاً هر دو مشتری را مشخص کنید؛ "
+                    "مثلاً «تفاوت وضعیت نیرو فراب با ساتین چیست؟».",
+                    "no_active_comparison",
+                )
+            try:
+                service = self._incident_sql()
+                facts_a, n_a = self._compare_customer_facts(service, first, aspect=params.get("aspect") or "all")
+                facts_b, n_b = self._compare_customer_facts(service, second, aspect=params.get("aspect") or "all")
+                sql_calls += n_a + n_b
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[INCIDENT_FOLLOWUP] compare facts failed request_id=%s type=%s",
+                               rid or "-", type(exc).__name__)
+                return self._unavailable_result(session_id, rid)
+            if intent == "compare_more":
+                return self._finalize_followup(
+                    self._render_compare_more(question, facts_a, facts_b),
+                    session_id, question, rid, sql_calls, "",
+                )
+            from app.services.incident_sql import format_customer_compare_answer
+
+            return self._finalize_followup(
+                format_customer_compare_answer(facts_a, facts_b, params.get("aspect") or "all"),
+                session_id, question, rid, sql_calls, "",
+            )
+
+        # ---- record / result-set follow-ups ---------------------------------
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        record = ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None
+        result_set = ctx.get("last_result_set") if isinstance(ctx.get("last_result_set"), dict) else None
+        set_rows = []
+        if result_set:
+            tickets = [t for t in (result_set.get("tickets") or []) if t]
+            if tickets:
+                set_rows = tickets
+
+        if intent == "summary" and (scope in ("set", "bare")) and set_rows and not record:
+            try:
+                service = self._incident_sql()
+                rows = self._fetch_records_by_tickets(service, set_rows)
+                sql_calls += 1
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[INCIDENT_FOLLOWUP] set fetch failed request_id=%s type=%s",
+                               rid or "-", type(exc).__name__)
+                return self._unavailable_result(session_id, rid)
+            if not rows:
+                return _clarify(
+                    "تیکت‌های قبلی دیگر در دسترس نیستند. لطفاً دوباره بپرسید.",
+                    "stale_result_set",
+                )
+            return self._finalize_followup(
+                format_ticket_set_summary_answer(rows),
+                session_id, question, rid, sql_calls, "",
+            )
+        if record is None:
+            if set_rows and intent == "status":
+                return _clarify(
+                    format_ambiguous_ticket_clarification(set_rows),
+                    "ambiguous_ticket_reference",
+                )
+            if set_rows:
+                return _clarify(
+                    format_ambiguous_ticket_clarification(set_rows),
+                    "ambiguous_ticket_reference",
+                )
+            return _clarify(
+                "تیکت قبلی مشخص نیست. لطفاً ابتدا یک تیکت را مشخص کنید؛ مثلاً "
+                "«آخرین تیکت ساتین».",
+                "followup_no_context",
+            )
+        if scope == "set" and intent != "summary":
+            tickets = [record.get("ticket")] if record.get("ticket") else []
+            return _clarify(
+                format_ambiguous_ticket_clarification(tickets),
+                "ambiguous_ticket_reference",
+            )
+        try:
+            service = self._incident_sql()
+            if intent == "date":
+                return self._finalize_followup(
+                    format_ticket_datetime_answer(record),
+                    session_id, question, rid, sql_calls, "",
+                )
+            if intent == "owner":
+                return self._finalize_followup(
+                    format_ticket_owner_answer(record),
+                    session_id, question, rid, sql_calls, "",
+                )
+            label, used = _status_label_for(service, record)
+            sql_calls += used
+            if intent == "status":
+                return self._finalize_followup(
+                    format_ticket_status_answer(record, label),
+                    session_id, question, rid, sql_calls, "",
+                )
+            if intent == "date_status":
+                date_part = format_ticket_datetime_answer(record).split("\n")[0]
+                status_part = format_ticket_status_answer(record, label).split("\n")[0]
+                return self._finalize_followup(
+                    f"{date_part}\n{status_part}\nمنبع: SQL Server / incident",
+                    session_id, question, rid, sql_calls, "",
+                )
+            return self._finalize_followup(
+                format_ticket_summary_answer(record, label),
+                session_id, question, rid, sql_calls, "",
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[INCIDENT_FOLLOWUP] failed request_id=%s type=%s",
+                           rid or "-", type(exc).__name__)
+            return self._unavailable_result(session_id, rid)
+
+    def _finalize_followup(self, answer: str, session_id: str, question: str,
+                           request_id: str, sql_calls: int, customer: str) -> ChatResult:
+        """Wrap a follow-up answer with sessions + metadata (no state change)."""
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        meta: dict = {"source_type": "incident_followup", "request_id": request_id,
+                      "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                      "sql_calls": int(sql_calls)}
+        if customer:
+            meta["context_customer"] = customer
+        return ChatResult(answer=answer, kind="incident_sql", sources=[],
+                          table={"columns": [], "rows": []}, meta=meta,
+                          session_id=session_id)
+
+    @staticmethod
+    def _unavailable_result(session_id: str, request_id: str) -> ChatResult:
+        """Safe SQL-error result: no raw exception, no state mutation."""
+        return ChatResult(
+            answer="دریافت نتیجه از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+            kind="incident_sql_unavailable", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "incident_followup", "request_id": request_id,
+                  "query_executed": False},
+            session_id=session_id,
+        )
+
+    def _store_customer_context(self, session_id: str, name: str) -> None:
+        """Record a successfully resolved follow-up customer (no SQL)."""
+        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        _push_recent_customer(ctx, name)
+        ctx["comparison"] = None
+        self._sessions.set_conversation_context(session_id, ctx)
+
+    def _fetch_records_by_tickets(self, service, ticket_numbers: list[str]) -> list[dict]:
+        """Re-fetch cached-set tickets in one parameterized IN query."""
+        numbers = [str(t).strip() for t in (ticket_numbers or []) if str(t).strip()][:50]
+        if not numbers:
+            return []
+        _t, qualified, columns = service._mapping("incident")
+        if "ticket" not in columns:
+            raise ValueError("ستون تیکت در schema جدول incident پیدا نشد.")
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
+        select = ", ".join(f"{service._qi(columns[key])} AS [{key}]" for key in selected)
+        placeholders = ", ".join(["?"] * len(numbers))
+        order = f" ORDER BY {service._qi(columns['created'])} DESC" if "created" in columns else ""
+        sql = f"SELECT {select} FROM {qualified} WHERE {service._qi(columns['ticket'])} IN ({placeholders}){order}"
+        rows, _meta = service._execute(sql, numbers, _t, max_rows=len(numbers))
+        if rows and "status" in (rows[0] or {}):
+            labels = service.incident_status_labels({r.get("status") for r in rows if r.get("status") is not None})
+            for row in rows:
+                code = str(row.get("status") or "")
+                if code:
+                    row["status_label"] = labels.get(code, "")
+        return rows
+
+    def _compare_customer_facts(self, service, name: str, aspect: str = "all") -> tuple[dict, int]:
+        """Verified per-customer facts for a deterministic comparison.
+
+        Uses only approved parameterized tools; every section degrades to an
+        explicit unavailable marker instead of a guessed value. Returns
+        ``(facts, sql_call_count)``.
+        """
+        from app.services.company_360 import Company360Service
+
+        calls = 0
+        facts: dict = {"name": name}
+        count, _m = service.count_by_customer(name)
+        calls += 1
+        facts["ticket_count"] = int(count)
+        try:
+            breakdown, _m2 = service.tickets_by_status_counts(name)
+            calls += 2
+            facts["tickets_by_status"] = [(label or "نامشخص", n) for label, n in breakdown]
+            facts["status_breakdown_available"] = True
+        except Exception:  # noqa: BLE001 - per-section degradation, not fatal
+            facts["tickets_by_status"] = []
+            facts["status_breakdown_available"] = False
+        latest, _m3 = service.latest_by("incident", "customer", name)
+        calls += 1
+        if latest:
+            labels = service.incident_status_labels({latest.get("status")} if latest.get("status") is not None else set())
+            calls += 1 if latest.get("status") is not None else 0
+            code = str(latest.get("status") or "")
+            created = str(latest.get("created") or "")[:10]
+            facts["latest_ticket"] = {
+                "ticket": latest.get("ticket") or "",
+                "created": created or "نامشخص",
+                "status": labels.get(code, "") if code else "",
+                "days_ago": _days_since(created),
+            }
+        else:
+            facts["latest_ticket"] = {}
+        try:
+            service360 = Company360Service(self._settings)
+            account = service360.resolve_account(name)
+            calls += 1
+            if account is None:
+                raise LookupError("no account")
+            facts["opportunity_count"] = service360.opportunity_count(account["account_id"])
+            calls += 1
+            opps = service360.latest_opportunities(account["account_id"], 1)
+            calls += 2
+            facts["latest_opportunity"] = (
+                {"name": opps[0].get("name") or "",
+                 "created": str(opps[0].get("created_on") or "")[:10] or "نامشخص"}
+                if opps else {}
+            )
+            activities = service360.latest_activities(account["account_id"], 1)
+            calls += 1
+            created = str((activities[0].get("created") if activities else "") or "")[:10]
+            facts["latest_activity"] = created or ""
+            facts["activity_days_ago"] = _days_since(created)
+        except Exception:  # noqa: BLE001 - account-scoped sections unavailable
+            facts["opportunity_count"] = None
+            facts["latest_opportunity"] = {}
+            facts["latest_activity"] = ""
+            facts["activity_days_ago"] = None
+        return facts, calls
+
+    @staticmethod
+    def _render_compare_more(question: str, first: dict, second: dict) -> str:
+        """«Which one has more …» verdict from verified totals + breakdown."""
+        from app.services.incident_sql import format_customer_compare_answer
+
+        names = [(first.get("name") or "؟"), (second.get("name") or "؟")]
+        if "باز" not in (question or ""):
+            return format_customer_compare_answer(first, second, "tickets")
+        open_counts: dict[str, int] = {}
+        has_open_label = False
+        for facts in (first, second):
+            total = 0
+            for label, count in (facts.get("tickets_by_status") or []):
+                if "باز" in str(label):
+                    has_open_label = True
+                    total += int(count or 0)
+            open_counts[facts.get("name") or "؟"] = total
+        if not has_open_label:
+            base = format_customer_compare_answer(first, second, "tickets")
+            return base + "\nیادداشت: نگاشت وضعیت «باز» در دسترس نیست؛ مقایسه بر اساس مجموع تیکت انجام شد."
+        ordered = sorted(open_counts.items(), key=lambda kv: kv[1], reverse=True)
+        lines = [f"مقایسه تیکت باز «{names[0]}» با «{names[1]}»:"]
+        for name, count in ordered:
+            lines.append(f"  - «{name}»: {count} تیکت باز")
+        if ordered[0][1] == ordered[1][1]:
+            lines.append("هر دو تعداد تیکت باز برابری دارند.")
+        else:
+            lines.append(f"«{ordered[0][0]}» تیکت باز بیشتری دارد.")
+        lines.append("منبع: SQL Server / incident")
+        return "\n".join(lines)
+
+    def _answer_customer_compare(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
+        """Deterministic two-customer comparison over equivalent metrics.
+
+        Both sides are validated customers; pronoun sides resolve from the
+        structured session context. Any unresolvable side becomes a targeted
+        clarification -- never a one-sided profile.
+        """
+        rid = request_id or ""
+        params = decision.params or {}
+        aspect = "tickets"
+        if "فرصت" in (question or ""):
+            aspect = "opportunities"
+        elif "فعالیت" in (question or ""):
+            aspect = "activities"
+        try:
+            service = self._incident_sql()
+            sides: list[str] = []
+            for key in ("first", "second"):
+                side = str(params.get(key) or "").strip()
+                if side == "@current":
+                    ctx = self._sessions.get_conversation_context(session_id) or {}
+                    current = (ctx.get("customer") or {}).get("name") or ""
+                    if not current:
+                        return self._followup_clarification(
+                            "مشتری فعلی مشخص نیست. لطفاً ابتدا یک مشتری را مشخص "
+                            "کنید؛ مثلاً «آخرین تیکت نیرو فراب».",
+                            "no_current_customer", session_id, rid,
+                        )
+                    sides.append(current)
+                elif side:
+                    kind, resolved, _note = service.resolve_entity(f"مشتری {side}")
+                    if kind != "customer" or not resolved:
+                        return self._followup_clarification(
+                            f"مشتری‌ای با نام «{side}» پیدا نشد. لطفاً نام هر دو "
+                            "مشتری را دقیق مشخص کنید.",
+                            "comparison_side_not_found", session_id, rid,
+                        )
+                    sides.append(resolved)
+                else:
+                    return self._followup_clarification(
+                        "برای مقایسه به دو مشتری نیاز است. مثلاً «تفاوت وضعیت "
+                        "نیرو فراب با ساتین چیست؟».",
+                        "comparison_side_missing", session_id, rid,
+                    )
+            from app.services.incident_sql import format_customer_compare_answer
+
+            facts_a, n_a = self._compare_customer_facts(service, sides[0], aspect=aspect)
+            facts_b, n_b = self._compare_customer_facts(service, sides[1], aspect=aspect)
+            answer = format_customer_compare_answer(facts_a, facts_b, aspect)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[CUSTOMER_COMPARE] failed request_id=%s type=%s", rid or "-", type(exc).__name__)
+            return ChatResult(
+                answer="مقایسه در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید.",
+                kind="customer_compare_unavailable", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "customer_compare", "request_id": rid, "query_executed": False},
+                session_id=session_id,
+            )
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={
+                "columns": ["customer", "ticket_count", "opportunity_count", "latest_activity"],
+                "rows": [
+                    {"customer": facts_a.get("name"), "ticket_count": facts_a.get("ticket_count"),
+                     "opportunity_count": facts_a.get("opportunity_count"),
+                     "latest_activity": facts_a.get("latest_activity")},
+                    {"customer": facts_b.get("name"), "ticket_count": facts_b.get("ticket_count"),
+                     "opportunity_count": facts_b.get("opportunity_count"),
+                     "latest_activity": facts_b.get("latest_activity")},
+                ],
+            },
+            meta={"source_type": "customer_compare", "request_id": rid, "query_executed": True,
+                  "route": "CUSTOMER_COMPARE_SQL", "compared_customers": sides,
+                  "sql_calls": int(n_a + n_b)},
+            session_id=session_id,
+        )
+
+    def _commit_conversation_context(self, session_id: str, result: ChatResult) -> None:
+        """Store structured follow-up context from a successful result.
+
+        Runs for every deterministic direct result in ask AND stream_ask.
+        Reads only the result's meta/table -- never issues SQL and never
+        touches CRM rows beyond the already-returned projection. Anything
+        without ``query_executed is True`` or without context keys leaves the
+        previous valid context intact.
+        """
+        meta = getattr(result, "meta", None) or {}
+        if meta.get("query_executed") is not True:
+            return
+        route = str(meta.get("route") or "")
+        table = getattr(result, "table", None) or {}
+        rows = table.get("rows") or []
+        customer = meta.get("context_customer")
+        customer = customer.strip() if isinstance(customer, str) else ""
+        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        dirty = False
+        if route in ("INCIDENT_LATEST_ENTITY_SQL", "INCIDENT_TICKET_SQL"):
+            record = _record_to_context_row(meta.get("context_record") or (rows[0] if rows else None))
+            if record and record.get("ticket"):
+                if customer:
+                    _push_recent_customer(ctx, customer)
+                ctx["last_record"] = record
+                ctx["last_result_set"] = None
+                ctx["comparison"] = None
+                dirty = True
+            elif customer:
+                _push_recent_customer(ctx, customer)
+                ctx["comparison"] = None
+                dirty = True
+        elif route in ("INCIDENT_N_LATEST_SQL", "INCIDENT_CUSTOMER_SQL"):
+            tickets = [t for t in (meta.get("context_tickets") or []) if t]
+            if customer or tickets:
+                if customer:
+                    _push_recent_customer(ctx, customer)
+                ctx["last_record"] = None
+                ctx["last_result_set"] = {"tickets": tickets, "count": len(tickets)}
+                ctx["comparison"] = None
+                dirty = True
+        elif route == "COMPANY_360" and meta.get("found") and customer:
+            _push_recent_customer(ctx, customer)
+            ctx["comparison"] = None
+            dirty = True
+        elif route == "CUSTOMER_COMPARE_SQL":
+            pair = meta.get("compared_customers") or []
+            if len(pair) == 2 and all(isinstance(n, str) and n.strip() for n in pair):
+                ctx["comparison"] = {"first": {"name": pair[0]}, "second": {"name": pair[1]}}
+                _push_recent_customer(ctx, pair[0])
+                _push_recent_customer(ctx, pair[1])
+                ctx["last_record"] = None
+                ctx["last_result_set"] = None
+                dirty = True
+        elif route in (
+            "OPPORTUNITY_COUNT_SQL", "OPPORTUNITY_LIST_SQL",
+            "LEAD_COUNT_SQL", "LEAD_LIST_SQL",
+        ) and customer:
+            _push_recent_customer(ctx, customer)
+            ctx["comparison"] = None
+            dirty = True
+        if dirty:
+            self._sessions.set_conversation_context(session_id, ctx)
 
     def _answer_company_list(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
         """Deterministic distinct-company list in a period (Bug 3, no LLM)."""
@@ -2443,7 +3193,7 @@ class ChatService:
                     route = get_question_router().classify(question, history=history).route
                     effective_range = self._resolve_range(question, date_filter, session_id)
                     start_date, end_date = self._rag_dates(effective_range)
-                    logger.info("[STREAM] slot-fill rebuilt=%r route=%s", question, route.value)
+                    logger.info("[STREAM] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
                     yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "orphan_slot_fragment"}}
                     yield {"type": "chunk", "content": "لطفاً سؤال را کامل‌تر مطرح کنید."}
@@ -2483,10 +3233,14 @@ class ChatService:
                         route = get_question_router().classify(question, history=history).route
                         effective_range = self._resolve_range(question, date_filter, session_id)
                         start_date, end_date = self._rag_dates(effective_range)
-                        logger.info("[STREAM] table slot-fill rebuilt=%r route=%s", question, route.value)
+                        logger.info("[STREAM] table slot-fill rebuilt_len=%d route=%s", len(question), route.value)
+            # Snapshot for the result-kind guard (same contract as ask()).
+            _stream_template_snapshot = self._sessions.get_template(session_id)
             if route not in (QuestionRoute.GENERAL, QuestionRoute.CLARIFY) and route not in (
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
+                QuestionRoute.INCIDENT_FOLLOWUP_SQL, QuestionRoute.INCIDENT_N_LATEST_SQL,
+                QuestionRoute.CUSTOMER_COMPARE_SQL,
             ):
                 self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
             intent = route.value
@@ -2538,9 +3292,25 @@ class ChatService:
                     )
                 if _committable_table_result(route, direct_result):
                     self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
+                _stream_mismatch = _check_result_kind(
+                    question, route.value if route else "", direct_result)
+                if _stream_mismatch is not None:
+                    if _stream_template_snapshot is not None:
+                        self._sessions.set_template(session_id, _stream_template_snapshot)
+                    else:
+                        self._sessions.clear_template(session_id)
+                    yield {"type": "meta", "provider": "", "model": "",
+                           "kind": "clarification", "sources": [], "session_id": session_id,
+                           "table": {"columns": [], "rows": []}, "meta": _stream_mismatch.meta}
+                    if _stream_mismatch.answer:
+                        yield {"type": "chunk", "content": _stream_mismatch.answer}
+                    yield {"type": "done", "usage": None, "cancelled": False,
+                           "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                    return
                 yield {"type": "meta", "provider": direct_result.provider, "model": direct_result.model,
                        "kind": direct_result.kind, "sources": direct_result.sources, "session_id": session_id,
                        "table": direct_result.table, "meta": direct_result.meta}
+                self._commit_conversation_context(session_id, direct_result)
                 if direct_result.answer:
                     yield {"type": "chunk", "content": direct_result.answer}
                 yield {"type": "done", "usage": direct_result.usage, "cancelled": False,
