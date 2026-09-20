@@ -74,6 +74,29 @@ _LATEST_COUNT_RE = re.compile(
 )
 _COUNT_SUBJECT_RE = re.compile(r"\b(\d{1,2})\s*(?:تا\s*)?(?:تیکت|کیس|case|مورد|رکورد)", re.IGNORECASE)
 
+# ---- Bounded retrieval-count contract (ticket/context patch) ----------------
+# Approved hard bound for deterministic TOP-N ticket lists.
+N_LATEST_MAX = 50
+
+# Persian cardinal number words usable as a retrieval count. Cardinals ONLY:
+# ordinal words («اول/دوم/سوم») never count as a limit, so «تیکت سوم» stays
+# an ordinal reference and never becomes limit 3.
+_COUNT_WORDS = {
+    "یک": 1, "دو": 2, "سه": 3, "سه": 3, "چهار": 4, "پنج": 5,
+    "شش": 6, "هفت": 7, "هشت": 8, "نه": 9, "ده": 10,
+}
+_COUNT_TOKEN_RE = (
+    r"(?:-?\d+(?:[./]\d+)?|یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده)"
+)
+# Generic Persian state words that may qualify a ticket subject. These are
+# plain words, NOT borrowed Opportunity/Lead code mappings: they only mark a
+# filtered N-latest shape («۳ تیکت باز آخر X») as unsupported so it clarifies
+# instead of silently dropping the filter.
+_N_LATEST_QUALIFIER_WORDS = frozenset({
+    "باز", "بسته", "فعال", "غیرفعال", "حلشده", "حل", "بررسی",
+})
+_N_LATEST_MULTIWORD_QUALIFIERS = ("در حال بررسی", "حل شده")
+
 # Field-of-the-latest-record questions ("شرکتِ آخرین تیکت"، "مالک آخرین تیکت").
 # The field word must appear BEFORE the latest-term (Persian genitive order),
 # otherwise "آخرین ۳ تیکت را با عنوان و تاریخ بگو" would collapse to one field.
@@ -230,6 +253,26 @@ def mask_meta(meta: Any) -> Any:
 def _normalize_digits(value: str) -> str:
     return (value or "").translate(_DIGIT_TRANSLATE)
 
+
+def _parse_count_token(token: str | None) -> int | None:
+    """Integer value of a count token, or ``None`` for non-integers.
+
+    Accepts ASCII digits (Persian/Arabic digits are normalized upstream) and
+    Persian cardinal words. Decimals/fractions return ``None`` so «۲.۵ تیکت»
+    is an invalid count, never a silent limit.
+    """
+    token = (token or "").strip()
+    if not token:
+        return None
+    if token in _COUNT_WORDS:
+        return _COUNT_WORDS[token]
+    if re.fullmatch(r"-?\d+", token):
+        try:
+            return int(token)
+        except ValueError:
+            return None
+    return None
+
 # Dynamics CRM names are first; alternatives make the service work against a
 # mapped/read-only Incident projection without inventing a column.
 _COLUMN_CANDIDATES = {
@@ -288,6 +331,26 @@ _DOMAIN_COLUMNS = {
     "شرکت": "customer",
     "customer": "customer",
 }
+
+
+def _resolve_list_entity(rest: str) -> tuple[str | None, str]:
+    """Best-effort ``(kind, name)`` for an N-latest entity span (no DB).
+
+    Shared by the valid and invalid-count paths so a count clarification can
+    retain the customer the user named. ``(None, "")`` when no entity span
+    is identifiable.
+    """
+    rest = (rest or "").strip()
+    if not rest:
+        return None, ""
+    if _CUSTOMER_MARKER_RE.search(rest):
+        name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
+        return ("customer", name) if name else (None, "")
+    if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
+        name = normalize_person_name(rest)
+        return ("owner", name) if name else (None, "")
+    candidate = _candidate_name(rest)
+    return ("candidate", candidate) if candidate else (None, "")
 
 
 class IncidentSqlService:
@@ -1406,66 +1469,141 @@ class IncidentSqlService:
     )
 
     @staticmethod
-    def extract_latest_list(question: str) -> tuple[str, str, int] | None:
-        """Return ``(kind, name, limit)`` for «N تیکت آخر <entity>».
+    def extract_latest_list(question: str) -> tuple[str, str, int, int | None, str] | None:
+        """Return ``(kind, name, limit, requested, reason)`` for N-latest asks.
 
-        Covers both «سه تیکت آخر ساتین» and «آخرین ۳ تیکت ساتین». The entity
-        must be explicit (marker/honorific/bare name); a missing entity or a
-        field word before the subject returns ``None`` so the whole-system
-        latest and field-of-latest routes are never hijacked.
+        Covered shapes (``N`` = digits or Persian cardinal words)::
+
+            N تیکت آخر <entity>            سه تیکت آخر ساتین
+            N تا تیکت آخر <entity>          ۳ تا تیکت آخر ساتین
+            N [تا] [مورد] [از] آخرین تیکت‌ها <entity>
+                                            ۳ تا از آخرین تیکت‌های ساتین
+            آخرین N [تا] تیکت <entity>      آخرین ۳ تیکت ساتین
+
+        ``reason`` is ``"ok"`` for a valid request; otherwise ``kind`` is
+        ``"count_invalid"`` and ``reason`` is one of ``invalid_count``
+        (zero/negative/non-integer), ``excessive_count`` (above
+        :data:`N_LATEST_MAX`), ``conflicting_count`` (two counts) or
+        ``unsupported_qualifier`` (a status-like filter the deterministic
+        list cannot apply). ``requested`` is the raw requested number (or
+        ``None`` when non-numeric); ``limit`` is the clamped executable
+        bound. ``None`` (no shape at all) preserves every existing fallback.
         """
-        q = _clean_question_value(_normalize_digits(question or "")).lower()
+        q0 = _normalize_digits(question or "")
+        # A decimal in the count slot («۲.۵ تیکت آخر») is a non-integer
+        # count: fold it to an invalid marker BEFORE punctuation cleaning
+        # turns it into two stray integers. The marker flows through the
+        # normal shape match and surfaces as invalid_count (never a limit).
+        q0 = re.sub(r"-?\d+[./]\d+", "0", q0)
+        q = _clean_question_value(q0).lower()
         q = _normalize_alef(q)
-        # Persian number words («سه تیکت آخر X») behave like digits.
-        q = re.sub(
-            r"^(یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\b",
-            lambda m: {
-                "یک": "1", "دو": "2", "سه": "3", "سه": "3", "چهار": "4",
-                "پنج": "5", "شش": "6", "هفت": "7", "هشت": "8", "نه": "9",
-                "ده": "10",
-            }[m.group(1)],
-            q,
+        count_alt = (
+            r"(یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده|-?\d+(?:[./]\d+)?)"
         )
         rest: str | None = None
-        limit = 1
-        m = re.search(
-            r"^(?:(\d{1,2})\s+)?(?:تیکت|کیس|case)"
-            # NOTE: _normalize_alef folds «آخر» to «اخر», so both the bare and
-            # ین-suffixed alef-normalized forms must be accepted here.
-            r"(?:[\s\u200c]*(?:های|هاي|ها))?\s+(?:آخر|اخر|اخرین)\s+(.+)$",
+        requested: int | None = None
+        reason = "ok"
+
+        def _qualifier_in(text: str) -> str | None:
+            for token in re.split(r"[\s\u200c]+", text or ""):
+                if token in _N_LATEST_QUALIFIER_WORDS:
+                    return token
+            lowered = f" {text or ''} "
+            for phrase in _N_LATEST_MULTIWORD_QUALIFIERS:
+                if phrase in lowered:
+                    return phrase
+            return None
+
+        def _invalid(kind_rest: str | None, raw: int | None, why: str):
+            kind, name = _resolve_list_entity(kind_rest or "")
+            return (kind if kind else "count_invalid", name, 1, raw, why)
+
+        # P0: «N [تا] [مورد] [از] آخرین تیکت‌ها <entity>».
+        m0 = re.search(
+            r"^" + count_alt + r"\s+"
+            r"(?P<pre>(?:تا|تای|از|مورد|رکورد)?(?:[\s\u200c]+(?:تا|تای|از|مورد|رکورد))*[\s\u200c]*)"
+            r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
+            r"(?:تیکت|کیس|case)"
+            r"(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(?P<rest>.+)$",
             q,
             re.IGNORECASE,
         )
-        if m:
-            if m.group(1):
-                limit = max(1, min(int(m.group(1)), 50))
-            rest = (m.group(2) or "").strip()
+        if m0 and not re.search(
+            r"^(?:(?:تا|تای|از|مورد|رکورد)(?:[\s\u200c]+(?:تا|تای|از|مورد|رکورد))*)?[\s\u200c]*$",
+            (m0.group("pre") or ""),
+            re.IGNORECASE,
+        ):
+            # Tokens between the count and the latest-term that are not
+            # filing words («۳ مهم از آخرین ...») mark a filtered shape the
+            # deterministic list cannot apply.
+            return _invalid(m0.group("rest"), _parse_count_token(m0.group(1)),
+                            "unsupported_qualifier")
+        if m0:
+            requested = _parse_count_token(m0.group(1))
+            rest = (m0.group("rest") or "").strip()
         else:
-            m2 = re.search(
-                r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(\d{1,2})\s*"
-                r"(?:تا\s*)?(?:تیکت|کیس|case)(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(.+)$",
+            # P1: «[N [تا]] تیکت آخر <entity>» with an optional qualifier
+            # screen between the subject and «آخر».
+            m1 = re.search(
+                r"^(?:" + count_alt + r"\s+(?:تا\s+)?)?"
+                r"(?:تیکت|کیس|case)"
+                r"(?:[\s\u200c]*(?:های|هاي|ها))?"
+                r"(?P<mid>.*?)"
+                r"\s*(?:آخر|اخر|اخرین)\s+(?P<rest>.+)$",
                 q,
                 re.IGNORECASE,
             )
-            if not m2:
-                return None
-            limit = max(1, min(int(m2.group(1)), 50))
-            rest = (m2.group(2) or "").strip()
+            if m1:
+                mid = re.sub(r"[\s\u200c]*(?:های|هاي|ها)[\s\u200c]*", " ", m1.group("mid") or "")
+                mid = " ".join(mid.split()).strip("ـِ")
+                if mid:
+                    return _invalid(m1.group("rest"), _parse_count_token(m1.group(1)),
+                                    "unsupported_qualifier")
+                # No count token at all («تیکت آخر X») keeps the existing
+                # single-record list behavior: requested == limit == 1.
+                requested = _parse_count_token(m1.group(1)) if m1.group(1) else 1
+                rest = (m1.group("rest") or "").strip()
+            else:
+                # P2: «آخرین N [تا] تیکت <entity>».
+                m2 = re.search(
+                    r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
+                    + count_alt + r"\s*"
+                    r"(?:تا\s*)?(?:تیکت|کیس|case)"
+                    r"(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(?P<rest>.+)$",
+                    q,
+                    re.IGNORECASE,
+                )
+                if not m2:
+                    return None
+                requested = _parse_count_token(m2.group(1))
+                rest = (m2.group("rest") or "").strip()
         if not rest:
             return None
         # A field word BEFORE the subject («مالک سه تیکت آخر X») marks a
         # field-of-latest question, never an N-latest list.
         if _LATEST_FIELD_PREFIX_RE.search(q[: max(0, q.find(rest))]):
             return None
-        if _CUSTOMER_MARKER_RE.search(rest):
-            name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
-            return ("customer", name, limit) if name else None
-        if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
-            name = normalize_person_name(rest)
-            return ("owner", name, limit) if name else None
-        candidate = _candidate_name(rest)
-        if candidate:
-            return ("candidate", candidate, limit)
+        # A second count inside the entity span («۳ تیکت آخر ۵ تیکت»)
+        # is conflicting: clarify, never guess.
+        if re.search(r"(?:^|[\s\u200c])(?:-?\d+|یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?:[\s\u200c]|$)", rest):
+            return _invalid(rest, requested, "conflicting_count")
+        # A status-like qualifier leading the entity span («۳ تیکت باز آخر»
+        # residue or «آخرین ۳ تیکت باز X») cannot be applied by the
+        # deterministic list: clarify instead of silently dropping it.
+        if _qualifier_in(rest.split()[0] if rest.split() else "") or (
+            len(rest.split()) == 1 and _qualifier_in(rest)
+        ):
+            return _invalid(rest, requested, "unsupported_qualifier")
+        if requested is None:
+            return _invalid(rest, None, "invalid_count")
+        if requested < 1:
+            return _invalid(rest, requested, "invalid_count")
+        if requested > N_LATEST_MAX:
+            return _invalid(rest, requested, "excessive_count")
+        limit = max(1, min(requested, N_LATEST_MAX))
+        kind, name = _resolve_list_entity(rest)
+        if kind and name:
+            return (kind, name, limit, requested, "ok")
         return None
 
     @staticmethod
@@ -1957,13 +2095,24 @@ def format_ticket_datetime_answer(row: dict[str, Any]) -> str:
 def format_ticket_status_answer(row: dict[str, Any], status_label: str | None) -> str:
     """Current status from the verified status field -- never inferred.
 
-    When the projection carries no decodable status, the answer says the
-    status is unavailable instead of guessing from text or age.
+    Distinguishes three cases: an approved label is available; the status
+    code was retrieved but has no approved Persian label in this source; or
+    no status was retrieved at all. The second case no longer claims the
+    field was never retrieved.
     """
     label = (status_label or "").strip()
     if label:
         return (
             f"وضعیت فعلی تیکت {_ticket_ref_line(row)}: {label}.\n"
+            "منبع: SQL Server / incident"
+        )
+    code = row.get("status_code")
+    if code is None:
+        code = row.get("status")
+    if code is not None and str(code).strip() != "":
+        return (
+            f"وضعیت فعلی تیکت {_ticket_ref_line(row)}: کد «{code}» بازیابی شد "
+            "اما برچسب فارسی آن در این منبع یافت نشد.\n"
             "منبع: SQL Server / incident"
         )
     return (

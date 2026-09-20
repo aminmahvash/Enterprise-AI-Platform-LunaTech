@@ -1510,6 +1510,23 @@ class QuestionRouter:
         if (any(t in q for t in _DATE_TERMS) or re.search(r"\b20\d{2}-\d{2}-\d{2}\b", q)) and any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد")):
             return RouteDecision(QuestionRoute.INCIDENT_DATE_COUNT_SQL, 0.95, "incident date count request")
 
+        # ---- N latest tickets OF a named owner/customer («سه تیکت آخر X») --
+        # Bounded TOP-N list, newest first. Placed before the generic
+        # customer-list branches so an explicit count+latest shape («۳ تیکت
+        # آخر X را نمایش بده») never collapses into an unbounded list or a
+        # TOP-1 single. Shapes without a count/latest term cannot match here
+        # (the extractor requires them), so plain list/date/ranking branches
+        # below are unaffected.
+        latest_list = IncidentSqlService.extract_latest_list(question)
+        if latest_list is not None:
+            kind, name, limit, requested, reason = latest_list
+            return RouteDecision(
+                QuestionRoute.INCIDENT_N_LATEST_SQL,
+                0.95,
+                f"{limit} latest tickets of a {kind} entity",
+                {"kind": kind, "name": name, "limit": limit,
+                 "requested_count": requested, "count_reason": reason},
+            )
         # A ranking/analytical phrase (بیشترین/میانگین/تعداد/... ) must never be
         # treated as the name of one customer to list. Only a *plain* "list this
         # customer's tickets" request may use the deterministic customer tool.
@@ -1635,18 +1652,7 @@ class QuestionRouter:
 
         # These deterministic incident tools avoid an unnecessary LLM SQL
         # generation step and guarantee actual ORDER BY / COUNT behavior.
-        # ---- N latest tickets OF a named owner/customer («سه تیکت آخر X») --
-        # Bounded TOP-N list, newest first. Placed before the singular latest
-        # branch so an explicit count never collapses to TOP 1.
-        latest_list = IncidentSqlService.extract_latest_list(question)
-        if latest_list is not None:
-            kind, name, limit = latest_list
-            return RouteDecision(
-                QuestionRoute.INCIDENT_N_LATEST_SQL,
-                0.95,
-                f"{limit} latest tickets of a {kind} entity",
-                {"kind": kind, "name": name, "limit": limit},
-            )
+        # (The N-latest branch lives above, before the generic list branches.)
         # ---- latest ticket OF a named owner/customer (entity AFTER subject) ---
         # Placed AFTER the field-of-latest branch above (which needs the field
         # word BEFORE «آخرین») and BEFORE the generic INCIDENT_LATEST_SQL

@@ -204,7 +204,11 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     if not q:
         return None
     # Verbose («کامل بنویس») re-renders the previous entity/ticket in full.
+    # A fragment that names its own entity («بتا کامل») is a new explicit
+    # request: it routes on its own terms instead of inheriting the old one.
     if _VERBOSE_FRAGMENT_RE.search(q):
+        if _fragment_entity_name(q):
+            return None
         return f"{raw} کامل"
 
     # ---- Table-aware follow-ups (opportunity / lead) ------------------------
@@ -263,14 +267,24 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     # this the reconstruction blindly appended «چند تیکت دارد؟», turning
     # «جوابش چی بود؟» into the nonsense «جوابش چی بود چند تیکت دارد؟».
     ticket_match = _CAS_TOKEN_RE.search(raw)
+    # A fragment naming its own entity («تماس‌های بتا؟») is explicit: the
+    # route-aware branches below must not rewrite it onto the previous
+    # ticket/company. (The generic entity-slot path further down is exempt:
+    # naming an entity IS its slot.)
+    _own_route_entity = _fragment_entity_name(q)
     if prev_route in ("TICKET_THREAD", "LATEST_THREAD", "INCIDENT_TICKET_SQL"):
+        if _own_route_entity:
+            return None
         # A reply/why/status fragment stays on the SAME ticket, as a thread ask.
         if re.search(r"(?:جواب|پاسخ|چه\s*شد|چرا|کنسل|لغو|بسته|وضعیت|پیگیری)", q):
             if ticket_match:
                 return f"جواب‌های تیکت {ticket_match.group(0)} چه بود؟"
             return f"{raw} و جوابش چه بود؟"
     if prev_route == "COMPANY_360":
-        # «تماس هاش چیا بود؟» / «تیکتاش چنده؟» stay on the SAME company.
+        # «تماس هاش چیا بود؟» / «تیکتاش چنده؟» stay on the SAME company,
+        # unless the fragment names its own («تماس‌های بتا؟» routes alone).
+        if _own_route_entity:
+            return None
         prev_entity = _previous_entity_name(raw)
         if prev_entity:
             if re.search(r"(?:تماس|مخاطب|شخص|contact)", q):
@@ -423,6 +437,136 @@ def _is_bare_affirmative(qn: str) -> bool:
     ) or text in ("بله", "باشه", "آره", "اره", "اوکی", "همون")
 
 
+def _parse_count_fragment(qn: str) -> int | None:
+    """Standalone retrieval-count fragment («۳ تا», «سه»), or None.
+
+    Only whole-message forms qualify: digits (any script, normalized
+    upstream) require an explicit «تا/تای» marker, while bare Persian
+    cardinal words are unambiguous on their own. Bare digits alone, ordinals
+    («اول»), ticket/customer nouns and aggregates («تعداد») never qualify,
+    so IDs, ordinals and counts can never be confused here.
+    """
+    from app.services.incident_sql import _COUNT_WORDS
+
+    text = " ".join((qn or "").split())
+    if not text:
+        return None
+    match = re.fullmatch(
+        r"(یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده|-?\d+)\s*(تا|تای)?",
+        text,
+    )
+    if not match:
+        return None
+    token, marker = match.group(1), match.group(2)
+    if token.lstrip("-").isdigit():
+        if not marker:
+            return None
+        try:
+            return int(token)
+        except ValueError:
+            return None
+    return _COUNT_WORDS.get(token)
+
+
+# Domain/question/verb tokens that can never be (part of) an entity name in a
+# short follow-up fragment. Used only by _fragment_entity_name below.
+_FRAGMENT_NON_NAME_TOKENS = frozenset({
+    "تیکت", "تیکتا", "کیس", "case", "incident", "رکورد", "مورد",
+    "شرکت", "مشتری", "customer", "فرصت", "سرنخ", "لید", "قرارداد",
+    "تماس", "مخاطب", "شخص", "contact",
+    "مالک", "مسئول", "مسعول", "مسئوول", "owner",
+    "وضعیت", "خلاصه", "تاریخ", "ثبت", "عنوان", "شرح",
+    "چی", "چیه", "چیست", "چطور", "چطوره", "چنده", "چندتا", "چند",
+    "چندتاست", "چیا", "کی", "کیه", "کیست", "کجا", "چرا", "چگونه",
+    "بود", "هست", "است", "هستند", "باشه",
+    "بگو", "بده", "نشان", "نشون", "ببین", "بنویس", "توضیح",
+    "جواب", "پاسخ", "شد", "شده", "کرد", "کرده",
+    "کامل", "جامع", "مفصل", "مفصّل", "جزئیات", "بیشتر", "تشریح", "تفصیل",
+    "را", "رو", "و", "از", "با", "به", "در", "که",
+    "این", "آن", "همین", "همون",
+    "کن", "اش", "شان", "شان", "هاش", "های", "ها", "هاي", "هایی",
+    "صورت", "صورتها", "صورت‌ها",
+})
+# Possessive/plural clitic glued to a noun («تیکتاش», «تماسشان»). Single
+# left-to-right substitution with longest alternatives first, so «تیکتاش»
+# becomes «تیکت» (dropped as domain vocabulary) and never «تیک». Single-letter
+# clitics (م/ت/ش) strip only from tokens of length ≥ 4 so a short name is
+# never eaten.
+_FRAGMENT_CLITIC_RE = re.compile(
+    r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی|اش|تان|مان|ات|ام|ش|م|ت)$",
+    re.IGNORECASE,
+)
+
+
+def _fragment_entity_name(fragment: str) -> str | None:
+    """Name-like remainder of a short fragment, or None.
+
+    Guards slot-fill rewrites: a new fragment that independently names an
+    entity («بتا کامل», «تماس‌های بتا؟») must route on its own terms instead
+    of inheriting the previous turn's customer. Possessive referents
+    («تیکتاش چنده», «جوابش چی بود») name nothing and never trigger.
+    """
+    from app.services.incident_sql import is_plausible_entity_name
+
+    kept: list[str] = []
+    for raw in re.split(r"[\s\u200c]+", fragment or ""):
+        token = raw.strip("«»\"'()[]{}.,;:!؟?،؛–—-").lower()
+        token = token.replace("ي", "ی").replace("ك", "ک")
+        if not token or token in _FRAGMENT_NON_NAME_TOKENS:
+            continue
+        if token.isdigit():
+            continue
+        base = token
+        stripped = _FRAGMENT_CLITIC_RE.sub("", token)
+        # Single-letter clitics (م/ت/ش) apply only to longer tokens; a
+        # multi-letter strip («اش», «شان») always applies.
+        if stripped != token and (len(token) - len(stripped) > 1 or len(token) >= 4):
+            base = stripped
+        base = base.strip()
+        if not base or len(base) < 2 or base in _FRAGMENT_NON_NAME_TOKENS:
+            continue
+        if base.isdigit():
+            continue
+        kept.append(base)
+    remainder = " ".join(kept)
+    if remainder and is_plausible_entity_name(remainder):
+        return remainder
+    return None
+
+
+def _is_exact_entity_match(raw: str | None, resolved: str | None) -> bool:
+    """True when a candidate equals its resolved name canonically.
+
+    Exact matches auto-pick (existing behavior); only inexact matches with a
+    disclosed alternative clarify as ambiguous.
+    """
+    from app.services.incident_sql import _normalize_for_match
+
+    try:
+        return bool(raw and resolved) and _normalize_for_match(raw) == _normalize_for_match(resolved)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _snapshot_context(ctx: dict | None) -> dict:
+    """Detached copy of stored session context for guarded writers.
+
+    The store getter returns the live object; writers must mutate this copy
+    and commit it version-guarded, so a stale turn can never dirty shared
+    state before its commit is rejected.
+    """
+    import copy
+
+    base = _new_conversation_context()
+    if isinstance(ctx, dict):
+        for key, value in ctx.items():
+            try:
+                base[key] = copy.deepcopy(value)
+            except Exception:  # noqa: BLE001 - store plainly on copy failure
+                base[key] = value
+    return base
+
+
 def _pending_is_live(pending: dict | None, turn_version: int) -> bool:
     """A pending clarification is usable only within its turn TTL."""
     if not isinstance(pending, dict):
@@ -499,9 +643,18 @@ def _record_to_context_row(row: dict | None) -> dict | None:
 
     Select aliases differ per tool (``status`` vs ``status_code``), so both
     spellings are accepted here; downstream code uses the canonical keys.
+    The fallback is None-aware (never truthiness-based): a present-but-None
+    ``status_code`` falls back to ``status``, while a valid code ``0`` is
+    preserved instead of being discarded as falsy.
     """
     if not isinstance(row, dict):
         return None
+    status_code = row.get("status_code")
+    if status_code is None:
+        status_code = row.get("status")
+    state_code = row.get("state_code")
+    if state_code is None:
+        state_code = row.get("state")
     return {
         "ticket": row.get("ticket"),
         "title": row.get("title"),
@@ -509,9 +662,9 @@ def _record_to_context_row(row: dict | None) -> dict | None:
         "created": row.get("created"),
         "owner": row.get("owner"),
         "customer": row.get("customer"),
-        "status_code": row.get("status_code", row.get("status")),
+        "status_code": status_code,
         "status_label": row.get("status_label"),
-        "state_code": row.get("state_code", row.get("state")),
+        "state_code": state_code,
     }
 
 
@@ -1182,6 +1335,7 @@ class ChatService:
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
+                    turn_version=turn_version,
                 )
             if direct_result is not None:
                 if effective_range.start and route is not QuestionRoute.INCIDENT_TICKET_SQL and not direct_result.answer.endswith(effective_range.display()):
@@ -1918,6 +2072,15 @@ class ChatService:
                             table={"columns": [], "rows": []}, meta=meta,
                             session_id=session_id,
                         )
+                    if ambiguous and not _is_exact_entity_match(name, resolved):
+                        # Genuinely ambiguous new customer: clarify with the
+                        # singular operation retained; never auto-pick.
+                        return self._clarify_entity_choice(
+                            name, owners, customers, "latest", 1,
+                            session_id, rid,
+                            turn_version if turn_version is not None else self._sessions.current_version(session_id),
+                            range_start, range_end,
+                        )
                     name = resolved or name
                     answer_note = _resolution_note(ambiguous)
                 field_key = "customer" if kind == "customer" else "owner"
@@ -1928,7 +2091,9 @@ class ChatService:
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
                 if row:
                     meta = {**meta, "context_customer": row.get("customer") or name,
-                            "context_record": _record_to_context_row(row)}
+                            "context_record": _record_to_context_row(row),
+                            "requested_count": 1,
+                            "retrieval_range": {"start": range_start, "end": range_end}}
                 elif name and (str(entity.get("kind") or "") == "candidate"
                                or (kind == "customer" and self._verified_customer_name(service, name))):
                     # Verified customer with zero tickets: switch scope to the
@@ -1960,15 +2125,35 @@ class ChatService:
                 # Bounded N-latest list for one resolved owner/customer,
                 # newest first. No-match entity -> «پیدا نشد», never an
                 # unfiltered whole-system list.
-                from app.services.incident_sql import format_ticket_list_answer
+                from app.services.incident_sql import format_ticket_list_answer, N_LATEST_MAX
 
                 entity = decision.params or {}
                 kind = str(entity.get("kind") or "owner").strip()
                 name = str(entity.get("name") or "").strip()
                 try:
-                    limit = max(1, min(int(entity.get("limit") or 1), 50))
+                    limit = max(1, min(int(entity.get("limit") or 1), N_LATEST_MAX))
                 except (TypeError, ValueError):
                     limit = 1
+                # Pre-execution cardinality contract (§7): the requested
+                # count must reach the tool intact. Anything else clarifies
+                # with zero SQL instead of silently executing limit=1.
+                _requested_raw = entity.get("requested_count", limit)
+                _requested_n = _requested_raw if isinstance(_requested_raw, int) and not isinstance(_requested_raw, bool) else None
+                _count_reason = str(entity.get("count_reason") or "ok")
+                if (
+                    kind == "count_invalid"
+                    or _count_reason != "ok"
+                    or _requested_n is None
+                    or not 1 <= _requested_n <= N_LATEST_MAX
+                    or limit != max(1, min(_requested_n, N_LATEST_MAX))
+                ):
+                    return self._clarify_count(
+                        entity, _requested_n,
+                        _count_reason if _count_reason != "ok" else "contract_mismatch",
+                        session_id, rid,
+                        turn_version if turn_version is not None else self._sessions.current_version(session_id),
+                        range_start, range_end,
+                    )
                 if not name:
                     return None
                 answer_note = ""
@@ -1984,6 +2169,17 @@ class ChatService:
                             table={"columns": [], "rows": []}, meta=meta,
                             session_id=session_id,
                         )
+                    if ambiguous and not _is_exact_entity_match(name, resolved):
+                        # Genuinely ambiguous new customer (inexact match with
+                        # ≥1 plausible alternative): clarify for the NEW request
+                        # with the count retained; never auto-pick, never resume
+                        # old Alpha state.
+                        return self._clarify_entity_choice(
+                            name, owners, customers, "n_latest", limit,
+                            session_id, rid,
+                            turn_version if turn_version is not None else self._sessions.current_version(session_id),
+                            range_start, range_end,
+                        )
                     name = resolved or name
                     answer_note = _resolution_note(ambiguous)
                 field_key = "customer" if kind == "customer" else "owner"
@@ -1997,6 +2193,8 @@ class ChatService:
                 if answer_note:
                     answer += answer_note
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                meta = {**meta, "requested_count": limit,
+                        "retrieval_range": {"start": range_start, "end": range_end}}
                 if rows:
                     meta = {**meta, "context_customer": name,
                             "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
@@ -2710,10 +2908,11 @@ class ChatService:
     ) -> str:
         """Write control state (pending clarification / failed-topic marker).
 
-        Version-guarded like all structured writes. Returns the mutation
-        outcome for meta stamping.
+        Version-guarded like all structured writes. Mutates a detached
+        snapshot so a stale turn cannot dirty live state before rejection.
+        Returns the mutation outcome for meta stamping.
         """
-        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         if pending is None:
             ctx.pop("pending_clarification", None)
         else:
@@ -2845,7 +3044,8 @@ class ChatService:
             logger.warning("[PENDING] answer failed request_id=%s", rid or "-")
             return self._unavailable_result(session_id, rid)
         # Reactivate the validated record; the pending operation is fulfilled.
-        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        # Snapshot-guarded: a stale turn must not dirty live state.
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         ctx["last_record"] = _record_to_context_row(fresh)
         ctx.pop("pending_clarification", None)
         ctx.pop("failed_topic_change", None)
@@ -2890,6 +3090,12 @@ class ChatService:
             failed = None
             ctx = self._sessions.get_conversation_context(session_id) or {}
         if pending is None and failed is None:
+            # No control state: only a standalone count fragment («۳ تا»)
+            # can still act, via the immediately preceding retrieval.
+            frag = _parse_count_fragment(qn)
+            if frag is not None:
+                return self._answer_count_fragment(
+                    frag, session_id, turn_version, rid, None, None)
             return None
         # A reply that names its own entity is answered on its own terms;
         # only genuinely referential replies may consume pending state.
@@ -2962,6 +3168,34 @@ class ChatService:
             if failed is not None:
                 return self._propose_return_clarification(session_id, failed, None, turn_version, rid)
             return None
+        # Standalone count fragments («۳ تا», «سه»): resolve a count
+        # clarification, an entity-choice clarification, or the immediately
+        # preceding retrieval — never an unrelated pending operation. Placed
+        # before the failed/explicit fallthrough so a count correction is not
+        # misread as an implicit return-to-old-context proposal.
+        frag = _parse_count_fragment(qn)
+        if frag is not None:
+            return self._answer_count_fragment(
+                frag, session_id, turn_version, rid, pending, failed)
+        # An entity reply naming one ambiguity candidate resumes the stored
+        # retrieval (route + count + filters retained). Any other explicit
+        # turn below supersedes instead.
+        if pending is not None and pending.get("type") == "entity_choice":
+            from app.services.incident_sql import _candidate_name
+
+            reply_names = {
+                n for n in (
+                    self._ref_entity_name(question),
+                    _candidate_name(question or ""),
+                ) if n
+            }
+            if any(self._match_entity_candidate(reply, pending.get("candidates") or [])
+                   for reply in reply_names):
+                matched = next(
+                    reply for reply in reply_names
+                    if self._match_entity_candidate(reply, pending.get("candidates") or []))
+                return self._execute_entity_choice(
+                    session_id, matched, pending, turn_version, rid)
         # Implicit-context reference while a failed topic change is active:
         # propose an explicit return instead of silently reusing old facts.
         if failed is not None and not self._is_explicit_new_turn(question, qn):
@@ -3030,6 +3264,224 @@ class ChatService:
         return self._continue_ticket_choice(
             session_id, ticket_id, operation, turn_version, rid)
 
+    def _answer_count_fragment(
+        self, frag: int, session_id: str, turn_version: int, request_id: str,
+        pending: dict | None, failed: dict | None,
+    ) -> ChatResult:
+        """Resolve a standalone count fragment («۳ تا») with zero guessing.
+
+        Eligibility, in order: (a) an active ``count_choice`` clarification
+        with a known customer; (b) never while a failed marker, another
+        pending clarification, or an active comparison applies; (c) the
+        immediately preceding successful latest-ticket retrieval for one
+        validated customer (filters and ordering preserved); (d) otherwise a
+        targeted clarification with zero business SQL.
+        """
+        from app.services.incident_sql import N_LATEST_MAX
+
+        rid = request_id or ""
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        if (
+            pending is not None and pending.get("type") == "count_choice"
+            and str(pending.get("name") or "").strip()
+        ):
+            if not 1 <= frag <= N_LATEST_MAX:
+                return self._followup_clarification(
+                    f"«{frag}» خارج از بازه ۱ تا {N_LATEST_MAX} است. "
+                    "عدد دیگری بگویید.",
+                    "count_out_of_range", session_id, rid,
+                )
+            return self._execute_pending_count(
+                session_id, str(pending.get("kind") or "candidate"),
+                str(pending.get("name") or ""),
+                frag, pending, turn_version, rid)
+        if pending is not None and pending.get("type") == "entity_choice":
+            options = " یا ".join(
+                f"«{c}»" for c in (pending.get("candidates") or [])[:3])
+            return self._followup_clarification(
+                f"ابتدا مشتری را مشخص کنید: {options}. "
+                "سپس تعداد را می‌گویید.",
+                "count_customer_ambiguous", session_id, rid,
+            )
+        ver = int(turn_version)
+        comp = _active_comparison(ctx, ver)
+        last = ctx.get("last_retrieval") if isinstance(ctx.get("last_retrieval"), dict) else {}
+        last_name = str((last or {}).get("name") or "").strip()
+        last_route = str((last or {}).get("route") or "")
+        try:
+            last_turn = int((last or {}).get("turn", -1))
+        except (TypeError, ValueError):
+            last_turn = -1
+        if failed is not None or pending is not None or comp is not None:
+            return self._followup_clarification(
+                "روشن نیست «{} تا» مربوط به کدام درخواست است. "
+                "لطفاً درخواست را کامل بگویید؛ مثلاً «۳ تیکت آخر آلفا».".format(frag),
+                "count_no_eligible_context", session_id, rid,
+            )
+        if (
+            last_name and last_route in ("INCIDENT_N_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL")
+            and last_turn == ver - 1
+        ):
+            if not 1 <= frag <= N_LATEST_MAX:
+                kept = {
+                    "type": "count_choice", "kind": "candidate", "name": last_name,
+                    "route": "n_latest", "invalid_reason": "excessive_count",
+                    "range_start": (last or {}).get("range_start"),
+                    "range_end": (last or {}).get("range_end"),
+                    "created_turn": ver, "origin": "count_fragment_correction",
+                }
+                self._store_pending(session_id, kept, None, turn_version)
+                return self._followup_clarification(
+                    f"«{frag}» بیشتر از حداکثر {N_LATEST_MAX} تیکت است. "
+                    "عدد دیگری بگویید.",
+                    "count_excessive_count", session_id, rid,
+                )
+            return self._execute_count_correction(
+                session_id, last_name, frag, last or {}, turn_version, rid)
+        return self._followup_clarification(
+            f"مشخص نیست منظورتان «{frag} تا»ی چه چیزی است. "
+            "لطفاً کامل بگویید؛ مثلاً «۳ تیکت آخر آلفا».",
+            "count_no_eligible_context", session_id, rid,
+        )
+
+    @staticmethod
+    def _match_entity_candidate(reply_name: str | None, candidates: list) -> bool:
+        """True when the reply names one of the ambiguity candidates."""
+        from app.services.incident_sql import _normalize_for_match
+
+        if not reply_name:
+            return False
+        try:
+            want = _normalize_for_match(reply_name)
+        except Exception:  # noqa: BLE001
+            return False
+        for candidate in candidates or []:
+            try:
+                if want and want == _normalize_for_match(candidate):
+                    return True
+            except Exception:  # noqa: BLE001
+                continue
+        return False
+
+    def _execute_pending_count(
+        self, session_id: str, kind: str, name: str, limit: int,
+        pending: dict, turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Execute a retained count clarification against a re-resolved name."""
+        rid = request_id or ""
+        service = self._incident_sql()
+        resolved_kind, resolved = self._resolve_stored_customer(service, kind, name)
+        if not resolved:
+            self._store_pending(session_id, None, None, turn_version)
+            return self._followup_clarification(
+                f"مشتری یا مالکی با نام «{name}» پیدا نشد.",
+                "customer_not_found", session_id, rid,
+            )
+        field_key = "customer" if resolved_kind == "customer" else "owner"
+        result = self._run_n_latest_verified(
+            service, field_key, resolved, limit,
+            pending.get("range_start"), pending.get("range_end"),
+            session_id, rid,
+        )
+        if result is None:
+            return self._unavailable_result(session_id, rid)
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        ctx.pop("pending_clarification", None)
+        ctx.pop("failed_topic_change", None)
+        self._sessions.commit_context(session_id, ctx, turn_version)
+        self._sessions.append(session_id, "user", "")
+        self._sessions.append(session_id, "assistant", result.answer)
+        self._commit_conversation_context(session_id, result, turn_version)
+        try:
+            result.meta = {**(result.meta or {}), "continued_pending": True,
+                           "session_version": int(turn_version)}
+        except Exception:  # noqa: BLE001 - meta stamping is best-effort
+            pass
+        return result
+
+    def _execute_count_correction(
+        self, session_id: str, name: str, limit: int,
+        last: dict, turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Re-run the immediately preceding retrieval with a corrected count.
+
+        Customer identity is re-resolved (fail closed); the stored filters
+        (range) and newest-first ordering are preserved.
+        """
+        rid = request_id or ""
+        service = self._incident_sql()
+        resolved_kind, resolved = self._resolve_stored_customer(service, "candidate", name)
+        if not resolved:
+            return self._followup_clarification(
+                f"مشتری یا مالکی با نام «{name}» پیدا نشد.",
+                "customer_not_found", session_id, rid,
+            )
+        field_key = "customer" if resolved_kind == "customer" else "owner"
+        result = self._run_n_latest_verified(
+            service, field_key, resolved, limit,
+            last.get("range_start"), last.get("range_end"),
+            session_id, rid,
+        )
+        if result is None:
+            return self._unavailable_result(session_id, rid)
+        self._sessions.append(session_id, "user", "")
+        self._sessions.append(session_id, "assistant", result.answer)
+        self._commit_conversation_context(session_id, result, turn_version)
+        try:
+            result.meta = {**(result.meta or {}), "corrected_count": True,
+                           "session_version": int(turn_version)}
+        except Exception:  # noqa: BLE001 - meta stamping is best-effort
+            pass
+        return result
+
+    def _execute_entity_choice(
+        self, session_id: str, reply_name: str,
+        pending: dict, turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Execute a retained ambiguous-customer retrieval (count preserved)."""
+        rid = request_id or ""
+        service = self._incident_sql()
+        resolved_kind, resolved = self._resolve_stored_customer(
+            service, "candidate", reply_name)
+        if not resolved:
+            return self._followup_clarification(
+                f"مشتری یا مالکی با نام «{reply_name}» پیدا نشد.",
+                "customer_not_found", session_id, rid,
+            )
+        field_key = "customer" if resolved_kind == "customer" else "owner"
+        route = str(pending.get("route") or "n_latest")
+        if route == "latest":
+            result = self._run_latest_entity_verified(
+                service, field_key, resolved,
+                pending.get("range_start"), pending.get("range_end"),
+                session_id, rid,
+            )
+        else:
+            try:
+                limit = int(pending.get("requested_count") or 1)
+            except (TypeError, ValueError):
+                limit = 1
+            result = self._run_n_latest_verified(
+                service, field_key, resolved, max(1, limit),
+                pending.get("range_start"), pending.get("range_end"),
+                session_id, rid,
+            )
+        if result is None:
+            return self._unavailable_result(session_id, rid)
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        ctx.pop("pending_clarification", None)
+        ctx.pop("failed_topic_change", None)
+        self._sessions.commit_context(session_id, ctx, turn_version)
+        self._sessions.append(session_id, "user", "")
+        self._sessions.append(session_id, "assistant", result.answer)
+        self._commit_conversation_context(session_id, result, turn_version)
+        try:
+            result.meta = {**(result.meta or {}), "continued_pending": True,
+                           "session_version": int(turn_version)}
+        except Exception:  # noqa: BLE001 - meta stamping is best-effort
+            pass
+        return result
+
     def _update_control_state(
         self, session_id: str, question: str, route_value: str,
         result: ChatResult, turn_version: int,
@@ -3039,14 +3491,16 @@ class ChatService:
         Reads only ``result.meta`` (handlers stamp ``topic_change`` with the
         failure category). A failed turn preserves old facts internally but
         marks them ineligible for implicit reuse; a later explicit success
-        with an explicit entity/scope replaces the marker. Returns the
-        mutation outcome (committed/rejected_stale/unchanged).
+        with an explicit entity/scope replaces the marker AND supersedes any
+        incompatible pending clarification, so a stale owner/status operation
+        can never leak into a later turn. Returns the mutation outcome
+        (committed/rejected_stale/unchanged).
         """
         from app.services.question_router import _norm
 
         meta = getattr(result, "meta", None) or {}
         qn = _norm(question or "")
-        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         dirty = False
         outcome = "unchanged"
         topic_change = meta.get("topic_change")
@@ -3062,6 +3516,9 @@ class ChatService:
         elif meta.get("query_executed") is True and self._is_explicit_new_turn(question, qn):
             if ctx.get("failed_topic_change") is not None:
                 ctx.pop("failed_topic_change", None)
+                dirty = True
+            if ctx.get("pending_clarification") is not None:
+                ctx.pop("pending_clarification", None)
                 dirty = True
         if dirty:
             ok = self._sessions.commit_context(session_id, ctx, turn_version)
@@ -3155,6 +3612,219 @@ class ChatService:
             format_ambiguous_ticket_clarification(tickets),
             "ambiguous_ticket_reference", session_id, rid)
 
+    def _clarify_count(
+        self, entity: dict | None, requested: int | None, reason: str,
+        session_id: str, request_id: str, turn_version: int,
+        range_start: str | None, range_end: str | None,
+    ) -> ChatResult:
+        """Invalid-count clarification for N-latest asks (zero SQL).
+
+        Stores a ``count_choice`` pending with the best-effort customer so a
+        later standalone count fragment («۳ تا») can execute the retained
+        retrieval. Never guesses, never queries business data.
+        """
+        from app.services.incident_sql import N_LATEST_MAX
+
+        rid = request_id or ""
+        entity = entity or {}
+        kind = str(entity.get("kind") or "").strip()
+        raw_name = str(entity.get("name") or "").strip()
+        keep = kind in ("customer", "owner", "candidate") and bool(raw_name)
+        if reason == "excessive_count":
+            text = (
+                f"«{requested}» بیشتر از حداکثر {N_LATEST_MAX} تیکت است. "
+                f"لطفاً عدد ۱ تا {N_LATEST_MAX} بگویید."
+            )
+        elif reason == "invalid_count":
+            text = (
+                "تعداد درخواستی نامعتبر است. "
+                f"لطفاً عدد ۱ تا {N_LATEST_MAX} بگویید؛ مثلاً «۳ تیکت آخر»."
+            )
+        elif reason == "conflicting_count":
+            text = (
+                "در یک درخواست دو عدد متفاوت آمده است. "
+                "منظورتان چند تیکت آخر است؟"
+            )
+        elif reason == "unsupported_qualifier":
+            text = (
+                "این درخواست فیلتری دارد که در فهرست «N تیکت آخر» اعمال "
+                "نمی‌شود. لطفاً بدون فیلتر بپرسید یا فیلتر را جداگانه مطرح کنید."
+            )
+        else:
+            text = (
+                "نتوانستم تعداد درخواستی را به ابزار اجرا برسانم. "
+                "لطفاً دوباره با یک عدد مشخص بپرسید."
+            )
+        if keep and raw_name:
+            text += f" مشتری: «{raw_name}»."
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        failed = ctx.get("failed_topic_change") if isinstance(ctx.get("failed_topic_change"), dict) else None
+        pending = {
+            "type": "count_choice",
+            "kind": kind if keep else None,
+            "name": raw_name if keep else None,
+            "route": "n_latest",
+            "invalid_reason": reason,
+            "range_start": range_start,
+            "range_end": range_end,
+            "created_turn": int(turn_version),
+            "origin": "count_clarification",
+        }
+        self._store_pending(session_id, pending, failed, turn_version)
+        return self._followup_clarification(text, f"count_{reason}", session_id, rid)
+
+    def _clarify_entity_choice(
+        self, raw_name: str, owners: list, customers: list, route: str,
+        requested_count: int, session_id: str, request_id: str,
+        turn_version: int, range_start: str | None, range_end: str | None,
+    ) -> ChatResult:
+        """Ambiguous-customer clarification for a NEW explicit request.
+
+        Retains the operation (route + count + filters) in an
+        ``entity_choice`` pending so naming one candidate resumes exactly
+        what was asked. Old Alpha state is never resumed here. Zero SQL.
+        """
+        from app.services.incident_sql import _find_entity_matches
+
+        rid = request_id or ""
+        candidates: list[str] = []
+        for pool in (customers, owners):
+            try:
+                best, alt = _find_entity_matches(raw_name, pool)
+            except Exception:  # noqa: BLE001 - fail closed on matcher errors
+                best, alt = None, None
+            for value in (best, alt):
+                if value and value not in candidates:
+                    candidates.append(value)
+        candidates = candidates[:3]
+        if not candidates:
+            return self._followup_clarification(
+                f"مشتری یا مالکی با نام «{raw_name}» پیدا نشد.",
+                "customer_not_found", session_id, rid,
+            )
+        if route == "n_latest":
+            op_text = f"«{requested_count} تیکت آخر»"
+        else:
+            op_text = "«آخرین تیکت»"
+        options = " یا ".join(f"«{c}»" for c in candidates)
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        failed = ctx.get("failed_topic_change") if isinstance(ctx.get("failed_topic_change"), dict) else None
+        pending = {
+            "type": "entity_choice",
+            "candidates": list(candidates),
+            "kind_hint": "candidate",
+            "requested_count": int(requested_count),
+            "route": route,
+            "range_start": range_start,
+            "range_end": range_end,
+            "created_turn": int(turn_version),
+            "origin": "ambiguous_customer",
+        }
+        self._store_pending(session_id, pending, failed, turn_version)
+        return self._followup_clarification(
+            f"منظورتان کدام است؟ {options}. "
+            f"نام دقیق را بگویید تا {op_text} همان را نمایش دهم.",
+            "ambiguous_customer", session_id, rid)
+
+    def _resolve_stored_customer(
+        self, service, kind: str | None, name: str | None,
+    ) -> tuple[str | None, str | None]:
+        """Re-resolve a stored customer name (freshness + authz recheck).
+
+        Returns ``(kind, canonical_name)`` or ``(None, None)`` when the name
+        no longer resolves. Never guesses, never falls back to another scope.
+        """
+        from app.services.incident_sql import _resolve_with_lists, disambiguate_entity
+
+        name = (name or "").strip()
+        if not name:
+            return None, None
+        try:
+            owners, customers = service.distinct_entity_lists()
+        except Exception:  # noqa: BLE001
+            return None, None
+        try:
+            if (kind or "candidate") == "candidate":
+                resolved_kind, resolved, _note = disambiguate_entity(name, owners, customers)
+                if resolved_kind == "none" or not resolved:
+                    return None, None
+                return resolved_kind, resolved
+            hint = "customer" if kind == "customer" else "owner"
+            resolved_kind, resolved, _note = _resolve_with_lists(hint, name, owners, customers)
+            if not resolved:
+                return None, None
+            return resolved_kind, resolved
+        except Exception:  # noqa: BLE001
+            return None, None
+
+    def _run_n_latest_verified(
+        self, service, field_key: str, name: str, limit: int,
+        range_start: str | None, range_end: str | None,
+        session_id: str, request_id: str,
+    ) -> ChatResult | None:
+        """Execute a bounded N-latest list for an already-resolved name.
+
+        Shared by the routed N-latest path (via the branch above) and by
+        pending-reply continuations, so both observe the same tool, limit,
+        ordering, formatting and context-commit contract. Returns ``None``
+        only on tool failure (caller clarifies fail-closed).
+        """
+        from app.services.incident_sql import format_ticket_list_answer
+
+        rid = request_id or ""
+        try:
+            rows, meta = service.latest_incidents_by_entity(
+                field_key, name, limit, range_start, range_end)
+            labels = service.incident_status_labels(
+                {r.get("status") for r in rows if r.get("status") is not None})
+        except Exception:  # noqa: BLE001
+            logger.warning("[N_LATEST] tool failed request_id=%s", rid or "-")
+            return None
+        for row in rows:
+            code = str(row.get("status") or "")
+            if code:
+                row["status_label"] = labels.get(code, "")
+        return ChatResult(
+            answer=format_ticket_list_answer(rows, name, limit),
+            kind="incident_sql", sources=[],
+            table={"columns": list(rows[0].keys()) if rows else [], "rows": rows},
+            meta={**(meta or {}), "route": "INCIDENT_N_LATEST_SQL",
+                   "requested_count": limit,
+                   "retrieval_range": {"start": range_start, "end": range_end},
+                   "context_customer": name,
+                   "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]},
+            session_id=session_id,
+        )
+
+    def _run_latest_entity_verified(
+        self, service, field_key: str, name: str,
+        range_start: str | None, range_end: str | None,
+        session_id: str, request_id: str,
+    ) -> ChatResult | None:
+        """Execute a singular latest-ticket retrieval for a resolved name."""
+        from app.services.incident_sql import format_latest_entity_answer
+
+        rid = request_id or ""
+        try:
+            row, meta = service.latest_incident_by_entity(
+                field_key, name, start_date=range_start, end_date=range_end)
+        except Exception:  # noqa: BLE001
+            logger.warning("[LATEST_ENTITY] tool failed request_id=%s", rid or "-")
+            return None
+        table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
+        if row:
+            meta = {**meta, "route": "INCIDENT_LATEST_ENTITY_SQL",
+                    "context_customer": row.get("customer") or name,
+                    "context_record": _record_to_context_row(row),
+                    "requested_count": 1,
+                    "retrieval_range": {"start": range_start, "end": range_end}}
+        return ChatResult(
+            answer=format_latest_entity_answer(
+                "customer" if field_key == "customer" else "owner", name, row),
+            kind="incident_sql", sources=[], table=table, meta=meta,
+            session_id=session_id,
+        )
+
     def _refresh_record_for_answer(
         self, service, ticket_id: str, session_id: str, turn_version: int,
     ) -> tuple[dict | None, int, str]:
@@ -3169,7 +3839,7 @@ class ChatService:
         except Exception:  # noqa: BLE001
             return None, 0, "error"
         if not fresh:
-            ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
             record = ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None
             if record and str(record.get("ticket") or "") == str(ticket_id):
                 ctx["last_record"] = None
@@ -3227,7 +3897,7 @@ class ChatService:
             labels = service.incident_status_labels(
                 {fresh.get("status")} if fresh.get("status") is not None else set())
             sql_calls = used + (1 if fresh.get("status") is not None else 0)
-            ctx2 = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            ctx2 = _snapshot_context(self._sessions.get_conversation_context(session_id))
             ctx2["last_record"] = _record_to_context_row(fresh)
             self._sessions.commit_context(session_id, ctx2, turn_version)
             return self._finalize_followup(
@@ -3462,7 +4132,7 @@ class ChatService:
                     "selected_record_unavailable", session_id, rid,
                 )
             record = _record_to_context_row(fresh) or record
-            ctx2 = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            ctx2 = _snapshot_context(self._sessions.get_conversation_context(session_id))
             ctx2["last_record"] = _record_to_context_row(fresh)
             self._sessions.commit_context(session_id, ctx2, turn_version)
             if intent == "date":
@@ -3528,9 +4198,10 @@ class ChatService:
         """Record a successfully resolved follow-up customer (no SQL).
 
         Preserves any active comparison (ordinal navigation must not erase
-        it); only updates current/recent customer. Version-guarded.
+        it); only updates current/recent customer. Version-guarded on a
+        detached snapshot.
         """
-        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         _push_recent_customer(ctx, name)
         ok = self._sessions.commit_context(session_id, ctx, expected_version)
         return "committed" if ok else "rejected_stale"
@@ -3747,7 +4418,9 @@ class ChatService:
         previous valid context intact.
 
         The write is version-guarded: returns ``"committed"``,
-        ``"rejected_stale"`` or ``"unchanged"`` for meta stamping.
+        ``"rejected_stale"`` or ``"unchanged"`` for meta stamping. All
+        mutations apply to a detached snapshot, so a stale turn cannot dirty
+        live state before its rejection.
         """
         meta = getattr(result, "meta", None) or {}
         if meta.get("query_executed") is not True:
@@ -3757,8 +4430,12 @@ class ChatService:
         rows = table.get("rows") or []
         customer = meta.get("context_customer")
         customer = customer.strip() if isinstance(customer, str) else ""
-        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         dirty = False
+        # last_retrieval eligibility for short count corrections («۳ تا»):
+        # only a directly returned row-bearing latest retrieval qualifies,
+        # with its filters (range) pinned. Anything else leaves it untouched.
+        retrieval_range = meta.get("retrieval_range") if isinstance(meta.get("retrieval_range"), dict) else {}
         # A successful single-record turn replaces record pointers, but an
         # active comparison coexists (matrix 20): ticket ordinals bind the
         # record/set while customer ordinals bind the comparison.
@@ -3770,6 +4447,13 @@ class ChatService:
                 ctx["last_record"] = record
                 ctx["last_result_set"] = None
                 dirty = True
+                if route == "INCIDENT_LATEST_ENTITY_SQL" and customer:
+                    ctx["last_retrieval"] = {
+                        "route": route, "name": customer,
+                        "turn": int(expected_version),
+                        "range_start": retrieval_range.get("start"),
+                        "range_end": retrieval_range.get("end"),
+                    }
             elif customer:
                 # Explicit customer switch (possibly zero-row): replace scope,
                 # invalidate stale record/set pointers. Comparison coexists.
@@ -3790,6 +4474,13 @@ class ChatService:
                 ctx["last_result_set"] = {"tickets": tickets, "count": len(tickets),
                                           "version": int(expected_version)}
                 dirty = True
+                if route == "INCIDENT_N_LATEST_SQL" and customer and tickets:
+                    ctx["last_retrieval"] = {
+                        "route": route, "name": customer,
+                        "turn": int(expected_version),
+                        "range_start": retrieval_range.get("start"),
+                        "range_end": retrieval_range.get("end"),
+                    }
         elif route == "COMPANY_360" and meta.get("found") and customer:
             _push_recent_customer(ctx, customer)
             dirty = True
@@ -4118,6 +4809,7 @@ class ChatService:
                     question, history, session_id, max_tokens=budget,
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
+                    turn_version=turn_version,
                 )
             logger.info(
                 "[STREAM] sql_gen_completed request_id=%s elapsed_ms=%d route=%s handled=%s",

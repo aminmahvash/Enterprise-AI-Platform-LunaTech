@@ -264,9 +264,14 @@ def missing_conditions(extracted: FilterSet, applied: FilterSet) -> dict[str, se
         if dropped:
             missing[dimension] = dropped
     if missing:
+        # Safe diagnostics only: dimension names, dropped-value counts and a
+        # stable rule id. Raw values (customer names, dates, phrases) must
+        # never reach logs at any level.
         logger.info(
-            "[FILTER_COVERAGE] missing=%s",
-            {dim: sorted(values) for dim, values in missing.items()},
+            "[FILTER_COVERAGE] rule=%s missing_dimensions=%s dropped_counts=%s",
+            "filter_coverage_v1",
+            sorted(missing),
+            {dim: len(values) for dim, values in missing.items()},
         )
     else:
         logger.info("[FILTER_COVERAGE] ok (no missing conditions)")
