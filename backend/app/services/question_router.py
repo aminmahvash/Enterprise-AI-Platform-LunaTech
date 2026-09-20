@@ -534,8 +534,6 @@ _CUSTOMER_REF_WORDS = ("این مشتری", "مشتری فعلی", "مشتری �
 # follow-up, «خلاصه گزارش ماه» is not. Substring matching would misfire on
 # words like «باشگاه», so these are whole-token checks at the call site.
 _BARE_REF_TOKENS = ("اش", "شان", "این", "آن", "همین", "همون", "قبلی")
-# Unicode-letter boundaries (same rule as crm_vocabulary.contains_word): «اول»
-# inside «جداول» must never count as an ordinal.
 _ORDINAL_CUSTOMER_RE = re.compile(
     r"(?<![^\W\d_])(?:مشتری\s+)?(?:اول|دوم|سوم|اولی|دومی|سومی)(?![^\W\d_])",
     re.IGNORECASE,
@@ -576,6 +574,41 @@ def _has_bare_ref(q: str) -> bool:
     return any(_contains_word(q, t) for t in _BARE_REF_TOKENS)
 
 
+_TICKET_ORDINAL_MAP = (
+    ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
+    ("اولی", 1), ("دومی", 2), ("سومی", 3),
+    ("اولین", 1), ("دومین", 2), ("سومین", 3),
+)
+_TICKET_NOUNS = ("تیکت", "کیس", "case", "مورد", "رکورد")
+
+
+def _ticket_ordinal_index(q: str) -> int | None:
+    """Ordinal bound to an explicit ticket noun («تیکت دوم», «اولین تیکت»).
+
+    Whole-token matching only, so «جداول»-style collisions are impossible.
+    Returns None when no ticket-noun ordinal is present.
+    """
+    has_noun = any(_contains_word(q, w) for w in _TICKET_NOUNS)
+    if not has_noun:
+        return None
+    for word, index in _TICKET_ORDINAL_MAP:
+        if _contains_word(q, word):
+            return index
+    return None
+
+
+def _bare_ordinal_index(q: str) -> int | None:
+    """Bare pronominal ordinal («اولی», «همان اولی») with no noun attached."""
+    if any(_contains_word(q, w) for w in _TICKET_NOUNS):
+        return None
+    if _contains_word(q, "مشتری") or _contains_word(q, "شرکت"):
+        return None
+    for word, index in (("اولی", 1), ("دومی", 2), ("سومی", 3)):
+        if _contains_word(q, word):
+            return index
+    return None
+
+
 def _detect_incident_followup(question: str, q: str) -> dict | None:
     """Detect a deterministic incident follow-up shape (Route A).
 
@@ -608,7 +641,20 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         return None
 
     ordinal_match = _ORDINAL_CUSTOMER_RE.search(q)
-    has_customer_ref = any(t in q for t in _CUSTOMER_REF_WORDS) or ordinal_match is not None
+    # A date frame («از اول شهریور ...») is never an ordinal reference, even
+    # though it contains «اول». Date questions keep their legacy routes.
+    has_date_frame = bool(_RELATIVE_DATE_RE.search(q)) or any(
+        m.replace("آ", "ا") in q for m in timefilter.JALALI_MONTHS
+    )
+    # Customer ordinals need a customer/company noun («مشتری دوم»); bare
+    # pronouns («اولی») are resolved by the handler against whatever single
+    # referent is unambiguous. Ticket ordinals («تیکت دوم») are handled
+    # separately below -- they must never become customer ordinals.
+    has_customer_noun = _contains_word(q, "مشتری") or _contains_word(q, "شرکت")
+    has_customer_ref = (
+        any(t in q for t in _CUSTOMER_REF_WORDS)
+        or (ordinal_match is not None and has_customer_noun)
+    )
 
     is_summary = any(t in q for t in _FOLLOWUP_SUMMARY_WORDS)
     is_owner = any(t in q for t in _FOLLOWUP_OWNER_WORDS)
@@ -623,9 +669,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     if has_customer_ref and not ticket_ref:
         if any(t in q for t in _RANKING_TERMS) or any(t in q for t in _BREAKDOWN_TERMS):
             return None
-        if _RELATIVE_DATE_RE.search(q) or any(
-            m.replace("آ", "ا") in q for m in timefilter.JALALI_MONTHS
-        ):
+        if has_date_frame:
             return None
         ordinal = None
         if ordinal_match:
@@ -634,6 +678,31 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         return {"intent": "customer", "scope": "ordinal" if ordinal else "current",
                 "ordinal": ordinal}
     if not ticket_ref:
+        # Explicit ticket ordinals («تیکت اول», «مورد دوم», «اولین تیکت»)
+        # bind the displayed ticket set in the handler. Never a customer.
+        # Skipped inside date frames («از اول شهریور») to protect date routes.
+        _explicit_ticket_ord = None if has_date_frame else _ticket_ordinal_index(q)
+        if _explicit_ticket_ord is not None:
+            op = ("owner" if is_owner else "status" if is_status else "date"
+                  if is_date else "summary" if is_summary else None)
+            return {"intent": op or "summary", "scope": "ticket_ordinal",
+                    "ordinal": _explicit_ticket_ord}
+        # Bare ordinals («اولی») resolve only with one unambiguous referent;
+        # the handler clarifies when both a set and a comparison apply.
+        # Skipped inside date frames for the same reason as above.
+        _bare_ord = None if has_date_frame else _bare_ordinal_index(q)
+        if _bare_ord is not None:
+            op = ("owner" if is_owner else "status" if is_status else "date"
+                  if is_date else "summary" if is_summary else "unknown")
+            return {"intent": op, "scope": "bare_ordinal", "ordinal": _bare_ord}
+        # Temporal record references («تیکت اخیر», «آخرین مورد») bind inside
+        # the active scope: the newest in-scope ticket, or the last displayed
+        # item. Bare «آخرین تیکت»/«جدیدترین تیکت» keep their whole-system
+        # latest routes (pinned behavior); only these scoped forms are new.
+        if _contains_word(q, "تیکت اخیر"):
+            return {"intent": "temporal", "scope": "recent", "ordinal": None}
+        if _contains_word(q, "آخرین مورد") or _contains_word(q, "اخرین مورد"):
+            return {"intent": "temporal", "scope": "last_item", "ordinal": None}
         # Comparison-context follow-ups: answerable only from an ACTIVE
         # two-customer comparison (the handler clarifies without one).
         # Explicit entities are already excluded above, so these shapes

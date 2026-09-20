@@ -69,8 +69,11 @@ B2 = {"ticket": "T-011", "title": "Beta two", "description": "Beta body two",
 B3 = {"ticket": "T-012", "title": "Beta three", "description": "Beta body three",
       "created": "2026-07-01", "owner": "مالک بتا", "customer": "بتا",
       "status": 2, "state": 1}
-ROWS = {"alpha": [dict(A1), dict(A2)], "beta": [dict(B1), dict(B2), dict(B3)]}
-COUNTS = {"alpha": 2, "beta": 3}
+B4 = {"ticket": "T-014", "title": "Beta four", "description": "Beta body four",
+      "created": "2026-08-01", "owner": "مالک بتا", "customer": "بتا",
+      "status": 1, "state": 0}
+ROWS = {"alpha": [dict(A1), dict(A2)], "beta": [dict(B1), dict(B2), dict(B3), dict(B4)]}
+COUNTS = {"alpha": 2, "beta": 4}
 OWNERS = ["مالک آلفا", "مالک بتا"]
 CUSTOMERS = ["آلفا", "بتا", "گاما"]
 LABELS = {"1": "باز", "2": "بسته"}
@@ -88,6 +91,12 @@ class _FakeSqlClient:
 
     def qualified_table(self, table, database=None):
         return "[dbo].[StringMap]"
+
+
+def _ordered(rows: list[dict]) -> list[dict]:
+    """Deterministic newest-first order (created DESC, ticket DESC tiebreak)."""
+    return sorted(rows, key=lambda r: (str(r.get("created") or ""), str(r.get("ticket") or "")),
+                reverse=True)
 
 
 def _customer_of(params) -> str:
@@ -119,17 +128,24 @@ def _fake_execute(self, sql, params, table, max_rows):
     if "COUNT(*)" in s:
         key = _customer_of(params)
         return ([{"total_count": COUNTS.get(key, 0)}], meta)
+    if "TOP 1" in s and params and all("%" not in str(p) for p in params):
+        wanted = {str(p).strip() for p in params}
+        for rows in ROWS.values():
+            for r in rows:
+                if str(r.get("ticket")) in wanted:
+                    return ([dict(r)], meta)
+        return ([], meta)
     if "TOP 1" in s:
         key = _customer_of(params)
-        rows = ROWS.get(key, [])
-        return ([dict(rows[0])] if rows else [], meta)
+        rows = _ordered([dict(r) for r in ROWS.get(key, [])])
+        return ([rows[0]] if rows else [], meta)
     if "TOP " in s and "LIKE ?" in s:
         import re as _re
 
         key = _customer_of(params)
         m = _re.search(r"TOP (\d+)", s)
         limit = int(m.group(1)) if m else 50
-        return ([dict(r) for r in ROWS.get(key, [])[:limit]], meta)
+        return (_ordered([dict(r) for r in ROWS.get(key, [])])[:limit], meta)
     if "IN (" in s and "TICKETNUMBER" in s:
         wanted = {str(p).strip() for p in (params or []) if str(p).strip()}
         found = [dict(r) for rows in ROWS.values() for r in rows if str(r.get("ticket")) in wanted]
@@ -139,10 +155,19 @@ def _fake_execute(self, sql, params, table, max_rows):
 
 @contextmanager
 def _incident_stubs():
-    with patch.object(_S, "_mapping", lambda self, table=None: MAPPING), \
-         patch.object(_S, "_execute", _fake_execute), \
-         patch.object(_S, "_sql", lambda self: _FakeSqlClient()):
-        yield
+    # Order-independence: the module-global DISTINCT-name cache may hold rows
+    # from an earlier (possibly unstubbed) lookup. Clear it on entry and exit
+    # so every test resolves against the synthetic fixtures only.
+    from app.services.incident_sql import _ENTITY_LIST_CACHE
+
+    _ENTITY_LIST_CACHE.clear()
+    try:
+        with patch.object(_S, "_mapping", lambda self, table=None: MAPPING), \
+             patch.object(_S, "_execute", _fake_execute), \
+             patch.object(_S, "_sql", lambda self: _FakeSqlClient()):
+            yield
+    finally:
+        _ENTITY_LIST_CACHE.clear()
 
 
 def _boom(calls: list):
@@ -336,7 +361,15 @@ def test_scenario_d_explicit_replacement() -> None:
 
 
 def test_scenario_e_failed_lookup_preserves() -> None:
-    """Scenario E: failed lookup keeps the last successful context."""
+    """Scenario E: failed lookup blocks silent reuse; confirmation resumes.
+
+    REPLACED expectation (§16.5): the old suite asserted that T3 silently
+    answered from the previous Alpha record after a failed Beta lookup.
+    That is exactly the unsafe behavior corrected here -- T3 must propose
+    an explicit return, and only a confirmation resumes the owner question.
+    The original scenario (failed lookup keeps prior context internally)
+    is retained via the failed_topic_change marker assertions.
+    """
     print("E) failed lookup preserves context")
     for runner in ("ask", "stream"):
         service = build_chat_service()
@@ -346,12 +379,19 @@ def test_scenario_e_failed_lookup_preserves() -> None:
             kind, meta, answer = _turn(
                 service, runner, "آخرین تیکت مشتری نام‌ساختگی-آزمایشی", sid)
         check(f"{runner} T2 not found", "پیدا نشد" in answer, True)
-        # Not-found runs its (empty) query honestly, but must not touch context.
+        # Prior context is preserved internally but marked ineligible.
         check(f"{runner} T2 ctx kept", (_ctx(service, sid).get("last_record") or {}).get("ticket"), "T-001")
+        check_true(f"{runner} T2 marker set",
+                   bool((_ctx(service, sid).get("failed_topic_change") or {}).get("category")),
+                   _ctx(service, sid))
         with _incident_stubs(), _company_stubs():
             kind, meta, answer = _turn(service, runner, "مسئول این تیکت کیست؟", sid)
-        check(f"{runner} T3 kind", kind, "incident_sql")
-        check_true(f"{runner} T3 alpha owner", "مالک آلفا" in answer, answer[:140])
+        check(f"{runner} T3 proposes", kind, "clarification")
+        check_true(f"{runner} T3 no silent answer", "مالک آلفا" not in answer, answer[:160])
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "بله", sid)
+        check(f"{runner} T4 resumes", kind, "incident_sql")
+        check_true(f"{runner} T4 alpha owner", "مالک آلفا" in answer, answer[:160])
 
 
 def test_scenario_f_comparison_and_ordinal() -> None:
@@ -549,6 +589,511 @@ def test_registered_in_main() -> None:
     check("all tests wired", defined, wired)
 
 
+def test_matrix_ordinal_pending() -> None:
+    """Matrix 1: pending status + «تیکت اول» continues the operation."""
+    print("M1) ordinal continues pending status")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx1-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "سه تیکت آخر آلفا", sid)
+            kind, meta, answer = _turn(service, runner, "آیا هنوز بازه", sid)
+            check(f"{runner} pending clarifies", kind, "clarification")
+            pending = (_ctx(service, sid).get("pending_clarification") or {})
+            check(f"{runner} pending type", pending.get("type"), "which_ticket")
+            check(f"{runner} pending choices",
+                  [c.get("ticket") for c in pending.get("choices") or []],
+                  ["T-001", "T-002"])
+            check(f"{runner} pending op", (pending.get("operation") or {}).get("intent"), "status")
+            check_true(f"{runner} pending scope",
+                       bool((pending.get("scope") or {}).get("customer")), pending.get("scope"))
+            check_true(f"{runner} pending asks which",
+                       "T-001" in answer and "T-002" in answer, answer[:160])
+            kind, meta, answer = _turn(service, runner, "تیکت اول", sid)
+        check(f"{runner} continues", kind, "incident_sql")
+        check_true(f"{runner} first ticket", "T-001" in answer, answer[:160])
+        check_true(f"{runner} status answered", "باز" in answer, answer[:160])
+        check_true(f"{runner} no comparison", "مقایسه" not in answer, answer[:160])
+
+
+def test_matrix_bare_ordinal() -> None:
+    """Matrix 2: bare «اولی» after clarification continues identically."""
+    print("M2) bare ordinal continues pending")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx2-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "سه تیکت آخر آلفا", sid)
+            _turn(service, runner, "آیا هنوز بازه", sid)
+            kind, meta, answer = _turn(service, runner, "اولی", sid)
+        check(f"{runner} continues", kind, "incident_sql")
+        check_true(f"{runner} first ticket", "T-001" in answer, answer[:160])
+
+
+def test_matrix_direct_ticket_ordinal() -> None:
+    """Matrix 3: «تیکت اول هنوز باز است؟» binds the displayed first ticket."""
+    print("M3) direct ticket ordinal")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx3-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "پنج تیکت آخر بتا", sid)
+            kind, meta, answer = _turn(service, runner, "تیکت اول هنوز باز است؟", sid)
+        check(f"{runner} binds", kind, "incident_sql")
+        check_true(f"{runner} newest ticket", "T-010" in answer, answer[:160])
+        check_true(f"{runner} verified status", "باز" in answer, answer[:160])
+
+
+def test_matrix_second_ticket() -> None:
+    """Matrix 4: «وضعیت تیکت دوم چیست؟» binds the second displayed ticket."""
+    print("M4) second ticket status")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx4-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "پنج تیکت آخر بتا", sid)
+            kind, meta, answer = _turn(service, runner, "وضعیت تیکت دوم چیست؟", sid)
+        check(f"{runner} binds second", kind, "incident_sql")
+        check_true(f"{runner} tiebreak ticket", "T-014" in answer, answer[:160])
+
+
+def test_matrix_out_of_range() -> None:
+    """Matrix 5: out-of-range ordinal clarifies; pending stays usable."""
+    print("M5) out-of-range ordinal")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx5-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "سه تیکت آخر آلفا", sid)
+            _turn(service, runner, "آیا هنوز بازه", sid)
+            calls: list = []
+            with patch.object(_S, "_execute", side_effect=_boom(calls)):
+                kind, meta, answer = _turn(service, runner, "تیکت سوم", sid)
+        check(f"{runner} clarifies", kind, "clarification")
+        check(f"{runner} qe false", meta.get("query_executed"), False)
+        check_true(f"{runner} zero business SQL", len(calls) == 0, "")
+        check_true(f"{runner} pending kept",
+                   (_ctx(service, sid).get("pending_clarification") or {}).get("type") == "which_ticket",
+                   _ctx(service, sid))
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "تیکت دوم", sid)
+        check(f"{runner} recovers", kind, "incident_sql")
+        check_true(f"{runner} second ticket", "T-002" in answer, answer[:160])
+
+
+def test_matrix_recent_ticket() -> None:
+    """Matrix 6: «تیکت اخیر» keeps Alpha scope with no customer lookup."""
+    print("M6) recent ticket reference")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx6-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "سه تیکت آخر آلفا", sid)
+            calls: list = []
+            orig = _S._execute
+
+            def _recording(self, sql, params, table, max_rows):
+                calls.append((sql, [str(p) for p in (params or [])]))
+                return orig(self, sql, params, table, max_rows)
+
+            with patch.object(_S, "_execute", _recording):
+                kind, meta, answer = _turn(service, runner, "تیکت اخیر", sid)
+        check(f"{runner} binds", kind, "incident_sql")
+        check_true(f"{runner} newest", "T-001" in answer, answer[:160])
+        check_true(f"{runner} no LIKE lookup",
+                   all("LIKE ?" not in sql for sql, _p in calls), calls)
+
+
+def test_matrix_recent_no_scope() -> None:
+    """Matrix 6b: «تیکت اخیر» with no context clarifies, zero business SQL."""
+    print("M6b) recent reference without scope")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx6b-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            calls: list = []
+            with patch.object(_S, "_execute", side_effect=_boom(calls)):
+                kind, meta, answer = _turn(service, runner, "تیکت اخیر", sid)
+        check(f"{runner} clarifies", kind, "clarification")
+        check(f"{runner} qe false", meta.get("query_executed"), False)
+        check_true(f"{runner} zero business SQL", len(calls) == 0, "")
+        check_true(f"{runner} no ticket answered",
+                   "T-001" not in answer and "T-010" not in answer, answer[:160])
+
+
+def test_matrix_last_vs_newest() -> None:
+    """Matrix 7/8: pending «آخرین تیکت» continues; last item is positional."""
+    print("M7/8) last-item versus newest")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx78-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "پنج تیکت آخر بتا", sid)
+            _turn(service, runner, "آیا هنوز بازه", sid)
+            kind, meta, answer = _turn(service, runner, "منظورم آخرین تیکت است", sid)
+        check(f"{runner} newest continues", kind, "incident_sql")
+        check_true(f"{runner} newest ticket", "T-010" in answer, answer[:160])
+        check_true(f"{runner} pending status continued", "باز" in answer, answer[:160])
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "آخرین مورد", sid)
+        check(f"{runner} last item", kind, "incident_sql")
+        check_true(f"{runner} positional last", "T-012" in answer, answer[:160])
+        check_true(f"{runner} distinct from newest", "T-010" not in answer, answer[:160])
+
+
+def test_matrix_explicit_name_rule() -> None:
+    """Matrix 9: explicit «مشتری با نام …» follows explicit-name rules."""
+    print("M9) explicit-name syntax")
+    decision = get_question_router().classify("مشتری با نام «تیکت اخیر»")
+    check_true("not a ticket reference",
+               decision.route != QuestionRoute.INCIDENT_FOLLOWUP_SQL, decision.route)
+    service = build_chat_service()
+    sid = f"mx9-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        kind, meta, answer = _turn(service, "ask", "مشتری با نام «تیکت اخیر»", sid)
+    check_true("no ticket record answer",
+               "T-001" not in answer and "T-010" not in answer, answer[:160])
+
+
+def test_matrix_failed_confirm() -> None:
+    """Matrix 10: failed lookup -> pronoun -> confirmation resumes owner op."""
+    print("M10) failed topic change with confirmation")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx10-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "آخرین تیکت آلفا", sid)
+            kind, meta, answer = _turn(service, runner, "آخرین تیکت ناموجود", sid)
+        check(f"{runner} T2 not found", "پیدا نشد" in answer, True)
+        failed = _ctx(service, sid).get("failed_topic_change") or {}
+        check_true(f"{runner} marker set", bool(failed.get("category")), failed)
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "مسئول این تیکت کیست؟", sid)
+        check(f"{runner} T3 proposes", kind, "clarification")
+        check_true(f"{runner} T3 no silent answer", "مالک آلفا" not in answer, answer[:160])
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "بله، همان قبلی", sid)
+        check(f"{runner} T4 resumes", kind, "incident_sql")
+        check_true(f"{runner} T4 owner labeled", "مالک آلفا" in answer, answer[:160])
+        check_true(f"{runner} T4 same ticket", "T-001" in answer, answer[:160])
+
+
+def test_matrix_no_ticket_customer() -> None:
+    """Matrix 11: valid customer, no ticket -> distinct wording, no reuse."""
+    print("M11) customer without tickets")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx11-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "آخرین تیکت آلفا", sid)
+            kind, meta, answer = _turn(service, runner, "آخرین تیکت گاما", sid)
+        check_true(f"{runner} no-ticket wording",
+                   "پیدا نشد" in answer and "مشتری یا مالکی" not in answer, answer[:160])
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "مسئول این تیکت کیست؟", sid)
+        check(f"{runner} T3 clarifies", kind, "clarification")
+        check_true(f"{runner} no silent alpha", "مالک آلفا" not in answer, answer[:160])
+
+
+def test_matrix_source_failure() -> None:
+    """Matrix 12: tool failure during topic change is safe and contained."""
+    print("M12) source failure during topic change")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx12-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "آخرین تیکت آلفا", sid)
+        with patch.object(_S, "_mapping", lambda self, table=None: MAPPING), \
+             patch.object(_S, "_execute", side_effect=RuntimeError("db down")):
+            kind, meta, answer = _turn(service, runner, "آخرین تیکت بتا", sid)
+        check(f"{runner} safe error", meta.get("query_executed"), False)
+        failed = _ctx(service, sid).get("failed_topic_change") or {}
+        check(f"{runner} marker category", failed.get("category"), "source_unavailable")
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "مسئول این تیکت کیست؟", sid)
+        check(f"{runner} proposes, not answers", kind, "clarification")
+        check_true(f"{runner} old not reactivated", "مالک آلفا" not in answer, answer[:160])
+
+
+def test_matrix_explicit_switch() -> None:
+    """Matrix 13: explicit Alpha->Beta switch deactivates Alpha pointers."""
+    print("M13) explicit switch deactivates old pointers")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx13-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "آخرین تیکت آلفا", sid)
+            _turn(service, runner, "آخرین تیکت بتا", sid)
+            kind, meta, answer = _turn(service, runner, "مسئولش کیست؟", sid)
+        check(f"{runner} beta owner", kind, "incident_sql")
+        check_true(f"{runner} owner beta", "مالک بتا" in answer, answer[:160])
+        check_true(f"{runner} no alpha", "T-001" not in answer and "مالک آلفا" not in answer,
+                   answer[:160])
+
+
+def test_matrix_override_operation() -> None:
+    """Matrix 14: explicit operation in a reply overrides the pending one."""
+    print("M14) operation override")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx14-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "پنج تیکت آخر بتا", sid)
+            _turn(service, runner, "آیا هنوز بازه", sid)
+            kind, meta, answer = _turn(service, runner, "مالک تیکت دوم کیست؟", sid)
+        check(f"{runner} answers owner", kind, "incident_sql")
+        check_true(f"{runner} second ticket", "T-014" in answer, answer[:160])
+        check_true(f"{runner} owner not status", "مالک بتا" in answer, answer[:160])
+
+
+def test_matrix_pending_expiry() -> None:
+    """Matrix 15: expired pending is never silently applied."""
+    print("M15) pending expiry")
+    service = build_chat_service()
+    sid = f"mx15-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "سه تیکت آخر آلفا", sid)
+        _turn(service, "ask", "آیا هنوز بازه", sid)
+        # Unrelated clarification turns (no LLM involved) advance the turn
+        # counter past the pending TTL without touching control state.
+        for _ in range(5):
+            _turn(service, "ask", "xyzxyz", sid)
+        pending = (_ctx(service, sid).get("pending_clarification") or {})
+        check("pending expired away", pending, {})
+        kind, meta, answer = _turn(service, "ask", "تیکت اول", sid)
+    check("fresh ordinal binds set", kind, "incident_sql")
+    check_true("binds current set", "T-001" in answer, answer[:160])
+
+
+def test_matrix_unrelated_replaces() -> None:
+    """Matrix 16: unrelated explicit request supersedes pending op."""
+    print("M16) unrelated request replaces pending")
+    service = build_chat_service()
+    sid = f"mx16-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "سه تیکت آخر آلفا", sid)
+        _turn(service, "ask", "آیا هنوز بازه", sid)
+        kind, meta, answer = _turn(service, "ask", "آخرین تیکت بتا", sid)
+    check("explicit beta latest", kind, "incident_sql")
+    check_true("beta ticket", "T-010" in answer, answer[:160])
+    check("pending cleared", (_ctx(service, sid).get("pending_clarification") or {}), {})
+    with _incident_stubs(), _company_stubs():
+        kind, meta, answer = _turn(service, "ask", "اولی", sid)
+    # Single unambiguous referent (Beta's record): binding is legitimate;
+    # the key point is the stale Alpha operation never executes.
+    check("bare ordinal binds single", kind, "incident_sql")
+    check_true("binds beta record", "T-010" in answer, answer[:160])
+    check_true("old op not executed", "T-001" not in answer, answer[:160])
+
+
+def test_matrix_bare_affirmative() -> None:
+    """Matrix 17: bare «باشه» without confirmation state activates nothing."""
+    print("M17) bare affirmative without pending")
+    service = build_chat_service()
+    sid = f"mx17-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        kind, meta, answer = _turn(service, "ask", "باشه", sid)
+    check_true("no ticket activation",
+               "T-001" not in answer and "T-010" not in answer, answer[:160])
+    check("no context", _ctx(service, sid).get("last_record"), None)
+
+
+def test_matrix_compare_chain() -> None:
+    """Matrix 18: comparison -> summary -> repeat -> open-compare, same order."""
+    print("M18) comparison chain preserves identities")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx18-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(
+                service, runner, "تفاوت وضعیت مشتری آلفا با مشتری بتا چیست؟", sid)
+        check(f"{runner} compare", kind, "incident_sql")
+        comp = _ctx(service, sid).get("comparison") or {}
+        check(f"{runner} order",
+              ((comp.get("first") or {}).get("name"), (comp.get("second") or {}).get("name")),
+              ("آلفا", "بتا"))
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "اطلاعات مشتری دوم را خلاصه کن", sid)
+        check(f"{runner} second summary", kind, "company_360")
+        check(f"{runner} comparison kept",
+              ((_ctx(service, sid).get("comparison") or {}).get("second") or {}).get("name"), "بتا")
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "فقط تفاوت تیکت‌هایشان را بگو", sid)
+        check(f"{runner} repeat", kind, "incident_sql")
+        check_true(f"{runner} repeat both", "آلفا" in answer and "بتا" in answer, answer[:200])
+        with _incident_stubs(), _company_stubs():
+            kind, meta, answer = _turn(service, runner, "کدام‌یک تیکت باز بیشتری دارد؟", sid)
+        check(f"{runner} open compare", kind, "incident_sql")
+        check_true(f"{runner} open verdict", "تیکت باز" in answer, answer[:200])
+
+
+def test_matrix_coexist() -> None:
+    """Matrix 20: ticket list + comparison coexist with distinct ordinals."""
+    print("M20) list and comparison coexist")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = f"mx20-{runner}-{uuid.uuid4().hex[:8]}"
+        with _incident_stubs(), _company_stubs():
+            _turn(service, runner, "تفاوت وضعیت مشتری آلفا با مشتری بتا چیست؟", sid)
+            _turn(service, runner, "پنج تیکت آخر بتا", sid)
+            k1, m1, a1 = _turn(service, runner, "تیکت اول", sid)
+            k2, m2, a2 = _turn(service, runner, "مشتری دوم", sid)
+        check(f"{runner} ticket ordinal", k1, "incident_sql")
+        check_true(f"{runner} ticket bound", "T-010" in a1, a1[:160])
+        check(f"{runner} customer ordinal", k2, "company_360")
+        check_true(f"{runner} customer bound", "بتا" in a2, a2[:200])
+
+
+def test_matrix_isolation_lists() -> None:
+    """Matrix 21: two sessions with different lists/comparisons stay separate."""
+    print("M21) list/comparison isolation")
+    service = build_chat_service()
+    sid1 = f"mx21a-{uuid.uuid4().hex[:8]}"
+    sid2 = f"mx21b-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "تفاوت وضعیت مشتری آلفا با مشتری بتا چیست؟", sid1)
+        _turn(service, "ask", "سه تیکت آخر آلفا", sid2)
+        k1, m1, a1 = _turn(service, "ask", "مشتری دوم", sid1)
+        k2, m2, a2 = _turn(service, "ask", "تیکت اول", sid2)
+    check("sid1 customer ordinal", k1, "company_360")
+    check_true("sid1 beta", "بتا" in a1, a1[:200])
+    check("sid2 ticket ordinal", k2, "incident_sql")
+    check_true("sid2 alpha ticket", "T-001" in a2, a2[:160])
+
+
+def test_matrix_tie_order() -> None:
+    """Matrix 22: equal timestamps fall back to the ticket-ID tiebreak."""
+    print("M22) stable order with tied timestamps")
+    service = build_chat_service()
+    sid = f"mx22-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        kind, meta, answer = _turn(service, "ask", "پنج تیکت آخر بتا", sid)
+    check("tie order", kind, "incident_sql")
+    positions = [answer.find(t) for t in ("T-010", "T-014", "T-011", "T-012")]
+    check_true("ordered newest-first with tiebreak",
+               all(p >= 0 for p in positions) and positions == sorted(positions), positions)
+    with _incident_stubs(), _company_stubs():
+        kind, meta, answer = _turn(service, "ask", "تیکت دوم", sid)
+    check_true("tiebreak ordinal", "T-014" in answer, answer[:160])
+
+
+def test_matrix_freshness_flip() -> None:
+    """Matrix 23: status flips after list creation; identity is preserved."""
+    print("M23) status freshness flip")
+    service = build_chat_service()
+    sid = f"mx23-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "پنج تیکت آخر بتا", sid)
+        ROWS["beta"][0]["status"] = 2
+        try:
+            kind, meta, answer = _turn(service, "ask", "وضعیت تیکت اول چیست؟", sid)
+        finally:
+            ROWS["beta"][0]["status"] = 1
+    check("fresh status", kind, "incident_sql")
+    check_true("flipped label", "بسته" in answer, answer[:160])
+    check_true("same identity", "T-010" in answer, answer[:160])
+
+
+def test_matrix_missing_record() -> None:
+    """Matrix 24: vanished selected record is never substituted."""
+    print("M24) missing selected record")
+    service = build_chat_service()
+    sid = f"mx24-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "پنج تیکت آخر بتا", sid)
+        removed = [r for r in ROWS["beta"] if r.get("ticket") == "T-010"]
+        ROWS["beta"] = [r for r in ROWS["beta"] if r.get("ticket") != "T-010"]
+        try:
+            kind, meta, answer = _turn(service, "ask", "وضعیت تیکت اول چیست؟", sid)
+        finally:
+            ROWS["beta"] = removed + [r for r in ROWS["beta"]]
+            ROWS["beta"] = sorted(ROWS["beta"], key=lambda r: r.get("ticket") or "")
+    check("safe outcome", kind, "clarification")
+    check_true("no substitution",
+               "T-014" not in answer and "T-011" not in answer, answer[:160])
+
+
+def test_matrix_concurrency() -> None:
+    """Matrix 25: version guard + per-session lock (deterministic, no sleeps)."""
+    print("M25) concurrency guards")
+    import threading
+
+    service = build_chat_service()
+    sid = f"mx25-{uuid.uuid4().hex[:8]}"
+    store = service._sessions
+    v1 = store.begin_turn(sid)
+    v2 = store.begin_turn(sid)
+    check("versions bump", (v1, v2), (1, 2))
+    stale = {"customer": {"name": "Stale"}, "recent_customers": [],
+             "last_record": None, "last_result_set": None, "comparison": None}
+    check("stale rejected", store.commit_context(sid, dict(stale), v1), False)
+    check("state untouched", store.get_conversation_context(sid), None)
+    fresh = dict(stale)
+    fresh["customer"] = {"name": "Fresh"}
+    check("fresh accepted", store.commit_context(sid, fresh, v2), True)
+    check("final is fresh",
+          (store.get_conversation_context(sid) or {}).get("customer"), {"name": "Fresh"})
+    lock = store._lock_for(sid)
+    check("same lock identity", store._lock_for(sid) is lock, True)
+    lock.acquire()
+    try:
+        outcome = []
+
+        def _probe():
+            outcome.append(lock.acquire(blocking=False))
+            if outcome[-1]:
+                lock.release()
+
+        worker = threading.Thread(target=_probe)
+        worker.start()
+        worker.join(timeout=10)
+        check("exclusive while held", outcome, [False])
+    finally:
+        lock.release()
+    check("reacquirable", lock.acquire(blocking=False), True)
+    lock.release()
+
+
+def test_matrix_cancel() -> None:
+    """Matrix 26: pre-cancelled stream commits nothing."""
+    print("M26) cancellation safety")
+    import threading
+
+    service = build_chat_service()
+    sid = f"mx26-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "آخرین تیکت آلفا", sid)
+    before_version = service._sessions.current_version(sid)
+    before_ctx = dict(service._sessions.get_conversation_context(sid) or {})
+    cancel = threading.Event()
+    cancel.set()
+    events = list(service.stream_ask("وضعیتش چیست؟", session_id=sid, cancel_event=cancel))
+    kinds = [e.get("type") for e in events]
+    check_true("done cancelled", any(
+        e.get("type") == "done" and e.get("cancelled") for e in events), kinds)
+    check("version unchanged", service._sessions.current_version(sid), before_version)
+    check("context unchanged", service._sessions.get_conversation_context(sid), before_ctx)
+
+
+def test_matrix_bare_latest() -> None:
+    """Matrix 28: bare «آخرین تیکت» keeps the pinned whole-system route."""
+    print("M28) bare latest stays global")
+    decision = get_question_router().classify("آخرین تیکت")
+    check("route pinned", decision.route, QuestionRoute.INCIDENT_LATEST_SQL)
+
+
+def test_matrix_global_total() -> None:
+    """Matrix 29: explicit global total carries no customer scope."""
+    print("M29) explicit global total")
+    service = build_chat_service()
+    sid = f"mx29-{uuid.uuid4().hex[:8]}"
+    with _incident_stubs(), _company_stubs():
+        _turn(service, "ask", "آخرین تیکت آلفا", sid)
+        kind, meta, answer = _turn(service, "ask", "در کل چند تیکت داریم؟", sid)
+    check("global executes", meta.get("query_executed"), True)
+    check_true("no customer filter", "آلفا" not in answer, answer[:160])
+
+
 MAIN_TESTS = (
     test_scenario_a_single_followups,
     test_scenario_b_list_summary_ambiguity,
@@ -563,6 +1108,33 @@ MAIN_TESTS = (
     test_router_compare_shapes,
     test_result_kind_contracts,
     test_normalization_variants,
+    test_matrix_ordinal_pending,
+    test_matrix_bare_ordinal,
+    test_matrix_direct_ticket_ordinal,
+    test_matrix_second_ticket,
+    test_matrix_out_of_range,
+    test_matrix_recent_ticket,
+    test_matrix_recent_no_scope,
+    test_matrix_last_vs_newest,
+    test_matrix_explicit_name_rule,
+    test_matrix_failed_confirm,
+    test_matrix_no_ticket_customer,
+    test_matrix_source_failure,
+    test_matrix_explicit_switch,
+    test_matrix_override_operation,
+    test_matrix_pending_expiry,
+    test_matrix_unrelated_replaces,
+    test_matrix_bare_affirmative,
+    test_matrix_compare_chain,
+    test_matrix_coexist,
+    test_matrix_isolation_lists,
+    test_matrix_tie_order,
+    test_matrix_freshness_flip,
+    test_matrix_missing_record,
+    test_matrix_concurrency,
+    test_matrix_cancel,
+    test_matrix_bare_latest,
+    test_matrix_global_total,
     test_registered_in_main,
 )
 

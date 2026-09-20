@@ -374,6 +374,86 @@ def _days_since(day_text: str | None) -> int | None:
     return (_date.today() - day).days
 
 
+# ---- Pending-clarification vocabulary (whole-token, narrow) ----------------
+# Ordinal words that can bind a displayed ticket list. «اول» inside «جداول»
+# must never match: callers use _contains_word (Unicode-letter boundaries).
+_TICKET_ORDINAL_WORDS = (
+    ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
+    ("اولی", 1), ("دومی", 2), ("سومی", 3),
+    ("اولین", 1), ("دومین", 2), ("سومین", 3),
+)
+_AFFIRMATIVE_WORDS = ("بله", "باشه", "آره", "اره", "اوکی", "همون", "همان قبلی", "بله همان قبلی")
+
+
+def _parse_ticket_ordinal(qn: str) -> int | None:
+    """1-based ticket ordinal from a reply, or None.
+
+    Accepts «تیکت اول/دوم», «مورد اول», «اولین/دومین تیکت», bare «اولی/دومی»
+    and «همان اولی». Returns None for anything else (never raises).
+    """
+    from app.services import crm_vocabulary
+
+    text = qn or ""
+    has_ticket_noun = any(
+        crm_vocabulary.contains_word(text, w)
+        for w in ("تیکت", "کیس", "case", "مورد", "رکورد")
+    )
+    for word, index in _TICKET_ORDINAL_WORDS:
+        if not crm_vocabulary.contains_word(text, word):
+            continue
+        if has_ticket_noun:
+            return index
+        # Bare ordinals («اولی») bind only as a pending reply; the caller
+        # guarantees a compatible pending clarification exists.
+        if word in ("اولی", "دومی", "سومی", "اولین", "دومین", "سومین"):
+            return index
+    return None
+
+
+def _is_bare_affirmative(qn: str) -> bool:
+    """True for a short confirmation with no other intent («بله، همان قبلی»)."""
+    from app.services import crm_vocabulary
+
+    text = " ".join((qn or "").split())
+    if not text or len(text.split()) > 4:
+        return False
+    return any(
+        crm_vocabulary.contains_word(text, w) or text == w
+        for w in _AFFIRMATIVE_WORDS
+    ) or text in ("بله", "باشه", "آره", "اره", "اوکی", "همون")
+
+
+def _pending_is_live(pending: dict | None, turn_version: int) -> bool:
+    """A pending clarification is usable only within its turn TTL."""
+    if not isinstance(pending, dict):
+        return False
+    try:
+        age = int(turn_version) - int(pending.get("created_turn", 0))
+    except (TypeError, ValueError):
+        return False
+    return 0 <= age <= SessionStore.PENDING_TTL_TURNS
+
+
+def _active_comparison(ctx: dict, turn_version: int) -> dict | None:
+    """The live two-customer comparison, or None (absent/expired/malformed).
+
+    Comparisons expire with the same turn TTL as pending clarifications so a
+    stale comparison can never hijack a later ordinal reference.
+    """
+    comp = (ctx or {}).get("comparison")
+    if not isinstance(comp, dict):
+        return None
+    if not ((comp.get("first") or {}).get("name") and (comp.get("second") or {}).get("name")):
+        return None
+    try:
+        age = int(turn_version) - int(comp.get("created_turn", turn_version))
+    except (TypeError, ValueError):
+        return None
+    if not 0 <= age <= SessionStore.PENDING_TTL_TURNS:
+        return None
+    return comp
+
+
 def _table_status_meta(params: dict | None) -> dict:
     """Phase 3 status metadata for successful multi-status SQL results.
 
@@ -640,7 +720,25 @@ class ChatResult:
 
 
 class SessionStore:
+    """In-memory per-session state (single-process deployment only).
+
+    Deployment model: ``run_production.py`` runs ONE uvicorn worker without
+    reload, so this in-process store is the single source of truth. It is
+    NOT safe across workers/replicas. Within the process, one :class:`RLock`
+    per session serializes turns (policy B); every structured-context write
+    additionally carries the turn version read at turn start, so a stale
+    completion can never overwrite newer committed state.
+    """
+
+    # Pending clarifications / failed-topic markers expire after this many
+    # accepted turns. Turn-counting (not wall-clock) keeps expiry fully
+    # deterministic and testable without sleeps.
+    PENDING_TTL_TURNS = 4
+
     def __init__(self) -> None:
+        import threading
+
+        self._threading = threading
         self._sessions: dict[str, list[dict[str, str]]] = {}
         self._date_filters: dict[str, str] = {}
         self._templates: dict[str, dict] = {}
@@ -648,6 +746,10 @@ class SessionStore:
         # comparisons). Updated ONLY after successful validated turns; read
         # the commit rules on set_conversation_context before touching this.
         self._contexts: dict[str, dict] = {}
+        self._locks: dict[str, threading.RLock] = {}
+        self._versions: dict[str, int] = {}
+        self._state_seqs: dict[str, int] = {}
+        self._meta_lock = threading.RLock()
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -680,10 +782,53 @@ class SessionStore:
         unrelated questions must never call this (they keep the previous
         valid context intact).
         """
-        self._contexts[session_id] = context
+        self.commit_context(session_id, context, self.current_version(session_id))
 
     def get_conversation_context(self, session_id: str) -> dict | None:
         return self._contexts.get(session_id)
+
+    def _lock_for(self, session_id: str):
+        """The per-session serialization lock (shared identity, RLock)."""
+        with self._meta_lock:
+            lock = self._locks.get(session_id)
+            if lock is None:
+                lock = self._threading.RLock()
+                self._locks[session_id] = lock
+            return lock
+
+    def begin_turn(self, session_id: str) -> int:
+        """Accept one serialized turn; returns its version (turn counter).
+
+        Callers hold no lock across SQL/LLM work; the returned version is
+        presented back at commit time so stale completions are rejected.
+        """
+        with self._lock_for(session_id):
+            version = int(self._versions.get(session_id, 0)) + 1
+            self._versions[session_id] = version
+            return version
+
+    def current_version(self, session_id: str) -> int:
+        return int(self._versions.get(session_id, 0))
+
+    def commit_context(self, session_id: str, context: dict, expected_version: int) -> bool:
+        """Version-guarded structured-context write.
+
+        Returns True (committed) only when ``expected_version`` still matches
+        the session's current version; a stale turn gets False
+        (rejected_stale) and the newer state is left untouched. Guards the
+        validated context, pending clarification, failed-topic marker and
+        active comparison alike, since all live inside this one dict.
+        """
+        with self._lock_for(session_id):
+            if int(self._versions.get(session_id, 0)) != int(expected_version):
+                return False
+            self._contexts[session_id] = context
+            self._state_seqs[session_id] = int(self._state_seqs.get(session_id, 0)) + 1
+            return True
+
+    def state_seq(self, session_id: str) -> int:
+        """Monotonic structured-state counter (bumps only on commit)."""
+        return int(self._state_seqs.get(session_id, 0))
 
 
 class ChatService:
@@ -900,10 +1045,22 @@ class ChatService:
 
         started = time.perf_counter()
         session_id = session_id or "default"
+        # Accept one serialized turn: the version versions every structured
+        # state write below, so stale concurrent completions are rejected.
+        turn_version = self._sessions.begin_turn(session_id)
         # Client-provided history (sent by the frontend per request) wins over
         # the in-memory session store; both keep the server-side append-only
         # behaviour for the current turn below.
         history = self._normalize_client_history(history, 8) or self._trim_history(self._session_history(session_id))
+        # Pending-clarification / failed-topic pre-route hook: ordinal
+        # choices, confirmations and explicit overrides consume control state
+        # before classification; anything else routes normally.
+        _pending_result = self._maybe_continue_pending(
+            question, session_id, turn_version, request_id or "")
+        if _pending_result is not None and _pending_result != "release":
+            _pending_result.progress = stage_label("done")
+            _pending_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
+            return _pending_result
         max_tokens = self._max_tokens_for_question(question, max_tokens)
         has_image = bool(image_b64)
         selected_ids = file_ids or []
@@ -1047,7 +1204,15 @@ class ChatService:
                 direct_result.elapsed_ms = int((time.perf_counter() - started) * 1000)
                 if _committable_table_result(route, direct_result):
                     self._sessions.set_template(session_id, {"route": route.value, "raw_question": question})
-                self._commit_conversation_context(session_id, direct_result)
+                _mutation = self._commit_conversation_context(session_id, direct_result, turn_version)
+                self._update_control_state(
+                    session_id, question, route.value if route else "", direct_result, turn_version)
+                try:
+                    direct_result.meta = {**(direct_result.meta or {}),
+                                          "session_version": int(turn_version),
+                                          "context_mutation": _mutation}
+                except Exception:  # noqa: BLE001 - meta stamping is best-effort
+                    pass
                 return direct_result
         if not selected_ids or has_image:
             if not has_image:
@@ -1541,11 +1706,14 @@ class ChatService:
         model_override: str | None = None,
         request_id: str = "",
         effective_range=None,
+        turn_version: int | None = None,
     ) -> ChatResult | None:
         """Answer exact Incident requests with deterministic read-only SQL.
 
         Returns ``None`` when the router did not identify a ticket/count/latest
         request so normal global SQL and RAG routing can continue unchanged.
+        ``turn_version`` versions structured-context writes; callers that omit
+        it fall back to the current version (same-turn best effort).
         """
         from app.services.incident_sql import (
             format_average_per_customer_answer,
@@ -1673,7 +1841,10 @@ class ChatService:
             if decision.route is QuestionRoute.CUSTOMER_COMPARE_SQL:
                 return self._answer_customer_compare(question, decision, session_id, rid, effective_range)
             if decision.route is QuestionRoute.INCIDENT_FOLLOWUP_SQL:
-                return self._answer_incident_followup(question, decision, session_id, rid)
+                return self._answer_incident_followup(
+                    question, decision, session_id, rid,
+                    turn_version if turn_version is not None else self._sessions.current_version(session_id),
+                )
             if decision.route is QuestionRoute.COMPANY_LIST_SQL:
                 return self._answer_company_list(question, decision, session_id, rid, effective_range)
             if decision.route is QuestionRoute.LATEST_THREAD:
@@ -1739,7 +1910,8 @@ class ChatService:
                     owners, customers = service.distinct_entity_lists()
                     kind, resolved, ambiguous = disambiguate_entity(name, owners, customers)
                     if kind == "none":
-                        meta = {"source_type": "incident_sql", "query_executed": False}
+                        meta = {"source_type": "incident_sql", "query_executed": False,
+                                "topic_change": {"outcome": "customer_not_found", "attempted": name}}
                         return ChatResult(
                             answer=format_latest_entity_answer("none", name, None),
                             kind="incident_sql", sources=[],
@@ -1757,6 +1929,33 @@ class ChatService:
                 if row:
                     meta = {**meta, "context_customer": row.get("customer") or name,
                             "context_record": _record_to_context_row(row)}
+                elif name and (str(entity.get("kind") or "") == "candidate"
+                               or (kind == "customer" and self._verified_customer_name(service, name))):
+                    # Verified customer with zero tickets: switch scope to the
+                    # new customer (invalidating stale pointers) without
+                    # inventing a record. No failed-topic marker: the customer
+                    # itself is valid. (The candidate path is verified by its
+                    # own disambiguation above; marker names are re-checked.
+                    # A candidate-resolved owner lands here only via
+                    # context_clear_record below, never as a customer scope.)
+                    if kind == "customer":
+                        meta = {**meta, "context_customer": name}
+                    else:
+                        meta = {**meta, "context_clear_record": True}
+                elif name:
+                    # Unverified name with zero rows (marker-kind garbage like
+                    # «نام‌ساختگی»): fail closed exactly like a candidate miss
+                    # so no scope is ever adopted from an unresolved name.
+                    outcome = "customer_not_found" if kind == "customer" else "owner_not_found"
+                    meta = {"source_type": "incident_sql", "query_executed": False,
+                            "topic_change": {"outcome": outcome, "attempted": name}}
+                    return ChatResult(
+                        answer=format_latest_entity_answer(
+                            "none" if kind == "customer" else kind, name, None),
+                        kind="incident_sql", sources=[],
+                        table={"columns": [], "rows": []}, meta=meta,
+                        session_id=session_id,
+                    )
             elif decision.route is QuestionRoute.INCIDENT_N_LATEST_SQL:
                 # Bounded N-latest list for one resolved owner/customer,
                 # newest first. No-match entity -> «پیدا نشد», never an
@@ -1777,7 +1976,8 @@ class ChatService:
                     owners, customers = service.distinct_entity_lists()
                     kind, resolved, ambiguous = disambiguate_entity(name, owners, customers)
                     if kind == "none":
-                        meta = {"source_type": "incident_sql", "query_executed": False}
+                        meta = {"source_type": "incident_sql", "query_executed": False,
+                                "topic_change": {"outcome": "customer_not_found", "attempted": name}}
                         return ChatResult(
                             answer=format_latest_entity_answer("none", name, None),
                             kind="incident_sql", sources=[],
@@ -1797,8 +1997,26 @@ class ChatService:
                 if answer_note:
                     answer += answer_note
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
-                meta = {**meta, "context_customer": name,
-                        "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
+                if rows:
+                    meta = {**meta, "context_customer": name,
+                            "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
+                elif str(entity.get("kind") or "") == "candidate":
+                    # Disambiguated entity with zero tickets: adopt the
+                    # validated scope (customer) or invalidate the stale
+                    # pointer (owner) without inventing rows.
+                    if kind == "customer":
+                        meta = {**meta, "context_customer": name, "context_tickets": []}
+                    else:
+                        meta = {**meta, "context_clear_record": True}
+                elif (kind == "customer" and self._verified_customer_name(service, name)):
+                    # Verified customer, zero tickets: adopt the scope without
+                    # inventing rows. Marker garbage falls through to the
+                    # fail-closed branch below instead.
+                    meta = {**meta, "context_customer": name, "context_tickets": []}
+                else:
+                    outcome = "customer_not_found" if kind == "customer" else "owner_not_found"
+                    meta = {"source_type": "incident_sql", "query_executed": False,
+                            "topic_change": {"outcome": outcome, "attempted": name}}
             elif decision.route is QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL:
                 average, total, customers, meta = service.average_incidents_per_customer(range_start, range_end)
                 answer = format_average_per_customer_answer(average, total, customers)
@@ -1909,6 +2127,9 @@ class ChatService:
                 if kind == "none" or not name:
                     answer = format_customer_answer(name or "؟", [])
                     table = {"columns": [], "rows": []}
+                    meta = {"source_type": "incident_sql", "query_executed": False,
+                            "topic_change": {"outcome": "customer_not_found",
+                                             "attempted": name or ""}}
                 else:
                     rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
                     answer = format_customer_answer(name, rows) + _resolution_note(resolution)
@@ -2278,12 +2499,18 @@ class ChatService:
                     answer = format_date_count_answer(resolved_day, count)
                     table = {"columns": ["total_count", "date"], "rows": [{"total_count": count, "date": resolved_day.isoformat()}]}
         except Exception as exc:  # noqa: BLE001
-            logger.warning("[INCIDENT_SQL] failed request_id=%s type=%s msg=%s", rid or "-", type(exc).__name__, exc)
+            logger.warning("[INCIDENT_SQL] failed request_id=%s type=%s", rid or "-", type(exc).__name__)
+            attempted = ""
+            try:
+                attempted = str((decision.params or {}).get("name") or "")
+            except Exception:  # noqa: BLE001 - best-effort marker only
+                attempted = ""
             return ChatResult(
                 answer="دریافت نتیجه از SQL Server در حال حاضر ممکن نشد. لطفاً دوباره تلاش کنید یا با پشتیبان سامانه تماس بگیرید.",
                 kind="incident_sql_unavailable",
                 sources=[],
-                meta={"source_type": "incident_sql", "request_id": rid, "query_executed": False},
+                meta={"source_type": "incident_sql", "request_id": rid, "query_executed": False,
+                      "topic_change": {"outcome": "source_unavailable", "attempted": attempted}},
                 session_id=session_id,
             )
 
@@ -2339,7 +2566,8 @@ class ChatService:
             return ChatResult(
                 answer=answer, kind="company_360", sources=[],
                 table={"columns": [], "rows": []},
-                meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": False},
+                meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": False,
+                      "topic_change": {"outcome": "customer_not_found", "attempted": name}},
                 session_id=session_id,
             )
         answer = format_company_360(card) + _resolution_note(resolution)
@@ -2464,27 +2692,415 @@ class ChatService:
             self.params = params or {}
 
     @staticmethod
-    def _followup_clarification(answer: str, reason: str, session_id: str, request_id: str) -> ChatResult:
+    def _followup_clarification(answer: str, reason: str, session_id: str, request_id: str,
+                                topic_change: dict | None = None) -> ChatResult:
         """Targeted clarification for unresolvable follow-ups (zero SQL)."""
+        meta: dict = {"source_type": "incident_followup", "request_id": request_id,
+                      "query_executed": False, "reason": reason, "route": "INCIDENT_FOLLOWUP_SQL"}
+        if topic_change:
+            meta["topic_change"] = topic_change
         return ChatResult(
             answer=answer, kind="clarification", sources=[],
-            table={"columns": [], "rows": []},
-            meta={"source_type": "incident_followup", "request_id": request_id,
-                  "query_executed": False, "reason": reason, "route": "INCIDENT_FOLLOWUP_SQL"},
+            table={"columns": [], "rows": []}, meta=meta,
             session_id=session_id,
         )
 
-    def _resolve_followup_customer(self, question: str, params: dict, session_id: str) -> tuple[str | None, ChatResult | None]:
+    def _store_pending(
+        self, session_id: str, pending: dict | None, failed: dict | None, turn_version: int,
+    ) -> str:
+        """Write control state (pending clarification / failed-topic marker).
+
+        Version-guarded like all structured writes. Returns the mutation
+        outcome for meta stamping.
+        """
+        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        if pending is None:
+            ctx.pop("pending_clarification", None)
+        else:
+            ctx["pending_clarification"] = pending
+        if failed is None:
+            ctx.pop("failed_topic_change", None)
+        elif failed:
+            ctx["failed_topic_change"] = failed
+        ok = self._sessions.commit_context(session_id, ctx, turn_version)
+        return "committed" if ok else "rejected_stale"
+
+    def _ref_entity_name(self, question: str) -> str | None:
+        """Non-residue entity named by the reply itself, or None.
+
+        Used to guard pending-ordinal/temporal binding: «آخرین تیکت بتا»
+        resolves Beta instead of binding old choices, while bare «آخرین
+        تیکت» (no entity) still binds pending newest-in-scope.
+        """
+        from app.services.incident_sql import IncidentSqlService
+
+        candidate = IncidentSqlService.extract_entity_candidate(question)
+        if candidate is None or not (candidate[1] or "").strip():
+            return None
+        residue = re.sub(
+            r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
+            str(candidate[1]), flags=re.IGNORECASE,
+        )
+        if " ".join(residue.split()):
+            return str(candidate[1]).strip()
+        return None
+
+    def _is_explicit_new_turn(self, question: str, qn: str) -> bool:
+        """Conservative explicit-new detection for pending preemption.
+
+        Only shapes that independently identify a record/customer/scope count:
+        a CAS ticket id, an extractable non-residue entity, Opportunity/Lead
+        subjects, latest-ticket forms, schema words, or count/list intents.
+        Bare ordinals, affirmatives and pronoun fragments never qualify.
+        """
+        from app.services import crm_vocabulary
+        from app.services.incident_sql import IncidentSqlService
+
+        if re.search(r"CAS-\d{5}", qn or "", re.IGNORECASE):
+            return True
+        candidate = IncidentSqlService.extract_entity_candidate(question)
+        if candidate is not None and (candidate[1] or "").strip():
+            residue = re.sub(
+                r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
+                str(candidate[1]), flags=re.IGNORECASE,
+            )
+            if " ".join(residue.split()):
+                return True
+        if any(
+            crm_vocabulary.contains_word(qn, w)
+            for w in ("فرصت", "سرنخ", "لید", "جدول", "جداول", "تعداد", "چند",
+                      "لیست", "نمایش", "نشان", "آخرین", "اخرین", "جدیدترین")
+        ):
+            return True
+        return False
+
+    def _pending_override_operation(self, qn: str) -> str | None:
+        """Explicit operation in a pending reply (overrides inherited op)."""
+        from app.services.question_router import (
+            _FOLLOWUP_DATE_WORDS, _FOLLOWUP_OWNER_WORDS, _FOLLOWUP_STATUS_WORDS,
+            _FOLLOWUP_SUMMARY_WORDS,
+        )
+
+        text = qn or ""
+        if any(t in text for t in _FOLLOWUP_OWNER_WORDS):
+            return "owner"
+        if any(t in text for t in _FOLLOWUP_STATUS_WORDS):
+            return "status"
+        if any(t in text for t in _FOLLOWUP_DATE_WORDS):
+            return "date"
+        if any(t in text for t in _FOLLOWUP_SUMMARY_WORDS):
+            return "summary"
+        return None
+
+    def _continue_ticket_choice(
+        self, session_id: str, ticket_id: str, operation: dict,
+        turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Bind a validated ticket ID and continue the pending operation.
+
+        Re-fetches the record by ID (freshness + authorization recheck):
+        a vanished record yields a safe outcome, never a substitution.
+        """
+        from app.services.incident_sql import (
+            format_ticket_datetime_answer, format_ticket_owner_answer,
+            format_ticket_status_answer, format_ticket_summary_answer,
+        )
+
+        rid = request_id or ""
+        try:
+            service = self._incident_sql()
+            fresh, _meta = service.get_incident_by_ticket(ticket_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("[PENDING] refresh failed request_id=%s type=%s",
+                           rid or "-", "SQL")
+            return self._unavailable_result(session_id, rid)
+        if not fresh:
+            self._store_pending(session_id, None, None, turn_version)
+            return self._followup_clarification(
+                f"تیکت «{ticket_id}» دیگر در دسترس نیست؛ جایگزینی انتخاب نشد. "
+                "لطفاً دوباره بپرسید.",
+                "selected_record_unavailable", session_id, rid,
+            )
+        op = str((operation or {}).get("intent") or "summary")
+        try:
+            if op == "date":
+                answer = format_ticket_datetime_answer(fresh)
+            elif op == "owner":
+                answer = format_ticket_owner_answer(fresh)
+            elif op in ("status", "date_status"):
+                labels = service.incident_status_labels(
+                    {fresh.get("status")} if fresh.get("status") is not None else set())
+                label = labels.get(str(fresh.get("status")), "")
+                if op == "status":
+                    answer = format_ticket_status_answer(fresh, label or None)
+                else:
+                    date_part = format_ticket_datetime_answer(fresh).split("\n")[0]
+                    status_part = format_ticket_status_answer(fresh, label or None).split("\n")[0]
+                    answer = f"{date_part}\n{status_part}\nمنبع: SQL Server / incident"
+            else:
+                labels = service.incident_status_labels(
+                    {fresh.get("status")} if fresh.get("status") is not None else set())
+                answer = format_ticket_summary_answer(fresh, labels.get(str(fresh.get("status")), ""))
+        except Exception:  # noqa: BLE001
+            logger.warning("[PENDING] answer failed request_id=%s", rid or "-")
+            return self._unavailable_result(session_id, rid)
+        # Reactivate the validated record; the pending operation is fulfilled.
+        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        ctx["last_record"] = _record_to_context_row(fresh)
+        ctx.pop("pending_clarification", None)
+        ctx.pop("failed_topic_change", None)
+        self._sessions.commit_context(session_id, ctx, turn_version)
+        self._sessions.append(session_id, "user", "")
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": list(fresh.keys()), "rows": [fresh]},
+            meta={"source_type": "incident_followup", "request_id": rid,
+                  "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                  "sql_calls": 2, "session_version": int(turn_version),
+                  "continued_pending": True},
+            session_id=session_id,
+        )
+
+    def _maybe_continue_pending(
+        self, question: str, session_id: str, turn_version: int, request_id: str,
+    ) -> ChatResult | str | None:
+        """Pending-clarification / failed-topic pre-route hook (ask + stream).
+
+        Returns a ``ChatResult`` to answer immediately, the string
+        ``"release"`` when the turn explicitly supersedes pending state (the
+        caller clears control state and routes normally), or ``None`` to
+        route normally while keeping control state intact.
+        """
+        from app.services.question_router import _norm
+
+        rid = request_id or ""
+        qn = _norm(question or "")
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        pending = ctx.get("pending_clarification") if isinstance(
+            ctx.get("pending_clarification"), dict) else None
+        failed = ctx.get("failed_topic_change") if isinstance(
+            ctx.get("failed_topic_change"), dict) else None
+        if pending is not None and not _pending_is_live(pending, turn_version):
+            self._store_pending(session_id, None, failed, turn_version)
+            pending = None
+        if failed is not None and not _pending_is_live(
+                {"created_turn": failed.get("turn", turn_version)}, turn_version):
+            self._store_pending(session_id, pending, None, turn_version)
+            failed = None
+            ctx = self._sessions.get_conversation_context(session_id) or {}
+        if pending is None and failed is None:
+            return None
+        # A reply that names its own entity is answered on its own terms;
+        # only genuinely referential replies may consume pending state.
+        # («آخرین تیکت بتا» after a clarification must resolve Beta, never
+        # bind the old choices. Bare «آخرین تیکت» carries no entity, so it
+        # still binds pending newest-in-scope.)
+        _ref_entity = self._ref_entity_name(question)
+
+        def _refine_current() -> ChatResult | None:
+            if pending is None:
+                return None
+            choices = pending.get("choices") or []
+            tickets = [c.get("ticket") for c in choices if c.get("ticket")]
+            if pending.get("type") == "which_ticket" and tickets:
+                from app.services.incident_sql import format_ambiguous_ticket_clarification
+
+                return self._followup_clarification(
+                    format_ambiguous_ticket_clarification(tickets),
+                    "ambiguous_ticket_reference", session_id, rid)
+            return None
+
+        # Ticket-ordinal replies bind pending choices in displayed order.
+        ordinal = _parse_ticket_ordinal(qn)
+        if (ordinal is not None and pending is not None
+                and pending.get("type") == "which_ticket" and _ref_entity is None):
+            choices = pending.get("choices") or []
+            pinned_version = pending.get("result_set_version")
+            current_set = ctx.get("last_result_set") if isinstance(ctx.get("last_result_set"), dict) else {}
+            if pinned_version is not None and current_set.get("version") != pinned_version:
+                # The underlying set changed since the clarification: never
+                # silently rebind to a different list.
+                refined = _refine_current()
+                return refined if refined is not None else self._followup_clarification(
+                    "منظورتان کدام تیکت است؟", "ambiguous_ticket_reference", session_id, rid)
+            if 1 <= int(ordinal) <= len(choices):
+                ticket_id = choices[int(ordinal) - 1].get("ticket")
+                operation = dict(pending.get("operation") or {"intent": "status"})
+                override = self._pending_override_operation(qn)
+                if override:
+                    operation = {"intent": override}
+                if ticket_id:
+                    return self._continue_ticket_choice(
+                        session_id, str(ticket_id), operation, turn_version, rid)
+            # Out-of-range: retain (refine) the pending clarification.
+            refined = _refine_current()
+            return refined if refined is not None else self._followup_clarification(
+                "منظورتان کدام تیکت است؟", "ambiguous_ticket_reference", session_id, rid)
+        # Temporal newest-in-scope as a pending reply.
+        if (pending is not None and pending.get("type") == "which_ticket" and _ref_entity is None
+                and any(t in qn for t in ("آخرین تیکت", "اخرین تیکت", "جدیدترین تیکت", "منظورم آخرین"))):
+            choices = pending.get("choices") or []
+            if choices and choices[0].get("ticket"):
+                operation = dict(pending.get("operation") or {"intent": "status"})
+                override = self._pending_override_operation(qn)
+                if override:
+                    operation = {"intent": override}
+                return self._continue_ticket_choice(
+                    session_id, str(choices[0]["ticket"]), operation, turn_version, rid)
+            refined = _refine_current()
+            return refined if refined is not None else self._followup_clarification(
+                "منظورتان کدام تیکت است؟", "ambiguous_ticket_reference", session_id, rid)
+        # Bare affirmative continues only a compatible pending confirmation.
+        if _is_bare_affirmative(qn):
+            if pending is not None and pending.get("type") == "confirm_return":
+                return self._confirm_pending_return(session_id, pending, turn_version, rid)
+            if pending is not None and pending.get("type") == "which_ticket":
+                refined = _refine_current()
+                return refined if refined is not None else self._followup_clarification(
+                    "منظورتان کدام تیکت است؟", "ambiguous_ticket_reference", session_id, rid)
+            if failed is not None:
+                return self._propose_return_clarification(session_id, failed, None, turn_version, rid)
+            return None
+        # Implicit-context reference while a failed topic change is active:
+        # propose an explicit return instead of silently reusing old facts.
+        if failed is not None and not self._is_explicit_new_turn(question, qn):
+            return self._propose_return_clarification(
+                session_id, failed, self._pending_override_operation(qn) or "owner",
+                turn_version, rid)
+        if self._is_explicit_new_turn(question, qn):
+            # Explicit new request supersedes pending state (matrix 16);
+            # the old operation must never execute later. Reached only when
+            # no referential reply consumed pending above.
+            self._store_pending(session_id, None, None, turn_version)
+            return "release"
+        return None
+
+    def _propose_return_clarification(
+        self, session_id: str, failed: dict, operation, turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Ask whether to return to the previous record; preserve the op."""
+        record = (failed.get("record") or {}) if isinstance(failed, dict) else {}
+        ticket = record.get("ticket") or ""
+        customer = record.get("customer") or ""
+        category = (failed.get("category") or "") if isinstance(failed, dict) else ""
+        if category == "no_ticket":
+            why = "برای مشتری جدید تیکتی پیدا نشد"
+        elif category == "source_unavailable":
+            why = "منبع داده در دسترس نبود"
+        elif category == "owner_not_found":
+            why = "مالک جدید پیدا نشد"
+        else:
+            why = "مشتری جدید پیدا نشد"
+        where = f"تیکت «{ticket}» مشتری «{customer}»" if ticket else (
+            f"آخرین تیکت مشتری «{customer}»" if customer else "تیکت قبلی")
+        op_text = {"owner": "مسئول آن", "status": "وضعیت آن", "date": "تاریخ ثبت آن",
+                   "summary": "خلاصه آن"}.get(str(operation) if isinstance(operation, str) else
+                                              str((operation or {}).get("intent") or "owner"),
+                                              "مسئول آن")
+        if isinstance(operation, str):
+            pending_op = {"intent": operation}
+        else:
+            pending_op = dict(operation or {"intent": "owner"})
+        pending = {"type": "confirm_return", "operation": pending_op,
+                   "record": {"ticket": ticket, "customer": customer},
+                   "created_turn": int(turn_version),
+                   "origin": "failed_topic_change"}
+        self._store_pending(session_id, pending, failed, turn_version)
+        return self._followup_clarification(
+            f"{why}؛ آیا منظورتان بازگشت به {where} است؟ "
+            f"در این صورت {op_text} را اعلام می‌کنم. (بله / خیر)",
+            "confirm_return_proposed", session_id, request_id,
+        )
+
+    def _confirm_pending_return(
+        self, session_id: str, pending: dict, turn_version: int, request_id: str,
+    ) -> ChatResult:
+        """Bare confirmation: re-fetch the pinned record, answer pending op."""
+        rid = request_id or ""
+        record = pending.get("record") or {}
+        ticket_id = str(record.get("ticket") or "").strip()
+        operation = dict(pending.get("operation") or {"intent": "owner"})
+        if not ticket_id:
+            self._store_pending(session_id, None, None, turn_version)
+            return self._followup_clarification(
+                "تیکت قبلی مشخص نیست. لطفاً شماره تیکت یا نام مشتری را بگویید.",
+                "confirm_without_record", session_id, rid,
+            )
+        return self._continue_ticket_choice(
+            session_id, ticket_id, operation, turn_version, rid)
+
+    def _update_control_state(
+        self, session_id: str, question: str, route_value: str,
+        result: ChatResult, turn_version: int,
+    ) -> str:
+        """Record failed explicit topic changes; clear marker on explicit success.
+
+        Reads only ``result.meta`` (handlers stamp ``topic_change`` with the
+        failure category). A failed turn preserves old facts internally but
+        marks them ineligible for implicit reuse; a later explicit success
+        with an explicit entity/scope replaces the marker. Returns the
+        mutation outcome (committed/rejected_stale/unchanged).
+        """
+        from app.services.question_router import _norm
+
+        meta = getattr(result, "meta", None) or {}
+        qn = _norm(question or "")
+        ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+        dirty = False
+        outcome = "unchanged"
+        topic_change = meta.get("topic_change")
+        if isinstance(topic_change, dict) and topic_change.get("outcome"):
+            ctx["failed_topic_change"] = {
+                "attempted": str(topic_change.get("attempted") or ""),
+                "category": str(topic_change.get("outcome") or "source_unavailable"),
+                "turn": int(turn_version),
+                "record": ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None,
+            }
+            ctx.pop("pending_clarification", None)
+            dirty = True
+        elif meta.get("query_executed") is True and self._is_explicit_new_turn(question, qn):
+            if ctx.get("failed_topic_change") is not None:
+                ctx.pop("failed_topic_change", None)
+                dirty = True
+        if dirty:
+            ok = self._sessions.commit_context(session_id, ctx, turn_version)
+            outcome = "committed" if ok else "rejected_stale"
+        try:
+            result.meta = {**(result.meta or {}), "control_mutation": outcome}
+        except Exception:  # noqa: BLE001 - meta stamping is best-effort
+            pass
+        return outcome
+
+    def _verified_customer_name(self, service, name: str) -> bool:
+        """True when ``name`` resolves to a real customer (DB-backed check).
+
+        Used to distinguish a valid-but-ticketless customer (scope switch,
+        no marker) from marker-kind garbage (fail closed). Never raises:
+        any lookup problem means unverified.
+        """
+        from app.services.incident_sql import disambiguate_entity
+
+        try:
+            owners, customers = service.distinct_entity_lists()
+            kind, _resolved, _note = disambiguate_entity(name, owners, customers)
+            return kind == "customer"
+        except Exception:  # noqa: BLE001 - unverified on any failure
+            return False
+
+    def _resolve_followup_customer(self, question: str, params: dict, session_id: str,
+                                   turn_version: int | None = None) -> tuple[str | None, ChatResult | None]:
         """Resolve the customer for a customer-ordinal/current follow-up.
 
         Returns ``(name, None)`` on success or ``(None, clarification)`` when
-        no active comparison (ordinals) or no current customer exists. Reads
-        structured context only -- never SQL, never guessing.
+        no active (unexpired) comparison (ordinals) or no current customer
+        exists. Reads structured context only -- never SQL, never guessing.
         """
         ctx = self._sessions.get_conversation_context(session_id) or {}
         ordinal = params.get("ordinal")
         if params.get("scope") == "ordinal" and ordinal:
-            comp = ctx.get("comparison") or {}
+            ver = turn_version if turn_version is not None else self._sessions.current_version(session_id)
+            comp = _active_comparison(ctx, ver) or {}
             sides = [comp.get("first") or {}, comp.get("second") or {}]
             try:
                 index = int(ordinal) - 1
@@ -2509,7 +3125,120 @@ class ChatService:
             "no_current_customer", session_id, "",
         )
 
-    def _answer_incident_followup(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
+    def _clarify_which_ticket(
+        self, session_id: str, request_id: str, turn_version: int,
+        tickets: list[str], intent: str,
+    ) -> ChatResult:
+        """Ambiguous singular reference: ask which ticket, store pending op.
+
+        Pins the displayed choices (canonical IDs, presented order), the
+        originating set version and the original operation so a later
+        ordinal reply continues exactly what was asked. Zero SQL.
+        """
+        from app.services.incident_sql import format_ambiguous_ticket_clarification
+
+        rid = request_id or ""
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        result_set = ctx.get("last_result_set") if isinstance(ctx.get("last_result_set"), dict) else {}
+        failed = ctx.get("failed_topic_change") if isinstance(ctx.get("failed_topic_change"), dict) else None
+        pending = {
+            "type": "which_ticket",
+            "operation": {"intent": intent if intent in ("date", "status", "owner", "summary", "date_status") else "status"},
+            "choices": [{"ticket": str(t)} for t in tickets[:10] if str(t).strip()],
+            "scope": {"customer": ((ctx.get("customer") or {}).get("name") or "")},
+            "result_set_version": result_set.get("version"),
+            "created_turn": int(turn_version),
+            "origin": "ambiguous_reference",
+        }
+        self._store_pending(session_id, pending, failed, turn_version)
+        return self._followup_clarification(
+            format_ambiguous_ticket_clarification(tickets),
+            "ambiguous_ticket_reference", session_id, rid)
+
+    def _refresh_record_for_answer(
+        self, service, ticket_id: str, session_id: str, turn_version: int,
+    ) -> tuple[dict | None, int, str]:
+        """Re-fetch one ticket by canonical ID (freshness + authz recheck).
+
+        Returns ``(fresh_row_or_None, sql_calls, outcome)`` where outcome is
+        ``"ok"``, ``"missing"`` or ``"error"``. Never substitutes another
+        ticket. On ``"missing"`` the stale pointer is cleared best-effort.
+        """
+        try:
+            fresh, _meta = service.get_incident_by_ticket(ticket_id)
+        except Exception:  # noqa: BLE001
+            return None, 0, "error"
+        if not fresh:
+            ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            record = ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None
+            if record and str(record.get("ticket") or "") == str(ticket_id):
+                ctx["last_record"] = None
+                self._sessions.commit_context(session_id, ctx, turn_version)
+            return None, 1, "missing"
+        return fresh, 1, "ok"
+
+    def _answer_temporal_reference(
+        self, question: str, params: dict, session_id: str, request_id: str, turn_version: int,
+    ) -> ChatResult:
+        """Bind «تیکت اخیر» / «آخرین مورد» inside the active scope (no SQL yet).
+
+        - recent: the latest-validated record, else the first displayed item
+          (lists are stored newest-first).
+        - last_item: the last displayed item (or the single record shown).
+        The selected record is then refreshed by ID and summarized, so the
+        answer is both bound and current. No scope → clarification.
+        """
+        from app.services.incident_sql import format_ticket_summary_answer
+
+        rid = request_id or ""
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        record = ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None
+        result_set = ctx.get("last_result_set") if isinstance(ctx.get("last_result_set"), dict) else None
+        tickets = [t for t in ((result_set or {}).get("tickets") or []) if t]
+        scope = str(params.get("scope") or "")
+        selected = ""
+        if scope == "recent":
+            if record and record.get("ticket"):
+                selected = str(record["ticket"])
+            elif tickets:
+                selected = str(tickets[0])
+        elif scope == "last_item":
+            if tickets:
+                selected = str(tickets[-1])
+            elif record and record.get("ticket"):
+                selected = str(record["ticket"])
+        if not selected:
+            return self._followup_clarification(
+                "تیکت قبلی مشخص نیست. لطفاً ابتدا یک تیکت را مشخص کنید؛ مثلاً "
+                "«آخرین تیکت ساتین».",
+                "followup_no_context", session_id, rid,
+            )
+        try:
+            service = self._incident_sql()
+            fresh, used, outcome = self._refresh_record_for_answer(
+                service, selected, session_id, turn_version)
+            if outcome == "error":
+                return self._unavailable_result(session_id, rid)
+            if outcome == "missing" or not fresh:
+                return self._followup_clarification(
+                    f"تیکت «{selected}» دیگر در دسترس نیست؛ جایگزینی انتخاب نشد.",
+                    "selected_record_unavailable", session_id, rid,
+                )
+            labels = service.incident_status_labels(
+                {fresh.get("status")} if fresh.get("status") is not None else set())
+            sql_calls = used + (1 if fresh.get("status") is not None else 0)
+            ctx2 = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            ctx2["last_record"] = _record_to_context_row(fresh)
+            self._sessions.commit_context(session_id, ctx2, turn_version)
+            return self._finalize_followup(
+                format_ticket_summary_answer(fresh, labels.get(str(fresh.get("status")), "")),
+                session_id, question, rid, sql_calls, "",
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("[INCIDENT_FOLLOWUP] temporal failed request_id=%s", rid or "-")
+            return self._unavailable_result(session_id, rid)
+
+    def _answer_incident_followup(self, question: str, decision, session_id: str, request_id: str, turn_version: int) -> ChatResult:
         """Deterministic incident follow-up against structured session context.
 
         Answers date/status/owner/summary and customer-ordinal questions from
@@ -2544,7 +3273,7 @@ class ChatService:
 
         # ---- customer ordinals / current-customer references ----------------
         if intent == "customer":
-            name, problem = self._resolve_followup_customer(question, params, session_id)
+            name, problem = self._resolve_followup_customer(question, params, session_id, turn_version)
             if problem is not None or not name:
                 return problem if problem is not None else _clarify(
                     "مشتری مشخص نیست.", "no_current_customer")
@@ -2581,13 +3310,13 @@ class ChatService:
             delegated = self._answer_company_360(
                 question, self._SimpleDecision({"name": name}), session_id, rid)
             if (delegated.meta or {}).get("query_executed") is True and (delegated.meta or {}).get("found"):
-                self._store_customer_context(session_id, name)
+                self._store_customer_context(session_id, name, turn_version)
             return delegated
 
         # ---- comparison-context follow-ups ----------------------------------
         if intent in ("compare_more", "compare_repeat"):
             ctx = self._sessions.get_conversation_context(session_id) or {}
-            comp = ctx.get("comparison") or {}
+            comp = _active_comparison(ctx, turn_version) or {}
             first = (comp.get("first") or {}).get("name") or ""
             second = (comp.get("second") or {}).get("name") or ""
             if not first or not second:
@@ -2615,6 +3344,64 @@ class ChatService:
             return self._finalize_followup(
                 format_customer_compare_answer(facts_a, facts_b, params.get("aspect") or "all"),
                 session_id, question, rid, sql_calls, "",
+            )
+
+        # ---- temporal record references -------------------------------------
+        if intent == "temporal":
+            return self._answer_temporal_reference(
+                question, params, session_id, rid, turn_version)
+
+        # ---- ordinal ticket references --------------------------------------
+        # Explicit («تیکت دوم») or bare («اولی») ordinals bind the displayed
+        # ticket set; a bare ordinal additionally requires no competing
+        # customer comparison (matrix 20), else clarification.
+        if scope in ("ticket_ordinal", "bare_ordinal"):
+            ordinal = params.get("ordinal")
+            try:
+                index = int(ordinal) - 1
+            except (TypeError, ValueError):
+                index = -1
+            ctx_o = self._sessions.get_conversation_context(session_id) or {}
+            set_o = ctx_o.get("last_result_set") if isinstance(ctx_o.get("last_result_set"), dict) else {}
+            tickets_o = [t for t in (set_o.get("tickets") or []) if t]
+            comp_o = _active_comparison(ctx_o, turn_version) or {}
+            comp_active = bool((comp_o.get("first") or {}).get("name") and (comp_o.get("second") or {}).get("name"))
+            if scope == "bare_ordinal" and comp_active and tickets_o:
+                return self._followup_clarification(
+                    "منظورتان تیکت است یا مشتری؟ لطفاً مشخص کنید؛ مثلاً "
+                    "«تیکت اول» یا «مشتری دوم».",
+                    "ambiguous_bare_ordinal", session_id, rid,
+                )
+            if scope == "bare_ordinal" and comp_active and not tickets_o:
+                # Only the comparison applies: resolve the customer ordinal.
+                sides = [comp_o.get("first") or {}, comp_o.get("second") or {}]
+                if 0 <= index < len(sides):
+                    name = (sides[index].get("name") or "").strip()
+                    if name:
+                        delegated = self._answer_company_360(
+                            question, self._SimpleDecision({"name": name}), session_id, rid)
+                        if ((delegated.meta or {}).get("query_executed") is True
+                                and (delegated.meta or {}).get("found")):
+                            self._store_customer_context(session_id, name, turn_version)
+                        return delegated
+                return self._followup_clarification(
+                    "منظورتان مشتری دوم در کدام مقایسه است؟",
+                    "no_active_comparison", session_id, rid,
+                )
+            if tickets_o and 0 <= index < len(tickets_o):
+                operation = {"intent": intent if intent in (
+                    "date", "status", "owner", "summary", "date_status") else "summary"}
+                return self._continue_ticket_choice(
+                    session_id, str(tickets_o[index]), operation, turn_version, rid)
+            record_o = ctx_o.get("last_record") if isinstance(ctx_o.get("last_record"), dict) else None
+            if record_o and record_o.get("ticket") and index == 0:
+                operation = {"intent": intent if intent in (
+                    "date", "status", "owner", "summary", "date_status") else "summary"}
+                return self._continue_ticket_choice(
+                    session_id, str(record_o["ticket"]), operation, turn_version, rid)
+            return self._followup_clarification(
+                "منظورتان کدام تیکت است؟",
+                "ambiguous_ticket_reference", session_id, rid,
             )
 
         # ---- record / result-set follow-ups ---------------------------------
@@ -2646,55 +3433,64 @@ class ChatService:
                 session_id, question, rid, sql_calls, "",
             )
         if record is None:
-            if set_rows and intent == "status":
-                return _clarify(
-                    format_ambiguous_ticket_clarification(set_rows),
-                    "ambiguous_ticket_reference",
-                )
             if set_rows:
-                return _clarify(
-                    format_ambiguous_ticket_clarification(set_rows),
-                    "ambiguous_ticket_reference",
-                )
+                return self._clarify_which_ticket(
+                    session_id, rid, turn_version, set_rows, intent)
             return _clarify(
                 "تیکت قبلی مشخص نیست. لطفاً ابتدا یک تیکت را مشخص کنید؛ مثلاً "
                 "«آخرین تیکت ساتین».",
                 "followup_no_context",
             )
         if scope == "set" and intent != "summary":
-            tickets = [record.get("ticket")] if record.get("ticket") else []
-            return _clarify(
-                format_ambiguous_ticket_clarification(tickets),
-                "ambiguous_ticket_reference",
-            )
+            return self._clarify_which_ticket(
+                session_id, rid, turn_version,
+                [record.get("ticket")] if record.get("ticket") else [], intent)
+        # Freshness policy: re-fetch the selected record by canonical ID so
+        # "current" answers (especially status) never come from a stale cache.
+        # Identity never changes here; a vanished record is never substituted.
         try:
             service = self._incident_sql()
+            fresh, used, outcome = self._refresh_record_for_answer(
+                service, str(record.get("ticket") or ""), session_id, turn_version)
+            sql_calls += used
+            if outcome == "error":
+                return self._unavailable_result(session_id, rid)
+            if outcome == "missing" or not fresh:
+                return self._followup_clarification(
+                    f"تیکت «{record.get('ticket') or ''}» دیگر در دسترس نیست؛ "
+                    "جایگزینی انتخاب نشد.",
+                    "selected_record_unavailable", session_id, rid,
+                )
+            record = _record_to_context_row(fresh) or record
+            ctx2 = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
+            ctx2["last_record"] = _record_to_context_row(fresh)
+            self._sessions.commit_context(session_id, ctx2, turn_version)
             if intent == "date":
                 return self._finalize_followup(
-                    format_ticket_datetime_answer(record),
+                    format_ticket_datetime_answer(fresh),
                     session_id, question, rid, sql_calls, "",
                 )
             if intent == "owner":
                 return self._finalize_followup(
-                    format_ticket_owner_answer(record),
+                    format_ticket_owner_answer(fresh),
                     session_id, question, rid, sql_calls, "",
                 )
-            label, used = _status_label_for(service, record)
+            label, used = _status_label_for(service, fresh)
             sql_calls += used
             if intent == "status":
                 return self._finalize_followup(
-                    format_ticket_status_answer(record, label),
+                    format_ticket_status_answer(fresh, label),
                     session_id, question, rid, sql_calls, "",
                 )
             if intent == "date_status":
-                date_part = format_ticket_datetime_answer(record).split("\n")[0]
-                status_part = format_ticket_status_answer(record, label).split("\n")[0]
+                date_part = format_ticket_datetime_answer(fresh).split("\n")[0]
+                status_part = format_ticket_status_answer(fresh, label).split("\n")[0]
                 return self._finalize_followup(
                     f"{date_part}\n{status_part}\nمنبع: SQL Server / incident",
                     session_id, question, rid, sql_calls, "",
                 )
             return self._finalize_followup(
-                format_ticket_summary_answer(record, label),
+                format_ticket_summary_answer(fresh, label),
                 session_id, question, rid, sql_calls, "",
             )
         except Exception as exc:  # noqa: BLE001
@@ -2728,12 +3524,16 @@ class ChatService:
             session_id=session_id,
         )
 
-    def _store_customer_context(self, session_id: str, name: str) -> None:
-        """Record a successfully resolved follow-up customer (no SQL)."""
+    def _store_customer_context(self, session_id: str, name: str, expected_version: int) -> str:
+        """Record a successfully resolved follow-up customer (no SQL).
+
+        Preserves any active comparison (ordinal navigation must not erase
+        it); only updates current/recent customer. Version-guarded.
+        """
         ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
         _push_recent_customer(ctx, name)
-        ctx["comparison"] = None
-        self._sessions.set_conversation_context(session_id, ctx)
+        ok = self._sessions.commit_context(session_id, ctx, expected_version)
+        return "committed" if ok else "rejected_stale"
 
     def _fetch_records_by_tickets(self, service, ticket_numbers: list[str]) -> list[dict]:
         """Re-fetch cached-set tickets in one parameterized IN query."""
@@ -2755,6 +3555,11 @@ class ChatService:
                 code = str(row.get("status") or "")
                 if code:
                     row["status_label"] = labels.get(code, "")
+        # Bind displayed ordinals to the original ordered canonical IDs: the
+        # database may return a different row order, but "ticket two" must
+        # always mean the second ticket that was shown.
+        position = {str(t): i for i, t in enumerate(numbers)}
+        rows.sort(key=lambda r: position.get(str(r.get("ticket") or ""), len(numbers)))
         return rows
 
     def _compare_customer_facts(self, service, name: str, aspect: str = "all") -> tuple[dict, int]:
@@ -2888,6 +3693,7 @@ class ChatService:
                             f"مشتری‌ای با نام «{side}» پیدا نشد. لطفاً نام هر دو "
                             "مشتری را دقیق مشخص کنید.",
                             "comparison_side_not_found", session_id, rid,
+                            topic_change={"outcome": "customer_not_found", "attempted": side},
                         )
                     sides.append(resolved)
                 else:
@@ -2931,7 +3737,7 @@ class ChatService:
             session_id=session_id,
         )
 
-    def _commit_conversation_context(self, session_id: str, result: ChatResult) -> None:
+    def _commit_conversation_context(self, session_id: str, result: ChatResult, expected_version: int) -> str:
         """Store structured follow-up context from a successful result.
 
         Runs for every deterministic direct result in ask AND stream_ask.
@@ -2939,10 +3745,13 @@ class ChatService:
         touches CRM rows beyond the already-returned projection. Anything
         without ``query_executed is True`` or without context keys leaves the
         previous valid context intact.
+
+        The write is version-guarded: returns ``"committed"``,
+        ``"rejected_stale"`` or ``"unchanged"`` for meta stamping.
         """
         meta = getattr(result, "meta", None) or {}
         if meta.get("query_executed") is not True:
-            return
+            return "unchanged"
         route = str(meta.get("route") or "")
         table = getattr(result, "table", None) or {}
         rows = table.get("rows") or []
@@ -2950,6 +3759,9 @@ class ChatService:
         customer = customer.strip() if isinstance(customer, str) else ""
         ctx = self._sessions.get_conversation_context(session_id) or _new_conversation_context()
         dirty = False
+        # A successful single-record turn replaces record pointers, but an
+        # active comparison coexists (matrix 20): ticket ordinals bind the
+        # record/set while customer ordinals bind the comparison.
         if route in ("INCIDENT_LATEST_ENTITY_SQL", "INCIDENT_TICKET_SQL"):
             record = _record_to_context_row(meta.get("context_record") or (rows[0] if rows else None))
             if record and record.get("ticket"):
@@ -2957,11 +3769,17 @@ class ChatService:
                     _push_recent_customer(ctx, customer)
                 ctx["last_record"] = record
                 ctx["last_result_set"] = None
-                ctx["comparison"] = None
                 dirty = True
             elif customer:
+                # Explicit customer switch (possibly zero-row): replace scope,
+                # invalidate stale record/set pointers. Comparison coexists.
                 _push_recent_customer(ctx, customer)
-                ctx["comparison"] = None
+                ctx["last_record"] = None
+                ctx["last_result_set"] = {"tickets": [], "count": 0,
+                                          "version": int(expected_version)}
+                dirty = True
+            elif meta.get("context_clear_record"):
+                ctx["last_record"] = None
                 dirty = True
         elif route in ("INCIDENT_N_LATEST_SQL", "INCIDENT_CUSTOMER_SQL"):
             tickets = [t for t in (meta.get("context_tickets") or []) if t]
@@ -2969,17 +3787,17 @@ class ChatService:
                 if customer:
                     _push_recent_customer(ctx, customer)
                 ctx["last_record"] = None
-                ctx["last_result_set"] = {"tickets": tickets, "count": len(tickets)}
-                ctx["comparison"] = None
+                ctx["last_result_set"] = {"tickets": tickets, "count": len(tickets),
+                                          "version": int(expected_version)}
                 dirty = True
         elif route == "COMPANY_360" and meta.get("found") and customer:
             _push_recent_customer(ctx, customer)
-            ctx["comparison"] = None
             dirty = True
         elif route == "CUSTOMER_COMPARE_SQL":
             pair = meta.get("compared_customers") or []
             if len(pair) == 2 and all(isinstance(n, str) and n.strip() for n in pair):
-                ctx["comparison"] = {"first": {"name": pair[0]}, "second": {"name": pair[1]}}
+                ctx["comparison"] = {"first": {"name": pair[0]}, "second": {"name": pair[1]},
+                                     "created_turn": int(expected_version)}
                 _push_recent_customer(ctx, pair[0])
                 _push_recent_customer(ctx, pair[1])
                 ctx["last_record"] = None
@@ -2990,10 +3808,11 @@ class ChatService:
             "LEAD_COUNT_SQL", "LEAD_LIST_SQL",
         ) and customer:
             _push_recent_customer(ctx, customer)
-            ctx["comparison"] = None
             dirty = True
-        if dirty:
-            self._sessions.set_conversation_context(session_id, ctx)
+        if not dirty:
+            return "unchanged"
+        ok = self._sessions.commit_context(session_id, ctx, expected_version)
+        return "committed" if ok else "rejected_stale"
 
     def _answer_company_list(self, question: str, decision, session_id: str, request_id: str, effective_range=None) -> ChatResult:
         """Deterministic distinct-company list in a period (Bug 3, no LLM)."""
@@ -3154,12 +3973,34 @@ class ChatService:
         rid = request_id or ""
         request_started = time.perf_counter()
         session_id = session_id or "default"
+        # A pre-cancelled stream commits nothing: emit done(cancelled) with
+        # zero state mutation.
+        if cancel_event is not None and cancel_event.is_set():
+            yield {"type": "meta", "provider": "", "model": "", "kind": "clarification",
+                   "sources": [], "session_id": session_id,
+                   "meta": {"query_executed": False, "reason": "cancelled_before_start"}}
+            yield {"type": "done", "usage": None, "cancelled": True,
+                   "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+            return
+        turn_version = self._sessions.begin_turn(session_id)
         selected_ids = list(dict.fromkeys(file_ids or []))
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
         # Client-provided history wins over the in-memory session store so a
         # follow-up («توضیح بده») survives backend restarts / fresh sessions.
         history = self._normalize_client_history(history, 4) or self._message_budget(session_id)
+        _pending_result = self._maybe_continue_pending(
+            question, session_id, turn_version, request_id or "")
+        if _pending_result is not None and _pending_result != "release":
+            yield {"type": "meta", "provider": "", "model": "",
+                   "kind": _pending_result.kind, "sources": _pending_result.sources or [],
+                   "session_id": session_id, "table": _pending_result.table,
+                   "meta": _pending_result.meta}
+            if _pending_result.answer:
+                yield {"type": "chunk", "content": _pending_result.answer}
+            yield {"type": "done", "usage": _pending_result.usage, "cancelled": False,
+                   "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+            return
         budget = self._max_tokens_for_question(question, max_tokens)
         effective_range = self._resolve_range(question, date_filter, session_id)
         start_date, end_date = self._rag_dates(effective_range)
@@ -3307,10 +4148,18 @@ class ChatService:
                     yield {"type": "done", "usage": None, "cancelled": False,
                            "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
                     return
+                _mutation = self._commit_conversation_context(session_id, direct_result, turn_version)
+                self._update_control_state(
+                    session_id, question, route.value if route else "", direct_result, turn_version)
+                try:
+                    direct_result.meta = {**(direct_result.meta or {}),
+                                          "session_version": int(turn_version),
+                                          "context_mutation": _mutation}
+                except Exception:  # noqa: BLE001 - meta stamping is best-effort
+                    pass
                 yield {"type": "meta", "provider": direct_result.provider, "model": direct_result.model,
                        "kind": direct_result.kind, "sources": direct_result.sources, "session_id": session_id,
                        "table": direct_result.table, "meta": direct_result.meta}
-                self._commit_conversation_context(session_id, direct_result)
                 if direct_result.answer:
                     yield {"type": "chunk", "content": direct_result.answer}
                 yield {"type": "done", "usage": direct_result.usage, "cancelled": False,

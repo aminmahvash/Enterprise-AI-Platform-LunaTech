@@ -53,6 +53,11 @@ echo === test_incident_date_range ===
 call :RECORD_RESULT "test_incident_date_range" %ERRORLEVEL%
 
 echo.
+echo === test_incident_conversation ===
+"%PYEXE%" backend\test_incident_conversation.py
+call :RECORD_RESULT "test_incident_conversation" %ERRORLEVEL%
+
+echo.
 echo === git diff --check ===
 git diff --check
 call :RECORD_RESULT "git diff --check" %ERRORLEVEL%

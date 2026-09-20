@@ -605,9 +605,11 @@ class IncidentSqlService:
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns[field_key])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        order = f" ORDER BY {self._qi(columns['created'])} DESC"
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
-            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
-            f"ORDER BY {self._qi(columns['created'])} DESC"
+            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
         )
         return self._execute_one(sql, [f"%{normalized}%", *date_params], t)
 
@@ -633,9 +635,13 @@ class IncidentSqlService:
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns[resolved_key])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        # Deterministic secondary key: equal timestamps keep a stable order so
+        # displayed ordinals stay bound to the same tickets across turns.
+        order = f" ORDER BY {self._qi(columns['created'])} DESC"
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
-            f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
-            f"ORDER BY {self._qi(columns['created'])} DESC"
+            f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
         )
         return self._execute(sql, [f"%{normalized}%", *date_params], t, max_rows=limit)
 
