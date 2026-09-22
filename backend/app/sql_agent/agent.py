@@ -277,15 +277,14 @@ class SqlAgent:
                 ))
             except SqlValidationError as exc:
                 run_log.add_attempt(sql=query, ok=False, error=str(exc), rows=0, latency_ms=0)
-                # A3: retain the question in the mandatory warning record.
-                # The structured JSONL attempt contains it too; this standard
-                # logger line makes production troubleshooting immediately
-                # visible in data/logs/backend.log.
+                # Phase 3: ordinary logs carry no raw question/SQL (identifiers
+                # and literals must not reach backend.log). Shape metadata only;
+                # the full record stays in the structured JSONL run log.
                 logger.warning(
-                    "[SQL_AGENT] validator_rejected question=%r sql=%r reason=%s",
-                    run_log.question,
-                    query,
-                    exc,
+                    "[SQL_AGENT] validator_rejected request_id=%s qlen=%d sql_len=%d",
+                    run_log.request_id or "-",
+                    len(run_log.question or ""),
+                    len(query or ""),
                 )
                 return None
         return bounded

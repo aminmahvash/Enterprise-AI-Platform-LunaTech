@@ -1,4 +1,12 @@
-"""Authoritative Tehran-aware date-range resolution for incident chat."""
+"""Authoritative Tehran-aware date-range resolution for incident chat.
+
+Date semantics (Phase 3, documented choice): textual ``N روز اخیر`` means N
+calendar days including today (``[today-N+1, tomorrow)`` half-open), e.g.
+«3 روز اخیر» on 2026-09-20 covers 09-18/19/20. SQL predicates always use the
+half-open form; user-facing display renders the inclusive end date. UI
+dropdown presets (``7d``/``30d``/...) keep their established pinned
+``[today-N, tomorrow)`` policy and are out of scope here.
+"""
 
 from __future__ import annotations
 
@@ -42,9 +50,12 @@ class EffectiveRange:
     def display(self) -> str:
         if not self.start or not self.end:
             return ""
-        # Product examples display the exclusive upper bound.
+        # Render the inclusive end date: the stored end is exclusive, so the
+        # last covered calendar day is end - 1. This keeps «3 روز اخیر»
+        # showing exactly three dates instead of an apparent four-day span.
+        inclusive_end = self.end - timedelta(days=1)
         suffix = f" ({self.label})" if self.label else ""
-        return f"بازه مؤثر: {self.start.isoformat()} تا {self.end.isoformat()}{suffix}"
+        return f"بازه مؤثر: {self.start.isoformat()} تا {inclusive_end.isoformat()}{suffix}"
 
 
 def tehran_today() -> date:
@@ -283,7 +294,8 @@ def text_range(question: str, today: date | None = None) -> EffectiveRange:
     match = re.search(r"([0-9]{1,3})\s*روز\s*(?:اخیر|گذشته|قبل|پیش)", q)
     if match:
         days = max(1, min(int(match.group(1)), 999))
-        return EffectiveRange(today - timedelta(days=days), tomorrow, f"{days} روز اخیر", explicit=True)
+        # N calendar days including today: [today-N+1, tomorrow).
+        return EffectiveRange(today - timedelta(days=days - 1), tomorrow, f"{days} روز اخیر", explicit=True)
     if "امسال" in q or "این سال" in q:
         return EffectiveRange(today.replace(month=1, day=1), tomorrow, "امسال", explicit=True)
     year_match = re.search(r"\b(20\d{2})\b", q)

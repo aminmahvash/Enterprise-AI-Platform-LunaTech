@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from enum import Enum
 
 from app.services import crm_vocabulary
-from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS
+from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS, _REFERRAL_RE
 from app.services import timefilter
 
 
@@ -151,7 +151,7 @@ _WRITE_CONTEXT_TERMS = ("تیکت", "کیس", "case", "incident", "شرکت", "�
 # "اینسیدنت چیه" / "اسم این جدول چیه" / "تیکت یعنی چه" — a question about the
 # entity/table itself, never a data query. Only allowlisted table words, and must
 # not carry a competing intent (latest/count/list/entity…).
-_DEFINITION_TABLE_WORDS = ("تیکت", "اینسیدنت", "incident", "کیس", "case", "جدول")
+_DEFINITION_TABLE_WORDS = ("تیکت", "اینسیدنت", "incident", "کیس", "case", "جدول", "فرصت", "سرنخ")
 _DEFINITION_WHAT_TERMS = ("چیه", "چیست", "چی هست", "یعنی چه", "یعنی چیه", "چه معنی", "معنیش", "چه چیزیه")
 _DEFINITION_BLOCKERS = (
     "آخرین", "اخرین", "جدیدترین", "تعداد", "چند", "چقدر", "لیست", "نمایش",
@@ -609,6 +609,65 @@ def _bare_ordinal_index(q: str) -> int | None:
     return None
 
 
+def _detect_domain_ordinal(question: str, q: str) -> dict | None:
+    """Domain ordinal follow-ups («فرصت دوم», «وضعیت سرنخ اول»).
+
+    Returns ``{intent, scope: "domain_ordinal", ordinal, domain}`` or None.
+    Never fires with ticket nouns (incident owns those), with an explicitly
+    named entity (normal routes own it), or inside date frames. The handler
+    binds the ordinal against the domain's displayed set.
+    """
+    if any(_contains_word(q, t) for t in ("تیکت", "کیس", "case", "incident", "رکورد")):
+        return None
+    if _TICKET_RE.search(q):
+        return None
+    if any(t in q for t in _SEMANTIC_FILTER_TERMS):
+        return None
+    if bool(_RELATIVE_DATE_RE.search(q)):
+        return None
+    # Owner field words («مالک فرصت دوم») are field intents, never entity
+    # names: blank them before the entity guard so the ordinal still binds.
+    # Ordinal words («پنجم») are likewise never names on their own.
+    _entity_probe = re.sub(
+        r"(?:مالک|مسئول|مسعول|مسئوول|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین)",
+        " ",
+        question or "", flags=re.IGNORECASE,
+    )
+    _entity = IncidentSqlService.extract_entity_candidate(_entity_probe)
+    if _entity is not None and _entity[1]:
+        _residue = re.sub(
+            r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
+            str(_entity[1]), flags=re.IGNORECASE,
+        )
+        if " ".join(_residue.split()):
+            return None
+    for domain, nouns in (("opportunity", ("فرصت",)), ("lead", ("سرنخ", "لید"))):
+        if not any(_contains_word(q, w) for w in nouns):
+            continue
+        for word, index in (
+            ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
+            ("اولی", 1), ("دومی", 2), ("سومی", 3),
+            ("اولین", 1), ("دومین", 2), ("سومین", 3),
+        ):
+            if not _contains_word(q, word):
+                continue
+            if any(t in q for t in _FOLLOWUP_OWNER_WORDS):
+                op = "owner"
+            elif any(t in q for t in _FOLLOWUP_STATUS_WORDS):
+                op = "status"
+            elif any(t in q for t in _FOLLOWUP_DATE_WORDS):
+                op = "date"
+            elif any(t in q for t in _FOLLOWUP_SUMMARY_WORDS):
+                op = "summary"
+            else:
+                op = "summary"
+            if op == "status" and any(t in q for t in _FOLLOWUP_DATE_WORDS):
+                op = "date_status"
+            return {"intent": op, "scope": "domain_ordinal",
+                    "ordinal": index, "domain": domain}
+    return None
+
+
 def _detect_incident_followup(question: str, q: str) -> dict | None:
     """Detect a deterministic incident follow-up shape (Route A).
 
@@ -617,6 +676,9 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     latest-term (complete latest question), or is a write/semantic request --
     those keep their existing routes.
     """
+    _domain_ord = _detect_domain_ordinal(question, q)
+    if _domain_ord is not None:
+        return _domain_ord
     if _TICKET_RE.search(q):
         return None
     # A latest-term with a ticket subject («آخرین تیکت») is a complete
@@ -683,8 +745,13 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         # Skipped inside date frames («از اول شهریور») to protect date routes.
         _explicit_ticket_ord = None if has_date_frame else _ticket_ordinal_index(q)
         if _explicit_ticket_ord is not None:
-            op = ("owner" if is_owner else "status" if is_status else "date"
-                  if is_date else "summary" if is_summary else None)
+            if is_owner:
+                op = "owner"
+            elif is_status and is_date:
+                op = "date_status"
+            else:
+                op = ("status" if is_status else "date"
+                      if is_date else "summary" if is_summary else None)
             return {"intent": op or "summary", "scope": "ticket_ordinal",
                     "ordinal": _explicit_ticket_ord}
         # Bare ordinals («اولی») resolve only with one unambiguous referent;
@@ -692,8 +759,13 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         # Skipped inside date frames for the same reason as above.
         _bare_ord = None if has_date_frame else _bare_ordinal_index(q)
         if _bare_ord is not None:
-            op = ("owner" if is_owner else "status" if is_status else "date"
-                  if is_date else "summary" if is_summary else "unknown")
+            if is_owner:
+                op = "owner"
+            elif is_status and is_date:
+                op = "date_status"
+            else:
+                op = ("status" if is_status else "date"
+                      if is_date else "summary" if is_summary else "unknown")
             return {"intent": op, "scope": "bare_ordinal", "ordinal": _bare_ord}
         # Temporal record references («تیکت اخیر», «آخرین مورد») bind inside
         # the active scope: the newest in-scope ticket, or the last displayed
@@ -825,6 +897,44 @@ def _comparison_side(raw: str) -> str | None:
     if name and is_plausible_entity_name(name):
         return name
     return None
+
+
+# Bare latest terms (including the ticket-style bare «آخر») for the
+# domain-global latest detector below.
+_BARE_LATEST_WORDS = (
+    "آخر", "اخر", "آخرین", "اخرین", "جدیدترین", "جدید ترین",
+    "latest", "newest",
+)
+# Persian cardinal words that mark an explicit count (shared with the
+# incident count contract; ordinals never count).
+_BARE_COUNT_WORDS = (
+    "یک", "دو", "سه", "سه", "چهار", "پنج", "شش", "هفت", "هشت",
+    "نه", "ده", "تا", "تای",
+)
+
+
+def _bare_latest_operation(q: str, subjects, plurals, known_words) -> str | None:
+    """``latest_one``/``latest_list`` for a global latest shape, else None.
+
+    Fires only for a bare domain+latest combination with no entity, no
+    count, no status and no list/count verbs (e.g. «فرصت آخر», «آخرین
+    فرصت»). Anything richer keeps its existing route; this never steals a
+    named, counted, filtered or verb-led request.
+    """
+    if not crm_vocabulary.is_table_subject(q, subjects):
+        return None
+    if not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS):
+        return None
+    if re.search(r"\d", q):
+        return None
+    if any(crm_vocabulary.contains_word(q, w) for w in _BARE_COUNT_WORDS):
+        return None
+    if any(t in q for t in ("لیست", "نمایش", "نشان", "تعداد", "چند", "چندتا", "چه تعداد", "چقدر")):
+        return None
+    if crm_vocabulary.any_status_present(q, known_words):
+        return None
+    plural = crm_vocabulary.is_table_subject(q, plurals)
+    return "latest_list" if plural else "latest_one"
 
 
 @dataclass
@@ -1245,7 +1355,7 @@ class QuestionRouter:
             _contains_word(q, "این") or _contains_word(q, "آن")
         )
         if (
-            any(t in q for t in _DEFINITION_TABLE_WORDS)
+            (any(t in q for t in _DEFINITION_TABLE_WORDS) or _contains_word(q, "لید"))
             and any(t in q for t in _DEFINITION_WHAT_TERMS)
             and not any(t in q for t in _DEFINITION_BLOCKERS)
             and not _ticket_pronoun
@@ -1275,6 +1385,36 @@ class QuestionRouter:
         # Whole-token subject gate (shared vocabulary): glued spellings such as
         # «فرصتهای» route here, while unrelated larger words can never match.
         if crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS):
+            # Latest shapes first: an explicit count/latest term binds the
+            # retrieval instead of becoming an entity name («اخر») or a
+            # plain count («3 فرصت آخر» must list three, not count all).
+            _opp_latest = IncidentSqlService.extract_domain_latest(question, "opportunity")
+            if _opp_latest is not None:
+                _k, _n, _lim, _req, _reason, _op = _opp_latest
+                if _reason == "ok" and crm_vocabulary.any_status_present(
+                        q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS):
+                    _reason = "unsupported_qualifier"
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_LIST_SQL, 0.95,
+                    f"opportunity {_op}",
+                    {"kind": "opportunity_list", "name": _n, "name_kind": _k, "operation": _op,
+                     "limit": _lim, "requested_count": _req, "count_reason": _reason,
+                     "statuses": None, "status_canonicals": []},
+                )
+            _opp_bare = _bare_latest_operation(
+                q, crm_vocabulary.OPPORTUNITY_SUBJECTS,
+                crm_vocabulary.OPPORTUNITY_PLURALS, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS)
+            if _opp_bare is not None:
+                from app.services.incident_sql import DOMAIN_LATEST_DEFAULT_LIMIT
+
+                _lim = DOMAIN_LATEST_DEFAULT_LIMIT if _opp_bare == "latest_list" else 1
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_LIST_SQL, 0.93,
+                    f"whole-system opportunity {_opp_bare}",
+                    {"kind": "opportunity_list", "name": None, "operation": _opp_bare,
+                     "limit": _lim, "requested_count": None if _opp_bare == "latest_list" else 1,
+                     "count_reason": "ok", "statuses": None, "status_canonicals": []},
+                )
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
@@ -1328,13 +1468,31 @@ class QuestionRouter:
                     {"kind": "opportunity_list" if wants_list else "opportunity_count",
                      "name": None, "statuses": None, "unknown_status": unknown_status},
                 )
-            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+            # Bare domain selection («فرصت ها»): the operation is unspecified.
+            # It must clarify with zero business queries, never inherit an old
+            # customer/operation and never run a whole-system list silently.
+            _bare_candidate = candidate if (
+                candidate is not None and candidate[1]
+                and is_plausible_entity_name(candidate[1])
+            ) else None
+            if (
+                wants_list and not has_explicit_list and not has_count_words
+                and not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS)
+                and statuses is None and _bare_candidate is None
+            ):
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_LIST_SQL, 0.9,
+                    "opportunity operation clarification",
+                    {"kind": "opportunity_list", "name": None, "operation": "unspecified",
+                     "statuses": None, "status_canonicals": []},
+                )
+            if _bare_candidate is not None:
                 return RouteDecision(
                     QuestionRoute.OPPORTUNITY_LIST_SQL if wants_list else QuestionRoute.OPPORTUNITY_COUNT_SQL,
                     0.92,
                     "opportunity list request" if wants_list else "opportunity count request",
                     {"kind": "opportunity_list" if wants_list else "opportunity_count",
-                     "name": candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
+                     "name": _bare_candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
                 )
             # Whole-system (no entity): status filter only, else total.
             return RouteDecision(
@@ -1360,6 +1518,33 @@ class QuestionRouter:
         # Whole-token subject gate (shared vocabulary): glued spellings such as
         # «سرنخهای» route here without namespace collisions.
         if crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS):
+            _lead_latest = IncidentSqlService.extract_domain_latest(question, "lead")
+            if _lead_latest is not None:
+                _k, _n, _lim, _req, _reason, _op = _lead_latest
+                if _reason == "ok" and crm_vocabulary.any_status_present(
+                        q, crm_vocabulary.LEAD_KNOWN_WORDS):
+                    _reason = "unsupported_qualifier"
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL, 0.95,
+                    f"lead {_op}",
+                    {"kind": "lead_list", "name": _n, "name_kind": _k, "operation": _op,
+                     "limit": _lim, "requested_count": _req, "count_reason": _reason,
+                     "statuses": None, "status_canonicals": []},
+                )
+            _lead_bare = _bare_latest_operation(
+                q, crm_vocabulary.LEAD_SUBJECTS,
+                crm_vocabulary.LEAD_PLURALS, crm_vocabulary.LEAD_KNOWN_WORDS)
+            if _lead_bare is not None:
+                from app.services.incident_sql import DOMAIN_LATEST_DEFAULT_LIMIT
+
+                _lim = DOMAIN_LATEST_DEFAULT_LIMIT if _lead_bare == "latest_list" else 1
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL, 0.93,
+                    f"whole-system lead {_lead_bare}",
+                    {"kind": "lead_list", "name": None, "operation": _lead_bare,
+                     "limit": _lim, "requested_count": None if _lead_bare == "latest_list" else 1,
+                     "count_reason": "ok", "statuses": None, "status_canonicals": []},
+                )
             candidate = IncidentSqlService.extract_entity_candidate(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
@@ -1402,13 +1587,28 @@ class QuestionRouter:
                      "name": None, "statuses": None, "unknown_status": unknown_status,
                      "valid_statuses": valid_statuses_str},
                 )
-            if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
+            _bare_candidate = candidate if (
+                candidate is not None and candidate[1]
+                and is_plausible_entity_name(candidate[1])
+            ) else None
+            if (
+                wants_list and not has_explicit_list and not has_count_words
+                and not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS)
+                and statuses is None and _bare_candidate is None
+            ):
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL, 0.9,
+                    "lead operation clarification",
+                    {"kind": "lead_list", "name": None, "operation": "unspecified",
+                     "statuses": None, "status_canonicals": []},
+                )
+            if _bare_candidate is not None:
                 return RouteDecision(
                     QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
                     0.92,
                     "lead list request" if wants_list else "lead count request",
                     {"kind": "lead_list" if wants_list else "lead_count",
-                     "name": candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
+                     "name": _bare_candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
                 )
             return RouteDecision(
                 QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
@@ -1716,6 +1916,20 @@ class QuestionRouter:
         multi_table = any(t in q for t in _MULTI_TABLE_TERMS) and any(
             t in q for t in ("هر ", "همه", "تمام", "اصلی", "به تفکیک")
         )
+        # A marker-only referential scope («تعداد تیکت‌های همین مشتری»)
+        # resolves against session context in the handler; it must never
+        # fall through to the analytical fallback (which would drop scope).
+        if (
+            count_phrasing
+            and has_subject
+            and _REFERRAL_RE.search(question or "")
+        ):
+            return RouteDecision(
+                QuestionRoute.INCIDENT_OWNER_SQL,
+                0.9,
+                "count by referential scope",
+                {"kind": "candidate", "name": ""},
+            )
         # A bare entity in a count sentence («تعداد تیکت های شیخی») must never
         # silently drop the name and report the whole-system total. Route it to
         # the entity-count tool (which disambiguates owner/customer via the DB).

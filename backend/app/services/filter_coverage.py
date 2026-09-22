@@ -73,7 +73,22 @@ def _high_confidence_name(question: str) -> str:
         return ""
     if _DATE_MONTH_RE.search(name):
         return ""
-    return name
+    # Latest/ordering words are not entity names («3 فرصت آخر» extracts
+    # «اخر»; «آخرین تیکت آلفا» may carry «آخرین»). Referential determiners
+    # and bare scope markers («همین», «مشتری») are not names either: they
+    # resolve against session context, never against the database.
+    tokens = name.split()
+    while tokens and tokens[0].replace("آ", "ا") in _LATEST_NAME_STOPWORDS:
+        tokens.pop(0)
+    return " ".join(tokens)
+
+
+# Ordering words that must never count as (part of) an entity name.
+_LATEST_NAME_STOPWORDS = frozenset({
+    "آخر", "اخر", "آخرین", "اخرین", "جدیدترین", "جدید",
+    "همین", "این", "آن", "اون", "فعلی", "قبلی",
+    "مشتری", "شرکت", "customer",
+})
 
 def _question_statuses(question_norm: str, route: str | None = None) -> set[str]:
     """Namespaced canonical statuses in the question (H4/H6).
@@ -115,13 +130,17 @@ def _question_statuses(question_norm: str, route: str | None = None) -> set[str]
 
 def _question_date(question: str, question_norm: str) -> set[str]:
     """Date values asked for: the concrete ``start:end`` range, or the
-    symbolic ``relative`` marker when only a relative phrase is present."""
+    symbolic ``relative`` marker when only a relative phrase is present.
+
+    A date-parser failure is an ``unresolved`` condition (fail-closed toward
+    clarification), never silent "no filter".
+    """
     try:
         text_range = timefilter.text_range(question or "")
         if text_range is not None and getattr(text_range, "start", None) is not None:
             return {f"{text_range.start_iso}:{text_range.end_iso}"}
-    except Exception:  # noqa: BLE001 - fail-open on counting
-        pass
+    except Exception:  # noqa: BLE001 - parser failure stays visible below
+        return {"unresolved"}
     try:
         if _RELATIVE_DATE_RE.search(question_norm or ""):
             return {"relative"}
@@ -226,7 +245,7 @@ def conditions_from_query_plan(
     statuses: list[int] | None = None,
     status_canonicals: list[str] | None = None,
     effective_range=None,
-    semantic_filter_applied: bool = False,
+    semantic_terms_applied: frozenset[str] | None = None,
 ) -> FilterSet:
     """Condition VALUES the planned SQL actually applies, per dimension.
 
@@ -236,15 +255,13 @@ def conditions_from_query_plan(
     is NOT applied -- that is exactly the dropped-condition bug this guard
     exists to catch. ``status_canonicals`` is the router's explicit intent;
     when present the codes must match it exactly (see :func:`_plan_statuses`).
+    Semantic coverage requires the EXPLICIT applied term list; there is no
+    wildcard shortcut (a bare ``True`` never certifies arbitrary terms).
     """
     entity: set[str] = set()
     if name_param and str(name_param).strip():
         entity = {str(name_param).strip()}
-    semantic: set[str] = set()
-    if semantic_filter_applied:
-        # "*" covers every question term: the plan applies this dimension's
-        # filter even though the concrete terms are unknown at plan level.
-        semantic = {"*"}
+    semantic: set[str] = set(semantic_terms_applied or ())
     return FilterSet(
         entity=entity,
         status=_plan_statuses(route, statuses, status_canonicals),
@@ -258,8 +275,6 @@ def missing_conditions(extracted: FilterSet, applied: FilterSet) -> dict[str, se
     missing: dict[str, set[str]] = {}
     for dimension, values in extracted.as_dict().items():
         applied_values = set(getattr(applied, dimension, set()))
-        if "*" in applied_values:
-            continue
         dropped = set(values) - applied_values
         if dropped:
             missing[dimension] = dropped
@@ -276,3 +291,80 @@ def missing_conditions(extracted: FilterSet, applied: FilterSet) -> dict[str, se
     else:
         logger.info("[FILTER_COVERAGE] ok (no missing conditions)")
     return missing
+
+
+def extra_conditions(
+    applied: FilterSet, extracted: FilterSet, *, check_status: bool = True,
+) -> dict[str, set[str]]:
+    """Plan values with no question-side basis: ``{dimension: {values}}``.
+
+    Catches unexplained additions (e.g. a customer injected by a stale
+    template). Entity comparison uses canonical normalization plus the
+    approved fuzzy tolerance, so typo resolution with disclosure is not
+    flagged; date is exempt (session-default ranges are authorized
+    documented defaults, not user filters). Status additions are checked
+    only with explicit canonical intent (``check_status``); the legacy
+    numeric «وضعیت N» path carries no question-side canonical to compare
+    against.
+    """
+    from app.services.incident_sql import _fuzzy_distance, _normalize_for_match
+
+    extra: dict[str, set[str]] = {}
+    extracted_norm = {_normalize_for_match(v) for v in extracted.entity if v}
+    unexplained: set[str] = set()
+    for raw in applied.entity:
+        norm = _normalize_for_match(raw)
+        if not norm:
+            continue
+        if norm in extracted_norm:
+            continue
+        if any(
+            _fuzzy_distance(other, norm) is not None
+            for other in extracted_norm if other
+        ):
+            continue
+        unexplained.add(raw)
+    if unexplained:
+        extra["entity"] = unexplained
+    if not check_status:
+        return extra
+    applied_status = set(applied.status or set())
+    extracted_status = set(extracted.status or set())
+    added_status = applied_status - extracted_status
+    if added_status:
+        extra["status"] = added_status
+    return extra
+
+
+def status_codes_match_canonicals(
+    route: str | None,
+    statuses: list[int] | None,
+    status_canonicals: list[str] | None,
+) -> bool:
+    """True when applied codes agree with the canonical intent (no superset).
+
+    With explicit canonicals the applied codes must equal exactly the mapped
+    union (a broader set would silently widen the filter). Without
+    canonicals (numeric «وضعیت N» path) every code must at least belong to
+    the domain's known code universe.
+    """
+    route_name = str(route or "")
+    if route_name.startswith("OPPORTUNITY_"):
+        code_map = crm_vocabulary.OPPORTUNITY_STATUS_CODES
+    elif route_name.startswith("LEAD_"):
+        code_map = crm_vocabulary.LEAD_STATUS_CODES
+    else:
+        return True
+    applied = {int(s) for s in (statuses or [])}
+    if not applied:
+        return True
+    canonicals = [str(c) for c in (status_canonicals or [])]
+    if canonicals:
+        expected: set[int] = set()
+        for canon in canonicals:
+            expected.update(int(c) for c in code_map.get(canon, ()))
+        return applied == expected
+    universe: set[int] = set()
+    for codes in code_map.values():
+        universe.update(int(c) for c in codes)
+    return applied <= universe

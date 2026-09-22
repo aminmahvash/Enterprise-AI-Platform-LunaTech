@@ -128,7 +128,7 @@ def _fake_execute(self, sql, params, table, max_rows):
     if "COUNT(*)" in s:
         key = _customer_of(params)
         return ([{"total_count": COUNTS.get(key, 0)}], meta)
-    if "TOP 1" in s and params and all("%" not in str(p) for p in params):
+    if "TOP 1" in s and "TICKETNUMBER" in s and "= ?" in s and "LIKE" not in s:
         wanted = {str(p).strip() for p in params}
         for rows in ROWS.values():
             for r in rows:

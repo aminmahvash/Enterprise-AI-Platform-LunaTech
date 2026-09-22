@@ -78,6 +78,38 @@ _COUNT_SUBJECT_RE = re.compile(r"\b(\d{1,2})\s*(?:تا\s*)?(?:تیکت|کیس|ca
 # Approved hard bound for deterministic TOP-N ticket lists.
 N_LATEST_MAX = 50
 
+# Documented bounded default for a plural latest shape without an explicit
+# count («فرصت‌های آخر X» -> latest_list, limit 3).
+DOMAIN_LATEST_DEFAULT_LIMIT = 3
+
+
+def _domain_qualifier_tables() -> dict[str, frozenset]:
+    """Single-token status words per domain, from the domain's own namespace.
+
+    Built from each domain's alias phrases (multi-word phrases are checked
+    separately); tokens of length ≤ 2 (prepositions such as «در») never
+    qualify. Never borrowed across domains.
+    """
+    tables: dict[str, frozenset] = {}
+    for domain, aliases in (
+        ("opportunity", crm_vocabulary.OPPORTUNITY_STATUS_ALIASES),
+        ("lead", dict(crm_vocabulary.LEAD_ROUTER_PHRASES)),
+    ):
+        words = set()
+        for phrase in aliases:
+            for token in re.split(r"[\s\u200c]+", str(phrase).strip()):
+                if len(token) > 2:
+                    words.add(token)
+        tables[domain] = frozenset(words)
+    return tables
+
+
+_DOMAIN_QUALIFIER_WORDS = _domain_qualifier_tables()
+_DOMAIN_QUALIFIER_PHRASES = {
+    "opportunity": tuple(crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items()),
+    "lead": tuple(crm_vocabulary.LEAD_ROUTER_PHRASES),
+}
+
 # Persian cardinal number words usable as a retrieval count. Cardinals ONLY:
 # ordinal words («اول/دوم/سوم») never count as a limit, so «تیکت سوم» stays
 # an ordinal reference and never becomes limit 3.
@@ -254,6 +286,52 @@ def _normalize_digits(value: str) -> str:
     return (value or "").translate(_DIGIT_TRANSLATE)
 
 
+def _escape_like(value: str) -> str:
+    """Escape T-SQL LIKE wildcards so a name matches literally.
+
+    Escapes ``\\``, ``%``, ``_`` and ``[``; must always be paired with
+    :data:`_LIKE_ESCAPE_CLAUSE` in the SQL text.
+    """
+    return (
+        str(value or "")
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+        .replace("[", "\\[")
+    )
+
+
+def _exact_like_param(normalized: str) -> str:
+    """Exact normalized identity as a LIKE parameter (no ``%`` wildcards).
+
+    Scoped predicates match the resolved canonical name exactly instead of
+    substring-matching it, so «Alpha» can never pull «Alpha East» rows and a
+    ``%``/``_`` inside a name cannot widen the match. Callers must use
+    :data:`_LIKE_ESCAPE_CLAUSE`. Production collations fold case;
+    leading-alef variants rely on the database collation, as before.
+    """
+    return _escape_like(normalized or "")
+
+
+def _filter_scope_rows(rows: list[dict], key: str, name: str) -> list[dict]:
+    """Keep rows whose scope field canonically equals the resolved name.
+
+    Belt-and-braces behind the exact SQL predicate: normalization-variant
+    rows that slipped through (collation, trailing spaces) are dropped here
+    deterministically. Never adds rows.
+    """
+    want = _normalize_for_match(name)
+    if not want:
+        return list(rows or [])
+    kept = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        if _normalize_for_match(row.get(key)) == want:
+            kept.append(row)
+    return kept
+
+
 def _parse_count_token(token: str | None) -> int | None:
     """Integer value of a count token, or ``None`` for non-integers.
 
@@ -333,19 +411,71 @@ _DOMAIN_COLUMNS = {
 }
 
 
+def _preferred_label_sql(sm: str, placeholders: str) -> str:
+    """StringMap lookup returning exactly one preferred row per code.
+
+    Partitioned ranking (Persian LangId 1065 first, LangId tiebreak) means
+    the caller's row budget of one-per-requested-code can never truncate a
+    code's preferred label, and no language row can overwrite another in
+    the result dictionary.
+    """
+    return (
+        f"SELECT [code], [label] FROM ("
+        f"SELECT AttributeValue AS [code], Value AS [label], "
+        f"ROW_NUMBER() OVER (PARTITION BY AttributeValue "
+        f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END, LangId) AS [rn] "
+        f"FROM {sm} "
+        f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders})"
+        f") t WHERE [rn] = 1"
+    )
+
+
+def _strip_referential_determiner(name: str) -> str:
+    """Remove a leading referential determiner («همین/این/...») from a name.
+
+    «همین بتا» -> «بتا»; a lone determiner -> ``""`` (marker-only
+    referential span, resolved against session context).
+    """
+    return re.sub(
+        r"^(?:همین|این|آن|اون|فعلی|قبلی)\b[\s\u200c]*", "",
+        (name or "").strip(), flags=re.IGNORECASE,
+    ).strip()
+
+
+def _is_bare_referential(text: str) -> bool:
+    """True when a span names no entity beyond markers/determiners.
+
+    «همین», «همین مشتری» -> True (session-context reference);
+    «همین مشتری بتا», «بتا» -> False (explicit content routes normally).
+    """
+    cleaned = re.sub(
+        r"\b(?:شرکت|مشتری|customer)\b", " ",
+        (text or ""), flags=re.IGNORECASE,
+    )
+    cleaned = _strip_referential_determiner(cleaned)
+    return not " ".join(cleaned.split())
+
+
 def _resolve_list_entity(rest: str) -> tuple[str | None, str]:
     """Best-effort ``(kind, name)`` for an N-latest entity span (no DB).
 
     Shared by the valid and invalid-count paths so a count clarification can
-    retain the customer the user named. ``(None, "")`` when no entity span
-    is identifiable.
+    retain the customer the user named. A marker-only referential span
+    («همین مشتری») yields ``("referential", "")`` so the caller resolves it
+    against session context instead of querying globally. ``(None, "")``
+    when no entity span is identifiable.
     """
     rest = (rest or "").strip()
     if not rest:
         return None, ""
     if _CUSTOMER_MARKER_RE.search(rest):
-        name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
-        return ("customer", name) if name else (None, "")
+        name = _strip_referential_determiner(
+            normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest)))
+        if name:
+            return ("customer", name)
+        if _REFERRAL_RE.search(rest):
+            return ("referential", "")
+        return None, ""
     if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
         name = normalize_person_name(rest)
         return ("owner", name) if name else (None, "")
@@ -558,7 +688,10 @@ class IncidentSqlService:
             raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
         limit = max(1, min(int(n), 50))
         where, params = self._where_range(columns, start_date, end_date)
-        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified}{where} ORDER BY {self._qi(columns['created'])} DESC"
+        order = f"ORDER BY {self._qi(columns['created'])} DESC"
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
+        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified}{where} {order}"
         return self._execute(sql, params, table, max_rows=limit)
 
     def latest_incident_field(self, field_key: str, start_date=None, end_date=None) -> tuple[dict | None, str, dict]:
@@ -572,9 +705,12 @@ class IncidentSqlService:
             raise ValueError("ستون تاریخ ثبت در schema جدول incident پیدا نشد.")
         resolved = field_key if field_key in columns else "ticket"
         where, params = self._where_range(columns, start_date, end_date)
+        order = f"ORDER BY {self._qi(columns['created'])} DESC"
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
             f"SELECT TOP 1 {self._select_list(columns)} FROM {qualified}{where} "
-            f"ORDER BY {self._qi(columns['created'])} DESC"
+            f"{order}"
         )
         row, meta = self._execute_one(sql, params, table)
         return row, resolved, meta
@@ -639,7 +775,7 @@ class IncidentSqlService:
         return normalize_customer_name(value)
 
     def count_by(self, table, filter_col, value, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count rows in ``table`` where ``filter_col`` LIKE %value% (parameterized)."""
+        """Count rows in ``table`` where ``filter_col`` equals the normalized value (parameterized exact match)."""
         t, qualified, columns = self._mapping(table)
         field_key = IncidentSqlService.resolve_domain_column(filter_col)
         if field_key not in columns:
@@ -649,12 +785,12 @@ class IncidentSqlService:
             raise ValueError("نام فیلتر قابل تشخیص نیست.")
         expression = self._normalized_sql_expression(columns[field_key])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *date_params], t, max_rows=1)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}"
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def latest_by(self, table, filter_col, value, start_date=None, end_date=None) -> tuple[dict[str, Any] | None, dict]:
-        """Latest row in ``table`` where ``filter_col`` LIKE %value% (parameterized)."""
+        """Latest row in ``table`` with exact normalized scope match (parameterized)."""
         t, qualified, columns = self._mapping(table)
         field_key = IncidentSqlService.resolve_domain_column(filter_col)
         if field_key not in columns:
@@ -672,9 +808,17 @@ class IncidentSqlService:
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
-            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
+            f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
         )
-        return self._execute_one(sql, [f"%{normalized}%", *date_params], t)
+        row, meta = self._execute_one(sql, [_exact_like_param(normalized), *date_params], t)
+        # Exact identity enforcement behind the predicate: a row whose scope
+        # field does not canonically equal the resolved name is not this
+        # scope's latest (never a neighbor's row).
+        row_key = "customer" if field_key == "customer" else "owner" if field_key == "owner" else None
+        if row is not None and row_key is not None:
+            kept = _filter_scope_rows([row], row_key, normalized)
+            row = kept[0] if kept else None
+        return row, meta
 
     def latest_incidents_by_entity(self, field_key: str, name: str, limit: int = 5, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """N latest rows for one owner/customer, newest first (bounded).
@@ -704,40 +848,54 @@ class IncidentSqlService:
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
-            f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
+            f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
         )
-        return self._execute(sql, [f"%{normalized}%", *date_params], t, max_rows=limit)
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *date_params], t, max_rows=limit)
+        row_key = "customer" if resolved_key == "customer" else "owner" if resolved_key == "owner" else None
+        if row_key is not None:
+            rows = _filter_scope_rows(rows, row_key, normalized)
+        return rows, meta
 
     def incident_status_labels(self, codes) -> dict[str, str]:
         """Decode incident StatusCode values via StringMap (catalog-driven).
 
-        Mirrors the opportunity/lead label lookups: Persian (LangId 1065)
-        preferred. Unknown codes map to themselves; an empty input issues no
-        SQL at all.
+        One preferred row per code (Persian LangId 1065 first): the result
+        cannot mix languages across codes or lose a code to row-budget
+        truncation. Unknown codes map to themselves at call sites; an empty
+        input issues no SQL at all.
+        """
+        return self._optionset_labels(codes, "incident_status", "incident")
+
+    def _optionset_labels(self, codes, optionset_name: str, object_fallback: str) -> dict[str, str]:
+        """Shared preferred-label decode for one domain's status codes.
+
+        Used by incident/opportunity/lead lookups alike: exactly one
+        preferred row per code (Persian first), so multi-language StringMap
+        rows can never overwrite each other or consume another code's row
+        budget. Empty input issues no SQL.
         """
         wanted = {str(c) for c in (codes or []) if c is not None and str(c) != ""}
         if not wanted:
             return {}
-        cfg = catalog.optionset("incident_status")
-        obj_code = catalog.object_type_code(cfg.get("object_type") or "incident")
+        cfg = catalog.optionset(optionset_name)
+        obj_code = catalog.object_type_code(cfg.get("object_type") or object_fallback)
         attr_name = cfg.get("attribute") or "statuscode"
         client = self._sql()
         database = self._database()
         sm_table = client.resolve_table("stringmap", database=database)
         sm = client.qualified_table(sm_table, database=database)
         placeholders = ", ".join(["?"] * len(wanted))
-        sql = (
-            f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-            f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-        )
+        sql = _preferred_label_sql(sm, placeholders)
         rows, _meta = self._execute(
             sql,
             [obj_code, attr_name, *[int(c) for c in wanted]],
             sm_table,
             max_rows=len(wanted),
         )
-        return {str(r.get("code")): (r.get("label") or "") for r in rows}
+        labels: dict[str, str] = {}
+        for r in rows:
+            labels.setdefault(str(r.get("code")), r.get("label") or "")
+        return labels
 
     def tickets_by_status_counts(self, customer_name: str) -> tuple[list[tuple[str, int]], dict]:
         """Per-status ticket counts for one customer (parameterized GROUP BY).
@@ -759,10 +917,10 @@ class IncidentSqlService:
         status_col = self._qi(columns["status"])
         sql = (
             f"SELECT {status_col} AS [code], COUNT(*) AS [n] FROM {qualified} "
-            f"WHERE {expression} LIKE ? "
+            f"WHERE {expression} LIKE ? ESCAPE N'\\' "
             f"GROUP BY {status_col} ORDER BY COUNT(*) DESC, {status_col} ASC"
         )
-        rows, meta = self._execute(sql, [f"%{normalized}%"], t, max_rows=50)
+        rows, meta = self._execute(sql, [_exact_like_param(normalized)], t, max_rows=50)
         codes = {str(r.get("code")) for r in rows if r.get("code") is not None}
         labels = self.incident_status_labels(codes)
         breakdown = [
@@ -824,9 +982,12 @@ class IncidentSqlService:
         selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         created = self._qi(columns["created"])
+        order = f"ORDER BY {created} DESC"
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
         sql = (
             f"SELECT TOP {limit} {select} FROM {qualified} "
-            f"WHERE {created} >= ? AND {created} < ? ORDER BY {created} DESC"
+            f"WHERE {created} >= ? AND {created} < ? {order}"
         )
         return self._execute(sql, [start.isoformat(), end.isoformat()], table, max_rows=limit)
 
@@ -858,19 +1019,25 @@ class IncidentSqlService:
             raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
         expression = self._normalized_sql_expression(columns["customer"])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{date_clause}"
-        base_params = [f"%{normalized}%", *date_params]
+        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}"
+        base_params = [_exact_like_param(normalized), *date_params]
         rows, meta = self._execute(count_sql, base_params, table, max_rows=1)
         count = int((rows[0] if rows else {}).get("total_count") or 0)
         latest: dict | None = None
         if count and "created" in columns:
             selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
             select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+            latest_order = f"ORDER BY {self._qi(columns['created'])} DESC"
+            if "ticket" in columns:
+                latest_order += f", {self._qi(columns['ticket'])} DESC"
             latest_sql = (
-                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause} "
-                f"ORDER BY {self._qi(columns['created'])} DESC"
+                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause} "
+                f"{latest_order}"
             )
             latest, _latest_meta = self._execute_one(latest_sql, base_params, table)
+            if latest is not None:
+                kept = _filter_scope_rows([latest], "customer", normalized)
+                latest = kept[0] if kept else None
         return count, latest, meta
 
     def top_owners_in_year(self, year: int, limit: int = 10) -> tuple[list[dict], int, dict]:
@@ -916,8 +1083,8 @@ class IncidentSqlService:
         params: list[Any] = []
         for term in cleaned:
             for key in searchable:
-                clauses.append(f"{self._normalized_sql_expression(columns[key])} LIKE ?")
-                params.append(f"%{term.replace('ي', 'ی').replace('ك', 'ک').lower()}%")
+                clauses.append(f"{self._normalized_sql_expression(columns[key])} LIKE ? ESCAPE N'\'")
+                params.append(f"%{_escape_like(term.replace('ي', 'ی').replace('ك', 'ک').lower())}%")
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         params.extend(date_params)
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
@@ -934,7 +1101,7 @@ class IncidentSqlService:
         return count, field_key, field_key == "modified_by", meta
 
     def count_by_customer(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count tickets for one customer by normalized parameterized LIKE."""
+        """Count tickets for one customer by normalized parameterized exact match."""
         return self.count_by("incident", "customer", customer_name, start_date, end_date)
 
     def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
@@ -956,12 +1123,14 @@ class IncidentSqlService:
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns["customer"])
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
+        if "ticket" in columns:
+            order += f", {self._qi(columns['ticket'])} DESC"
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{date_clause}{order}"
-        return self._execute(sql, [f"%{normalized}%", *date_params], table, max_rows=limit)
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
+        return self._execute(sql, [_exact_like_param(normalized), *date_params], table, max_rows=limit)
 
     def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count opportunities for one customer by normalized parameterized LIKE.
+        """Count opportunities for one customer by normalized parameterized exact match.
 
         ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won).
         """
@@ -980,8 +1149,8 @@ class IncidentSqlService:
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" AND {status_col} IN ({placeholders})"
             status_params = [int(s) for s in statuses]
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def count_opportunities(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
@@ -1040,40 +1209,55 @@ class IncidentSqlService:
             status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
             status_params = [int(s) for s in statuses]
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
+        if "opportunity_id" in columns:
+            order += f", {self._qi(columns['opportunity_id'])} DESC"
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
         if rows:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
-            labels = {}
-            if status_codes:
-                cfg = catalog.optionset("opportunity_status")
-                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
-                attr_name = cfg.get("attribute") or "statuscode"
-                client = self._sql()
-                database = self._database()
-                sm_table = client.resolve_table("stringmap", database=database)
-                sm = client.qualified_table(sm_table, database=database)
-                placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = (
-                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-                )
-                label_rows, _ = self._execute(
-                    sql_labels,
-                    [obj_code, attr_name, *[int(c) for c in status_codes]],
-                    sm_table,
-                    max_rows=len(status_codes),
-                )
-                for lr in label_rows:
-                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            labels = self._optionset_labels(status_codes, "opportunity_status", "opportunity")
             for row in rows:
                 code = str(row.get("status_code") or "")
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        rows = _filter_scope_rows(rows, "customer_id", customer_name)
         return rows, meta
+
+    def get_opportunity_by_id(self, opportunity_id: str) -> tuple[dict[str, Any] | None, dict]:
+        """Fetch one opportunity by its canonical ID (parameterized, exact).
+
+        Used for ordinal/field follow-ups so «اولی» binds the displayed ID
+        instead of re-running a changing list query. Returns ``None`` when
+        the ID is unknown; never substitutes another record.
+        """
+        t, qualified, columns = self._mapping("opportunity")
+        wanted = str(opportunity_id or "").strip()
+        if not wanted:
+            return None, {"source_type": "opportunity_sql", "query_executed": True}
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
+        select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
+        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        value_col = columns.get("estimated_value", "EstimatedValue")
+        select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        select = ", ".join(select_parts)
+        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
+        sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {id_col} = ?"
+        rows, meta = self._execute(sql, [wanted], t, max_rows=1)
+        row = rows[0] if rows else None
+        if row is not None:
+            codes = {str(row.get("status_code"))} if row.get("status_code") is not None else set()
+            labels = self._optionset_labels(codes, "opportunity_status", "opportunity") if codes else {}
+            code = str(row.get("status_code") or "")
+            row["status_label"] = labels.get(code, code) if code else ""
+            val = row.get("estimated_value")
+            row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+        return row, meta
 
     def list_opportunities(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """List all opportunities (whole-system) with status labels and value handling.
@@ -1107,34 +1291,14 @@ class IncidentSqlService:
         else:
             status_clause = " WHERE 1 = 1"
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        if "opportunity_id" in columns:
+            order += f", {self._qi(columns['opportunity_id'])} DESC"
         sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
         if rows:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
-            labels = {}
-            if status_codes:
-                cfg = catalog.optionset("opportunity_status")
-                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
-                attr_name = cfg.get("attribute") or "statuscode"
-                client = self._sql()
-                database = self._database()
-                sm_table = client.resolve_table("stringmap", database=database)
-                sm = client.qualified_table(sm_table, database=database)
-                placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = (
-                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-                )
-                label_rows, _ = self._execute(
-                    sql_labels,
-                    [obj_code, attr_name, *[int(c) for c in status_codes]],
-                    sm_table,
-                    max_rows=len(status_codes),
-                )
-                for lr in label_rows:
-                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            labels = self._optionset_labels(status_codes, "opportunity_status", "opportunity")
             for row in rows:
                 code = str(row.get("status_code") or "")
                 row["status_label"] = labels.get(code, code)
@@ -1152,7 +1316,7 @@ class IncidentSqlService:
     # CompanyName is the company field (like CustomerIdName for opportunity).
 
     def count_leads_of(self, company_name: str, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count leads for one company by normalized parameterized LIKE on CompanyName.
+        """Count leads for one company by normalized parameterized exact match on CompanyName.
 
         ``statuses`` filters by StatusCode (e.g., [1] for جدید, [7] for لغو شده).
         """
@@ -1171,8 +1335,8 @@ class IncidentSqlService:
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" AND {status_col} IN ({placeholders})"
             status_params = [int(s) for s in statuses]
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=1)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
@@ -1239,38 +1403,58 @@ class IncidentSqlService:
             status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
             status_params = [int(s) for s in statuses]
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ?{status_clause}{date_clause}{order}"
-        rows, meta = self._execute(sql, [f"%{normalized}%", *status_params, *date_params], t, max_rows=limit)
+        if "lead_id" in columns:
+            order += f", {self._qi(columns['lead_id'])} DESC"
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}{order}"
+        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join (catalog-driven)
         if rows:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
-            labels = {}
-            if status_codes:
-                cfg = catalog.optionset("lead_status")
-                obj_code = catalog.object_type_code(cfg.get("object_type") or "lead")
-                attr_name = cfg.get("attribute") or "statuscode"
-                client = self._sql()
-                database = self._database()
-                sm_table = client.resolve_table("stringmap", database=database)
-                sm = client.qualified_table(sm_table, database=database)
-                placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = (
-                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-                )
-                label_rows, _ = self._execute(
-                    sql_labels,
-                    [obj_code, attr_name, *[int(c) for c in status_codes]],
-                    sm_table,
-                    max_rows=len(status_codes),
-                )
-                for lr in label_rows:
-                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            labels = self._optionset_labels(status_codes, "lead_status", "lead")
             for row in rows:
                 code = str(row.get("status_code") or "")
                 row["status_label"] = labels.get(code, code)
+        rows = _filter_scope_rows(rows, "company_name", company_name)
         return rows, meta
+
+    def get_lead_by_id(self, lead_id: str) -> tuple[dict[str, Any] | None, dict]:
+        """Fetch one lead by its canonical ID (parameterized, exact).
+
+        Used for ordinal/field follow-ups so «اولی» binds the displayed ID
+        instead of re-running a changing list query. Returns ``None`` when
+        the ID is unknown; never substitutes another record.
+        """
+        t, qualified, columns = self._mapping("lead")
+        wanted = str(lead_id or "").strip()
+        if not wanted:
+            return None, {"source_type": "lead_sql", "query_executed": True}
+        select_parts = []
+        select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
+        select_parts.append(
+            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
+            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
+            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
+            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
+            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
+        )
+        select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
+        select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
+        status_col = columns.get("status", "StatusCode")
+        select_parts.append(f"{self._qi(status_col)} AS [status_code]")
+        select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        if "qualified_opportunity_id" in columns:
+            select_parts.append(f"{self._qi(columns['qualified_opportunity_id'])} AS [qualified_opportunity_id]")
+        select = ", ".join(select_parts)
+        id_col = self._qi(columns.get("lead_id", "LeadId"))
+        sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {id_col} = ?"
+        rows, meta = self._execute(sql, [wanted], t, max_rows=1)
+        row = rows[0] if rows else None
+        if row is not None:
+            codes = {str(row.get("status_code"))} if row.get("status_code") is not None else set()
+            labels = self._optionset_labels(codes, "lead_status", "lead") if codes else {}
+            code = str(row.get("status_code") or "")
+            row["status_label"] = labels.get(code, code) if code else ""
+        return row, meta
 
     def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """List all leads (whole-system) with status labels.
@@ -1309,34 +1493,14 @@ class IncidentSqlService:
         else:
             status_clause = " WHERE 1 = 1"
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+        if "lead_id" in columns:
+            order += f", {self._qi(columns['lead_id'])} DESC"
         sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join (catalog-driven)
         if rows:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
-            labels = {}
-            if status_codes:
-                cfg = catalog.optionset("lead_status")
-                obj_code = catalog.object_type_code(cfg.get("object_type") or "lead")
-                attr_name = cfg.get("attribute") or "statuscode"
-                client = self._sql()
-                database = self._database()
-                sm_table = client.resolve_table("stringmap", database=database)
-                sm = client.qualified_table(sm_table, database=database)
-                placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = (
-                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-                )
-                label_rows, _ = self._execute(
-                    sql_labels,
-                    [obj_code, attr_name, *[int(c) for c in status_codes]],
-                    sm_table,
-                    max_rows=len(status_codes),
-                )
-                for lr in label_rows:
-                    labels[str(lr.get("code"))] = lr.get("label") or ""
+            labels = self._optionset_labels(status_codes, "lead_status", "lead")
             for row in rows:
                 code = str(row.get("status_code") or "")
                 row["status_label"] = labels.get(code, code)
@@ -1602,8 +1766,170 @@ class IncidentSqlService:
             return _invalid(rest, requested, "excessive_count")
         limit = max(1, min(requested, N_LATEST_MAX))
         kind, name = _resolve_list_entity(rest)
+        if kind == "referential":
+            return (kind, name, limit, requested, "ok")
         if kind and name:
             return (kind, name, limit, requested, "ok")
+        return None
+
+    @staticmethod
+    def extract_domain_latest(question: str, domain: str) -> tuple | None:
+        """Return ``(kind, name, limit, requested, reason, operation)`` for a
+        domain latest shape (Opportunity/Lead).
+
+        Same shape grammar as tickets, parameterized by subject nouns::
+
+            N فرصت آخر <entity>              ۳ فرصت آخر بتا
+            N تا از آخرین فرصت‌ها <entity>    ۳ تا از آخرین فرصت‌های بتا
+            آخرین N فرصت <entity>             آخرین ۳ فرصت بتا
+            فرصت آخر <entity>                 (singular latest_one)
+            فرصت‌های آخر <entity>             (plural latest_list, default limit)
+
+        ``operation`` is ``"latest_list"`` or ``"latest_one"``; ``requested``
+        is ``None`` only for the plural-implicit form (no explicit count).
+        ``reason`` follows the ticket contract (``ok`` / ``invalid_count`` /
+        ``excessive_count`` / ``conflicting_count`` / ``unsupported_qualifier``).
+        Status words come from the domain's own namespace (never borrowed
+        across domains): a status qualifier inside a latest shape cannot be
+        applied by the deterministic list, so it clarifies. A shape with no
+        entity span («3 فرصت آخر») resolves globally. ``None`` preserves
+        every existing count/list fallback.
+        """
+        from app.services import domain_registry
+
+        spec = domain_registry.get_domain(domain)
+        subjects = tuple(spec.subjects) if spec is not None else ()
+        if not subjects:
+            from app.services import domain_registry
+
+        spec = domain_registry.get_domain(domain)
+        subjects = tuple(spec.subjects) if spec is not None and spec.subjects else ()
+        if not subjects:
+            subjects = {"opportunity": ("فرصت",), "lead": ("سرنخ", "لید")}.get(domain or "")
+        if not subjects:
+            return None
+        qualifiers = _DOMAIN_QUALIFIER_WORDS.get(domain or "", frozenset())
+        subj_alt = "(?:" + "|".join(subjects) + ")"
+        plural_alt = r"(?:[\s\u200c]*(?:های|هاي|ها|هایی))?"
+        count_alt = (
+            r"(یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده|-?\d+(?:[./]\d+)?)"
+        )
+        q0 = _normalize_digits(question or "")
+        q0 = re.sub(r"-?\d+[./]\d+", "0", q0)
+        q = _clean_question_value(q0).lower()
+        q = _normalize_alef(q)
+        rest: str | None = None
+        requested: int | None = None
+        plural = False
+
+        def _rest_qualifier(text: str) -> str | None:
+            lowered = f" {text or ''} "
+            for phrase, _canon in _DOMAIN_QUALIFIER_PHRASES.get(domain or "", ()):
+                if len(phrase.split()) > 1 and phrase in lowered:
+                    return phrase
+            first = (text or "").split()[0] if (text or "").split() else ""
+            if len(first) > 2 and first in qualifiers:
+                return first
+            return None
+
+        def _invalid(kind_rest: str | None, raw: int | None, why: str):
+            kind, name = _resolve_list_entity(kind_rest or "")
+            return (kind if kind else "count_invalid", name, 1, raw, why, "latest_list")
+
+        # P0: «N [تا] [مورد] [از] آخرین فرصت‌ها <entity>».
+        m0 = re.search(
+            r"^" + count_alt + r"\s+"
+            r"(?P<pre>(?:تا|تای|از|مورد|رکورد)?(?:[\s\u200c]+(?:تا|تای|از|مورد|رکورد))*[\s\u200c]*)"
+            r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
+            + subj_alt + plural_alt + r"[\s\u200c]*(?P<rest>.*)$",
+            q,
+            re.IGNORECASE,
+        )
+        if m0 and not re.search(
+            r"^(?:(?:تا|تای|از|مورد|رکورد)(?:[\s\u200c]+(?:تا|تای|از|مورد|رکورد))*)?[\s\u200c]*$",
+            (m0.group("pre") or ""),
+            re.IGNORECASE,
+        ):
+            return _invalid(m0.group("rest"), _parse_count_token(m0.group(1)),
+                            "unsupported_qualifier")
+        if m0:
+            requested = _parse_count_token(m0.group(1))
+            rest = (m0.group("rest") or "").strip()
+        else:
+            # P1: «[N [تا]] فرصت آخر <entity>».
+            m1 = re.search(
+                r"^(?:" + count_alt + r"\s+(?:تا\s+)?)?"
+                + subj_alt
+                + r"(?P<pl>[\s\u200c]*(?:های|هاي|ها|هایی))?"
+                r"(?P<mid>.*?)"
+                r"\s*(?:آخر|اخر|اخرین)\s*(?P<rest>.*)$",
+                q,
+                re.IGNORECASE,
+            )
+            if m1:
+                mid = re.sub(r"[\s\u200c]*(?:های|هاي|ها|هایی)[\s\u200c]*", " ", m1.group("mid") or "")
+                mid = " ".join(mid.split()).strip("ـِ")
+                if mid:
+                    return _invalid(m1.group("rest"), _parse_count_token(m1.group(1)),
+                                    "unsupported_qualifier")
+                plural = bool((m1.group("pl") or "").strip())
+                requested = _parse_count_token(m1.group(1)) if m1.group(1) else None
+                rest = (m1.group("rest") or "").strip()
+            else:
+                # P2: «آخرین N [تا] فرصت <entity>».
+                m2 = re.search(
+                    r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
+                    + count_alt + r"\s*"
+                    r"(?:تا\s*)?" + subj_alt + plural_alt + r"[\s\u200c]*(?P<rest>.*)$",
+                    q,
+                    re.IGNORECASE,
+                )
+                if not m2:
+                    return None
+                requested = _parse_count_token(m2.group(1))
+                rest = (m2.group("rest") or "").strip()
+        if not rest:
+            # Count/latest shape with no entity span («3 فرصت آخر»): global
+            # retrieval under the domain's whole-system policy. Invalid
+            # counts clarify exactly like the scoped forms.
+            if requested is None:
+                if plural:
+                    return ("global", "", DOMAIN_LATEST_DEFAULT_LIMIT, None, "ok", "latest_list")
+                return ("global", "", 1, 1, "ok", "latest_one")
+            if requested < 1:
+                return _invalid("", requested, "invalid_count")
+            if requested > N_LATEST_MAX:
+                return _invalid("", requested, "excessive_count")
+            return ("global", "", max(1, min(requested, N_LATEST_MAX)),
+                    requested, "ok", "latest_list")
+        if _LATEST_FIELD_PREFIX_RE.search(q[: max(0, q.find(rest))]):
+            return None
+        if re.search(r"(?:^|[\s\u200c])(?:-?\d+|یک|دو|سه|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?:[\s\u200c]|$)", rest):
+            return _invalid(rest, requested, "conflicting_count")
+        if _rest_qualifier(rest):
+            return _invalid(rest, requested, "unsupported_qualifier")
+        if requested is None:
+            if plural:
+                kind, name = _resolve_list_entity(rest)
+                if kind == "referential":
+                    return (kind, name, DOMAIN_LATEST_DEFAULT_LIMIT, None, "ok", "latest_list")
+                if kind and name:
+                    return (kind, name, DOMAIN_LATEST_DEFAULT_LIMIT, None, "ok", "latest_list")
+                return None
+            requested = 1
+            operation = "latest_one"
+        else:
+            operation = "latest_list"
+        if requested < 1:
+            return _invalid(rest, requested, "invalid_count")
+        if requested > N_LATEST_MAX:
+            return _invalid(rest, requested, "excessive_count")
+        limit = max(1, min(requested, N_LATEST_MAX))
+        kind, name = _resolve_list_entity(rest)
+        if kind == "referential":
+            return (kind, name, limit, requested, "ok", operation)
+        if kind and name:
+            return (kind, name, limit, requested, "ok", operation)
         return None
 
     @staticmethod
@@ -1638,10 +1964,16 @@ class IncidentSqlService:
             return None
         # A company marker (شرکت / مشتری) means a customer; the marker word
         # itself is not part of the stored name (names may or may not include
-        # «شرکت», so a LIKE without it is safer).
+        # «شرکت», so a LIKE without it is safer). A marker-only referential
+        # span («همین مشتری») resolves against session context instead.
         if _CUSTOMER_MARKER_RE.search(rest):
-            name = normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest))
-            return ("customer", name) if name else None
+            name = _strip_referential_determiner(
+                normalize_customer_name(_CUSTOMER_MARKER_RE.sub(" ", rest)))
+            if name:
+                return ("customer", name)
+            if _REFERRAL_RE.search(rest):
+                return ("referential", "")
+            return None
         # An owner honorific means a person; strip it and keep the surname only.
         if any(h in rest for h in IncidentSqlService._OWNER_HONORIFICS):
             name = normalize_person_name(rest)
@@ -1989,7 +2321,7 @@ def format_ticket_answer(ticket: str, row: dict[str, Any] | None) -> str:
         lines.append(f"عنوان: {mask_secrets(row['title'])}")
     if row.get("description"):
         # Credentials pasted into Description are masked, never echoed back.
-        lines.append(f"خلاصه: {mask_secrets(str(row['description']).strip())[:800]}")
+        lines.append(f"شرح (گزیده): {_safe_excerpt(mask_secrets(str(row['description']).strip()), 800)}")
     if row.get("created"):
         lines.append(f"تاریخ ثبت: {row['created']}")
     if row.get("owner"):
@@ -2063,7 +2395,7 @@ def format_single_latest_answer(row: dict[str, Any] | None) -> str:
     if row.get("customer"):
         lines.append(f"مشتری: {row['customer']}")
     if row.get("description"):
-        lines.append(f"خلاصه: {mask_secrets(str(row['description']).strip())[:400]}")
+        lines.append(f"شرح (گزیده): {_safe_excerpt(mask_secrets(str(row['description']).strip()), 400)}")
     lines.append("منبع: SQL Server / incident")
     return "\n".join(lines)
 
@@ -2090,6 +2422,21 @@ def format_ticket_datetime_answer(row: dict[str, Any]) -> str:
         f"تیکت {_ticket_ref_line(row)} در تاریخ {created} ثبت شده است.\n"
         "منبع: SQL Server / incident"
     )
+
+
+def _safe_excerpt(text: str | None, limit: int) -> str:
+    """Truncate to ``limit`` chars at a word boundary with an ellipsis.
+
+    A raw mid-word slice must never be presented as a summary: truncation
+    stops at the last whitespace inside the budget (falling back to a hard
+    cut only for a single over-long token) and appends «…» whenever content
+    was removed.
+    """
+    collapsed = " ".join(str(text or "").split())
+    if len(collapsed) <= limit:
+        return collapsed
+    cut = collapsed[:limit].rsplit(" ", 1)[0] or collapsed[:limit]
+    return cut.rstrip() + "…"
 
 
 def format_ticket_status_answer(row: dict[str, Any], status_label: str | None) -> str:
@@ -2153,7 +2500,7 @@ def format_ticket_summary_answer(row: dict[str, Any], status_label: str | None =
         lines.append(f"وضعیت: {status_label.strip()}")
     description = mask_secrets(str(row.get("description") or "").strip())
     if description:
-        lines.append(f"شرح: {' '.join(description.split())[:300]}")
+        lines.append(f"شرح (گزیده): {_safe_excerpt(description, 300)}")
     lines.append("منبع: SQL Server / incident")
     return "\n".join(lines)
 
@@ -2380,7 +2727,7 @@ def format_semantic_search_answer(topic: str, rows: list[dict]) -> str:
         lines.append(f"{index}) {ticket} — {title} (مشتری: {customer}، تاریخ: {created})")
         description = mask_secrets(str(row.get("description") or "").strip())
         if description:
-            lines.append(f"   شرح: {' '.join(description.split())[:200]}")
+            lines.append(f"   شرح (گزیده): {_safe_excerpt(description, 200)}")
     lines.append("منبع: SQL Server / incident (جست‌وجوی متنی در عنوان و شرح تیکت‌ها)")
     return "\n".join(lines)
 
@@ -2560,6 +2907,71 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
     return "\n".join(lines)
 
 
+def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
+    """One opportunity record for ordinal/field follow-ups (no re-query).
+
+    ``intent`` is ``status`` / ``date`` / ``summary`` (``date_status``
+    renders both, mirroring the incident contract). Owner is not a supported
+    opportunity field and is refused by the caller, never guessed here.
+    """
+    ref = str(row.get("opportunity_id") or row.get("name") or "؟")
+    status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+    created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+    if intent == "status":
+        return f"وضعیت فرصت «{ref}»: {status}.\nمنبع: SQL Server / opportunity"
+    if intent == "date":
+        return f"تاریخ ثبت فرصت «{ref}»: {created}.\nمنبع: SQL Server / opportunity"
+    if intent == "date_status":
+        return (
+            f"تاریخ ثبت فرصت «{ref}»: {created}.\n"
+            f"وضعیت فرصت «{ref}»: {status}.\n"
+            "منبع: SQL Server / opportunity"
+        )
+    name = row.get("name") or "بدون نام"
+    customer = row.get("customer_id") or "نامشخص"
+    value = row.get("estimated_value_display") or "بدون مبلغ"
+    lines = [
+        f"خلاصه فرصت «{ref}»:",
+        f"نام: {name}",
+        f"مشتری: {customer}",
+        f"وضعیت: {status}",
+        f"مبلغ: {value}",
+        f"تاریخ ثبت: {created}",
+        "منبع: SQL Server / opportunity",
+    ]
+    return "\n".join(lines)
+
+
+def format_lead_detail_answer(row: dict[str, Any], intent: str) -> str:
+    """One lead record for ordinal/field follow-ups (no re-query)."""
+    ref = str(row.get("lead_id") or row.get("full_name") or "؟")
+    status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+    created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+    if intent == "status":
+        return f"وضعیت سرنخ «{ref}»: {status}.\nمنبع: SQL Server / lead"
+    if intent == "date":
+        return f"تاریخ ثبت سرنخ «{ref}»: {created}.\nمنبع: SQL Server / lead"
+    if intent == "date_status":
+        return (
+            f"تاریخ ثبت سرنخ «{ref}»: {created}.\n"
+            f"وضعیت سرنخ «{ref}»: {status}.\n"
+            "منبع: SQL Server / lead"
+        )
+    full_name = row.get("full_name") or "بدون نام"
+    company = row.get("company_name") or "نامشخص"
+    subject = row.get("subject") or "بدون موضوع"
+    lines = [
+        f"خلاصه سرنخ «{ref}»:",
+        f"نام: {full_name}",
+        f"شرکت: {company}",
+        f"موضوع: {subject}",
+        f"وضعیت: {status}",
+        f"تاریخ ثبت: {created}",
+        "منبع: SQL Server / lead",
+    ]
+    return "\n".join(lines)
+
+
 def format_lead_count_answer(company: str, count: int, statuses: list[int] | None, canonicals: list[str] | None = None) -> str:
     if not count:
         return f"شرکتی با نام «{company}» سرنخ یافت نشد.\nمنبع: SQL Server / lead"
@@ -2723,6 +3135,10 @@ _FUNCTIONAL_ENTITY_RE = re.compile(
 )
 # Company/customer marker words that are part of the *question*, not the name.
 _CUSTOMER_MARKER_RE = re.compile(r"\b(?:شرکت|مشتری|customer)\b", re.IGNORECASE)
+# Marker-only referential scope («همین مشتری», «این شرکت»): resolved against
+# session context, never executed globally and never inherited silently.
+_REFERRAL_RE = re.compile(
+    r"(?:همین|این|آن|اون|فعلی|قبلی)[\s\u200c]*(?:مشتری|شرکت)", re.IGNORECASE)
 # Owner-word spellings, including common typos. Used for owner detection in
 # extraction and latest-field regexes. Narrow: these exact tokens only, never
 # fuzzy-matched, so entity names cannot be corrupted by over-normalization.

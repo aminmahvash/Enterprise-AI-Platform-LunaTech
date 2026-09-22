@@ -112,14 +112,15 @@ def main() -> int:
     owner_count, field, proxy, _meta = service.count_by_owner("آقای حسین نظری")
     sql, params, *_ = client.calls[-1]
     assert owner_count == 123 and field == "owner" and not proxy
-    assert "LIKE ?" in sql and params == ["%حسین نظری%"]
+    # Phase 3 Gate 2: exact identity binding (no % wildcards) + LIKE escape.
+    assert "LIKE ?" in sql and "ESCAPE" in sql and params == ["حسین نظری"]
     validate_select(sql)
     assert "مالک 123 تیکت" in format_owner_count_answer("حسین نظری", owner_count, proxy)
     print("PASS owner count uses parameterized normalized LIKE")
 
     short_owner_count, field, proxy, _meta = service.count_by_owner("آقای نظری")
     assert short_owner_count == 123 and field == "owner" and not proxy
-    assert client.calls[-1][1] == ["%نظری%"]
+    assert client.calls[-1][1] == ["نظری"]
     assert "CAS-" not in format_owner_count_answer("نظری", short_owner_count, proxy)
     print("PASS abbreviated owner name returns numeric count, never ticket number")
 
@@ -130,7 +131,7 @@ def main() -> int:
 
     customer_rows, _meta = service.list_by_customer("تشک پارسینا")
     sql, params, *_ = client.calls[-1]
-    assert "LIKE ?" in sql and params == ["%تشک پارسینا%"]
+    assert "LIKE ?" in sql and "ESCAPE" in sql and params == ["تشک پارسینا"]
     validate_select(sql)
     assert "تشک پارسینا" in format_customer_answer("تشک پارسینا", customer_rows)
     print("PASS customer list uses parameterized normalized LIKE")

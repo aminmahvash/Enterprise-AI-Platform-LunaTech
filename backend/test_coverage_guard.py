@@ -61,7 +61,8 @@ def test_planned_name_removed() -> None:
     check_true("no planned_name symbol", not hasattr(fc, "planned_name"))
     params = set(inspect.signature(conditions_from_query_plan).parameters)
     check_true("no question param", "question" not in params, f"params={sorted(params)}")
-    check("plan params", params, {"route", "name_param", "statuses", "status_canonicals", "effective_range", "semantic_filter_applied"})
+    check("plan params", params, {"route", "name_param", "statuses",
+                                   "status_canonicals", "effective_range", "semantic_terms_applied"})
 
 
 def test_dimension_missing() -> None:

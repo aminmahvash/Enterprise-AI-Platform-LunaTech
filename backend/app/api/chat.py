@@ -87,9 +87,12 @@ def chat(payload: ChatRequest, container: Container = Depends(get_container)):
         logger.error("[CHAT] ValueError request_id=%s args=%s", request_id, exc.args)
         raise HTTPException(status_code=400, detail=_detail(400, str(exc), request_id), headers={"X-Request-ID": request_id})
     except Exception as exc:  # noqa: BLE001
-        logger.error("[CHAT] exception request_id=%s type=%s msg=%s\n%s",
-                     request_id, type(exc).__name__, exc, traceback.format_exc())
-        raise HTTPException(status_code=502, detail=_detail(502, str(exc), request_id), headers={"X-Request-ID": request_id})
+        # Client and ordinary logs carry no raw internals (SQL text and
+        # parameters must never leak through error paths); the traceback
+        # stays available at debug level for operators.
+        logger.error("[CHAT] exception request_id=%s type=%s", request_id, type(exc).__name__)
+        logger.debug("[CHAT] traceback request_id=%s\n%s", request_id, traceback.format_exc())
+        raise HTTPException(status_code=502, detail=_detail(502, "خطای داخلی سرور.", request_id), headers={"X-Request-ID": request_id})
     return ChatResponse(
         answer=result.answer,
         kind=result.kind,
@@ -183,14 +186,16 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
                          request_id, type(exc).__name__, exc)
             yield _sse({"type": "error", "message": _detail(400, str(exc), request_id), "request_id": request_id})
         except Exception as exc:  # noqa: BLE001
-            # Log the real producer exception before best-effort categorization.
-            # This preserves the root cause even if mapping code is ever broken.
-            logger.error("[STREAM] stream_error_original request_id=%s type=%s msg=%s\n%s",
-                         request_id, type(exc).__name__, exc, traceback.format_exc())
+            # Never emit raw internals to the stream or ordinary logs; the
+            # root cause stays available at debug level for operators.
+            logger.error("[STREAM] stream_error_original request_id=%s type=%s",
+                         request_id, type(exc).__name__)
+            logger.debug("[STREAM] stream_traceback request_id=%s\n%s",
+                         request_id, traceback.format_exc())
             component = _stream_error_component(exc)
             logger.error("[STREAM] stream_error_mapped request_id=%s component=%s",
                          request_id, component)
-            yield _sse({"type": "error", "message": _detail(502, str(exc), request_id), "request_id": request_id, "component": component})
+            yield _sse({"type": "error", "message": _detail(502, "خطای داخلی سرور.", request_id), "request_id": request_id, "component": component})
         finally:
             with _STREAM_LOCK:
                 _ACTIVE_STREAMS.pop(request_id, None)

@@ -426,10 +426,12 @@ def validate_and_bound(
     try:
         bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length)
     except SqlValidationError as exc:
+        # Stable class name only: messages embed table/column identifiers,
+        # which must not reach ordinary logs (see function docstring).
         logger.warning(
             "[SQL_AGENT_VALIDATOR] rejected sql_len=%d rule=%s",
             len(sql or ""),
-            exc,
+            type(exc).__name__,
         )
         raise
     head = (bounded or "").lstrip()[:4].upper()
