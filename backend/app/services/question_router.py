@@ -630,9 +630,13 @@ _BARE_SUMMARY_ALLOW = frozenset({
 # Equivalent time-of-day forms («چه ساعتی؟», «ساعت ثبتش؟»,
 # «چه ساعتی ثبت شده؟», «ساعتش چنده؟») request the time component of the
 # current record's approved timestamp. Same closed-vocabulary rule.
+# Bounded equivalents also cover «چه ساعتیه/چه تاریخی/تاریخشه» and
+# «چه ساعتی زده؟» (extra verb «زده/کرده» with a time stem). «کی زده؟»
+# alone stays ambiguous (person vs time) and must clarify elsewhere.
 _BARE_TIME_ALLOW = frozenset({
-    "چه", "چی", "ساعت", "ساعتی", "ساعتش", "ساعته", "ساعات",
+    "چه", "چی", "ساعت", "ساعتی", "ساعتیه", "ساعتش", "ساعته", "ساعات",
     "روز", "روزی", "روزش", "روزهفته‌ای", "هفته", "هفته‌ای", "ای",
+    "تاریخ", "تاریخی", "تاریخیه", "تاریخش", "تاریخشه", "تاریخه",
     "ثبت", "ثبتش", "ثبتشده", "شده", "است", "هست", "بود", "بوده", "بودند",
     "کی", "چنده", "چند", "دقیق", "دقیقا", "دقیقاً", "بگو", "بده",
     "یعنی", "میشه", "میشود", "می", "شود", "لطفا", "لطفاً", "یه", "یک",
@@ -640,6 +644,7 @@ _BARE_TIME_ALLOW = frozenset({
     "همین", "همون", "قبلی", "اش", "شان", "ایجاد", "ایجادش",
     "کدوم", "کدام",
     "هفته", "هفته‌ای",
+    "زده", "کرده", "کرد",
 })
 
 
@@ -670,8 +675,13 @@ def _is_bare_summary_ask(q: str) -> bool:
 
 
 def _is_bare_time_ask(q: str) -> bool:
-    """A short, noun-free time ask equivalent to «ساعت ثبتش؟»."""
-    if "ساعت" not in q and "روز" not in q:
+    """A short, noun-free time ask equivalent to «ساعت ثبتش؟».
+
+    Covers time-of-day («چه ساعتی/چه ساعتیه/ساعتش چنده») and date
+    («چه تاریخی/تاریخش/تاریخ ثبتش») equivalents with bounded clitics.
+    «کی زده؟» alone (no time stem) stays ambiguous and must clarify.
+    """
+    if "ساعت" not in q and "روز" not in q and "تاریخ" not in q:
         return False
     if len(q.split()) > 5:
         return False
@@ -1450,6 +1460,19 @@ class QuestionRouter:
                 _followup,
             )
 
+        # ---- Ambiguous creator/time («کی زده؟») must clarify ---------------
+        # «کی زده/کی ایجاد کرده/کی باز کرده» without a time stem (ساعت/
+        # تاریخ/روز) is ambiguous between person (creator vs owner vs
+        # modifier) and time. Never silently equate creator with owner and
+        # never route to SQL_AGENT as if it were a content question.
+        if re.search(r"کی\s*(?:زده|ایجاد\s*کرده|باز\s*کرده)", q) and not any(
+            t in q for t in ("ساعت", "تاریخ", "روز", "ثبت", "زمان")
+        ):
+            return RouteDecision(
+                QuestionRoute.CLARIFY, 0.9,
+                "ambiguous creator/time (کی زده)",
+            )
+
         # ---- Company 360: «توضیح بده/تعریف کن/بگو/درباره» + company name --------
         # "شرکت نیرو فراب را توضیح بده" -> COMPANY_360 (not general chat).
         # Anti-collision: «اینسیدنت چیه» -> DEFINITION (handled later);
@@ -1509,7 +1532,26 @@ class QuestionRouter:
         # Decided BEFORE the entity-count/list branches so a 360 ask never gets a
         # bare count. A bare «چند تیکت X دارد» and «تیکت X را لیست کن» keep their
         # existing count/list routes (anti-collision).
-        if any(t in q for t in ("اطلاعات", "وضعیت", "۳۶۰", "360", "چطوره", "چطور", "در مورد")):
+        # Explicit domain + operation + field («مالک/وضعیت/تاریخ آخرین فرصت B»)
+        # takes precedence over bare customer/profile recognition: when an
+        # Opportunity/Lead subject with a latest term or domain field is
+        # present, this card must not intercept (it would become Company 360
+        # or clarification instead of latest_one + field projection).
+        _has_explicit_domain_request = (
+            crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS)
+            or crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS)
+        )
+        _has_domain_operation = any(
+            crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS
+        ) or any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
+        try:
+            from app.services.incident_sql import extract_domain_field as _ef
+            _has_domain_field = _ef(question) is not None
+        except Exception:
+            _has_domain_field = False
+        if any(t in q for t in ("اطلاعات", "وضعیت", "۳۶۰", "360", "چطوره", "چطور", "در مورد")) and not (
+            _has_explicit_domain_request and (_has_domain_operation or _has_domain_field)
+        ):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             # Complete standalone 360 form without an explicit «شرکت» marker:
             # «نیرو فراب پاسرگاد چطوره». Leading «وضعیت X چطور» is NOT treated
@@ -1646,18 +1688,27 @@ class QuestionRouter:
             # Latest shapes first: an explicit count/latest term binds the
             # retrieval instead of becoming an entity name («اخر») or a
             # plain count («3 فرصت آخر» must list three, not count all).
+            # Explicit domain+operation+field («مالک/وضعیت/تاریخ آخرین فرصت B»)
+            # takes precedence over bare customer/profile recognition: the
+            # field is preserved separately and executed as latest_one +
+            # approved field projection, never Company 360 or aggregation.
             _opp_latest = IncidentSqlService.extract_domain_latest(question, "opportunity")
             if _opp_latest is not None:
                 _k, _n, _lim, _req, _reason, _op = _opp_latest
                 if _reason == "ok" and crm_vocabulary.any_status_present(
                         q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS):
                     _reason = "unsupported_qualifier"
+                try:
+                    from app.services.incident_sql import extract_domain_field as _dom_field
+                    _opp_field = _dom_field(question)
+                except Exception:
+                    _opp_field = None
                 return RouteDecision(
                     QuestionRoute.OPPORTUNITY_LIST_SQL, 0.95,
                     f"opportunity {_op}",
                     {"kind": "opportunity_list", "name": _n, "name_kind": _k, "operation": _op,
                      "limit": _lim, "requested_count": _req, "count_reason": _reason,
-                     "statuses": None, "status_canonicals": []},
+                     "statuses": None, "status_canonicals": [], "field": _opp_field},
                 )
             _opp_bare = _bare_latest_operation(
                 q, crm_vocabulary.OPPORTUNITY_SUBJECTS,
@@ -1782,12 +1833,17 @@ class QuestionRouter:
                 if _reason == "ok" and crm_vocabulary.any_status_present(
                         q, crm_vocabulary.LEAD_KNOWN_WORDS):
                     _reason = "unsupported_qualifier"
+                try:
+                    from app.services.incident_sql import extract_domain_field as _dom_field2
+                    _lead_field = _dom_field2(question)
+                except Exception:
+                    _lead_field = None
                 return RouteDecision(
                     QuestionRoute.LEAD_LIST_SQL, 0.95,
                     f"lead {_op}",
                     {"kind": "lead_list", "name": _n, "name_kind": _k, "operation": _op,
                      "limit": _lim, "requested_count": _req, "count_reason": _reason,
-                     "statuses": None, "status_canonicals": []},
+                     "statuses": None, "status_canonicals": [], "field": _lead_field},
                 )
             _lead_bare = _bare_latest_operation(
                 q, crm_vocabulary.LEAD_SUBJECTS,

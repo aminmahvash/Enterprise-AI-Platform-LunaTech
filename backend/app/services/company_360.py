@@ -147,10 +147,21 @@ class Company360Service:
         (several candidates, including duplicate display names, which must
         stay distinct) or ``"none"``. Never a silent ``SELECT TOP 1``
         substring pick: ambiguity clarifies with the candidate names.
+
+        A bounded TOP-N set alone cannot prove global uniqueness: an
+        overflow probe (limit+1) detects truncation, and a single
+        substring candidate with overflow clarifies instead of resolving.
+        Ordering is stable (ORDER BY Name) and duplicate names stay
+        distinct with IDs preserved for selection.
         """
         from app.services.incident_sql import _normalize_for_match
 
-        candidates = self.find_account_candidates(name)
+        # Overflow probe: fetch one extra row to detect TOP-N truncation.
+        _probe_limit = 21
+        candidates = self.find_account_candidates(name, limit=_probe_limit)
+        overflow = len(candidates) > 20
+        if overflow:
+            candidates = candidates[:20]
         if not candidates:
             return {"status": "none", "account": None, "alternatives": []}
         want = _normalize_for_match(name)
@@ -158,12 +169,13 @@ class Company360Service:
         exact = [c for c in candidates
                  if _normalize_for_match(c.get("name")) == want
                  or (want_compact and _normalize_for_match(c.get("name")).replace(" ", "") == want_compact)]
-        if len(exact) == 1:
+        if len(exact) == 1 and not overflow:
             return {"status": "unique", "account": exact[0], "alternatives": []}
-        if len(exact) > 1:
+        if len(exact) > 1 or (len(exact) == 1 and overflow):
+            pool = exact if exact else candidates
             return {"status": "ambiguous", "account": None,
-                    "alternatives": [str(c.get("name") or "") for c in exact if c.get("name")]}
-        if len(candidates) == 1:
+                    "alternatives": [str(c.get("name") or "") for c in pool if c.get("name")]}
+        if len(candidates) == 1 and not overflow:
             return {"status": "unique", "account": candidates[0], "alternatives": []}
         return {"status": "ambiguous", "account": None,
                 "alternatives": [str(c.get("name") or "") for c in candidates if c.get("name")]}
@@ -369,9 +381,9 @@ class Company360Service:
 
         return {
             "account": {
-                "name": account.get("name") or "",
-                "telephone": account.get("telephone") or "",
-                "city": account.get("city") or "",
+                "name": mask_secrets(account.get("name") or ""),
+                "telephone": mask_secrets(account.get("telephone") or ""),
+                "city": mask_secrets(account.get("city") or ""),
             },
             "ticket_count": self.ticket_count(account_id),
             "tickets": [

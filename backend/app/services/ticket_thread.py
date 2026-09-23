@@ -109,6 +109,11 @@ class TicketThreadService:
         return out
 
     def status_label(self, status_code: int | None) -> str:
+        """Approved-language status label (1065, 1033 only, stable tie-break).
+
+        Coherent with the shared full-map contract: selection filters to
+        the approved set, never ranks disallowed languages into the result.
+        """
         if status_code is None:
             return ""
         cfg = catalog.optionset("incident_status")
@@ -117,8 +122,8 @@ class TicketThreadService:
         sm = self._qualified("stringmap")
         sql = (
             f"SELECT TOP 1 Value AS [v] FROM {sm} "
-            f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue = ? "
-            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId"
+            f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue = ? AND LangId IN (1065, 1033) "
+            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId, Value"
         )
         rows = self._read(sql, params=[obj_code, attr_name, int(status_code)], max_rows=1)
         return str((rows[0].get("v") if rows else None) or "")

@@ -157,11 +157,78 @@ _N_LATEST_MULTIWORD_QUALIFIERS = ("در حال بررسی", "حل شده")
 # otherwise "آخرین ۳ تیکت را با عنوان و تاریخ بگو" would collapse to one field.
 _LATEST_FIELD_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("customer", ("شرکت", "مشتری", "customer", "company")),
-    ("owner", ("مالک", "مسئول", "مسعول", "مسئوول", "کارشناس", "owner")),
+    ("owner", ("مالک", "مسئول", "مسعول", "مسئوول", "کارشناس", "owner", "اونر")),
     ("title", ("عنوان", "موضوع", "title", "subject")),
     ("created", ("تاریخ ثبت", "زمان ثبت", "تاریخ")),
     ("ticket", ("شماره", "کد تیکت")),
 )
+
+# Shared domain field vocabulary for explicit latest-field requests
+# («مالک/وضعیت/تاریخ آخرین فرصت B»). Bounded feature extraction, not a
+# full-sentence allowlist: whole-token stems with ZWNJ/spacing/punctuation
+# normalization. Owner/creator/modifier stay distinct — «کی زده» is NOT
+# mapped here (ambiguous person/time, must clarify).
+_DOMAIN_FIELD_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("owner", ("مالک", "مالکش", "مسئول", "مسعول", "مسئوول", "اونر", "اونرش", "owner")),
+    ("status", ("وضعیت", "وضعیتش", "status")),
+    ("date", ("تاریخ", "تاریخش", "تاریخ ثبت", "تاریخ ثبتش", "زمان ثبت", "زمان ثبتش",
+               "ساعت", "ساعتش", "ساعت ثبت", "ساعت ثبتش", "چه تاریخی", "چه ساعتی",
+               "چه روزی", "چه روز", "کی ثبت")),
+    ("title", ("عنوان", "عنوانش", "موضوع", "موضوعش", "title", "subject")),
+    ("summary", ("خلاصه", "خلاصه‌اش", "خلاصه اش", "summary")),
+)
+
+
+def extract_domain_field(text: str) -> str | None:
+    """Shared field-feature extraction for domain latest-field requests.
+
+    Whole-token matching on normalized text (ZWNJ folded, ي/ك folded).
+    Returns ``owner``/``status``/``date``/``title``/``summary`` or None.
+    Does NOT map ambiguous «کی زده/کی ایجاد کرده» (person vs time) and
+    does NOT strip suffixes from customer names/titles/IDs.
+    """
+    from app.services import crm_vocabulary as _vocab
+
+    norm = (text or "").replace("\u200c", " ")
+    norm = norm.replace("ي", "ی").replace("ك", "ک").replace("آ", "ا").lower()
+    for key, terms in _DOMAIN_FIELD_TERMS:
+        for term in terms:
+            t = term.replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک").lower()
+            if _vocab.contains_word(norm, t):
+                return key
+    return None
+
+
+def _strip_leading_domain_field(text: str) -> tuple[str | None, str]:
+    """Split a leading field intent from a domain latest question.
+
+    Returns ``(field, remainder)`` where remainder is the question without
+    the leading field words. Only strips recognized field stems at the very
+    start (with optional clitics), so customer names/titles keep their
+    suffixes. ``(None, text)`` when no leading field is present.
+    """
+    work = (text or "").strip()
+    # Normalize ZWNJ to space for prefix matching, keep original for remainder.
+    norm = work.replace("\u200c", " ")
+    field = extract_domain_field(norm.split("فرصت")[0] if "فرصت" in norm else norm.split("سرنخ")[0] if "سرنخ" in norm else norm.split("لید")[0] if "لید" in norm else norm)
+    if field is None:
+        # Also try فرصت/سرنخ/لید prefix order («فرصت آخر ... مالک» is not
+        # leading-field; only true leading field counts).
+        return None, work
+    # Remove the field words from the start only.
+    patterns = {
+        "owner": r"^(?:مالک|مسئول|مسعول|مسئوول|اونر|owner)(?:ش|ش?)?[\s\u200c]+",
+        "status": r"^(?:وضعیت)(?:ش)?[\s\u200c]+",
+        "date": r"^(?:تاریخ(?:[\s\u200c]+ثبت(?:ش)?)?|زمان(?:[\s\u200c]+ثبت(?:ش)?)?|ساعت(?:[\s\u200c]+ثبت(?:ش)?)?)(?:ش)?[\s\u200c]+",
+        "title": r"^(?:عنوان|موضوع)(?:ش)?[\s\u200c]+",
+        "summary": r"^(?:خلاصه)[\s\u200c]+",
+    }
+    pat = patterns.get(field)
+    if pat:
+        stripped = re.sub(pat, "", work, flags=re.IGNORECASE).strip()
+        if stripped and stripped != work:
+            return field, stripped
+    return field, work
 
 # Two-owner comparison: "بین A و B چه کسی تیکت بیشتری دارد؟"
 _COMPARE_RE = re.compile(
@@ -173,20 +240,35 @@ _COMPARE_RE = re.compile(
 # ---- Secret masking --------------------------------------------------------
 # CRM Description fields sometimes carry credentials pasted by a requester.
 # Those must never be echoed back verbatim in an answer.
-_SECRET_KEYS = r"(?:password|passwd|pass|pwd|secret|api[\s_-]?key|token|رمز(?:\s*عبور)?|پسورد|پسوورد|کلمه\s*عبور|گذرواژه)"
+# Shared whitespace includes ZWNJ so «رمز‌عبور: X» and «یوزر‌X» are covered.
+_SECRET_KEYS = r"(?:password|passwd|pass|pwd|secret|api[\s\u200c_-]?key|token|رمز(?:[\s\u200c]*عبور)?|پسورد|پسوورد|کلمه[\s\u200c]*عبور|گذرواژه)"
 # A username is half a credential even without a password, so it is masked too.
 _USERNAME_KEYS = r"(?:username|user[\s\u200c]*name|user|نام[\s\u200c]*کاربری|یوزر)"
 # "password: X" / "رمز عبور = X" / "pwd -> X": the value follows a separator.
 # This also covers "username: X" / "user name: X" (explicit key:value is always
 # a credential, regardless of whether a password is present).
-_SECRET_KV_RE = re.compile(rf"((?:{_SECRET_KEYS}|{_USERNAME_KEYS})\s*(?:[:=]|->|-|است)\s*)(\S+)", re.IGNORECASE)
+_SECRET_KV_RE = re.compile(rf"((?:{_SECRET_KEYS}|{_USERNAME_KEYS})[\s\u200c]*(?:[:=]|->|-|است)[\s\u200c]*)(\S+)", re.IGNORECASE)
+# Attached form with no separator («passwordXy123», «یوزرshayan»): only a
+# credential-looking token is masked so ordinary prose is preserved.
+_SECRET_ATTACHED_RE = re.compile(
+    rf"((?:{_SECRET_KEYS}|{_USERNAME_KEYS}))"
+    r"(?![\u0600-\u06FF])((?=[^\s\u200c،,؛;]*\d)(?=[^\s\u200c،,؛;]*[A-Za-z@#$%!*_.-])[^\s\u200c،,؛;]{5,})",
+    re.IGNORECASE,
+)
+# Value-before-label («Xy12345 password:», «Shayan123 رمز عبور»): the
+# credential-looking token precedes the label. Covered so a pasted
+# «user pass» dump is redacted regardless of order.
+_SECRET_REV_RE = re.compile(
+    rf"(?<!\S)(?![\u0600-\u06FF])((?=[^\s\u200c،,؛;]*\d)(?=[^\s\u200c،,؛;]*[A-Za-z@#$%!*_.-])[^\s\u200c،,؛;]{{5,}})([\s\u200c]+(?:{_SECRET_KEYS}|{_USERNAME_KEYS}))",
+    re.IGNORECASE,
+)
 # Bare form: "پسورد کاربر Xy12345 است" — a credential-looking token appears a
 # few words after the label. Only tokens that actually look like a secret
 # (mixed case/digits/symbols, no Persian letters) are masked, so ordinary
 # Persian prose after the word "رمز" is left alone.
 _SECRET_NEAR_RE = re.compile(
-    rf"({_SECRET_KEYS})((?:\s+[^\s،,؛;]+){{0,3}}?\s+)"
-    r"(?![\u0600-\u06FF])((?=[^\s،,؛;]*\d)(?=[^\s،,؛;]*[A-Za-z@#$%!*_.-])[^\s،,؛;]{5,})",
+    rf"({_SECRET_KEYS})((?:[\s\u200c]+[^\s\u200c،,؛;]+){{0,3}}?[\s\u200c]+)"
+    r"(?![\u0600-\u06FF])((?=[^\s\u200c،,؛;]*\d)(?=[^\s\u200c،,؛;]*[A-Za-z@#$%!*_.-])[^\s\u200c،,؛;]{5,})",
     re.IGNORECASE,
 )
 # Bare username without a separator («یوزر shayan») is masked ONLY when a
@@ -198,7 +280,7 @@ _SECRET_NEAR_RE = re.compile(
 # ate ordinary prose: «یوزر با تمام دسترسی» became «یوزر *** تمام دسترسی»,
 # corrupting a legitimate sentence while protecting nothing.
 _USERNAME_BARE_RE = re.compile(
-    rf"({_USERNAME_KEYS})(\s+)((?=[^\s،,؛;]*[A-Za-z0-9])[^\s،,؛;\u0600-\u06FF]+)",
+    rf"({_USERNAME_KEYS})([\s\u200c]+)((?=[^\s\u200c،,؛;]*[A-Za-z0-9])[^\s\u200c،,؛;\u0600-\u06FF]+)",
     re.IGNORECASE,
 )
 # Keep this detection in lockstep with ``_SECRET_KEYS``. The previous hand-
@@ -209,9 +291,11 @@ _CREDENTIAL_PRESENT_RE = re.compile(rf"\b{_SECRET_KEYS}\b", re.IGNORECASE)
 # Unlabelled adjacent credential pair, e.g. ``m.asgari 3edc$RFV``. The shape
 # checks below are intentionally much stricter than a generic ``word word``
 # regex: false positives here would redact real order/personnel numbers.
+# Gap/separator covers ZWNJ and newlines; trailing lookahead covers all
+# common punctuation so «m.asgari 3edc$RFV)» still redacts.
 _ADJACENT_CREDENTIAL_PAIR_RE = re.compile(
-    r"(?<!\S)([A-Za-z0-9.\-]{2,64})([ \t\r\n]{1,2})"
-    r"([A-Za-z0-9$@#!%^&._\-]{2,64})(?=$|[\s،,؛;!?؟])"
+    r"(?<!\S)([A-Za-z0-9.\-]{2,64})([\s\u200c\x0b\x0c\u2028\u2029]{1,2})"
+    r"([A-Za-z0-9$@#!%^&._\-]{2,64})(?=$|[^\w\u0600-\u06FF])"
 )
 
 
@@ -257,7 +341,10 @@ def mask_secrets(value: Any) -> str:
 
     Applied to every free-text CRM field before it reaches an answer. The label
     is preserved so the reader still knows a credential was requested, but the
-    credential itself is never echoed back.
+    credential itself is never echoed back. Covers value-after-label,
+    value-before-label, attached labels, punctuation/newlines/ZWNJ and
+    username/password pairs in either order (labelled); unlabelled single
+    secrets without any label are not claimed.
     """
     text = "" if value is None else str(value)
     if not text:
@@ -265,7 +352,11 @@ def mask_secrets(value: Any) -> str:
     has_credential = bool(_CREDENTIAL_PRESENT_RE.search(text))
     # Run before labelled substitutions so both raw tokens are still visible.
     text = _ADJACENT_CREDENTIAL_PAIR_RE.sub(_mask_adjacent_credential_pair, text)
+    # Value-before-label («Xy123 password») must run before the forward
+    # patterns consume the label.
+    text = _SECRET_REV_RE.sub(lambda m: f"***{m.group(2)}", text)
     text = _SECRET_KV_RE.sub(lambda m: f"{m.group(1)}***", text)
+    text = _SECRET_ATTACHED_RE.sub(lambda m: f"{m.group(1)}***", text)
     text = _SECRET_NEAR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
     if has_credential:
         text = _USERNAME_BARE_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}***", text)
@@ -277,11 +368,13 @@ def mask_row(row: Any) -> Any:
 
     Used for the raw rows/meta returned to the frontend (layer 2) so a
     credential in a Title/Description cell is never serialized back to the UI.
-    Non-string cells (numbers, dates, None) pass through untouched.
+    Nested dicts/lists/tuples/sets are walked via :func:`mask_meta` so a
+    credential one level deeper cannot slip through. Non-string scalars
+    (numbers, dates, None) pass through untouched.
     """
     if not isinstance(row, dict):
         return row
-    return {k: (mask_secrets(v) if isinstance(v, str) else v) for k, v in row.items()}
+    return {k: mask_meta(v) for k, v in row.items()}
 
 
 def mask_rows(rows: list | None) -> list:
@@ -293,13 +386,23 @@ def mask_meta(meta: Any) -> Any:
     """Mask secrets inside a meta dict (layer 3).
 
     ``meta`` can carry the generated SQL and echoed row samples, both of which
-    may embed a credential taken from a Description cell. Nested dicts/lists are
-    walked so nothing slips through by being one level deeper.
+    may embed a credential taken from a Description cell. Nested dicts/lists/
+    tuples/sets/bytes are walked so nothing slips through by being one level
+    deeper. Dict keys are left intact (identity, not content).
     """
     if isinstance(meta, dict):
         return {k: mask_meta(v) for k, v in meta.items()}
     if isinstance(meta, list):
         return [mask_meta(v) for v in meta]
+    if isinstance(meta, tuple):
+        return tuple(mask_meta(v) for v in meta)
+    if isinstance(meta, (set, frozenset)):
+        return type(meta)(mask_meta(v) for v in meta)
+    if isinstance(meta, (bytes, bytearray)):
+        try:
+            return mask_secrets(bytes(meta).decode("utf-8", "replace"))
+        except Exception:
+            return meta
     if isinstance(meta, str):
         return mask_secrets(meta)
     return meta
@@ -437,14 +540,13 @@ _DOMAIN_COLUMNS = {
 def _preferred_label_sql(sm: str, placeholders: str) -> str:
     """StringMap lookup returning exactly one preferred row per code.
 
-    Partitioned ranking (approved language preference first, then a stable
-    tie-break) means the caller's row budget of one-per-requested-code can
-    never truncate a code's preferred label, and no language row can
-    overwrite another in the result dictionary. The partition covers the full
-    lookup identity available in the StringMap projection (ObjectTypeCode,
-    AttributeName, AttributeValue) even though the WHERE clause already pins
-    a single entity/attribute; datasource/organization separation is enforced
-    by the caller's connection scope and cache key, never by user input.
+    Partitioned selection over the approved language set (1065, 1033):
+    ranking chooses within the set, never outside it. The caller's row
+    budget of one-per-requested-code can never truncate a code's preferred
+    label, and no language row can overwrite another. Datasource/
+    organization separation is enforced by the caller's connection scope
+    and cache key, never by user input. Codes without an approved-language
+    row are unmapped (no disallowed-language fallback).
     """
     return (
         f"SELECT [code], [label] FROM ("
@@ -452,7 +554,7 @@ def _preferred_label_sql(sm: str, placeholders: str) -> str:
         f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
         f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId, Value) AS [rn] "
         f"FROM {sm} "
-        f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders})"
+        f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) AND LangId IN (1065, 1033)"
         f") t WHERE [rn] = 1"
     )
 
@@ -461,21 +563,23 @@ def _full_map_label_sql(sm: str, language_preference: tuple[int, ...] = (1065, 1
     """Complete approved StringMap mapping load (no code filter).
 
     One preferred row per ``(ObjectTypeCode, AttributeName, AttributeValue)``
-    under the approved language ranking (this deployment: 1065 first, 1033
-    second), then a stable tie-break. Only validated integers are
-    interpolated; entity/attribute/values stay parameterized. Shared by
-    every registered-domain consumer so language/outcome policy cannot
-    drift between transports.
+    under the approved language set (this deployment: 1065, 1033). Selection
+    filters to the approved set — ranking alone never admits a disallowed
+    language. Only validated integers are interpolated; entity/attribute/
+    values stay parameterized. Shared by every registered-domain consumer
+    so language/outcome policy cannot drift between transports. Missing
+    approved rows yield unmapped (no silent fallback to another language).
     """
     langs = [int(language) for language in language_preference] or [1065, 1033]
     cases = " ".join(f"WHEN LangId = {language} THEN {rank}" for rank, language in enumerate(langs))
+    allowed = ", ".join(str(int(language)) for language in langs)
     return (
         f"SELECT [code], [label] FROM ("
         f"SELECT AttributeValue AS [code], Value AS [label], "
         f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
         f"ORDER BY CASE {cases} ELSE {len(langs)} END, LangId, Value) AS [rn] "
         f"FROM {sm} "
-        f"WHERE ObjectTypeCode = ? AND AttributeName = ?"
+        f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND LangId IN ({allowed})"
         f") t WHERE [rn] = 1"
     )
 
@@ -501,6 +605,13 @@ def canonical_row_id(domain: str, row: dict | None) -> str:
     normalized to their canonical string form at this adaptation boundary so
     rendered rows and stored IDs compare equal. Returns ``""`` when the row
     carries no usable identity.
+
+    Opportunity/Lead IDs are source GUIDs: structural validation accepts any
+    UUID version (no version-bit rewriting) and UUID objects via ``str()``.
+    Incident TicketNumber has its own business-key contract and never uses
+    GUID validation. Synthetic non-GUID fixtures (e.g. ``O-101``) are
+    preserved for backward compatibility; GUID-like strings that fail
+    structural validation return ``""``.
     """
     from app.services import domain_registry
 
@@ -513,12 +624,58 @@ def canonical_row_id(domain: str, row: dict | None) -> str:
     value = row.get(key)
     if value is None:
         return ""
+    # UUID objects (DB driver) normalize via str() without version coercion.
+    try:
+        import uuid as _uuid
+
+        if isinstance(value, _uuid.UUID):
+            value = str(value)
+    except Exception:
+        pass
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
     text = str(value).strip()
     if not text or text.lower() in ("none", "nan", "بدون شماره"):
         return ""
+    if domain in ("opportunity", "lead"):
+        if not _is_valid_domain_guid(text):
+            # GUID-like but malformed -> no usable identity. Non-GUID
+            # synthetic/opaque IDs are preserved.
+            if _looks_guid_like(text):
+                return ""
     return text
+
+
+_GUID_RE = re.compile(
+    r"^\{?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}?$"
+)
+
+
+def _looks_guid_like(text: str) -> bool:
+    """True when a string is GUID-shaped (hex/hyphen/brace heavy)."""
+    t = (text or "").strip()
+    if not t:
+        return False
+    hex_chars = sum(1 for c in t if c in "0123456789abcdefABCDEF")
+    # 32 hex chars with hyphens/braces suggests a GUID attempt.
+    return hex_chars >= 16 and "-" in t
+
+
+def _is_valid_domain_guid(text: str) -> bool:
+    """Structural GUID validation without UUID-version restrictions.
+
+    Accepts any version/variant (never rewrites version bits); handles
+    brace-wrapped forms and UUID objects via ``str()`` upstream. Returns
+    True for non-GUID opaque IDs (synthetic fixtures) so existing
+    deterministic tests are preserved; False only for GUID-like strings
+    that fail the structural pattern.
+    """
+    t = (text or "").strip()
+    if not t:
+        return False
+    if not _looks_guid_like(t):
+        return True
+    return bool(_GUID_RE.match(t))
 
 
 # Grammatical scope wrappers that are never part of a candidate name.
@@ -845,10 +1002,16 @@ class IncidentSqlService:
 
         The lists are the source of truth for disambiguating a bare entity
         candidate («نیرو فراب») against the actual CRM names, so owner/customer
-        is decided by data rather than by wording heuristics.
+        is decided by data rather than by wording heuristics. Cache identity
+        includes the datasource host (no secrets) so same-named databases on
+        different sources never collide.
         """
         t = self.resolve_domain_table(self._settings.sql_default_table or "incident")
-        cache_key = f"{self._database() or ''}::{t}"
+        try:
+            _host = str(getattr(self._settings, "sql_host", "") or "").strip().lower()
+        except Exception:
+            _host = ""
+        cache_key = f"{_host}::{self._database() or ''}::{t}"
         now = time.monotonic()
         with _ENTITY_LIST_CACHE_LOCK:
             item = _ENTITY_LIST_CACHE.get(cache_key)
@@ -1047,9 +1210,15 @@ class IncidentSqlService:
         clearable/injectable for tests) and filtered in memory, so one code's
         language rows can never consume another code's row budget. Values are
         parameterized; identifiers come only from validated metadata.
+        Cache identity includes the datasource host (no secrets) so two
+        sources with the same database name never collide.
         """
         database = self._database() or ""
-        key = (database, str(domain), int(obj_code), str(attr_name).lower(),
+        try:
+            _host = str(getattr(self._settings, "sql_host", "") or "").strip().lower()
+        except Exception:
+            _host = ""
+        key = (_host, database, str(domain), int(obj_code), str(attr_name).lower(),
                tuple(int(l) for l in language_preference))
         now = time.monotonic()
         with _OPTIONSET_CACHE_LOCK:
@@ -2018,9 +2187,24 @@ class IncidentSqlService:
         applied by the deterministic list, so it clarifies. A shape with no
         entity span («3 فرصت آخر») resolves globally. ``None`` preserves
         every existing count/list fallback.
+
+        A leading field intent («مالک/وضعیت/تاریخ … فرصت آخر B») is stripped
+        for shape matching so the entity is preserved; the caller reads the
+        field separately via :func:`extract_domain_field`. This keeps the
+        6-tuple contract unchanged while allowing latest_one + field
+        projection downstream.
         """
         from app.services import domain_registry
 
+        # Strip a leading field intent for shape matching only (entity
+        # preservation). The field itself is returned separately via
+        # extract_domain_field by the router/handler.
+        try:
+            _fld, _stripped = _strip_leading_domain_field(question or "")
+            if _fld is not None and _stripped and _stripped != (question or ""):
+                question = _stripped
+        except Exception:
+            pass
         spec = domain_registry.get_domain(domain)
         subjects = tuple(spec.subjects) if spec is not None else ()
         if not subjects:
@@ -2108,10 +2292,27 @@ class IncidentSqlService:
                     q,
                     re.IGNORECASE,
                 )
-                if not m2:
-                    return None
-                requested = _parse_count_token(m2.group(1))
-                rest = (m2.group("rest") or "").strip()
+                if m2:
+                    requested = _parse_count_token(m2.group(1))
+                    rest = (m2.group("rest") or "").strip()
+                else:
+                    # P2b: «آخرین فرصت <entity>» singular latest-first
+                    # («آخرین فرصت بتا», «وضعیت آخرین فرصت بتا» after field
+                    # strip). Missing previously, so it fell to a global
+                    # bare-latest and lost the entity. Plural form maps to
+                    # latest_list with the domain default limit.
+                    m2b = re.search(
+                        r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s*"
+                        + subj_alt
+                        + r"(?P<pl>[\s\u200c]*(?:های|هاي|ها|هایی))?[\s\u200c]*(?P<rest>.*)$",
+                        q,
+                        re.IGNORECASE,
+                    )
+                    if not m2b:
+                        return None
+                    plural = bool((m2b.group("pl") or "").strip())
+                    requested = None
+                    rest = (m2b.group("rest") or "").strip()
         if not rest:
             # Count/latest shape with no entity span («3 فرصت آخر»): global
             # retrieval under the domain's whole-system policy. Invalid
