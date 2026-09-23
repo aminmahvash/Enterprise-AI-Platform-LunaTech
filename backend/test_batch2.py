@@ -132,9 +132,19 @@ class FakeClient:
         s = sql
         p = list(params or [])
         if "StringMapBase" in s:
+            # Shared full-map shape (ROW_NUMBER) serves [code]/[label] rows;
+            # legacy single-code TOP 1 shape keeps the historical [v] rows
+            # for the ticket-thread decoder.
+            if "ROW_NUMBER" in s:
+                return self._rows(["code", "label"], [{"code": "5", "label": "مسئله رفع شده است"}])
             return self._rows(["v"], [{"v": "مسئله رفع شده است"}])
         # company_360: account resolution (the LIKE param discriminates absence)
         if "Address1_City AS [city]" in s:
+            if "AccountId = ?" in s:
+                if p and p[0] == "ACC1":
+                    return self._rows(["account_id", "name", "telephone", "city"],
+                                      [{"account_id": "ACC1", "name": "نیرو فراب پاسارگاد", "telephone": "031", "city": "اصفهان"}])
+                return self._rows(["account_id", "name", "telephone", "city"], [])
             if p and "نیرو فراب" in p[0]:
                 return self._rows(["account_id", "name", "telephone", "city"],
                                   [{"account_id": "ACC1", "name": "نیرو فراب پاسارگاد", "telephone": "031", "city": "اصفهان"}])

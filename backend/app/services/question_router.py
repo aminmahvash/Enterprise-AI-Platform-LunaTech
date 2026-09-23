@@ -21,6 +21,37 @@ from app.services import crm_vocabulary
 from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS, _REFERRAL_RE, strip_grammatical_wrapper
 from app.services import timefilter
 
+# Control words that must never become customer names («نه»/«بله» route
+# through dialogue control, never entity resolution).
+_CONTROL_WORDS = frozenset({
+    "نه", "نخیر", "خیر", "بله", "باشه", "آره", "اره", "اوکی",
+})
+
+
+def _resolve_account_canonical(name: str) -> tuple[str, str | None]:
+    """Canonical Account resolution for 360 routing gates.
+
+    Returns ``("unique", canonical_name)`` (exact normalized or
+    spaceless-alias match wins, else a single substring candidate),
+    ``("ambiguous", raw_name)`` (handler disambiguates with alternatives)
+    or ``("none", None)`` (DB unreachable or no candidate: existing
+    CLARIFY behaviour preserved).
+    """
+    from app.services.company_360 import Company360Service
+
+    if not (name or "").strip():
+        return ("none", None)
+    try:
+        outcome = Company360Service().resolve_account_canonical(name.strip())
+    except Exception:  # noqa: BLE001 - fail-open to existing CLARIFY paths
+        return ("none", None)
+    status = str(outcome.get("status") or "none")
+    if status == "unique" and (outcome.get("account") or {}).get("name"):
+        return ("unique", str(outcome["account"]["name"]))
+    if status == "ambiguous":
+        return ("ambiguous", name.strip())
+    return ("none", None)
+
 
 logger = logging.getLogger(__name__)
 
@@ -417,7 +448,7 @@ _FOLLOWUP_DATA_BLOCKERS = (
 _FOLLOWUP_MAX_WORDS = 6
 _LATEST_TERMS = ("آخرین", "اخرین", "جدیدترین", "latest", "newest")
 _COUNT_TERMS = ("تعداد", "چند رکورد", "count")
-_OWNER_TERMS = ("مالک", "مسئول", "مسعول", "مسئوول", "جواب داده", "پاسخ داده", "owner")
+_OWNER_TERMS = ("مالک", "مسئول", "مسعول", "مسئوول", "اونر", "جواب داده", "پاسخ داده", "owner")
 _CUSTOMER_TERMS = ("مشتری", "customer", "شرکت")
 # Whole-scope tokens: a count phrase prefixed only by these («در کل چند تیکت
 # دارد؟») is a TOTAL count, not a named-entity count with an invalid name.
@@ -517,7 +548,8 @@ _FOLLOWUP_TICKET_REFS = (
 )
 _FOLLOWUP_DATE_WORDS = (
     "ثبت شده", "ثبتش", "ثبت شده است", "ایجاد شده", "ایجادش", "تاریخ ثبت",
-    "تاریخ", "چه زمانی", "چه روزی", "چه تاریخی", "کی ثبت",
+    "تاریخ", "تاریخش", "چه زمانی", "چه روزی", "چه روز", "روزش",
+    "چه تاریخی", "کی ثبت",
     # Time-of-day asks («چه ساعتی؟», «ساعتش چنده؟») request the time
     # component of the current record's approved timestamp. Substring match
     # covers ساعتی/ساعتش/ساعات; whole-question guards at the call site keep
@@ -530,7 +562,10 @@ _FOLLOWUP_STATUS_WORDS = (
 )
 _FOLLOWUP_OWNER_WORDS = (
     "مسئول", "مسعول", "مسئوول", "مسئولش", "مسعولش", "مسئوولش",
-    "مالک", "مالکش", "پیگیری", "چه کسی", "کیست", "کیه",
+    "مالک", "مالکش", "اونر", "اونرش", "پیگیری", "چه کسی", "کیست", "کیه",
+)
+_FOLLOWUP_TITLE_WORDS = (
+    "موضوع", "موضوعش", "عنوان", "عنوانش",
 )
 _FOLLOWUP_SUMMARY_WORDS = ("خلاصه",)
 _FOLLOWUP_SET_MARKERS = ("شان", "شان")
@@ -554,15 +589,15 @@ def _has_ticket_ref(q: str) -> bool:
     # to the last ticket. Whole-token so «آنان/آنها» never trigger.
     if _contains_word(q, "آن") and any(
         t in q for t in _FOLLOWUP_DATE_WORDS + _FOLLOWUP_STATUS_WORDS
-        + _FOLLOWUP_OWNER_WORDS + _FOLLOWUP_SUMMARY_WORDS
+        + _FOLLOWUP_OWNER_WORDS + _FOLLOWUP_SUMMARY_WORDS + _FOLLOWUP_TITLE_WORDS
     ) and len(q.split()) <= 7:
         return True
-    # Possessive field forms («وضعیتش», «مسئولش», «خلاصه‌اش», «ثبتش») refer
-    # to the last ticket without naming it. Matched as whole tokens so
-    # ordinary words can never trigger them.
+    # Possessive field forms («وضعیتش», «مسئولش», «خلاصه‌اش», «ثبتش»,
+    # «اونرش», «موضوعش») refer to the last ticket without naming it.
+    # Matched as whole tokens so ordinary words can never trigger them.
     for word in (
-        "وضعیتش", "مسئولش", "مسعولش", "مسئوولش", "مالکش", "تاریخش",
-        "ثبتش", "ایجادش", "عنوانش", "شرحش",
+        "وضعیتش", "مسئولش", "مسعولش", "مسئوولش", "مالکش", "اونرش", "تاریخش",
+        "ثبتش", "ایجادش", "عنوانش", "موضوعش", "شرحش",
     ):
         if _contains_word(q, word):
             return True
@@ -597,12 +632,14 @@ _BARE_SUMMARY_ALLOW = frozenset({
 # current record's approved timestamp. Same closed-vocabulary rule.
 _BARE_TIME_ALLOW = frozenset({
     "چه", "چی", "ساعت", "ساعتی", "ساعتش", "ساعته", "ساعات",
-    "ثبت", "ثبتش", "ثبتشده", "شده", "است", "هست", "بود", "شد",
+    "روز", "روزی", "روزش", "روزهفته‌ای", "هفته", "هفته‌ای", "ای",
+    "ثبت", "ثبتش", "ثبتشده", "شده", "است", "هست", "بود", "بوده", "بودند",
     "کی", "چنده", "چند", "دقیق", "دقیقا", "دقیقاً", "بگو", "بده",
-    "یعنی", "میشه", "میشود", "لطفا", "لطفاً", "یه", "یک",
+    "یعنی", "میشه", "میشود", "می", "شود", "لطفا", "لطفاً", "یه", "یک",
     "و", "را", "رو", "از", "در", "به", "که", "آن", "این",
     "همین", "همون", "قبلی", "اش", "شان", "ایجاد", "ایجادش",
     "کدوم", "کدام",
+    "هفته", "هفته‌ای",
 })
 
 
@@ -634,7 +671,7 @@ def _is_bare_summary_ask(q: str) -> bool:
 
 def _is_bare_time_ask(q: str) -> bool:
     """A short, noun-free time ask equivalent to «ساعت ثبتش؟»."""
-    if "ساعت" not in q:
+    if "ساعت" not in q and "روز" not in q:
         return False
     if len(q.split()) > 5:
         return False
@@ -645,6 +682,17 @@ def _is_bare_time_ask(q: str) -> bool:
     )):
         return False
     return _tokens_in_allowlist(q, _BARE_TIME_ALLOW)
+
+
+def _date_intent(q: str) -> str:
+    """``weekday`` for an explicit day-of-week ask, else ``date``.
+
+    «چه روز هفته‌ای» is answered from the approved creation date
+    deterministically; every other temporal form keeps the date operation.
+    """
+    if any(_contains_word(q, w) for w in ("هفته", "هفته‌ای")):
+        return "weekday"
+    return "date"
 
 
 _TICKET_ORDINAL_MAP = (
@@ -702,18 +750,26 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
     # names: blank them before the entity guard so the ordinal still binds.
     # Ordinal words («پنجم») are likewise never names on their own.
     _entity_probe = re.sub(
-        r"(?:مالک|مسئول|مسعول|مسئوول|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین)",
+        r"(?:مالک|مسئول|مسعول|مسئوول|اونر|owner|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین)",
         " ",
         question or "", flags=re.IGNORECASE,
     )
     _entity = IncidentSqlService.extract_entity_candidate(_entity_probe)
+    _reference_text = ""
     if _entity is not None and _entity[1]:
         _residue = re.sub(
             r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
             str(_entity[1]), flags=re.IGNORECASE,
         )
         if " ".join(_residue.split()):
-            return None
+            # A copied displayed row («2) نام — برنده — 700 — 2026-08-20»)
+            # is a reference to existing evidence, not a new entity and not
+            # a new filter: carry it for handler-side validation against the
+            # eligible displayed set. Anything else keeps its normal route.
+            if _looks_like_copied_row(_residue):
+                _reference_text = " ".join(_residue.split())
+            else:
+                return None
     for domain, nouns in (("opportunity", ("فرصت",)), ("lead", ("سرنخ", "لید"))):
         if not any(_contains_word(q, w) for w in nouns):
             continue
@@ -729,16 +785,87 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
             elif any(t in q for t in _FOLLOWUP_STATUS_WORDS):
                 op = "status"
             elif any(t in q for t in _FOLLOWUP_DATE_WORDS):
-                op = "date"
+                op = _date_intent(q)
             elif any(t in q for t in _FOLLOWUP_SUMMARY_WORDS):
                 op = "summary"
             else:
                 op = "summary"
             if op == "status" and any(t in q for t in _FOLLOWUP_DATE_WORDS):
                 op = "date_status"
-            return {"intent": op, "scope": "domain_ordinal",
+            _out = {"intent": op, "scope": "domain_ordinal",
                     "ordinal": index, "domain": domain}
+            # Copied-row evidence rides along for handler-side validation
+            # against the eligible displayed set (never as a new filter),
+            # even when extraction produced no residue to carry it.
+            _ref = _reference_text
+            if not _ref and _looks_like_copied_row(question):
+                _ref = " ".join(str(question or "").split())
+            if _ref:
+                _out["reference_text"] = _ref
+            return _out
     return None
+
+
+def _looks_like_copied_row(text: str) -> bool:
+    """True when a span carries copied-row evidence markers.
+
+    Full dates, years, enumeration glue («1)», «2-»), row separators
+    («—», «|», «•») or a number next to a status word indicate the user
+    pasted a displayed row. Such spans are validated against the eligible
+    displayed set downstream — never turned into new query filters and
+    never treated as a newly named entity.
+    """
+    t = str(text or "")
+    if re.search(r"\d{4}[-/\.]\d{1,2}[-/\.]\d{1,2}", t):
+        return True
+    if re.search(r"\b(?:19|20)\d{2}\b", t):
+        return True
+    if re.search(r"\b1[34]\d{2}\b", t):
+        return True
+    if re.search(r"(?:^|[\s\u200c])\d+\s*[).\-–—|]", t):
+        return True
+    if re.search(r"[—–|•]", t):
+        return True
+    if re.search(r"\d[\d.,/]*", t):
+        return True
+    return False
+
+
+# Customer-focus referents for possessive latest asks («تیکتش», «این
+# مشتری»). Whole-word matching only.
+_FOCUS_POSSESSIVE_TICKETS = ("تیکتش", "تیکتشان")
+_FOCUS_CUSTOMER_WORDS = ("مشتری", "شرکت")
+_FOCUS_DETERMINERS = ("این", "آن", "همین", "همون", "اون", "فعلی", "قبلی")
+
+
+def _detect_account_focus_latest(question: str, q: str) -> dict | None:
+    """Possessive/customer-referent latest-ticket shape («آخرین تیکتش»).
+
+    Unlike the independent «آخرین تیکت» (which keeps the documented
+    global-scope policy), a possessive or customer-referent form binds the
+    canonical customer focus established by a 360 profile. The handler
+    resolves the focus; without a live focus it clarifies and never runs
+    an unscoped replacement query. Returns ``None`` for anything else.
+    """
+    if not any(_contains_word(q, w) for w in _LATEST_TERMS):
+        return None
+    # Possessive clitics glue to the noun («تیکتش» is one token), so the
+    # noun check covers bare and possessive forms alike.
+    if not any(_contains_word(q, w) for w in (
+            "تیکت", "کیس", "case", "incident",
+            "تیکتش", "تیکتشان")):
+        return None
+    referent = (
+        any(_contains_word(q, w) for w in _FOCUS_POSSESSIVE_TICKETS)
+        or any(_contains_word(q, w) for w in _CUSTOMER_REF_WORDS)
+        or (
+            any(_contains_word(q, w) for w in _FOCUS_DETERMINERS)
+            and any(_contains_word(q, w) for w in _FOCUS_CUSTOMER_WORDS)
+        )
+    )
+    if not referent:
+        return None
+    return {"intent": "latest_scoped", "scope": "account_focus", "ordinal": None}
 
 
 def _detect_incident_followup(question: str, q: str) -> dict | None:
@@ -752,6 +879,12 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     _domain_ord = _detect_domain_ordinal(question, q)
     if _domain_ord is not None:
         return _domain_ord
+    # Possessive/customer-referent latest («آخرین تیکتش», «آخرین تیکت این
+    # مشتری») binds the 360 customer focus; the bare «آخرین تیکت» keeps
+    # the independent global-scope policy below.
+    _focus_latest = _detect_account_focus_latest(question, q)
+    if _focus_latest is not None:
+        return _focus_latest
     if _TICKET_RE.search(q):
         return None
     # A latest-term with a ticket subject («آخرین تیکت») is a complete
@@ -801,6 +934,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     is_owner = any(t in q for t in _FOLLOWUP_OWNER_WORDS)
     is_status = any(t in q for t in _FOLLOWUP_STATUS_WORDS)
     is_date = any(t in q for t in _FOLLOWUP_DATE_WORDS)
+    is_title = any(_contains_word(q, t) for t in _FOLLOWUP_TITLE_WORDS)
     ticket_ref = _has_ticket_ref(q)
 
     # Ordinal / current-customer references («مشتری دوم», «این مشتری»).
@@ -829,8 +963,9 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
             elif is_status and is_date:
                 op = "date_status"
             else:
-                op = ("status" if is_status else "date"
-                      if is_date else "summary" if is_summary else None)
+                op = ("status" if is_status else _date_intent(q)
+                      if is_date else "title" if is_title
+                      else "summary" if is_summary else None)
             return {"intent": op or "summary", "scope": "ticket_ordinal",
                     "ordinal": _explicit_ticket_ord}
         # Bare ordinals («اولی») resolve only with one unambiguous referent;
@@ -843,8 +978,9 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
             elif is_status and is_date:
                 op = "date_status"
             else:
-                op = ("status" if is_status else "date"
-                      if is_date else "summary" if is_summary else "unknown")
+                op = ("status" if is_status else _date_intent(q)
+                      if is_date else "title" if is_title
+                      else "summary" if is_summary else "unknown")
             return {"intent": op, "scope": "bare_ordinal", "ordinal": _bare_ord}
         # Temporal record references («تیکت اخیر», «آخرین مورد») bind inside
         # the active scope: the newest in-scope ticket, or the last displayed
@@ -895,7 +1031,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         if is_summary and _is_bare_summary_ask(q):
             return {"intent": "summary", "scope": "bare", "ordinal": None}
         if _is_bare_time_ask(q):
-            return {"intent": "date", "scope": "bare", "ordinal": None}
+            return {"intent": _date_intent(q), "scope": "bare", "ordinal": None}
         if is_status and ("هنوز" in q or (
             "وضعیت" in q and any(_contains_word(q, t) for t in ("این", "آن", "همین", "همون"))
         )) and not any(
@@ -918,6 +1054,8 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         return {"intent": "summary", "scope": scope, "ordinal": None}
     if is_owner:
         return {"intent": "owner", "scope": scope, "ordinal": None}
+    if is_title:
+        return {"intent": "title", "scope": scope, "ordinal": None}
     if is_status and is_date:
         # Both asked («چه زمانی ثبت شده و وضعیت فعلی آن چیست»): answer both,
         # never a supported subset.
@@ -925,7 +1063,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     if is_status:
         return {"intent": "status", "scope": scope, "ordinal": None}
     if is_date:
-        return {"intent": "date", "scope": scope, "ordinal": None}
+        return {"intent": _date_intent(q), "scope": scope, "ordinal": None}
     return None
 
 
@@ -1095,24 +1233,6 @@ class QuestionRouter:
             start = end - timedelta(days=days)
 
         return {"start_date": start.isoformat(), "end_date": end.isoformat(), "date_kind": kind}
-
-    @staticmethod
-    def _resolve_account(name: str) -> str | None:
-        """Resolve a company name against the CRM account/customer list (fuzzy).
-
-        Used only for the 360 fallbacks (C1/C2). Fail-open: any DB problem
-        returns ``None`` so the caller keeps its existing CLARIFY behaviour.
-        """
-        if not name or not name.strip():
-            return None
-        try:
-            svc = IncidentSqlService()
-            kind, matched, _note = svc.resolve_entity(f"مشتری {name.strip()}")
-            if kind == "customer" and matched:
-                return matched
-        except Exception:  # noqa: BLE001
-            return None
-        return None
 
     @staticmethod
     def _is_analytical(q: str) -> bool:
@@ -1357,6 +1477,34 @@ class QuestionRouter:
                     {"name": candidate[1]},
                 )
 
+        # ---- Company 360: «نمای 360/۳۶۰ X» / «مشخصات مشتری/شرکت X» -------
+        # Profile-intent forms. "360/۳۶۰" is part of the intent, never a
+        # count/date filter; «مشخصات» mirrors the explain/define branch.
+        # Placed before the generic 360 block so the digits cannot leak
+        # into count extraction. Canonical resolution decides.
+        _profile = re.match(
+            r"^(?:نمای?\s*(?:360|۳۶۰)|مشخصات)\s+(.+)$", q)
+        if _profile is not None:
+            _profile_name = re.sub(
+                r"\s+(?:را\s+)?(?:بده|بگو|بنویس|نشان\s*بده|نمایش\s*بده|"
+                r"توضیح\s*بده|توضیح|تعریف\s*کن|کامل)\s*$",
+                "", _profile.group(1),
+            ).strip()
+            # A customer marker («مشخصات مشتری X») is question grammar, not
+            # part of the candidate name.
+            _profile_name = re.sub(
+                r"\b(?:شرکت|مشتری|customer)\b", " ",
+                _profile_name, flags=re.IGNORECASE)
+            _profile_name = strip_grammatical_wrapper(
+                IncidentSqlService._norm_domain(_profile_name))
+            if _profile_name and is_plausible_entity_name(_profile_name):
+                _pstatus, _pname = _resolve_account_canonical(_profile_name)
+                if _pstatus in ("unique", "ambiguous"):
+                    return RouteDecision(
+                        QuestionRoute.COMPANY_360, 0.9, "company 360 profile form",
+                        {"name": _pname},
+                    )
+
         # ---- Company 360: «اطلاعات/وضعیت/چطور/۳۶۰» + a company name ----------
         # Decided BEFORE the entity-count/list branches so a 360 ask never gets a
         # bare count. A bare «چند تیکت X دارد» and «تیکت X را لیست کن» keep their
@@ -1390,8 +1538,11 @@ class QuestionRouter:
                     {"name": candidate[1]},
                 )
             # C1: «اطلاعات/کامل/جزییات NAME» with NO other subject keyword. The
-            # patterns above need a literal «شرکت/مشتری»; resolve the bare NAME
-            # against the account list so «اطلاعات ساتین را بده» reaches 360.
+            # patterns above need a literal «شرکت/مشتری»; the bare NAME is
+            # resolved against the canonical Account table so «اطلاعات
+            # ساتین را بده» reaches 360. Unique matches route with the
+            # canonical name; ambiguous ones route raw for handler-side
+            # disambiguation; unknown names fall through as before.
             # Any ticket/opportunity/lead subject word wins (anti-collision).
             if candidate is None and not any(
                 t in q for t in (
@@ -1406,13 +1557,18 @@ class QuestionRouter:
                         r"توضیح\s*بده|توضیح|تعریف\s*کن|کامل)\s*$",
                         "", info.group(1),
                     ).strip()
+                    # A leading completeness marker («اطلاعات کامل X») is
+                    # question grammar, not part of the candidate name.
+                    info_name = re.sub(
+                        r"^(?:کامل|جزییات|جزئیات)[\s\u200c]+", "",
+                        info_name).strip()
                     info_name = IncidentSqlService._norm_domain(info_name)
                     if info_name and is_plausible_entity_name(info_name):
-                        matched = self._resolve_account(info_name)
-                        if matched:
+                        _istatus, _iname = _resolve_account_canonical(info_name)
+                        if _istatus in ("unique", "ambiguous"):
                             return RouteDecision(
                                 QuestionRoute.COMPANY_360, 0.9,
-                                "company 360 by account resolution", {"name": matched},
+                                "company 360 by account resolution", {"name": _iname},
                             )
             # A 360-looking phrase with an explicit customer marker but no
             # valid entity returns CLARIFY.
@@ -2145,19 +2301,23 @@ class QuestionRouter:
         if any(t in q for t in self._entity) and not ("مشکلات مربوط به" in q or "مشکلات درباره" in q):
             return RouteDecision(QuestionRoute.ENTITY_SQL_RAG, 0.85, "entity term")
 
-        # C2: a bare single name-like token that resolves against the account
-        # list is a 360 card («ساتین»); otherwise it stays a clarification.
-        # Subject/route words are already handled by earlier branches, and words
-        # in _MEANINGFUL_FALLBACK_TERMS keep their SQL-Agent path.
+        # C2: a bare name-like phrase (one to three tokens) that resolves
+        # to a unique canonical Account is a 360 card («ساتین», «نیرو
+        # فراب»); ambiguous names route raw for handler-side disambiguation
+        # and unknown names stay a clarification. Subject/route words are
+        # already handled by earlier branches, control words («نه»/«بله»)
+        # never become names, and words in _MEANINGFUL_FALLBACK_TERMS keep
+        # their SQL-Agent path.
         if (
-            re.fullmatch(r"[\u0600-\u06FF\u200c]{2,}", q)
+            re.fullmatch(r"[\u0600-\u06FF\u200c]+(?: [\u0600-\u06FF\u200c]+){0,2}", q)
+            and q.strip() not in _CONTROL_WORDS
             and not any(term in q for term in _MEANINGFUL_FALLBACK_TERMS)
             and is_plausible_entity_name(q)
         ):
-            matched = self._resolve_account(q)
-            if matched:
+            _cstatus, _cname = _resolve_account_canonical(q.strip())
+            if _cstatus in ("unique", "ambiguous"):
                 return RouteDecision(
-                    QuestionRoute.COMPANY_360, 0.9, "bare company name", {"name": matched},
+                    QuestionRoute.COMPANY_360, 0.9, "bare company name", {"name": _cname},
                 )
             return RouteDecision(QuestionRoute.CLARIFY, 0.9, "unknown single name")
 

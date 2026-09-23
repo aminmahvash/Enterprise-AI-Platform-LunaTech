@@ -236,10 +236,34 @@ def _company_stubs():
             return cards["alpha"]
         return None
 
+    def _card_by_id(acc_id):
+        key = str(acc_id or "")
+        name = key.split("A-", 1)[-1] if "A-" in key else key
+        return _card(name)
+
+    def _tickets_for(acc_id, limit=5):
+        card = _card_by_id(acc_id) or {}
+        out = []
+        for row in (card.get("tickets") or [])[:limit]:
+            out.append({"ticket": row.get("ticket"), "title": row.get("title"),
+                        "created": row.get("created"), "status_code": 1})
+        return out
+
     with patch.object(Company360Service, "resolve_account",
                       lambda self, name: ({"account_id": "A-" + (name or "?"), "name": name}
                                           if _card(name) else None)), \
-         patch.object(Company360Service, "build", lambda self, name: _card(name)), \
+         patch.object(Company360Service, "resolve_account_canonical",
+                      lambda self, name: ({"status": "unique",
+                                           "account": {"account_id": "A-" + (name or "?"),
+                                                      "name": name},
+                                           "alternatives": []}
+                                          if _card(name) else
+                                          {"status": "none", "account": None,
+                                           "alternatives": []})), \
+          patch.object(Company360Service, "build", lambda self, name: _card(name)), \
+          patch.object(Company360Service, "build_by_id", lambda self, acc_id: _card_by_id(acc_id)), \
+          patch.object(Company360Service, "latest_tickets",
+                       lambda self, acc_id, limit=5: _tickets_for(acc_id, limit)), \
          patch.object(Company360Service, "opportunity_count",
                       lambda self, acc: 2 if "Beta" in str(acc) or "بتا" in str(acc) else 1), \
          patch.object(Company360Service, "latest_opportunities",

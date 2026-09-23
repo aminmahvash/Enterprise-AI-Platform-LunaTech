@@ -26,7 +26,11 @@ from typing import Any
 from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
 from app.sql_agent import catalog
-from app.services.incident_sql import _code_text, _preferred_label_sql, mask_secrets
+from app.services.incident_sql import (
+    _code_text, _escape_like, _fold_label_rows, _full_map_label_sql,
+    _OPTIONSET_CACHE, _OPTIONSET_CACHE_LOCK, _OPTIONSET_CACHE_TTL_SECONDS,
+    mask_secrets,
+)
 
 
 _ROWS_CAP = 5
@@ -93,25 +97,89 @@ class Company360Service:
         return result.get("rows", [])
 
     # ------------------------------------------------------------- resolution
-    def resolve_account(self, name: str) -> dict[str, Any] | None:
-        """One Account row via parameterized ``LIKE N'%name%'`` on ``Account.Name``.
+    def find_account_candidates(self, name: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Discovery-only Account lookup by normalized name (never authorization).
 
-        Both prefix and suffix are tolerated (substring match), exactly like the
-        owner/customer LIKE in :mod:`app.services.incident_sql`. Full name is
-        matched, never truncated, so «نیرو فراب پاسارگاد» resolves the same as
-        «نیرو فراب».
+        Literal ``LIKE`` wildcards in the candidate are escaped so a name
+        containing ``%``/``_``/``[`` can never widen the match. Both the raw
+        and the alef-folded spelling are queried (some collations do not
+        fold ``آ``/``ا``); canonical ranking stays in
+        :meth:`resolve_account_canonical`. Returns at most ``limit`` rows
+        ordered by name.
         """
+        from app.services.incident_sql import _normalize_alef
+
         normalized = " ".join((name or "").split())
         if not normalized:
-            return None
+            return []
+        folded = _normalize_alef(normalized)
+        spaced = normalized.replace("\u200c", " ")
+        variants = [normalized]
+        if folded != normalized:
+            variants.append(folded)
+        if spaced != normalized and spaced not in variants:
+            variants.append(spaced)
+        needles = [(f"%{_escape_like(v)}%", False) for v in variants]
+        # Glued spacing alias («نیروفراب»): no substring needle can match
+        # spaced data, so add a short prefix discovery needle. Ranking
+        # (exact/spaceless-exact wins, the rest clarifies) stays strict —
+        # this only widens candidate discovery, never authorization.
+        compact = spaced.replace(" ", "")
+        if ("\u200c" not in normalized and " " not in spaced
+                and len(compact) >= 4):
+            needles.append((f"{_escape_like(compact[:4])}%", True))
         acc = self._qualified("account")
+        ors = " OR ".join(["Name LIKE ? ESCAPE N'\\'"] * len(needles))
         sql = (
-            f"SELECT TOP 1 AccountId AS [account_id], Name AS [name], "
-            f"Telephone1 AS [telephone], Address1_City AS [city] "
-            f"FROM {acc} WHERE Name LIKE ? ORDER BY Name"
+            f"SELECT TOP {max(1, min(int(limit), 50))} AccountId AS [account_id], "
+            f"Name AS [name], Telephone1 AS [telephone], Address1_City AS [city] "
+            f"FROM {acc} WHERE {ors} ORDER BY Name"
         )
-        rows = self._read(sql, params=[f"%{normalized}%"], max_rows=1)
-        return rows[0] if rows else None
+        return self._read(sql, params=[n for n, _ in needles],
+                          max_rows=int(limit))
+
+    def resolve_account_canonical(self, name: str) -> dict[str, Any]:
+        """Canonical Account identity for a candidate name.
+
+        Returns ``{"status", "account", "alternatives"}`` where status is
+        ``"unique"`` (exact normalized or spaceless-alias match wins over
+        substring, a single substring candidate resolves), ``"ambiguous"``
+        (several candidates, including duplicate display names, which must
+        stay distinct) or ``"none"``. Never a silent ``SELECT TOP 1``
+        substring pick: ambiguity clarifies with the candidate names.
+        """
+        from app.services.incident_sql import _normalize_for_match
+
+        candidates = self.find_account_candidates(name)
+        if not candidates:
+            return {"status": "none", "account": None, "alternatives": []}
+        want = _normalize_for_match(name)
+        want_compact = want.replace(" ", "")
+        exact = [c for c in candidates
+                 if _normalize_for_match(c.get("name")) == want
+                 or (want_compact and _normalize_for_match(c.get("name")).replace(" ", "") == want_compact)]
+        if len(exact) == 1:
+            return {"status": "unique", "account": exact[0], "alternatives": []}
+        if len(exact) > 1:
+            return {"status": "ambiguous", "account": None,
+                    "alternatives": [str(c.get("name") or "") for c in exact if c.get("name")]}
+        if len(candidates) == 1:
+            return {"status": "unique", "account": candidates[0], "alternatives": []}
+        return {"status": "ambiguous", "account": None,
+                "alternatives": [str(c.get("name") or "") for c in candidates if c.get("name")]}
+
+    def resolve_account(self, name: str) -> dict[str, Any] | None:
+        """One Account row for a name, or ``None`` when absent/ambiguous.
+
+        Backward-compatible entry point: exact (or spaceless-alias) identity
+        wins; a single substring candidate resolves; ambiguity returns
+        ``None`` instead of a silent ``TOP 1`` pick (use
+        :meth:`resolve_account_canonical` when the alternatives matter).
+        """
+        outcome = self.resolve_account_canonical(name)
+        if outcome.get("status") == "unique":
+            return outcome.get("account")
+        return None
 
     def _ticket_filter(self) -> tuple[str, list[Any]]:
         """Half-open incident filter: account-owned OR account's contacts.
@@ -190,6 +258,40 @@ class Company360Service:
         return rows
 
     # ----------------------------------------------------------- opportunities
+    def _approved_option_mapping(self, domain: str) -> dict[str, str]:
+        """Complete approved StringMap mapping under the shared contract.
+
+        Same language policy (1065 preferred, 1033 fallback, deterministic
+        tie-break), same None-aware code handling, same process cache with
+        the same datasource/database + domain + ObjectTypeCode + attribute
+        + language identity as the deterministic resolver — only the
+        transport (this service's reader) differs. Metadata/source errors
+        propagate instead of masquerading as missing mappings.
+        """
+        import time
+
+        from app.services import domain_registry
+
+        spec = domain_registry.get_domain(domain)
+        if spec is None:
+            raise KeyError(f"unregistered domain: {domain!r}")
+        obj_code = catalog.object_type_code(spec.object_type or spec.key)
+        attr_name = (spec.status_attribute or "statuscode").lower()
+        database = self._db()
+        key = (database, spec.key, int(obj_code), attr_name, tuple(spec.language_preference))
+        now = time.monotonic()
+        with _OPTIONSET_CACHE_LOCK:
+            item = _OPTIONSET_CACHE.get(key)
+            if item is not None and now < item[0]:
+                return dict(item[1])
+        sm = self._qualified("stringmap")
+        sql = _full_map_label_sql(sm, tuple(spec.language_preference))
+        rows = self._read(sql, params=[obj_code, attr_name], max_rows=5000)
+        mapping = _fold_label_rows(rows)
+        with _OPTIONSET_CACHE_LOCK:
+            _OPTIONSET_CACHE[key] = (now + _OPTIONSET_CACHE_TTL_SECONDS, dict(mapping))
+        return mapping
+
     def opportunity_count(self, account_id: str) -> int:
         """Count opportunities where CustomerId = account_id."""
         opp = self._qualified("opportunity")
@@ -207,20 +309,12 @@ class Company360Service:
             f"FROM {opp} WHERE CustomerId = ? ORDER BY CreatedOn DESC"
         )
         rows = self._read(sql, params=[account_id], max_rows=int(limit))
-        # Post-process: decode StatusCode via StringMap, handle NULL EstimatedValue
+        # Post-process: decode StatusCode through the shared approved
+        # mapping (preferred language first); handle NULL EstimatedValue.
+        # Unknown codes render as themselves at the call site; a mapping
+        # failure raises instead of inventing labels.
         if rows:
-            status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
-            labels = {}
-            if status_codes:
-                cfg = catalog.optionset("opportunity_status")
-                obj_code = catalog.object_type_code(cfg.get("object_type") or "opportunity")
-                attr_name = cfg.get("attribute") or "statuscode"
-                sm = self._qualified("stringmap")
-                placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = _preferred_label_sql(sm, placeholders)
-                label_rows = self._read(sql_labels, params=[obj_code, attr_name, *[int(c) for c in status_codes]], max_rows=len(status_codes))
-                for lr in label_rows:
-                    labels.setdefault(_code_text(lr.get("code")), lr.get("label") or "")
+            labels = self._approved_option_mapping("opportunity")
             for row in rows:
                 code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
@@ -230,29 +324,39 @@ class Company360Service:
 
     # ------------------------------------------------------------ status code
     def status_label(self, status_code: int | None) -> str:
-        """Decode an OptionSet numeric code via StringMap (three-way join).
+        """Decode an OptionSet numeric code via the shared StringMap contract.
 
-        ObjectTypeCode/AttributeName/AttributeValue come from the catalog; the
-        Persian label (LangId 1065) is preferred over English (1033).
+        ObjectTypeCode/AttributeName come from the catalog; the Persian
+        label (LangId 1065) is preferred over the 1033 fallback through the
+        same full-map mapping the deterministic resolver uses.
         """
         if status_code is None:
             return ""
-        cfg = catalog.optionset("incident_status")
-        obj_code = catalog.object_type_code(cfg.get("object_type") or "incident")
-        attr_name = cfg.get("attribute") or "statuscode"
-        sm = self._qualified("stringmap")
-        sql = (
-            f"SELECT TOP 1 Value AS [v] FROM {sm} "
-            f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue = ? "
-            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId"
-        )
-        rows = self._read(sql, params=[obj_code, attr_name, int(status_code)], max_rows=1)
-        return str((rows[0].get("v") if rows else None) or "")
+        labels = self._approved_option_mapping("incident")
+        return str(labels.get(_code_text(status_code), "") or "")
 
     # ------------------------------------------------------------------- build
-    def build(self, account_name: str) -> dict[str, Any] | None:
-        """Assemble the full 360 card. Returns ``None`` when the account is absent."""
-        account = self.resolve_account(account_name)
+    def build_by_id(self, account_id: str) -> dict[str, Any] | None:
+        """Assemble the full 360 card for a verified canonical AccountId.
+
+        The account row is re-selected by ID (exact, no loose name), then
+        every section is built through the approved Account-scoped
+        relationships (account- and contact-owned tickets, opportunities,
+        contacts, activities). An Account with zero related records still
+        yields a valid profile; failed sections are omitted, never shown
+        as confirmed zero.
+        """
+        wanted = str(account_id or "").strip()
+        if not wanted:
+            return None
+        acc = self._qualified("account")
+        rows = self._read(
+            "SELECT TOP 1 AccountId AS [account_id], Name AS [name], "
+            "Telephone1 AS [telephone], Address1_City AS [city] "
+            f"FROM {acc} WHERE AccountId = ?",
+            params=[wanted], max_rows=1,
+        )
+        account = rows[0] if rows else None
         if not account:
             return None
         account_id = account["account_id"]
@@ -306,6 +410,15 @@ class Company360Service:
                 for row in self.latest_activities(account_id)
             ],
         }
+
+    def build(self, account_name: str) -> dict[str, Any] | None:
+        """Assemble the full 360 card by name. Returns ``None`` when the
+        account is absent or ambiguous (use :meth:`resolve_account_canonical`
+        plus :meth:`build_by_id` when the distinction matters)."""
+        outcome = self.resolve_account_canonical(account_name)
+        if outcome.get("status") != "unique" or not outcome.get("account"):
+            return None
+        return self.build_by_id((outcome["account"] or {}).get("account_id"))
 
 
 def format_company_360(card: dict[str, Any]) -> str:

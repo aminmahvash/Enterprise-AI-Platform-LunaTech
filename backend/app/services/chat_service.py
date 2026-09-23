@@ -265,6 +265,123 @@ def _template_scope_name(tpl_route: str, raw: str) -> str:
     return _previous_entity_name(raw) or ""
 
 
+def _validate_copied_reference(reference: str, row: dict, domain: str) -> tuple[bool, str]:
+    """Validate pasted row evidence against the ordinal-bound record.
+
+    A copied displayed row (name/title fragments, date, status, amount) is
+    checked against the selected record only: agreement binds, any
+    contradiction (or unvalidatable content) clarifies. Evidence NEVER
+    becomes a new query filter and NEVER triggers a fresh latest query.
+    Returns ``(True, "")`` or ``(False, clarification_text)``.
+    """
+    from app.services import crm_vocabulary as _vocab
+    from app.services.incident_sql import _normalize_for_match, mask_secrets
+
+    ref = str(reference or "")
+    if domain == "opportunity":
+        row_text = " ".join(str(row.get(k) or "") for k in ("name", "customer_id"))
+        row_date = str(row.get("created_on") or "")
+        row_code = _code_text(row.get("status_code"))
+        row_amount = row.get("estimated_value")
+        known = _vocab.OPPORTUNITY_KNOWN_WORDS
+        aliases = _vocab.OPPORTUNITY_STATUS_ALIASES.items()
+        precedence = _vocab.OPPORTUNITY_PRECEDENCE
+    else:
+        row_text = " ".join(str(row.get(k) or "") for k in ("full_name", "company_name", "subject"))
+        row_date = str(row.get("created_on") or "")
+        row_code = _code_text(row.get("status_code"))
+        row_amount = None
+        known = _vocab.LEAD_KNOWN_WORDS
+        aliases = _vocab.LEAD_ROUTER_PHRASES
+        precedence = _vocab.LEAD_PRECEDENCE
+    ref_norm = _normalize_for_match(ref)
+    row_norm = _normalize_for_match(row_text)
+    # Name/title fragments must appear in the bound record.
+    stop = {
+        "فرصت", "سرنخ", "لید", "تیکت", "کیس", "case", "مورد", "رکورد",
+        "مالک", "مسئول", "مسعول", "مسئوول", "اونر", "owner",
+        "وضعیت", "تاریخ", "ثبت", "عنوان", "موضوع", "خلاصه", "مبلغ",
+        "اول", "دوم", "سوم", "چهارم", "پنجم", "اولی", "دومی", "سومی",
+        "اولین", "دومین", "سومین", "این", "آن", "همین", "همون", "قبلی",
+        "اش", "شان", "را", "رو", "و", "از", "با", "به", "در", "که",
+        "برای", "چه", "چی", "چیه", "چیست", "کی", "کیه", "کیست", "کدام",
+        "کدوم", "چند", "چنده", "است", "هست", "بود", "بوده", "دارد",
+        "داره", "بگو", "بده", "عدد", "مورد", "تعداد",
+    }
+    name_tokens = [
+        t for t in re.split(r"[\s\u200c]+", ref_norm) if t
+        and re.search(r"[\u0600-\u06FFA-Za-z]", t)
+        and t not in stop and not _vocab.any_status_present(t, known)
+        and not re.fullmatch(r"[\d.,/\\-]+", t)
+    ]
+    name_tokens = [t for t in name_tokens if len(t) >= 2]
+    if name_tokens and row_norm:
+        # Every substantial fragment must occur in the bound record;
+        # shared-prefix names («Alpha opp one» vs «Alpha opp two») must
+        # not validate against each other.
+        substantial = [t for t in name_tokens if len(t) >= 3]
+        if substantial and not all(t in row_norm or row_norm in t for t in substantial):
+            return False, (
+                "مورد اشاره‌شده با رکورد انتخاب‌شده هم‌خوانی ندارد؛ "
+                "لطفاً شماره مورد یا شناسه را مشخص کنید.")
+    # Dates/years in the evidence must agree with the record timestamp.
+    digits = ref.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+    full_dates = re.findall(r"\d{4}[-/\.]\d{1,2}[-/\.]\d{1,2}", digits)
+    years = [y for y in re.findall(r"\b(?:19|20)\d{2}\b|\b1[34]\d{2}\b", digits)
+             if not any(y in d for d in full_dates)]
+    row_day = row_date[:10]
+    for found in full_dates:
+        parts = found.replace("/", "-").replace(".", "-").split("-")
+        norm_found = f"{int(parts[0]):04d}-{int(parts[1]):02d}-{int(parts[2]):02d}"
+        if row_day != norm_found:
+            return False, (
+                "تاریخ اشاره‌شده با رکورد انتخاب‌شده هم‌خوانی ندارد؛ "
+                "لطفاً شماره مورد یا شناسه را مشخص کنید.")
+    for year in years:
+        if row_day[:4] != year:
+            return False, (
+                "سال اشاره‌شده با رکورد انتخاب‌شده هم‌خوانی ندارد؛ "
+                "لطفاً شماره مورد یا شناسه را مشخص کنید.")
+    # A status word in the evidence must agree with the record status.
+    if _vocab.any_status_present(ref_norm, known):
+        resolved = _vocab.resolve_statuses(ref_norm, aliases, precedence)
+        codes: set[str] = set()
+        if domain == "opportunity":
+            plan = _vocab.build_opportunity_status_plan(resolved)
+            codes.update(str(c) for c in (plan.status_codes or []))
+        else:
+            plan = _vocab.build_lead_status_plan(resolved)
+            codes.update(str(c) for c in (plan.status_codes or []))
+        if codes and row_code not in codes:
+            return False, (
+                "وضعیت اشاره‌شده با رکورد انتخاب‌شده هم‌خوانی ندارد؛ "
+                "لطفاً شماره مورد یا شناسه را مشخص کنید.")
+    # An amount in the evidence must agree with the record value.
+    if domain == "opportunity":
+        scrubbed = re.sub(r"\d{4}[-/\.]\d{1,2}[-/\.]\d{1,2}", " ", digits)
+        scrubbed = re.sub(r"\b(?:19|20)\d{2}\b|\b1[34]\d{2}\b", " ", scrubbed)
+        amounts = re.findall(r"\d[\d.,/]*", scrubbed)
+        if amounts and row_amount is not None:
+            try:
+                row_num = float(row_amount)
+            except (TypeError, ValueError):
+                row_num = None
+            if row_num is not None:
+                ok_amount = False
+                for raw in amounts:
+                    try:
+                        if abs(float(raw.replace(",", "")) - row_num) < 0.005:
+                            ok_amount = True
+                            break
+                    except ValueError:
+                        continue
+                if not ok_amount:
+                    return False, (
+                        "مبلغ اشاره‌شده با رکورد انتخاب‌شده هم‌خوانی ندارد؛ "
+                        "لطفاً شماره مورد یا شناسه را مشخص کنید.")
+    return True, ""
+
+
 def compatible_scope_rebuild(template: dict | None, fragment: str) -> str | None:
     """Rebuild a customer-change fragment against a compatible template.
 
@@ -495,6 +612,53 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     if len(slot.split()) > 3:
         return None
     return f"{slot} چند تیکت دارد؟"
+
+
+# Owner words shared by the plural-owner detector (whole-word matching
+# only, so «تولید» never reads as owner «لید»).
+_PLURAL_OWNER_WORDS = ("مالک", "مسئول", "مسعول", "مسئوول", "اونر", "owner")
+
+# Customer-focus lifetime (turns) for possessive-latest binding. A 360
+# profile establishes the focus; after this many accepted turns it expires
+# and possessive asks clarify instead of reusing it.
+_ACCOUNT_FOCUS_TTL_TURNS = 4
+_PLURAL_OWNER_ORDINAL_WORDS = (
+    "اول", "دوم", "سوم", "چهارم", "پنجم",
+    "اولی", "دومی", "سومی", "اولین", "دومین", "سومین",
+)
+
+
+def _is_plural_owner_request(question: str, domain: str) -> bool:
+    """True for an explicit plural owner ask («مالک فرصت‌ها»).
+
+    Owner is already explicit, so this never means count/latest: it asks
+    for the owners of a displayed set (or a targeted selection question
+    when no set exists). Ordinals, counts, latest terms, statuses and
+    digits disqualify — those route on their own terms.
+    """
+    from app.services import crm_vocabulary as _vocab
+
+    text = question or ""
+    nouns = ("فرصت",) if domain == "opportunity" else ("سرنخ", "لید")
+    if not any(_vocab.contains_word(text, w) for w in nouns):
+        return False
+    if not any(_vocab.contains_word(text, w) for w in _PLURAL_OWNER_WORDS):
+        return False
+    if not re.search(r"(?:فرصت|سرنخ|لید)[\s\u200c]*(?:های|هاي|ها|هایی)", text):
+        return False
+    if any(_vocab.contains_word(text, w) for w in _PLURAL_OWNER_ORDINAL_WORDS):
+        return False
+    if re.search(r"[\d۰-۹٠-٩]", text):
+        return False
+    if any(_vocab.contains_word(text, w) for w in (
+            "چند", "تعداد", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین",
+            "کدام", "کدوم")):
+        return False
+    if _vocab.any_status_present(
+            text, _vocab.OPPORTUNITY_KNOWN_WORDS if domain == "opportunity"
+            else _vocab.LEAD_KNOWN_WORDS):
+        return False
+    return True
 
 
 def _definition_answer(question: str) -> str:
@@ -901,6 +1065,11 @@ def _new_conversation_context() -> dict:
         "lead_last_set": None,
         "lead_last_retrieval": None,
         "lead_last_record": None,
+        # Canonical customer focus from the latest successful 360 profile
+        # (AccountId + display label + turn version) and whether it
+        # superseded a previously selected record.
+        "account_focus": None,
+        "record_superseded_by_focus": False,
     }
 
 
@@ -1681,7 +1850,14 @@ class ChatService:
                     turn_version=turn_version,
                 )
             if direct_result is not None:
-                if effective_range.start and route is not QuestionRoute.INCIDENT_TICKET_SQL and not direct_result.answer.endswith(effective_range.display()):
+                # Record-bound follow-ups answer from a selected record or
+                # displayed ordinal: dates inside the question (e.g. copied
+                # row evidence) are never range filters, and their empty
+                # table payload must never read as an empty result.
+                if effective_range.start and route not in (
+                        QuestionRoute.INCIDENT_TICKET_SQL,
+                        QuestionRoute.INCIDENT_FOLLOWUP_SQL,
+                ) and not direct_result.answer.endswith(effective_range.display()):
                     direct_result.answer = self._range_result(
                         direct_result.answer,
                         effective_range,
@@ -2832,6 +3008,15 @@ class ChatService:
                         session_id=session_id,
                     )
                 else:
+                    # Plural owner («مالک فرصت‌ها») is already an explicit
+                    # owner operation: answer from the displayed set or ask
+                    # a targeted selection question. Never the generic
+                    # count/latest/list clarification.
+                    if _is_plural_owner_request(question, "opportunity"):
+                        _set_owner_ver = (turn_version if turn_version is not None
+                                          else self._sessions.current_version(session_id))
+                        return self._answer_opportunity_set_owner(
+                            question, session_id, rid, _set_owner_ver)
                     _dom_action, _dom_limit = self._domain_list_operation(params)
                     _ver = turn_version if turn_version is not None else self._sessions.current_version(session_id)
                     if _dom_action in ("unspecified", "invalid"):
@@ -3068,6 +3253,14 @@ class ChatService:
                         session_id=session_id,
                     )
                 else:
+                    # Plural lead owner («مالک سرنخ‌ها») is owner-explicit:
+                    # lead exposes no verified owner relationship, so this
+                    # is explicit unsupported, never a generic operation
+                    # question.
+                    if _is_plural_owner_request(question, "lead"):
+                        return self._followup_clarification(
+                            "دریافت مالک سرنخ در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                            "unsupported_domain_field", session_id, rid)
                     _dom_action, _dom_limit = self._domain_list_operation(params)
                     _ver = turn_version if turn_version is not None else self._sessions.current_version(session_id)
                     if _dom_action in ("unspecified", "invalid"):
@@ -3306,7 +3499,15 @@ class ChatService:
         return ChatResult(answer=answer, kind="incident_sql", sources=[], table=table, meta=meta, session_id=session_id)
 
     def _answer_company_360(self, question: str, decision, session_id: str, request_id: str) -> ChatResult:
-        """Deterministic company 360 card (no LLM), fully catalog-driven."""
+        """Deterministic company 360 card (no LLM), fully catalog-driven.
+
+        Canonical Account identity comes from the Account table only
+        (exact normalized or spaceless-alias match wins; a single
+        substring candidate resolves with disclosure; several candidates
+        clarify instead of a silent TOP 1 pick). The card is then built by
+        the verified canonical AccountId — never re-resolved by a loose
+        name inside build().
+        """
         from app.services.company_360 import Company360Service, format_company_360
 
         rid = request_id or ""
@@ -3315,18 +3516,31 @@ class ChatService:
             # A valid 360 intent with no extractable name must surrender, never
             # invent an account.
             return self._maybe_answer_sql_agent(question, None, session_id, request_id=rid)
-        resolution = False
         try:
-            # Canonicalise typoed/variant company names on the cached DISTINCT
-            # customer list before Account.Name LIKE executes.
-            # Use the extracted route parameter, not the raw question. A complete
-            # bare 360 form («نیرو فراب پاسرگاد چطوره») has no explicit customer
-            # marker in the question but must still resolve against customers.
-            kind, resolved, resolution = self._incident_sql().resolve_entity(f"مشتری {name}")
-            if kind == "customer" and resolved:
-                name = resolved
             service = Company360Service(self._settings)
-            card = service.build(name)
+            outcome = service.resolve_account_canonical(name)
+            status = str(outcome.get("status") or "none")
+            if status == "ambiguous":
+                alternatives = [a for a in (outcome.get("alternatives") or []) if a][:5]
+                listed = "، ".join(f"«{a}»" for a in alternatives) or "چند حساب"
+                answer = (
+                    f"نام «{name}» به چند حساب اشاره می‌کند ({listed}). "
+                    "لطفاً نام دقیق شرکت را بگویید."
+                )
+                self._sessions.append(session_id, "user", question)
+                self._sessions.append(session_id, "assistant", answer)
+                return ChatResult(
+                    answer=answer, kind="clarification", sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "company_360", "request_id": rid,
+                          "query_executed": False, "reason": "account_ambiguous"},
+                    session_id=session_id,
+                )
+            account = outcome.get("account") if status == "unique" else None
+            card = service.build_by_id((account or {}).get("account_id")) if account else None
+            resolution = False
+            if account and str(account.get("name") or "") != name:
+                resolution = f"نزدیک‌ترین: {account.get('name')}."
         except Exception as exc:  # noqa: BLE001
             logger.warning("[COMPANY_360] failed request_id=%s %s", rid or "-", exc)
             return ChatResult(
@@ -3335,6 +3549,29 @@ class ChatService:
                 meta={"source_type": "company_360", "request_id": rid, "query_executed": False},
                 session_id=session_id,
             )
+        if card is None:
+            answer = f"شرکتی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / Account"
+            self._sessions.append(session_id, "user", question)
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="company_360", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": False,
+                      "topic_change": {"outcome": "customer_not_found", "attempted": name}},
+                session_id=session_id,
+            )
+        answer = format_company_360(card) + _resolution_note(resolution)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="company_360", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "company_360", "request_id": rid, "query_executed": True, "found": True,
+                  "route": "COMPANY_360",
+                  "context_customer": str((account or {}).get("name") or name),
+                  "context_account_id": str((account or {}).get("account_id") or "")},
+            session_id=session_id,
+        )
         if card is None:
             answer = f"شرکتی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / Account"
             self._sessions.append(session_id, "user", question)
@@ -3555,7 +3792,7 @@ class ChatService:
         """Explicit operation in a pending reply (overrides inherited op)."""
         from app.services.question_router import (
             _FOLLOWUP_DATE_WORDS, _FOLLOWUP_OWNER_WORDS, _FOLLOWUP_STATUS_WORDS,
-            _FOLLOWUP_SUMMARY_WORDS,
+            _FOLLOWUP_SUMMARY_WORDS, _FOLLOWUP_TITLE_WORDS, _date_intent,
         )
 
         text = qn or ""
@@ -3564,7 +3801,9 @@ class ChatService:
         if any(t in text for t in _FOLLOWUP_STATUS_WORDS):
             return "status"
         if any(t in text for t in _FOLLOWUP_DATE_WORDS):
-            return "date"
+            return _date_intent(text)
+        if any(t in text for t in _FOLLOWUP_TITLE_WORDS):
+            return "title"
         if any(t in text for t in _FOLLOWUP_SUMMARY_WORDS):
             return "summary"
         return None
@@ -3581,6 +3820,7 @@ class ChatService:
         from app.services.incident_sql import (
             format_ticket_datetime_answer, format_ticket_owner_answer,
             format_ticket_status_answer, format_ticket_summary_answer,
+            format_ticket_title_answer, format_ticket_weekday_answer,
         )
 
         rid = request_id or ""
@@ -3602,8 +3842,12 @@ class ChatService:
         try:
             if op == "date":
                 answer = format_ticket_datetime_answer(fresh)
+            elif op == "weekday":
+                answer = format_ticket_weekday_answer(fresh)
             elif op == "owner":
                 answer = format_ticket_owner_answer(fresh)
+            elif op == "title":
+                answer = format_ticket_title_answer(fresh)
             elif op in ("status", "date_status"):
                 labels = service.incident_status_labels(
                     {fresh.get("status")} if fresh.get("status") is not None else set())
@@ -3623,8 +3867,10 @@ class ChatService:
             return self._unavailable_result(session_id, rid)
         # Reactivate the validated record; the pending operation is fulfilled.
         # Snapshot-guarded: a stale turn must not dirty live state.
+        # An explicit selection lifts any focus supersession.
         ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         ctx["last_record"] = _record_to_context_row(fresh)
+        ctx["record_superseded_by_focus"] = False
         ctx.pop("pending_clarification", None)
         ctx.pop("failed_topic_change", None)
         self._sessions.commit_context(session_id, ctx, turn_version)
@@ -4484,7 +4730,7 @@ class ChatService:
         failed = ctx.get("failed_topic_change") if isinstance(ctx.get("failed_topic_change"), dict) else None
         pending = {
             "type": "which_ticket",
-            "operation": {"intent": intent if intent in ("date", "status", "owner", "summary", "date_status") else "status"},
+            "operation": {"intent": intent if intent in ("date", "status", "owner", "summary", "title", "date_status") else "status"},
             "choices": [{"ticket": str(t)} for t in tickets[:10] if str(t).strip()],
             "scope": {"customer": ((ctx.get("customer") or {}).get("name") or "")},
             "result_set_version": result_set.get("version"),
@@ -4955,6 +5201,7 @@ class ChatService:
             sql_calls = used + (1 if fresh.get("status") is not None else 0)
             ctx2 = _snapshot_context(self._sessions.get_conversation_context(session_id))
             ctx2["last_record"] = _record_to_context_row(fresh)
+            ctx2["record_superseded_by_focus"] = False
             self._sessions.commit_context(session_id, ctx2, turn_version)
             return self._finalize_followup(
                 format_ticket_summary_answer(fresh, labels.get(str(fresh.get("status")), "")),
@@ -4963,6 +5210,76 @@ class ChatService:
         except Exception:  # noqa: BLE001
             logger.warning("[INCIDENT_FOLLOWUP] temporal failed request_id=%s", rid or "-")
             return self._unavailable_result(session_id, rid)
+
+    def _answer_opportunity_set_owner(
+        self, question: str, session_id: str, request_id: str, turn_version: int,
+    ) -> ChatResult:
+        """Owners of the current displayed opportunity set (bounded, evidence-only).
+
+        Answers «مالک فرصت‌ها» from the eligible displayed set: each
+        displayed canonical ID is refreshed by ID (at most the displayed
+        count, already bounded) and its approved owner projection is
+        reported. Missing rows are marked, never substituted; no new
+        latest query ever runs. Without an eligible set, asks a targeted
+        selection question instead of the generic count/latest/list
+        clarification. Uses a dedicated route so the set, template and
+        freshness of the underlying list are left untouched.
+        """
+        from app.services.incident_sql import (
+            canonical_row_id as _canon_id,
+            format_opportunity_set_owner_answer,
+        )
+
+        rid = request_id or ""
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        dom_set = ctx.get("opp_last_set") if isinstance(ctx.get("opp_last_set"), dict) else {}
+        dom_ids = [t for t in (dom_set.get("ids") or []) if t]
+        if dom_set.get("outcome") == "identity_failure" or not dom_ids:
+            self._sessions.append(session_id, "user", question)
+            answer = (
+                "مالک همه فرصت‌های این فهرست را می‌خواهید یا یک مورد مشخص؟ "
+                "اگر فهرستی دیده‌اید شماره مورد را بگویید، در غیر این صورت "
+                "ابتدا فهرستی بخواهید؛ مثلاً «۳ فرصت آخر»."
+            )
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="clarification", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "opportunity_set_owner", "request_id": rid,
+                      "query_executed": False, "reason": "plural_owner_no_set",
+                      "route": "OPPORTUNITY_SET_OWNER_SQL"},
+                session_id=session_id,
+            )
+        try:
+            service = self._incident_sql()
+            items: list[tuple[str, str | None]] = []
+            for target_id in dom_ids[:50]:
+                try:
+                    fresh, _meta = service.get_opportunity_by_id(target_id)
+                except Exception:  # noqa: BLE001 - per-item degradation
+                    logger.warning("[SET_OWNER] refresh failed request_id=%s", rid or "-")
+                    return self._unavailable_result(session_id, rid)
+                if not fresh or _canon_id("opportunity", fresh) != str(target_id).strip():
+                    label = str((fresh or {}).get("name") or target_id).strip()
+                    items.append((label, None))
+                    continue
+                display = str(fresh.get("name") or fresh.get("opportunity_id") or target_id)
+                owner = str(fresh.get("owner") or "").strip() or None
+                items.append((display, owner))
+        except Exception:  # noqa: BLE001
+            logger.warning("[SET_OWNER] failed request_id=%s", rid or "-")
+            return self._unavailable_result(session_id, rid)
+        answer = format_opportunity_set_owner_answer(items)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": [], "rows": []},
+            meta={"source_type": "opportunity_set_owner", "request_id": rid,
+                  "query_executed": True, "route": "OPPORTUNITY_SET_OWNER_SQL",
+                  "sql_calls": len(items)},
+            session_id=session_id,
+        )
 
     def _answer_domain_followup(
         self, question: str, params: dict, session_id: str, request_id: str,
@@ -5015,7 +5332,6 @@ class ChatService:
             return None
         set_key = "opp_last_set" if domain == "opportunity" else "lead_last_set"
         record_key = "opp_last_record" if domain == "opportunity" else "lead_last_record"
-        id_key = "opportunity_id" if domain == "opportunity" else "lead_id"
         noun = "فرصت" if domain == "opportunity" else "سرنخ"
         dom_set = ctx.get(set_key) if isinstance(ctx.get(set_key), dict) else {}
         dom_ids = [t for t in (dom_set.get("ids") or []) if t]
@@ -5023,6 +5339,15 @@ class ChatService:
 
         def _clarify(answer: str, reason: str) -> ChatResult:
             return self._followup_clarification(answer, reason, session_id, rid)
+
+        # Identity-contract failure: rows were displayed but no selectable
+        # IDs were committed. Never invent an ID and never rerun latest.
+        if dom_set.get("outcome") == "identity_failure":
+            return _clarify(
+                f"فهرست نمایش‌داده‌شده شناسه قابل انتخاب ندارد؛ "
+                f"لطفاً شناسه {noun} را مشخص کنید.",
+                "domain_identity_failure",
+            )
 
         op_map = {
             "date": "field_date", "status": "field_status",
@@ -5127,12 +5452,32 @@ class ChatService:
         # Fixed-record refresh preserves the selected canonical ID: a row
         # whose identity differs from the displayed selection is never
         # substituted (fail closed, no cross-domain leakage).
-        if str(fresh.get(id_key) or "").strip() != str(target_id).strip():
+        from app.services.incident_sql import canonical_row_id as _canon_id
+
+        if _canon_id(domain, fresh) != str(target_id).strip():
             return _clarify(
                 f"رکورد «{target_id}» دیگر در دسترس نیست؛ جایگزینی انتخاب نشد.",
                 "selected_record_unavailable",
             )
+        # Copied-row evidence is validated against the bound record only:
+        # agreement binds, contradiction clarifies. Evidence never becomes
+        # a new filter and never triggers a fresh latest query.
+        _reference = str((params or {}).get("reference_text") or "").strip()
+        if _reference:
+            _ref_ok, _ref_msg = _validate_copied_reference(_reference, fresh, domain)
+            if not _ref_ok:
+                return _clarify(_ref_msg, "copied_reference_mismatch")
         if domain == "opportunity":
+            if intent == "title":
+                return _clarify(
+                    "دریافت عنوان فرصت در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                    "unsupported_domain_field",
+                )
+            if intent == "weekday":
+                return _clarify(
+                    "دریافت روز هفته برای فرصت در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                    "unsupported_domain_field",
+                )
             answer = format_opportunity_detail_answer(fresh, intent if intent in (
                 "date", "status", "owner", "summary", "date_status") else "summary")
         else:
@@ -5143,12 +5488,129 @@ class ChatService:
                     "دریافت مالک سرنخ در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
                     "unsupported_domain_field",
                 )
+            if intent == "title":
+                return _clarify(
+                    "دریافت عنوان سرنخ در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                    "unsupported_domain_field",
+                )
+            if intent == "weekday":
+                return _clarify(
+                    "دریافت روز هفته برای سرنخ در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                    "unsupported_domain_field",
+                )
             answer = format_lead_detail_answer(fresh, intent if intent in (
                 "date", "status", "summary", "date_status") else "summary")
         stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
         stored[record_key] = {"id": target_id}
         self._sessions.commit_context(session_id, stored, turn_version)
         return self._finalize_followup(answer, session_id, question, rid, 1, "")
+
+    def _answer_account_focus_latest(
+        self, question: str, session_id: str, request_id: str, turn_version: int,
+    ) -> ChatResult:
+        """Latest incident inside the 360 customer focus (possessive latest).
+
+        Resolves the focus to its canonical AccountId (established by the
+        latest successful 360 profile with provenance) and runs the
+        approved latest-Incident operation in that scope. Zero matching
+        tickets is a scoped successful-empty outcome, never a global or
+        foreign-customer fallback. A missing/expired/unauthorized focus
+        clarifies with zero business SQL. A successful selection becomes
+        the current record (lifting any focus supersession).
+        """
+        from app.services.company_360 import Company360Service
+
+        rid = request_id or ""
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        focus = ctx.get("account_focus") if isinstance(ctx.get("account_focus"), dict) else {}
+        account_id = str((focus or {}).get("account_id") or "").strip()
+        focus_name = str((focus or {}).get("name") or "").strip()
+        try:
+            focus_version = int((focus or {}).get("version", -1))
+        except (TypeError, ValueError):
+            focus_version = -1
+        live = bool(account_id) and 0 <= int(turn_version) - focus_version <= _ACCOUNT_FOCUS_TTL_TURNS
+        if not live:
+            self._sessions.append(session_id, "user", question)
+            answer = (
+                "مشتری مشخص نیست. لطفاً ابتدا یک مشتری را مشخص کنید؛ "
+                "مثلاً «اطلاعات شرکت ساتین»."
+            )
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="clarification", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "incident_followup", "request_id": rid,
+                      "query_executed": False, "reason": "focus_missing",
+                      "route": "INCIDENT_FOLLOWUP_SQL"},
+                session_id=session_id,
+            )
+        try:
+            rows = Company360Service(self._settings).latest_tickets(account_id, 1)
+        except Exception:  # noqa: BLE001
+            logger.warning("[FOCUS_LATEST] failed request_id=%s", rid or "-")
+            return self._unavailable_result(session_id, rid)
+        if not rows:
+            self._sessions.append(session_id, "user", question)
+            answer = (
+                f"برای مشتری «{focus_name or 'موردنظر'}» تیکتی پیدا نشد.\n"
+                "منبع: SQL Server / incident"
+            )
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="incident_sql", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "incident_followup", "request_id": rid,
+                      "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                      "sql_calls": 1, "focused_customer": focus_name},
+                session_id=session_id,
+            )
+        row = rows[0]
+        try:
+            service = self._incident_sql()
+            fresh, used, outcome = self._refresh_record_for_answer(
+                service, str(row.get("ticket") or ""), session_id, turn_version)
+            if outcome == "error":
+                return self._unavailable_result(session_id, rid)
+            if outcome == "missing" or not fresh:
+                self._sessions.append(session_id, "user", question)
+                answer = (
+                    f"برای مشتری «{focus_name or 'موردنظر'}» تیکتی پیدا نشد.\n"
+                    "منبع: SQL Server / incident"
+                )
+                self._sessions.append(session_id, "assistant", answer)
+                return ChatResult(
+                    answer=answer, kind="incident_sql", sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "incident_followup", "request_id": rid,
+                          "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                          "sql_calls": 1, "focused_customer": focus_name},
+                    session_id=session_id,
+                )
+            codes = {str(fresh.get("status"))} if fresh.get("status") is not None else set()
+            labels = service.incident_status_labels(codes) if codes else {}
+        except Exception:  # noqa: BLE001
+            logger.warning("[FOCUS_LATEST] label failed request_id=%s", rid or "-")
+            return self._unavailable_result(session_id, rid)
+        from app.services.incident_sql import format_latest_entity_answer
+
+        label = labels.get(str(fresh.get("status")), "")
+        answer = format_latest_entity_answer("customer", focus_name or "مشتری", fresh, label or None)
+        stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        stored["last_record"] = _record_to_context_row(fresh)
+        stored["record_superseded_by_focus"] = False
+        _push_recent_customer(stored, focus_name)
+        self._sessions.commit_context(session_id, stored, turn_version)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": list(fresh.keys()), "rows": [fresh]},
+            meta={"source_type": "incident_followup", "request_id": rid,
+                  "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                  "sql_calls": 2 + used, "focused_customer": focus_name},
+            session_id=session_id,
+        )
 
     def _answer_incident_followup(self, question: str, decision, session_id: str, request_id: str, turn_version: int) -> ChatResult:
         """Deterministic incident follow-up against structured session context.
@@ -5165,6 +5627,8 @@ class ChatService:
             format_ticket_set_summary_answer,
             format_ticket_status_answer,
             format_ticket_summary_answer,
+            format_ticket_title_answer,
+            format_ticket_weekday_answer,
         )
 
         rid = request_id or ""
@@ -5188,6 +5652,16 @@ class ChatService:
                 return None, 0
             labels = service.incident_status_labels({code})
             return labels.get(_code_text(code)) or None, 1
+
+        # ---- possessive/customer-referent latest (360 customer focus) --------
+        # «آخرین تیکتش» resolves the focus to its canonical Account and runs
+        # the approved latest-Incident operation inside that scope (account-
+        # and contact-owned tickets, like the profile). Without a live focus
+        # it clarifies; it never falls back to global latest or another
+        # customer. The independent «آخرین تیکت» keeps its global policy.
+        if intent == "latest_scoped":
+            return self._answer_account_focus_latest(
+                question, session_id, rid, turn_version)
 
         # ---- customer ordinals / current-customer references ----------------
         if intent == "customer":
@@ -5280,7 +5754,7 @@ class ChatService:
 
         if scope == "domain_ordinal" or (
             scope in ("bare_ordinal", "single", "bare", "unknown", "set")
-            and intent in ("date", "status", "owner", "summary", "date_status", "unknown")
+            and intent in ("date", "status", "owner", "summary", "title", "date_status", "unknown")
             and not any(
                 _vocab.contains_word(question or "", t)
                 for t in ("تیکت", "کیس", "case", "incident")
@@ -5331,13 +5805,13 @@ class ChatService:
                 )
             if tickets_o and 0 <= index < len(tickets_o):
                 operation = {"intent": intent if intent in (
-                    "date", "status", "owner", "summary", "date_status") else "summary"}
+                    "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
                     session_id, str(tickets_o[index]), operation, turn_version, rid)
             record_o = ctx_o.get("last_record") if isinstance(ctx_o.get("last_record"), dict) else None
             if record_o and record_o.get("ticket") and index == 0:
                 operation = {"intent": intent if intent in (
-                    "date", "status", "owner", "summary", "date_status") else "summary"}
+                    "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
                     session_id, str(record_o["ticket"]), operation, turn_version, rid)
             return self._followup_clarification(
@@ -5374,6 +5848,25 @@ class ChatService:
                 session_id, question, rid, sql_calls, "",
             )
         if record is None:
+            # A newer customer focus wins over an older ticket set: pinning
+            # stale tickets would silently answer from the wrong customer.
+            _focus = ctx.get("account_focus") if isinstance(ctx.get("account_focus"), dict) else {}
+            _set_version = result_set.get("version", -1) if isinstance(result_set, dict) else -1
+            try:
+                _set_version = int(_set_version)
+            except (TypeError, ValueError):
+                _set_version = -1
+            try:
+                _focus_version = int((_focus or {}).get("version", -1))
+            except (TypeError, ValueError):
+                _focus_version = -1
+            if (_focus.get("account_id") and _focus_version >= 0
+                    and set_rows and _set_version < _focus_version):
+                return _clarify(
+                    f"برای مشتری «{(_focus.get('name') or '').strip()}» کدام تیکت را "
+                    "می‌خواهید؟ لطفاً شماره تیکت یا ترتیب آن را بگویید.",
+                    "focus_supersedes_set",
+                )
             if set_rows:
                 return self._clarify_which_ticket(
                     session_id, rid, turn_version, set_rows, intent)
@@ -5381,6 +5874,17 @@ class ChatService:
                 "تیکت قبلی مشخص نیست. لطفاً ابتدا یک تیکت را مشخص کنید؛ مثلاً "
                 "«آخرین تیکت ساتین».",
                 "followup_no_context",
+            )
+        # A customer profile established after this record was selected
+        # supersedes it for bare field asks: answering silently would use
+        # a stale record from another customer.
+        if ctx.get("record_superseded_by_focus") and scope in ("single", "bare", "unknown"):
+            _focus = ctx.get("account_focus") if isinstance(ctx.get("account_focus"), dict) else {}
+            _focus_name = str((_focus or {}).get("name") or "").strip()
+            return _clarify(
+                f"منظور تیکت «{record.get('ticket') or ''}» است یا مشتری"
+                + (f" «{_focus_name}»؟ لطفاً مشخص کنید." if _focus_name else " فعلی؟ لطفاً مشخص کنید."),
+                "focus_ambiguity",
             )
         if scope == "set" and intent != "summary":
             return self._clarify_which_ticket(
@@ -5405,15 +5909,26 @@ class ChatService:
             record = _record_to_context_row(fresh) or record
             ctx2 = _snapshot_context(self._sessions.get_conversation_context(session_id))
             ctx2["last_record"] = _record_to_context_row(fresh)
+            ctx2["record_superseded_by_focus"] = False
             self._sessions.commit_context(session_id, ctx2, turn_version)
             if intent == "date":
                 return self._finalize_followup(
                     format_ticket_datetime_answer(fresh),
                     session_id, question, rid, sql_calls, "",
                 )
+            if intent == "weekday":
+                return self._finalize_followup(
+                    format_ticket_weekday_answer(fresh),
+                    session_id, question, rid, sql_calls, "",
+                )
             if intent == "owner":
                 return self._finalize_followup(
                     format_ticket_owner_answer(fresh),
+                    session_id, question, rid, sql_calls, "",
+                )
+            if intent == "title":
+                return self._finalize_followup(
+                    format_ticket_title_answer(fresh),
                     session_id, question, rid, sql_calls, "",
                 )
             label, used = _status_label_for(service, fresh)
@@ -5716,6 +6231,7 @@ class ChatService:
                 if customer:
                     _push_recent_customer(ctx, customer)
                 ctx["last_record"] = record
+                ctx["record_superseded_by_focus"] = False
                 ctx["last_result_set"] = None
                 dirty = True
                 if route == "INCIDENT_LATEST_ENTITY_SQL" and customer:
@@ -5754,6 +6270,21 @@ class ChatService:
                     }
         elif route == "COMPANY_360" and meta.get("found") and customer:
             _push_recent_customer(ctx, customer)
+            # Canonical customer focus (§15): the verified Account behind
+            # this profile. Possessive-latest requests («آخرین تیکتش»)
+            # resolve against it; it never replays as an independent
+            # global request. A previously selected record is marked
+            # superseded so bare field asks clarify instead of silently
+            # answering from the stale record.
+            _account_id = meta.get("context_account_id")
+            _account_id = _account_id.strip() if isinstance(_account_id, str) else ""
+            if _account_id:
+                ctx["account_focus"] = {
+                    "account_id": _account_id, "name": customer,
+                    "version": int(expected_version),
+                }
+                if isinstance(ctx.get("last_record"), dict) and ctx["last_record"].get("ticket"):
+                    ctx["record_superseded_by_focus"] = True
             dirty = True
         elif route == "CUSTOMER_COMPARE_SQL":
             pair = meta.get("compared_customers") or []
@@ -5770,27 +6301,34 @@ class ChatService:
                 _push_recent_customer(ctx, customer)
                 ctx["active_domain"] = "opportunity"
                 dirty = True
-            if route == "OPPORTUNITY_LIST_SQL" and str(meta.get("domain_operation") or "") in ("latest_list", "latest_one"):
-                # Domain-scoped ordered result reference (§8): a detached,
-                # versioned outcome of THIS request. A successful empty list
-                # overwrites any older nonempty set (ordinals then clarify
-                # instead of reusing stale IDs), and a new list always
-                # clears the previous single-record selection so a bare
-                # field fragment can never answer from a superseded record.
-                # A failed retrieval commits nothing: the last successful
-                # set stays explicitly accessible to same-domain ordinals.
+            if route == "OPPORTUNITY_LIST_SQL":
+                # Rendered/committed ID invariant (§3): EVERY successful
+                # displayed list commits the approved opportunity_id values
+                # of the rows actually rendered, in order — regardless of
+                # which list grammar (latest, filtered, legacy) produced
+                # them. Rows without a usable identity are never silently
+                # dropped while claiming list success: they record an
+                # explicit identity-contract failure instead.
                 from app.services import domain_registry as _reg
+                from app.services.incident_sql import canonical_row_id as _canon_id
 
                 _spec = _reg.get_domain("opportunity")
-                ids = [str(r.get("opportunity_id") or "").strip()
-                       for r in rows if isinstance(r, dict) and str(r.get("opportunity_id") or "").strip()]
+                ids = [_canon_id("opportunity", r) for r in rows
+                       if isinstance(r, dict)]
+                ids = [t for t in ids if t]
+                if rows and not ids:
+                    _outcome = "identity_failure"
+                elif not ids:
+                    _outcome = "empty"
+                else:
+                    _outcome = "ok"
                 ctx["opp_last_set"] = {
                     "ids": ids, "count": len(ids), "version": int(expected_version),
-                    "operation": str(meta.get("domain_operation") or ""),
+                    "operation": str(meta.get("domain_operation") or "list"),
                     "customer": customer,
                     "ordering": _spec.ordering if _spec else "",
                     "requested": len(ids),
-                    "outcome": "empty" if not ids else "ok",
+                    "outcome": _outcome,
                 }
                 ctx["opp_last_record"] = None
                 ctx["active_domain"] = "opportunity"
@@ -5798,7 +6336,7 @@ class ChatService:
                 if customer:
                     ctx["opp_last_retrieval"] = {
                         "name": customer, "turn": int(expected_version),
-                        "operation": str(meta.get("domain_operation") or ""),
+                        "operation": str(meta.get("domain_operation") or "list"),
                         "range_start": retrieval_range.get("start"),
                         "range_end": retrieval_range.get("end"),
                     }
@@ -5811,19 +6349,27 @@ class ChatService:
                 ctx["lead_company"] = {"name": company}
                 ctx["active_domain"] = "lead"
                 dirty = True
-            if route == "LEAD_LIST_SQL" and str(meta.get("domain_operation") or "") in ("latest_list", "latest_one"):
+            if route == "LEAD_LIST_SQL":
                 from app.services import domain_registry as _reg
+                from app.services.incident_sql import canonical_row_id as _canon_id
 
                 _spec = _reg.get_domain("lead")
-                ids = [str(r.get("lead_id") or "").strip()
-                       for r in rows if isinstance(r, dict) and str(r.get("lead_id") or "").strip()]
+                ids = [_canon_id("lead", r) for r in rows
+                       if isinstance(r, dict)]
+                ids = [t for t in ids if t]
+                if rows and not ids:
+                    _lead_outcome = "identity_failure"
+                elif not ids:
+                    _lead_outcome = "empty"
+                else:
+                    _lead_outcome = "ok"
                 ctx["lead_last_set"] = {
                     "ids": ids, "count": len(ids), "version": int(expected_version),
-                    "operation": str(meta.get("domain_operation") or ""),
+                    "operation": str(meta.get("domain_operation") or "list"),
                     "company": company,
                     "ordering": _spec.ordering if _spec else "",
                     "requested": len(ids),
-                    "outcome": "empty" if not ids else "ok",
+                    "outcome": _lead_outcome,
                 }
                 ctx["lead_last_record"] = None
                 ctx["active_domain"] = "lead"
@@ -5831,7 +6377,7 @@ class ChatService:
                 if company:
                     ctx["lead_last_retrieval"] = {
                         "name": company, "turn": int(expected_version),
-                        "operation": str(meta.get("domain_operation") or ""),
+                        "operation": str(meta.get("domain_operation") or "list"),
                         "range_start": retrieval_range.get("start"),
                         "range_end": retrieval_range.get("end"),
                     }
@@ -6168,7 +6714,14 @@ class ChatService:
                 route.value, "true" if direct_result is not None else "false",
             )
             if direct_result is not None:
-                if effective_range.start and route is not QuestionRoute.INCIDENT_TICKET_SQL and not direct_result.answer.endswith(effective_range.display()):
+                # Record-bound follow-ups answer from a selected record or
+                # displayed ordinal: dates inside the question (e.g. copied
+                # row evidence) are never range filters, and their empty
+                # table payload must never read as an empty result.
+                if effective_range.start and route not in (
+                        QuestionRoute.INCIDENT_TICKET_SQL,
+                        QuestionRoute.INCIDENT_FOLLOWUP_SQL,
+                ) and not direct_result.answer.endswith(effective_range.display()):
                     direct_result.answer = self._range_result(
                         direct_result.answer,
                         effective_range,

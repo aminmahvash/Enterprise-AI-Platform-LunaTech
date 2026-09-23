@@ -53,6 +53,10 @@ class DomainSpec:
     owner_role: str = ""
     owner_label_column: str = ""
     language_preference: tuple[int, ...] = (1065, 1033)
+    # Canonical output alias carrying the record identity in rendered rows
+    # (distinct from physical source ID columns and display fields).
+    # Ordinal selection and fixed-record refresh bind this key only.
+    id_output_key: str = ""
 
 
 REGISTRY: dict[str, DomainSpec] = {}
@@ -93,6 +97,7 @@ _register(DomainSpec(
     owner_role="systemuser",
     owner_label_column="OwnerIdName",
     language_preference=(1065, 1033),
+    id_output_key="ticket",
 ))
 
 _register(DomainSpec(
@@ -125,6 +130,7 @@ _register(DomainSpec(
     owner_role="systemuser",
     owner_label_column="OwnerIdName",
     language_preference=(1065, 1033),
+    id_output_key="opportunity_id",
 ))
 
 _register(DomainSpec(
@@ -157,6 +163,7 @@ _register(DomainSpec(
     owner_role="",
     owner_label_column="",
     language_preference=(1065, 1033),
+    id_output_key="lead_id",
 ))
 
 
@@ -222,6 +229,8 @@ def validate_registry(registry: dict[str, DomainSpec] | None = None) -> list[str
             errors.append(f"{key}: field_owner operation without supported owner role")
         if not spec.language_preference or spec.language_preference[0] is None:
             errors.append(f"{key}: missing language preference")
+        if "ordinal" in spec.supported_operations and not spec.id_output_key:
+            errors.append(f"{key}: ordinal support without canonical output ID key")
     return errors
 
 

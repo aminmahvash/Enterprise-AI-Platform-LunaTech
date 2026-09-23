@@ -457,9 +457,68 @@ def _preferred_label_sql(sm: str, placeholders: str) -> str:
     )
 
 
+def _full_map_label_sql(sm: str, language_preference: tuple[int, ...] = (1065, 1033)) -> str:
+    """Complete approved StringMap mapping load (no code filter).
+
+    One preferred row per ``(ObjectTypeCode, AttributeName, AttributeValue)``
+    under the approved language ranking (this deployment: 1065 first, 1033
+    second), then a stable tie-break. Only validated integers are
+    interpolated; entity/attribute/values stay parameterized. Shared by
+    every registered-domain consumer so language/outcome policy cannot
+    drift between transports.
+    """
+    langs = [int(language) for language in language_preference] or [1065, 1033]
+    cases = " ".join(f"WHEN LangId = {language} THEN {rank}" for rank, language in enumerate(langs))
+    return (
+        f"SELECT [code], [label] FROM ("
+        f"SELECT AttributeValue AS [code], Value AS [label], "
+        f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
+        f"ORDER BY CASE {cases} ELSE {len(langs)} END, LangId, Value) AS [rn] "
+        f"FROM {sm} "
+        f"WHERE ObjectTypeCode = ? AND AttributeName = ?"
+        f") t WHERE [rn] = 1"
+    )
+
+
+def _fold_label_rows(rows: list[dict]) -> dict[str, str]:
+    """Deterministic first-row-wins fold of preferred-label rows."""
+    mapping: dict[str, str] = {}
+    for row in rows or []:
+        mapping.setdefault(_code_text((row or {}).get("code")), (row or {}).get("label") or "")
+    return mapping
+
+
 def _code_text(value: Any) -> str:
     """None-aware code rendering: ``0`` is a valid code, only ``None`` is absent."""
     return "" if value is None else str(value)
+
+
+def canonical_row_id(domain: str, row: dict | None) -> str:
+    """Canonical selectable ID of a rendered row for a registered domain.
+
+    Uses the domain's approved output alias (never title, customer name, or
+    a stringified missing value). UUID/datetime/Decimal transport values are
+    normalized to their canonical string form at this adaptation boundary so
+    rendered rows and stored IDs compare equal. Returns ``""`` when the row
+    carries no usable identity.
+    """
+    from app.services import domain_registry
+
+    if not isinstance(row, dict):
+        return ""
+    spec = domain_registry.get_domain(domain)
+    key = (spec.id_output_key if spec is not None else "") or ""
+    if not key:
+        return ""
+    value = row.get(key)
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    text = str(value).strip()
+    if not text or text.lower() in ("none", "nan", "بدون شماره"):
+        return ""
+    return text
 
 
 # Grammatical scope wrappers that are never part of a candidate name.
@@ -1004,21 +1063,10 @@ class IncidentSqlService:
         # The language ranking is built from the approved preference (this
         # deployment: 1065 first, 1033 second); only validated integers are
         # interpolated, values stay parameterized.
-        langs = [int(l) for l in language_preference] or [1065, 1033]
-        cases = " ".join(f"WHEN LangId = {l} THEN {i}" for i, l in enumerate(langs))
-        sql = (
-            f"SELECT [code], [label] FROM ("
-            f"SELECT AttributeValue AS [code], Value AS [label], "
-            f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
-            f"ORDER BY CASE {cases} ELSE {len(langs)} END, LangId, Value) AS [rn] "
-            f"FROM {sm} "
-            f"WHERE ObjectTypeCode = ? AND AttributeName = ?"
-            f") t WHERE [rn] = 1"
-        )
+        langs = tuple(int(language) for language in language_preference) or (1065, 1033)
+        sql = _full_map_label_sql(sm, langs)
         rows, _meta = self._execute(sql, [obj_code, attr_name], sm_table, max_rows=5000)
-        mapping: dict[str, str] = {}
-        for r in rows:
-            mapping.setdefault(_code_text(r.get("code")), r.get("label") or "")
+        mapping = _fold_label_rows(rows)
         with _OPTIONSET_CACHE_LOCK:
             _OPTIONSET_CACHE[key] = (now + _OPTIONSET_CACHE_TTL_SECONDS, dict(mapping))
         return mapping
@@ -2672,6 +2720,42 @@ def format_ticket_status_answer(row: dict[str, Any], status_label: str | None) -
     )
 
 
+def format_ticket_title_answer(row: dict[str, Any]) -> str:
+    """Approved title/subject field of one cached ticket (zero extra SQL).
+
+    Answers «موضوعش چیه»/«عنوانش چیه»: the Title field only, never a
+    description summary or a content search.
+    """
+    title = mask_secrets(str(row.get("title") or "").strip()) or "بدون عنوان"
+    return (
+        f"موضوع/عنوان تیکت {_ticket_ref_line(row)}: {title}.\n"
+        "منبع: SQL Server / incident"
+    )
+
+
+def format_ticket_weekday_answer(row: dict[str, Any]) -> str:
+    """Persian weekday of the approved creation date, derived deterministically.
+
+    «چه روز هفته‌ای» is answered from the record's CreatedOn date only;
+    no timezone or calendar conversion is invented. An unparsable date
+    falls back to the plain creation-date answer.
+    """
+    raw = str(row.get("created") or "")[:10]
+    try:
+        from datetime import date as _date
+
+        names = ("دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه",
+                 "شنبه", "یکشنبه")
+        day = _date.fromisoformat(raw).weekday()
+        return (
+            f"تیکت {_ticket_ref_line(row)} در روز {names[day]} "
+            f"({raw}) ثبت شده است.\n"
+            "منبع: SQL Server / incident"
+        )
+    except (ValueError, IndexError):
+        return format_ticket_datetime_answer(row)
+
+
 def format_ticket_owner_answer(row: dict[str, Any]) -> str:
     """Owner of one cached ticket (zero extra SQL).
 
@@ -3110,6 +3194,22 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
     return "\n".join(lines)
 
 
+def format_opportunity_set_owner_answer(items: list[tuple[str, str | None]]) -> str:
+    """Owners of every displayed opportunity, from selected-record evidence.
+
+    ``items`` is ``[(display_name, owner_or_None)]`` in displayed order.
+    Unavailable items are marked, never substituted.
+    """
+    if not items:
+        return "موردی برای دریافت مالک وجود ندارد.\nمنبع: SQL Server / opportunity"
+    lines = [f"مالک فرصت‌های نمایش‌داده‌شده ({len(items)} مورد):"]
+    for index, (display, owner) in enumerate(items, start=1):
+        shown = (owner or "").strip() or "در دسترس نیست"
+        lines.append(f"{index}) {display} — {shown}")
+    lines.append("منبع: SQL Server / opportunity")
+    return "\n".join(lines)
+
+
 def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
     """One opportunity record for ordinal/field follow-ups (no re-query).
 
@@ -3359,7 +3459,7 @@ _REFERRAL_RE = re.compile(
 # Owner-word spellings, including common typos. Used for owner detection in
 # extraction and latest-field regexes. Narrow: these exact tokens only, never
 # fuzzy-matched, so entity names cannot be corrupted by over-normalization.
-OWNER_WORD_ALTS: tuple[str, ...] = ("مالک", "مسئول", "مسعول", "مسئوول")
+OWNER_WORD_ALTS: tuple[str, ...] = ("مالک", "مسئول", "مسعول", "مسئوول", "اونر")
 _OWNER_WORD_ALT_RE = r"مالک|مسئول|مسعول|مسئوول"
 # Trailing command suffixes glued to a customer name («نیرو فراب رابگو»).
 # Suffix-aware: stripped only at the very end of the candidate, and only when
