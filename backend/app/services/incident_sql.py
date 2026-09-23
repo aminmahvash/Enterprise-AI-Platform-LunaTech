@@ -64,6 +64,29 @@ _ENTITY_LIST_CACHE: dict[str, tuple[float, tuple[list[str], list[str]]]] = {}
 _ENTITY_LIST_CACHE_LOCK = threading.Lock()
 _ENTITY_LIST_TTL_SECONDS = 6 * 3600  # 6 hours
 
+# Process-wide TTL cache for approved StringMap option mappings, loaded once
+# per (datasource/database, domain, ObjectTypeCode, attribute, languages).
+# The key separates every scope the application supports, so an Incident
+# label can never satisfy an Opportunity code and one organization's mapping
+# can never satisfy another's. No raw connection strings or secrets appear
+# in keys. Tests clear/inject deterministically (see below); a known
+# catalog/configuration change must clear this cache.
+_OPTIONSET_CACHE: dict[tuple, tuple[float, dict[str, str]]] = {}
+_OPTIONSET_CACHE_LOCK = threading.Lock()
+_OPTIONSET_CACHE_TTL_SECONDS = 6 * 3600  # 6 hours
+
+
+def clear_optionset_cache() -> None:
+    """Drop all cached StringMap mappings (tests + catalog refresh)."""
+    with _OPTIONSET_CACHE_LOCK:
+        _OPTIONSET_CACHE.clear()
+
+
+def inject_optionset_mapping(key: tuple, mapping: dict[str, str], ttl_seconds: float = 3600) -> None:
+    """Deterministically inject one cached mapping (tests only)."""
+    with _OPTIONSET_CACHE_LOCK:
+        _OPTIONSET_CACHE[tuple(key)] = (time.monotonic() + float(ttl_seconds), dict(mapping))
+
 # ---- "latest" request shape -------------------------------------------------
 # "آخرین تیکت" (singular, no number) must be TOP 1; "آخرین N تیکت" must be TOP N.
 # Only a number tied to the latest-term or to the subject counts as N, so a
@@ -414,20 +437,50 @@ _DOMAIN_COLUMNS = {
 def _preferred_label_sql(sm: str, placeholders: str) -> str:
     """StringMap lookup returning exactly one preferred row per code.
 
-    Partitioned ranking (Persian LangId 1065 first, LangId tiebreak) means
-    the caller's row budget of one-per-requested-code can never truncate a
-    code's preferred label, and no language row can overwrite another in
-    the result dictionary.
+    Partitioned ranking (approved language preference first, then a stable
+    tie-break) means the caller's row budget of one-per-requested-code can
+    never truncate a code's preferred label, and no language row can
+    overwrite another in the result dictionary. The partition covers the full
+    lookup identity available in the StringMap projection (ObjectTypeCode,
+    AttributeName, AttributeValue) even though the WHERE clause already pins
+    a single entity/attribute; datasource/organization separation is enforced
+    by the caller's connection scope and cache key, never by user input.
     """
     return (
         f"SELECT [code], [label] FROM ("
         f"SELECT AttributeValue AS [code], Value AS [label], "
-        f"ROW_NUMBER() OVER (PARTITION BY AttributeValue "
-        f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END, LangId) AS [rn] "
+        f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
+        f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId, Value) AS [rn] "
         f"FROM {sm} "
         f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders})"
         f") t WHERE [rn] = 1"
     )
+
+
+def _code_text(value: Any) -> str:
+    """None-aware code rendering: ``0`` is a valid code, only ``None`` is absent."""
+    return "" if value is None else str(value)
+
+
+# Grammatical scope wrappers that are never part of a candidate name.
+# Stripped only at the very start of a candidate (leading position), so a
+# legitimate «برای» inside a company name is never touched. Normalization is
+# candidate discovery only: canonical identity and authorization still come
+# from the DB-backed resolution path.
+_LEADING_WRAPPER_RE = re.compile(
+    r"^(?:برای|براي|درباره|درباره‌ی|در\s*مورد|راجع\s*(?:به)?|نسبت\s*به)[\s\u200c]+",
+    re.IGNORECASE,
+)
+
+
+def strip_grammatical_wrapper(value: str) -> str:
+    """Remove leading grammatical wrappers («برای X» -> «X»)."""
+    text = (value or "").strip()
+    while True:
+        updated = _LEADING_WRAPPER_RE.sub("", text).strip()
+        if updated == text:
+            return text
+        text = updated
 
 
 def _strip_referential_determiner(name: str) -> str:
@@ -866,36 +919,150 @@ class IncidentSqlService:
         """
         return self._optionset_labels(codes, "incident_status", "incident")
 
+    def resolve_object_type_code(self, domain: str) -> int:
+        """Approved ObjectTypeCode for a registered deterministic domain.
+
+        Starts from the allowlisted domain registry, takes the domain's
+        approved logical entity/object binding, and resolves it through the
+        trusted catalog binding. Unknown domains, unregistered entities, or
+        catalog mismatches fail closed (``KeyError``/``ValueError``) so a
+        lookup can never silently query another entity's StringMap rows.
+        User input must never supply an ObjectTypeCode, table, or attribute.
+        """
+        from app.services import domain_registry
+
+        spec = domain_registry.get_domain(domain)
+        if spec is None:
+            raise KeyError(f"unregistered domain: {domain!r}")
+        logical = (spec.object_type or spec.key or "").strip().lower()
+        if not logical:
+            raise ValueError(f"domain {spec.key!r} has no approved entity binding")
+        return int(catalog.object_type_code(logical))
+
+    def resolve_option_labels(
+        self,
+        domain: str,
+        attribute_name: str,
+        codes,
+        *,
+        language_preference: tuple[int, ...] = (1065, 1033),
+    ) -> dict[str, str]:
+        """General StringMap resolver for registered deterministic domains.
+
+        Lookup identity: datasource/database + registered domain/logical
+        entity + resolved ObjectTypeCode + approved attribute name + code +
+        language preference. At most one preferred row per requested code
+        (approved language order, then a stable tie-break). ``0`` is a valid
+        code; only ``None`` means absent. Empty input issues no SQL. Unknown
+        domains, unapproved attributes, or metadata mismatches fail closed
+        (never another entity's rows). Metadata/source errors propagate to
+        the caller (distinct from "no mapping exists").
+        """
+        from app.services import domain_registry
+
+        spec = domain_registry.get_domain(domain)
+        if spec is None:
+            raise KeyError(f"unregistered domain: {domain!r}")
+        approved_attr = (spec.status_attribute or "statuscode").strip().lower()
+        if not attribute_name or str(attribute_name).strip().lower() != approved_attr:
+            raise ValueError(
+                f"attribute {attribute_name!r} is not approved for domain {spec.key!r}")
+        wanted = {_code_text(c) for c in (codes or []) if c is not None}
+        wanted = {c for c in wanted if c != ""}
+        if not wanted:
+            return {}
+        obj_code = self.resolve_object_type_code(spec.key)
+        mapping = self._approved_option_mapping(
+            spec.key, obj_code, approved_attr,
+            language_preference=language_preference)
+        return {c: mapping[c] for c in wanted if c in mapping}
+
+    def _approved_option_mapping(
+        self, domain: str, obj_code: int, attr_name: str, *,
+        language_preference: tuple[int, ...] = (1065, 1033),
+    ) -> dict[str, str]:
+        """Complete approved mapping for ``(ObjectTypeCode, AttributeName)``.
+
+        The full mapping is loaded once per datasource/database + domain +
+        ObjectTypeCode + attribute + language preference (bounded TTL cache,
+        clearable/injectable for tests) and filtered in memory, so one code's
+        language rows can never consume another code's row budget. Values are
+        parameterized; identifiers come only from validated metadata.
+        """
+        database = self._database() or ""
+        key = (database, str(domain), int(obj_code), str(attr_name).lower(),
+               tuple(int(l) for l in language_preference))
+        now = time.monotonic()
+        with _OPTIONSET_CACHE_LOCK:
+            item = _OPTIONSET_CACHE.get(key)
+            if item is not None and now < item[0]:
+                return dict(item[1])
+        client = self._sql()
+        sm_table = client.resolve_table("stringmap", database=database or None)
+        sm = client.qualified_table(sm_table, database=database or None)
+        # Full-map load: no IN filter, one preferred row per AttributeValue.
+        # The language ranking is built from the approved preference (this
+        # deployment: 1065 first, 1033 second); only validated integers are
+        # interpolated, values stay parameterized.
+        langs = [int(l) for l in language_preference] or [1065, 1033]
+        cases = " ".join(f"WHEN LangId = {l} THEN {i}" for i, l in enumerate(langs))
+        sql = (
+            f"SELECT [code], [label] FROM ("
+            f"SELECT AttributeValue AS [code], Value AS [label], "
+            f"ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue "
+            f"ORDER BY CASE {cases} ELSE {len(langs)} END, LangId, Value) AS [rn] "
+            f"FROM {sm} "
+            f"WHERE ObjectTypeCode = ? AND AttributeName = ?"
+            f") t WHERE [rn] = 1"
+        )
+        rows, _meta = self._execute(sql, [obj_code, attr_name], sm_table, max_rows=5000)
+        mapping: dict[str, str] = {}
+        for r in rows:
+            mapping.setdefault(_code_text(r.get("code")), r.get("label") or "")
+        with _OPTIONSET_CACHE_LOCK:
+            _OPTIONSET_CACHE[key] = (now + _OPTIONSET_CACHE_TTL_SECONDS, dict(mapping))
+        return mapping
+
     def _optionset_labels(self, codes, optionset_name: str, object_fallback: str) -> dict[str, str]:
         """Shared preferred-label decode for one domain's status codes.
 
-        Used by incident/opportunity/lead lookups alike: exactly one
-        preferred row per code (Persian first), so multi-language StringMap
-        rows can never overwrite each other or consume another code's row
-        budget. Empty input issues no SQL.
+        Backward-compatible entry point: allowlisted ``incident_status`` /
+        ``opportunity_status`` / ``lead_status`` names delegate to the general
+        :meth:`resolve_option_labels` contract (exactly one preferred row per
+        code, Persian first). Empty input issues no SQL.
         """
-        wanted = {str(c) for c in (codes or []) if c is not None and str(c) != ""}
-        if not wanted:
-            return {}
-        cfg = catalog.optionset(optionset_name)
-        obj_code = catalog.object_type_code(cfg.get("object_type") or object_fallback)
-        attr_name = cfg.get("attribute") or "statuscode"
-        client = self._sql()
-        database = self._database()
-        sm_table = client.resolve_table("stringmap", database=database)
-        sm = client.qualified_table(sm_table, database=database)
-        placeholders = ", ".join(["?"] * len(wanted))
-        sql = _preferred_label_sql(sm, placeholders)
-        rows, _meta = self._execute(
-            sql,
-            [obj_code, attr_name, *[int(c) for c in wanted]],
-            sm_table,
-            max_rows=len(wanted),
-        )
-        labels: dict[str, str] = {}
-        for r in rows:
-            labels.setdefault(str(r.get("code")), r.get("label") or "")
-        return labels
+        domain = str(optionset_name or "").rsplit("_status", 1)[0] or object_fallback
+        try:
+            return self.resolve_option_labels(domain, "statuscode", codes)
+        except (KeyError, ValueError):
+            # Failing closed would break historical callers that pass the
+            # raw optionset name; fall back to the catalog-pinned lookup for
+            # the three approved optionsets only, anything else re-raises.
+            if optionset_name not in ("incident_status", "opportunity_status", "lead_status"):
+                raise
+            wanted = {_code_text(c) for c in (codes or []) if c is not None}
+            wanted = {c for c in wanted if c != ""}
+            if not wanted:
+                return {}
+            cfg = catalog.optionset(optionset_name)
+            obj_code = catalog.object_type_code(cfg.get("object_type") or object_fallback)
+            attr_name = cfg.get("attribute") or "statuscode"
+            client = self._sql()
+            database = self._database()
+            sm_table = client.resolve_table("stringmap", database=database)
+            sm = client.qualified_table(sm_table, database=database)
+            placeholders = ", ".join(["?"] * len(wanted))
+            sql = _preferred_label_sql(sm, placeholders)
+            rows, _meta = self._execute(
+                sql,
+                [obj_code, attr_name, *[int(c) for c in wanted]],
+                sm_table,
+                max_rows=len(wanted),
+            )
+            labels: dict[str, str] = {}
+            for r in rows:
+                labels.setdefault(_code_text(r.get("code")), r.get("label") or "")
+            return labels
 
     def tickets_by_status_counts(self, customer_name: str) -> tuple[list[tuple[str, int]], dict]:
         """Per-status ticket counts for one customer (parameterized GROUP BY).
@@ -1196,6 +1363,11 @@ class IncidentSqlService:
         value_col = columns.get("estimated_value", "EstimatedValue")
         select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
         select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        # Approved owner label projection (OwnerIdName): present only when the
+        # source exposes the verified owner relationship; otherwise the
+        # record carries no owner and the caller reports unsupported.
+        if "owner" in columns:
+            select_parts.append(f"{self._qi(columns['owner'])} AS [owner]")
         close_col = columns.get("close_by") or columns.get("actual_close_date")
         if close_col:
             select_parts.append(f"{self._qi(close_col)} AS [close_date]")
@@ -1218,7 +1390,7 @@ class IncidentSqlService:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
             labels = self._optionset_labels(status_codes, "opportunity_status", "opportunity")
             for row in rows:
-                code = str(row.get("status_code") or "")
+                code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
@@ -1245,6 +1417,8 @@ class IncidentSqlService:
         value_col = columns.get("estimated_value", "EstimatedValue")
         select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
         select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        if "owner" in columns:
+            select_parts.append(f"{self._qi(columns['owner'])} AS [owner]")
         select = ", ".join(select_parts)
         id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
         sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {id_col} = ?"
@@ -1253,7 +1427,7 @@ class IncidentSqlService:
         if row is not None:
             codes = {str(row.get("status_code"))} if row.get("status_code") is not None else set()
             labels = self._optionset_labels(codes, "opportunity_status", "opportunity") if codes else {}
-            code = str(row.get("status_code") or "")
+            code = _code_text(row.get("status_code"))
             row["status_label"] = labels.get(code, code) if code else ""
             val = row.get("estimated_value")
             row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
@@ -1277,6 +1451,8 @@ class IncidentSqlService:
         value_col = columns.get("estimated_value", "EstimatedValue")
         select_parts.append(f"{self._qi(value_col)} AS [estimated_value]")
         select_parts.append(f"{self._qi(columns.get('created', 'CreatedOn'))} AS [created_on]")
+        if "owner" in columns:
+            select_parts.append(f"{self._qi(columns['owner'])} AS [owner]")
         close_col = columns.get("close_by") or columns.get("actual_close_date")
         if close_col:
             select_parts.append(f"{self._qi(close_col)} AS [close_date]")
@@ -1300,7 +1476,7 @@ class IncidentSqlService:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
             labels = self._optionset_labels(status_codes, "opportunity_status", "opportunity")
             for row in rows:
-                code = str(row.get("status_code") or "")
+                code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
@@ -1412,7 +1588,7 @@ class IncidentSqlService:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
             labels = self._optionset_labels(status_codes, "lead_status", "lead")
             for row in rows:
-                code = str(row.get("status_code") or "")
+                code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
         rows = _filter_scope_rows(rows, "company_name", company_name)
         return rows, meta
@@ -1452,7 +1628,7 @@ class IncidentSqlService:
         if row is not None:
             codes = {str(row.get("status_code"))} if row.get("status_code") is not None else set()
             labels = self._optionset_labels(codes, "lead_status", "lead") if codes else {}
-            code = str(row.get("status_code") or "")
+            code = _code_text(row.get("status_code"))
             row["status_label"] = labels.get(code, code) if code else ""
         return row, meta
 
@@ -1502,7 +1678,7 @@ class IncidentSqlService:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
             labels = self._optionset_labels(status_codes, "lead_status", "lead")
             for row in rows:
-                code = str(row.get("status_code") or "")
+                code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
         return rows, meta
 
@@ -2351,13 +2527,16 @@ def format_latest_field_answer(field_key: str, row: dict[str, Any] | None) -> st
     )
 
 
-def format_latest_entity_answer(kind: str, name: str, row: dict[str, Any] | None) -> str:
+def format_latest_entity_answer(kind: str, name: str, row: dict[str, Any] | None,
+                                status_label: str | None = None) -> str:
     """Latest ticket of a named owner/customer, with an explicit no-match guard.
 
     ``kind`` is ``"owner"`` / ``"customer"`` / ``"none"``. If no row matches the
     entity the answer says so plainly («پیدا نشد») instead of falling back to a
     whole-system latest ticket. ``"none"`` means the candidate matched neither a
-    customer nor an owner.
+    customer nor an owner. The status line uses the same shared StringMap
+    resolver contract as lists and follow-ups (parity): an approved label is
+    shown, otherwise the retrieved code is reported without inventing a label.
     """
     if kind == "none":
         return f"مشتری یا مالکی با نام «{name}» پیدا نشد.\nمنبع: SQL Server / incident"
@@ -2375,6 +2554,15 @@ def format_latest_entity_answer(kind: str, name: str, row: dict[str, Any] | None
         lines.append(f"مشتری: {row['customer']}")
     if row.get("created"):
         lines.append(f"تاریخ ثبت: {str(row['created'])[:10]}")
+    label = (status_label or "").strip()
+    if label:
+        lines.append(f"وضعیت: {label}")
+    else:
+        code = row.get("status_code")
+        if code is None:
+            code = row.get("status")
+        if code is not None and _code_text(code) != "":
+            lines.append(f"وضعیت: کد «{code}» بازیابی شد اما برچسب فارسی آن در این منبع یافت نشد.")
     lines.append("منبع: SQL Server / incident")
     return "\n".join(lines)
 
@@ -2416,12 +2604,27 @@ def _ticket_ref_line(row: dict[str, Any]) -> str:
 
 
 def format_ticket_datetime_answer(row: dict[str, Any]) -> str:
-    """Creation date of one cached ticket (zero extra SQL)."""
-    created = str(row.get("created") or "")[:10] or "تاریخ نامشخص"
-    return (
-        f"تیکت {_ticket_ref_line(row)} در تاریخ {created} ثبت شده است.\n"
-        "منبع: SQL Server / incident"
-    )
+    """Creation date AND source time of one cached ticket (zero extra SQL).
+
+    Time follow-ups («چه ساعتی؟») need the time component of the approved
+    timestamp, not just the calendar day. Source timezone semantics are not
+    verified, so the source time is displayed as-is with that limitation
+    stated instead of guessing a conversion.
+    """
+    raw = str(row.get("created") or "")
+    day = raw[:10] or "تاریخ نامشخص"
+    clock = ""
+    match = re.search(r"[T\s](\d{2}:\d{2}(?::\d{2})?)", raw)
+    if match:
+        clock = match.group(1)
+    lines = [
+        f"تیکت {_ticket_ref_line(row)} در تاریخ {day} ثبت شده است.",
+    ]
+    if clock:
+        lines.append(
+            f"ساعت ثبت (زمان منبع، بدون تبدیل منطقه زمانی): {clock}.")
+    lines.append("منبع: SQL Server / incident")
+    return "\n".join(lines)
 
 
 def _safe_excerpt(text: str | None, limit: int) -> str:
@@ -2888,7 +3091,7 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
         lines = [f"فرصت‌های مشتری «{customer}» با وضعیت‌های «{multi}» ({len(rows)} مورد):"]
         for index, row in enumerate(rows, start=1):
             name = row.get("name") or "بدون نام"
-            status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+            status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
             value = row.get("estimated_value_display") or "بدون مبلغ"
             created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
             lines.append(f"{index}) {name} — {status} — {value} — {created}")
@@ -2899,7 +3102,7 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
     lines = [f"فرصت‌های{opportunity_status_label(statuses)} مشتری «{customer}» ({len(rows)} مورد):"]
     for index, row in enumerate(rows, start=1):
         name = row.get("name") or "بدون نام"
-        status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+        status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
         value = row.get("estimated_value_display") or "بدون مبلغ"
         created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
         lines.append(f"{index}) {name} — {status} — {value} — {created}")
@@ -2910,17 +3113,27 @@ def format_opportunity_answer(customer: str, rows: list[dict], statuses: list[in
 def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
     """One opportunity record for ordinal/field follow-ups (no re-query).
 
-    ``intent`` is ``status`` / ``date`` / ``summary`` (``date_status``
-    renders both, mirroring the incident contract). Owner is not a supported
-    opportunity field and is refused by the caller, never guessed here.
+    ``intent`` is ``status`` / ``date`` / ``owner`` / ``summary``
+    (``date_status`` renders both, mirroring the incident contract). The
+    owner comes only from the selected record's approved owner projection;
+    when the source exposes no verified owner the caller reports explicit
+    unsupported instead of substituting another domain's owner.
     """
     ref = str(row.get("opportunity_id") or row.get("name") or "؟")
-    status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+    status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
     created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
     if intent == "status":
         return f"وضعیت فرصت «{ref}»: {status}.\nمنبع: SQL Server / opportunity"
     if intent == "date":
         return f"تاریخ ثبت فرصت «{ref}»: {created}.\nمنبع: SQL Server / opportunity"
+    if intent == "owner":
+        owner = str(row.get("owner") or "").strip()
+        if not owner:
+            return (
+                "دریافت مالک فرصت در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.\n"
+                "منبع: SQL Server / opportunity"
+            )
+        return f"مالک/مسئول ثبت‌شده فرصت «{ref}»: {owner}.\nمنبع: SQL Server / opportunity"
     if intent == "date_status":
         return (
             f"تاریخ ثبت فرصت «{ref}»: {created}.\n"
@@ -2937,15 +3150,17 @@ def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
         f"وضعیت: {status}",
         f"مبلغ: {value}",
         f"تاریخ ثبت: {created}",
-        "منبع: SQL Server / opportunity",
     ]
+    if str(row.get("owner") or "").strip():
+        lines.append(f"مالک: {str(row['owner']).strip()}")
+    lines.append("منبع: SQL Server / opportunity")
     return "\n".join(lines)
 
 
 def format_lead_detail_answer(row: dict[str, Any], intent: str) -> str:
     """One lead record for ordinal/field follow-ups (no re-query)."""
     ref = str(row.get("lead_id") or row.get("full_name") or "؟")
-    status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+    status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
     created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
     if intent == "status":
         return f"وضعیت سرنخ «{ref}»: {status}.\nمنبع: SQL Server / lead"
@@ -3007,7 +3222,7 @@ def format_lead_answer(company: str, rows: list[dict], statuses: list[int] | Non
             full_name = row.get("full_name") or "بدون نام"
             company_name = row.get("company_name") or "نامشخص"
             subject = row.get("subject") or "بدون موضوع"
-            status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+            status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
             created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
             qualified = row.get("qualified_opportunity_id")
             qualified_str = f" → فرصت: {qualified}" if qualified else ""
@@ -3021,7 +3236,7 @@ def format_lead_answer(company: str, rows: list[dict], statuses: list[int] | Non
         full_name = row.get("full_name") or "بدون نام"
         company_name = row.get("company_name") or "نامشخص"
         subject = row.get("subject") or "بدون موضوع"
-        status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+        status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
         created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
         qualified = row.get("qualified_opportunity_id")
         qualified_str = f" → فرصت: {qualified}" if qualified else ""
@@ -3074,6 +3289,7 @@ def format_year_count_answer(year: int, count: int) -> str:
 
 def normalize_person_name(value: str) -> str:
     value = _clean_question_value(value)
+    value = strip_grammatical_wrapper(value)
     value = _strip_command_suffix(value)
     value = re.sub(r"\b(چند|چه تعداد|چقدر|تیکت|کیس|case|است|هست|دارد|را|رو)\b.*$", "", value, flags=re.IGNORECASE)
     value = _strip_entity_noise(value)
@@ -3083,6 +3299,7 @@ def normalize_person_name(value: str) -> str:
 
 def normalize_customer_name(value: str) -> str:
     value = _clean_question_value(value)
+    value = strip_grammatical_wrapper(value)
     value = _strip_command_suffix(value)
     value = re.sub(r"\s+(?:را|رو)\s+(?:لیست|نمایش|نشان|بگو|بده).*$", "", value, flags=re.IGNORECASE)
     # Leading opportunity vocabulary («فرصت‌های باز/برنده/لغو X») is never
@@ -3416,12 +3633,16 @@ def _find_entity_matches(candidate: str, values: list | None) -> tuple[str | Non
     c = _normalize_for_match(candidate)
     if not c:
         return None, None
+    # Spaceless form for approved spacing/ZWNJ aliases («نیروفراب»,
+    # «نیرو فراب», «نیرو‌فراب»): discovery only, the returned canonical
+    # value is still the DB-backed name.
+    c_compact = c.replace(" ", "")
     ranked: list[tuple[int, int, int, int, str]] = []
     for index, v in enumerate(values or []):
         nv = _normalize_for_match(v)
         if not nv:
             continue
-        if c == nv:
+        if c == nv or (c_compact and c_compact == nv.replace(" ", "")):
             tier, distance = 0, 0
         elif c in nv or nv in c:
             tier, distance = 1, abs(len(c) - len(nv))
@@ -3492,6 +3713,12 @@ def _validate_candidate(candidate: str) -> str | None:
     Strips trailing question marks, exclamation points, and question words
     that may have been glued to the end of the candidate.
     """
+    if not candidate:
+        return None
+    # Leading grammatical wrappers («برای نیرو فراب» -> «نیرو فراب») are
+    # never part of the name. Stripping is candidate discovery only:
+    # canonical identity still comes from DB-backed resolution.
+    candidate = strip_grammatical_wrapper(candidate)
     if not candidate:
         return None
     # Suffix-aware command-tail strip («نیرو فراب رابگو» -> «نیرو فراب»).

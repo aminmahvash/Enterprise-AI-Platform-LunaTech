@@ -118,7 +118,7 @@ class TicketThreadService:
         sql = (
             f"SELECT TOP 1 Value AS [v] FROM {sm} "
             f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue = ? "
-            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId"
         )
         rows = self._read(sql, params=[obj_code, attr_name, int(status_code)], max_rows=1)
         return str((rows[0].get("v") if rows else None) or "")

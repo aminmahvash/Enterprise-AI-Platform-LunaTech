@@ -68,6 +68,11 @@ echo === test_phase3_closure ===
 call :RECORD_RESULT "test_phase3_closure" %ERRORLEVEL%
 
 echo.
+echo === test_phase3_corrective ===
+"%PYEXE%" backend\test_phase3_corrective.py
+call :RECORD_RESULT "test_phase3_corrective" %ERRORLEVEL%
+
+echo.
 echo === git diff --check ===
 git diff --check
 call :RECORD_RESULT "git diff --check" %ERRORLEVEL%

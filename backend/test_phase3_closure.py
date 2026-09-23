@@ -123,8 +123,11 @@ def _fake_execute(self, sql, params, table, max_rows):
     if table == "StringMap" or "STRINGMAP" in s:
         if "ROW_NUMBER" in s:
             # Partitioned preferred-label query: exactly one Persian row
-            # per requested code (simulates correct server semantics).
+            # per requested code (simulates correct server semantics). A
+            # full approved-mapping load (no IN filter) returns every code.
             codes = [str(p) for p in (params or [])[2:] if str(p).lstrip("-").isdigit()]
+            if not codes and "ATTRIBUTEVALUE IN" not in s:
+                codes = [str(c) for c in LABELS.keys()]
             rows = [{"code": c, "label": (LABELS.get(c) or (c, c))[0]} for c in codes]
             return (rows[: (max_rows or len(rows))], meta)
         codes = [str(p) for p in (params or [])[2:] if str(p).lstrip("-").isdigit()]
@@ -196,9 +199,10 @@ def _fake_execute(self, sql, params, table, max_rows):
 
 @contextmanager
 def _stubs():
-    from app.services.incident_sql import _ENTITY_LIST_CACHE
+    from app.services.incident_sql import _ENTITY_LIST_CACHE, clear_optionset_cache
 
     _ENTITY_LIST_CACHE.clear()
+    clear_optionset_cache()
     try:
         with patch.object(_S, "_mapping", _mapping), \
              patch.object(_S, "_execute", _fake_execute), \
@@ -206,6 +210,7 @@ def _stubs():
             yield
     finally:
         _ENTITY_LIST_CACHE.clear()
+        clear_optionset_cache()
 
 
 def _boom(calls: list):
@@ -226,13 +231,15 @@ def _recording(calls: list):
     with patch.object(_S, "_mapping", _mapping), \
          patch.object(_S, "_execute", _rec), \
          patch.object(_S, "_sql", lambda self: T._FakeSqlClient()):
-        from app.services.incident_sql import _ENTITY_LIST_CACHE
+        from app.services.incident_sql import _ENTITY_LIST_CACHE, clear_optionset_cache
 
         _ENTITY_LIST_CACHE.clear()
+        clear_optionset_cache()
         try:
             yield
         finally:
             _ENTITY_LIST_CACHE.clear()
+            clear_optionset_cache()
 
 
 def _categories(calls: list) -> dict[str, int]:
@@ -470,7 +477,9 @@ def test_status_label_budget() -> None:
     check("both resolved", labels, {"1": "باز", "3": "برنده"})
     with _stubs():
         labels = IncidentSqlService.incident_status_labels(service, {9})
-    check("unknown self-maps", labels, {"9": "9"})
+    # §6 outcome 3 (code present, no mapping) is distinct from a resolved
+    # label: the resolver returns no entry and call sites render the code.
+    check("unknown unmapped", labels, {})
 
 
 def test_date_three_days() -> None:
@@ -677,7 +686,9 @@ def test_referential_transfer() -> None:
 
 
 def test_domain_followup() -> None:
-    """B: domain ordinals/fields bind displayed IDs; owner is unsupported."""
+    """B: domain ordinals/fields bind displayed IDs; owner comes from the
+    selected opportunity's approved projection (explicit unsupported here
+    because these fixtures expose no owner column)."""
     print("P3B) domain followup")
     for runner in ("ask", "stream"):
         service = build_chat_service()
@@ -693,7 +704,11 @@ def test_domain_followup() -> None:
         check_true(f"{runner} status label", "باز" in answer, answer)
         with _stubs(), T._company_stubs():
             kind, meta, answer = _turn(service, runner, "مالک فرصت اول کیست؟", sid)
-        check(f"{runner} owner unsupported", kind, "clarification")
+        # Owner binds the displayed opportunity (never an incident owner);
+        # without an owner projection the answer is explicit unsupported.
+        check(f"{runner} owner binds opportunity", kind, "incident_sql")
+        check_true(f"{runner} owner explicit unsupported",
+                   "پشتیبانی نمی‌شود" in answer, answer[:200])
         with _stubs(), T._company_stubs():
             kind, meta, answer = _turn(service, runner, "فرصت پنجم", sid)
         check(f"{runner} out of range", kind, "clarification")
@@ -753,7 +768,10 @@ def test_future_domain() -> None:
         status_resolver="contract_status_labels",
         supported_operations=frozenset({"latest_one", "latest_list", "count"}),
         default_list_limit=3, max_list_limit=50,
-        ordering="CreatedOn DESC, ContractId DESC", global_policy="allow")
+        ordering="CreatedOn DESC, ContractId DESC", global_policy="allow",
+        object_type="contract", status_attribute="statuscode",
+        state_attribute="", owner_supported=False, owner_role="",
+        owner_label_column="", language_preference=(1065, 1033))
     extended = dict(reg.REGISTRY)
     extended["contract"] = future
     check("future validates", reg.validate_registry(extended), [])

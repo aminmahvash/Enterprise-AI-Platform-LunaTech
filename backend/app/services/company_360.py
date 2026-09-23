@@ -26,7 +26,7 @@ from typing import Any
 from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
 from app.sql_agent import catalog
-from app.services.incident_sql import mask_secrets
+from app.services.incident_sql import _code_text, _preferred_label_sql, mask_secrets
 
 
 _ROWS_CAP = 5
@@ -217,16 +217,12 @@ class Company360Service:
                 attr_name = cfg.get("attribute") or "statuscode"
                 sm = self._qualified("stringmap")
                 placeholders = ", ".join(["?"] * len(status_codes))
-                sql_labels = (
-                    f"SELECT AttributeValue AS [code], Value AS [label] FROM {sm} "
-                    f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue IN ({placeholders}) "
-                    f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
-                )
+                sql_labels = _preferred_label_sql(sm, placeholders)
                 label_rows = self._read(sql_labels, params=[obj_code, attr_name, *[int(c) for c in status_codes]], max_rows=len(status_codes))
                 for lr in label_rows:
-                    labels[str(lr.get("code"))] = lr.get("label") or ""
+                    labels.setdefault(_code_text(lr.get("code")), lr.get("label") or "")
             for row in rows:
-                code = str(row.get("status_code") or "")
+                code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
@@ -248,7 +244,7 @@ class Company360Service:
         sql = (
             f"SELECT TOP 1 Value AS [v] FROM {sm} "
             f"WHERE ObjectTypeCode = ? AND AttributeName = ? AND AttributeValue = ? "
-            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 ELSE 1 END"
+            f"ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId"
         )
         rows = self._read(sql, params=[obj_code, attr_name, int(status_code)], max_rows=1)
         return str((rows[0].get("v") if rows else None) or "")

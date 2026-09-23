@@ -28,7 +28,7 @@ from app.services.file_service import FileService, is_ready
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
-from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets
+from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets, _code_text
 
 logger = logging.getLogger(__name__)
 
@@ -213,6 +213,145 @@ def _table_operation_words(q: str) -> bool:
     )
 
 
+# Template routes eligible for a compatible customer-scope change
+# («برای X چطور؟» reuses the previous operation, count, filters and
+# ordering and replaces only the scope). Follow-ups, comparisons and
+# free-form routes never qualify: a fragment after those routes on its own
+# terms instead of inheriting their context.
+_COMPATIBLE_TEMPLATE_ROUTES = frozenset({
+    "OPPORTUNITY_COUNT_SQL", "OPPORTUNITY_LIST_SQL",
+    "LEAD_COUNT_SQL", "LEAD_LIST_SQL",
+    "INCIDENT_N_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL",
+    "INCIDENT_CUSTOMER_SQL", "COMPANY_360",
+})
+# Compatible scope-change tail («برای نیرو فراب چطور؟», «درباره بتا چطور؟»).
+_COMPAT_TAIL_RE = re.compile(r"(?:چطوره|چطور)\s*[؟?،,!.]*$", re.IGNORECASE)
+# Table-domain nouns: a fragment naming another table's domain is an
+# independent request, never a scope change of this template.
+_COMPAT_FOREIGN_NOUNS = ("تیکت", "کیس", "case", "incident", "رکورد", "مورد")
+
+
+def _light_norm(text: str) -> str:
+    """Boundary-preserving normalization for scope-span alignment."""
+    from app.services.incident_sql import _normalize_alef
+
+    out = re.sub(r"[؟?،,!.]", " ", text or "")
+    out = out.replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک")
+    out = _normalize_alef(out)
+    return " ".join(out.lower().split())
+
+
+def _template_scope_name(tpl_route: str, raw: str) -> str:
+    """Previously resolved scope of a template's raw question (normalized).
+
+    Uses the same family parser that routed the template, so the old scope
+    is found even when generic candidate extraction does not cover the
+    shape (e.g. «N تیکت آخر X»). Empty when the template is global.
+    """
+    from app.services.incident_sql import IncidentSqlService
+
+    try:
+        if tpl_route in ("OPPORTUNITY_COUNT_SQL", "OPPORTUNITY_LIST_SQL"):
+            parsed = IncidentSqlService.extract_domain_latest(raw, "opportunity")
+            return str((parsed or (None, ""))[1] or "")
+        if tpl_route in ("LEAD_COUNT_SQL", "LEAD_LIST_SQL"):
+            parsed = IncidentSqlService.extract_domain_latest(raw, "lead")
+            return str((parsed or (None, ""))[1] or "")
+        if tpl_route == "INCIDENT_N_LATEST_SQL":
+            parsed = IncidentSqlService.extract_latest_list(raw)
+            return str((parsed or (None, ""))[1] or "")
+    except Exception:  # noqa: BLE001 - fail closed below
+        return ""
+    return _previous_entity_name(raw) or ""
+
+
+def compatible_scope_rebuild(template: dict | None, fragment: str) -> str | None:
+    """Rebuild a customer-change fragment against a compatible template.
+
+    «برای مدیران چطور؟» after «۳ فرصت آخر نیرو فراب» becomes the
+    equivalent request for مدیران: same domain/operation/count/filters and
+    ordering, only the explicitly changed scope replaced. Alias spellings
+    («نیروفراب», «نیرو‌فراب») are candidate discovery only; the rebuilt
+    question still resolves canonically and authorizes downstream, and the
+    rebuild is accepted only when it re-classifies to the template's own
+    route (bidirectional validation). Returns ``None`` for anything that is
+    not a compatible scope change.
+    """
+    if not isinstance(template, dict) or not template.get("raw_question"):
+        return None
+    tpl_route = str(template.get("route") or "")
+    if tpl_route not in _COMPATIBLE_TEMPLATE_ROUTES:
+        return None
+    raw = str(template.get("raw_question") or "")
+    text = " ".join(str(fragment or "").split())
+    if not text or len(text.split()) > 6:
+        return None
+    if not _COMPAT_TAIL_RE.search(text):
+        return None
+    core = _COMPAT_TAIL_RE.sub("", text).strip("؟?،,!. ").strip()
+    if not core:
+        return None
+    from app.services.incident_sql import (
+        IncidentSqlService, is_plausible_entity_name, normalize_customer_name,
+        strip_grammatical_wrapper,
+    )
+
+    candidate = strip_grammatical_wrapper(core).strip()
+    if not candidate or not is_plausible_entity_name(candidate):
+        return None
+    from app.services.question_router import _norm as _router_norm
+
+    qn = _router_norm(text)
+    # Own operation/count/status/scope: an independent request that routes
+    # on its own terms instead of inheriting the previous scope.
+    if re.search(r"[\d۰-۹٠-٩]", qn):
+        return None
+    if _table_operation_words(text) or _has_global_scope(text):
+        return None
+    if _explicit_table_statuses(text, "فرصت") or _explicit_table_statuses(text, "سرنخ"):
+        return None
+    lowered = f" {qn} "
+    if tpl_route.startswith(("OPPORTUNITY_", "LEAD_")) and any(
+            f" {w} " in lowered for w in _COMPAT_FOREIGN_NOUNS):
+        return None
+    if "فرصت" in qn and not tpl_route.startswith("OPPORTUNITY_"):
+        return None
+    if ("سرنخ" in qn or "لید" in qn) and not tpl_route.startswith("LEAD_"):
+        return None
+    candidate_norm = normalize_customer_name(candidate)
+    if not candidate_norm:
+        return None
+    old_norm = _template_scope_name(tpl_route, raw)
+    norm_raw = _light_norm(raw)
+    if old_norm:
+        if old_norm not in norm_raw:
+            return None
+        idx = norm_raw.rfind(old_norm)
+        end = idx + len(old_norm)
+        if idx > 0 and norm_raw[idx - 1] not in (" ", "‌"):
+            return None
+        if end < len(norm_raw) and norm_raw[end] not in (" ", "‌"):
+            return None
+        rebuilt = (norm_raw[:idx] + candidate_norm + norm_raw[end:]).strip()
+    else:
+        rebuilt = f"{norm_raw} {candidate_norm}".strip()
+    # A same-scope repeat («برای نیرو فراب چطور؟» after نیرو فراب) still
+    # re-runs the preserved operation; only an empty rebuild is rejected.
+    if not rebuilt:
+        return None
+    # Bidirectional validation: the rebuilt question must re-classify to
+    # the template's own route, otherwise no simplified query executes.
+    try:
+        from app.services.question_router import get_question_router
+
+        decision = get_question_router().classify(rebuilt)
+    except Exception:  # noqa: BLE001 - fail closed on classifier errors
+        return None
+    if decision.route.value != tpl_route:
+        return None
+    return rebuilt
+
+
 def fill_slots(template: dict | None, fragment: str) -> str | None:
     """Reconstruct a full question from a fragment + previous template.
 
@@ -221,6 +360,9 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     slot). The rebuilt question is re-classified by the caller, never answered
     directly here.
     """
+    compat = compatible_scope_rebuild(template, fragment)
+    if compat is not None:
+        return compat
     if not isinstance(template, dict) or not template.get("raw_question"):
         return None
     raw = template.get("raw_question") or ""
@@ -538,6 +680,21 @@ def _is_bare_negative(qn: str) -> bool:
     return text in _NEGATIVE_WORDS
 
 
+def _has_effective_negation(qn: str) -> bool:
+    """True when a message carries rejection that is not a bare count.
+
+    Centralizes the decision so number parsing («نه تا» = nine) and
+    dialogue control never conflate: a count fragment is numeric, anything
+    else containing a whole-word negation token («نه، همون قبلی نه») is a
+    rejection and can never confirm or replay an operation.
+    """
+    from app.services import crm_vocabulary as _vocab
+
+    if _parse_count_fragment(qn) is not None:
+        return False
+    return any(_vocab.contains_word(qn or "", w) for w in _NEGATIVE_WORDS)
+
+
 def _parse_count_fragment(qn: str) -> int | None:
     """Standalone retrieval-count fragment («۳ تا», «سه»), or None.
 
@@ -559,6 +716,11 @@ def _parse_count_fragment(qn: str) -> int | None:
     if not match:
         return None
     token, marker = match.group(1), match.group(2)
+    # Dialogue control precedes number parsing: bare «نه» is rejection, not
+    # the number nine. Only «نه تا/تای» (with the explicit count marker) may
+    # represent nine; every other cardinal keeps its existing fragment use.
+    if token == "نه" and not marker:
+        return None
     if token.lstrip("-").isdigit():
         if not marker:
             return None
@@ -584,6 +746,7 @@ _FRAGMENT_NON_NAME_TOKENS = frozenset({
     "جواب", "پاسخ", "شد", "شده", "کرد", "کرده",
     "کامل", "جامع", "مفصل", "مفصّل", "جزئیات", "بیشتر", "تشریح", "تفصیل",
     "را", "رو", "و", "از", "با", "به", "در", "که",
+    "برای", "براي", "درباره", "درمورد", "راجع",
     "این", "آن", "همین", "همون",
     "کن", "اش", "شان", "شان", "هاش", "های", "ها", "هاي", "هایی",
     "صورت", "صورتها", "صورت‌ها",
@@ -1400,6 +1563,19 @@ class ChatService:
             from app.services.question_router import QuestionRoute, get_question_router
 
             route = get_question_router().classify(question, history=history).route
+            # Compatible scope change («برای X چطور؟») after a table/360
+            # answer reuses the previous operation/count/filters/ordering
+            # with only the scope replaced. Validated inside the helper
+            # (rebuilt text must re-classify to the template's own route).
+            if route is QuestionRoute.COMPANY_360:
+                _compat_rebuilt = compatible_scope_rebuild(
+                    self._sessions.get_template(session_id), question)
+                if _compat_rebuilt:
+                    question = _compat_rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[CHAT] compatible rebuilt_len=%d route=%s", len(question), route.value)
             # Slot-filling: a short fragment («دیروز چی», «نیرو فراب چطور؟») after
             # a data answer reuses the previous template instead of falling to
             # SQL_AGENT / CLARIFY. The rebuilt question is re-classified normally.
@@ -2261,7 +2437,17 @@ class ChatService:
                     answer_note = _resolution_note(ambiguous)
                 field_key = "customer" if kind == "customer" else "owner"
                 row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
-                answer = format_latest_entity_answer(kind, name, row)
+                # Parity with lists/follow-ups: the latest record's status
+                # goes through the same shared StringMap resolver.
+                _latest_label = ""
+                if row is not None:
+                    _latest_code = row.get("status_code")
+                    if _latest_code is None:
+                        _latest_code = row.get("status")
+                    if _latest_code is not None and _code_text(_latest_code) != "":
+                        _latest_label = service.incident_status_labels(
+                            {_latest_code}).get(_code_text(_latest_code), "")
+                answer = format_latest_entity_answer(kind, name, row, _latest_label or None)
                 if answer_note:
                     answer += answer_note
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
@@ -2373,7 +2559,7 @@ class ChatService:
                 rows, meta = service.latest_incidents_by_entity(field_key, name, limit, range_start, range_end)
                 labels = service.incident_status_labels({r.get("status") for r in rows if r.get("status") is not None})
                 for row in rows:
-                    code = str(row.get("status") or "")
+                    code = _code_text(row.get("status"))
                     if code:
                         row["status_label"] = labels.get(code, "")
                 answer = format_ticket_list_answer(rows, name, limit)
@@ -2758,7 +2944,7 @@ class ChatService:
                                 answer = f"فرصت‌ها{status_label} ({len(rows)} مورد):"
                             for index, row in enumerate(rows, start=1):
                                 opp_name = row.get("name") or "بدون نام"
-                                status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+                                status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
                                 value = row.get("estimated_value_display") or "بدون مبلغ"
                                 created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
                                 answer += f"\n{index}) {opp_name} — {status} — {value} — {created}"
@@ -3023,7 +3209,7 @@ class ChatService:
                                 full_name = row.get("full_name") or "بدون نام"
                                 company_name = row.get("company_name") or "نامشخص"
                                 subject = row.get("subject") or "بدون موضوع"
-                                status = row.get("status_label") or str(row.get("status_code") or "نامشخص")
+                                status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
                                 created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
                                 qualified = row.get("qualified_opportunity_id")
                                 qualified_str = f" → فرصت: {qualified}" if qualified else ""
@@ -3488,6 +3674,23 @@ class ChatService:
             if frag is not None:
                 return self._answer_count_fragment(
                     frag, session_id, turn_version, rid, None, None)
+            # No pending action means bare yes/no must never replay an old
+            # operation: a lone rejection is acknowledged with zero
+            # execution, and a negated referential message («نه، همون قبلی
+            # نه») is a rejection as well, never a confirmation or a new
+            # ordinal selection.
+            if _is_bare_negative(qn):
+                return self._followup_clarification(
+                    "باشه؛ چیزی اجرا نشد. اگر سؤال دیگری دارید بفرمایید.",
+                    "no_pending_rejection", session_id, rid)
+            if _has_effective_negation(qn):
+                from app.services import crm_vocabulary as _vocab
+
+                if any(_vocab.contains_word(qn, w) for w in (
+                        "همون", "همین", "قبلی", "این", "آن", "اون")):
+                    return self._followup_clarification(
+                        "باشه؛ چیزی اجرا نشد. اگر سؤال دیگری دارید بفرمایید.",
+                        "no_pending_rejection", session_id, rid)
             return None
         # A reply that names its own entity is answered on its own terms;
         # only genuinely referential replies may consume pending state.
@@ -4625,7 +4828,7 @@ class ChatService:
             logger.warning("[N_LATEST] tool failed request_id=%s", rid or "-")
             return None
         for row in rows:
-            code = str(row.get("status") or "")
+            code = _code_text(row.get("status"))
             if code:
                 row["status_label"] = labels.get(code, "")
         return ChatResult(
@@ -4662,9 +4865,18 @@ class ChatService:
                     "context_record": _record_to_context_row(row),
                     "requested_count": 1,
                     "retrieval_range": {"start": range_start, "end": range_end}}
+        _verified_label = ""
+        if row is not None:
+            _verified_code = row.get("status_code")
+            if _verified_code is None:
+                _verified_code = row.get("status")
+            if _verified_code is not None and _code_text(_verified_code) != "":
+                _verified_label = service.incident_status_labels(
+                    {_verified_code}).get(_code_text(_verified_code), "")
         return ChatResult(
             answer=format_latest_entity_answer(
-                "customer" if field_key == "customer" else "owner", name, row),
+                "customer" if field_key == "customer" else "owner", name, row,
+                _verified_label or None),
             kind="incident_sql", sources=[], table=table, meta=meta,
             session_id=session_id,
         )
@@ -4772,10 +4984,22 @@ class ChatService:
         rid = request_id or ""
         ctx = self._sessions.get_conversation_context(session_id) or {}
         text = question or ""
-        if any(t in text for t in ("تیکت", "کیس", "case", "incident")):
+        from app.services import crm_vocabulary as _vocab
+
+        # Whole-word matching only: «کیست» merely contains «کیس» and
+        # «تولید» merely contains «لید» — neither names that domain.
+        if any(_vocab.contains_word(text, t) for t in ("تیکت", "کیس", "case", "incident")):
             return None
         domain = str((params or {}).get("domain") or "")
         if scope == "domain_ordinal" and domain not in ("opportunity", "lead"):
+            return None
+        # Bidirectional pre-execution validation (§13): an explicit noun of
+        # the OTHER table domain never binds this domain's displayed set.
+        # A lead noun under the opportunity domain (and vice versa) belongs
+        # to that domain's path, never to this one.
+        if domain == "opportunity" and any(_vocab.contains_word(text, t) for t in ("سرنخ", "لید")):
+            return None
+        if domain == "lead" and _vocab.contains_word(text, "فرصت"):
             return None
         if scope != "domain_ordinal":
             # Live comparisons stay with the existing comparison logic.
@@ -4900,10 +5124,25 @@ class ChatService:
                 f"رکورد «{target_id}» دیگر در دسترس نیست؛ جایگزینی انتخاب نشد.",
                 "selected_record_unavailable",
             )
+        # Fixed-record refresh preserves the selected canonical ID: a row
+        # whose identity differs from the displayed selection is never
+        # substituted (fail closed, no cross-domain leakage).
+        if str(fresh.get(id_key) or "").strip() != str(target_id).strip():
+            return _clarify(
+                f"رکورد «{target_id}» دیگر در دسترس نیست؛ جایگزینی انتخاب نشد.",
+                "selected_record_unavailable",
+            )
         if domain == "opportunity":
             answer = format_opportunity_detail_answer(fresh, intent if intent in (
-                "date", "status", "summary", "date_status") else "summary")
+                "date", "status", "owner", "summary", "date_status") else "summary")
         else:
+            if intent == "owner":
+                # Lead exposes no verified owner relationship: explicit
+                # unsupported, never another domain's owner.
+                return _clarify(
+                    "دریافت مالک سرنخ در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.",
+                    "unsupported_domain_field",
+                )
             answer = format_lead_detail_answer(fresh, intent if intent in (
                 "date", "status", "summary", "date_status") else "summary")
         stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
@@ -4938,11 +5177,17 @@ class ChatService:
             return self._followup_clarification(answer, reason, session_id, rid)
 
         def _status_label_for(service, record: dict) -> tuple[str | None, int]:
+            # Raw incident rows carry the status under the "status" alias
+            # (the context projection uses "status_code"): accept both with
+            # None-aware extraction so a valid code 0 is never lost and a
+            # retrieved code is never reported as unresolvable.
             code = record.get("status_code")
-            if code is None or str(code) == "":
+            if code is None:
+                code = record.get("status")
+            if code is None or _code_text(code) == "":
                 return None, 0
             labels = service.incident_status_labels({code})
-            return labels.get(str(code)) or None, 1
+            return labels.get(_code_text(code)) or None, 1
 
         # ---- customer ordinals / current-customer references ----------------
         if intent == "customer":
@@ -5029,11 +5274,16 @@ class ChatService:
         # ordinals/fields bind it only as the single unambiguous referent.
         # Ticket ordinals, live comparisons and incident-owned shapes stay
         # with the ticket logic below: this branch returns None for them.
+        # Whole-word matching only: substring checks misread «کیست» as the
+        # ticket noun «کیس» and would steal opportunity ordinals.
+        from app.services import crm_vocabulary as _vocab
+
         if scope == "domain_ordinal" or (
             scope in ("bare_ordinal", "single", "bare", "unknown", "set")
             and intent in ("date", "status", "owner", "summary", "date_status", "unknown")
             and not any(
-                t in (question or "") for t in ("تیکت", "کیس", "case", "incident")
+                _vocab.contains_word(question or "", t)
+                for t in ("تیکت", "کیس", "case", "incident")
             )
         ):
             _domain_result = self._answer_domain_followup(
@@ -5244,7 +5494,7 @@ class ChatService:
         if rows and "status" in (rows[0] or {}):
             labels = service.incident_status_labels({r.get("status") for r in rows if r.get("status") is not None})
             for row in rows:
-                code = str(row.get("status") or "")
+                code = _code_text(row.get("status"))
                 if code:
                     row["status_label"] = labels.get(code, "")
         # Bind displayed ordinals to the original ordered canonical IDs: the
@@ -5281,7 +5531,7 @@ class ChatService:
         if latest:
             labels = service.incident_status_labels({latest.get("status")} if latest.get("status") is not None else set())
             calls += 1 if latest.get("status") is not None else 0
-            code = str(latest.get("status") or "")
+            code = _code_text(latest.get("status"))
             created = str(latest.get("created") or "")[:10]
             facts["latest_ticket"] = {
                 "ticket": latest.get("ticket") or "",
@@ -5521,13 +5771,28 @@ class ChatService:
                 ctx["active_domain"] = "opportunity"
                 dirty = True
             if route == "OPPORTUNITY_LIST_SQL" and str(meta.get("domain_operation") or "") in ("latest_list", "latest_one"):
+                # Domain-scoped ordered result reference (§8): a detached,
+                # versioned outcome of THIS request. A successful empty list
+                # overwrites any older nonempty set (ordinals then clarify
+                # instead of reusing stale IDs), and a new list always
+                # clears the previous single-record selection so a bare
+                # field fragment can never answer from a superseded record.
+                # A failed retrieval commits nothing: the last successful
+                # set stays explicitly accessible to same-domain ordinals.
+                from app.services import domain_registry as _reg
+
+                _spec = _reg.get_domain("opportunity")
                 ids = [str(r.get("opportunity_id") or "").strip()
                        for r in rows if isinstance(r, dict) and str(r.get("opportunity_id") or "").strip()]
                 ctx["opp_last_set"] = {
                     "ids": ids, "count": len(ids), "version": int(expected_version),
                     "operation": str(meta.get("domain_operation") or ""),
                     "customer": customer,
+                    "ordering": _spec.ordering if _spec else "",
+                    "requested": len(ids),
+                    "outcome": "empty" if not ids else "ok",
                 }
+                ctx["opp_last_record"] = None
                 ctx["active_domain"] = "opportunity"
                 dirty = True
                 if customer:
@@ -5547,13 +5812,20 @@ class ChatService:
                 ctx["active_domain"] = "lead"
                 dirty = True
             if route == "LEAD_LIST_SQL" and str(meta.get("domain_operation") or "") in ("latest_list", "latest_one"):
+                from app.services import domain_registry as _reg
+
+                _spec = _reg.get_domain("lead")
                 ids = [str(r.get("lead_id") or "").strip()
                        for r in rows if isinstance(r, dict) and str(r.get("lead_id") or "").strip()]
                 ctx["lead_last_set"] = {
                     "ids": ids, "count": len(ids), "version": int(expected_version),
                     "operation": str(meta.get("domain_operation") or ""),
                     "company": company,
+                    "ordering": _spec.ordering if _spec else "",
+                    "requested": len(ids),
+                    "outcome": "empty" if not ids else "ok",
                 }
+                ctx["lead_last_record"] = None
                 ctx["active_domain"] = "lead"
                 dirty = True
                 if company:
@@ -5784,6 +6056,15 @@ class ChatService:
             # the retrieval gate below (Bug B). History reaches the router so a
             # follow-up phrase is recognised as a continuation, not a new ask.
             route = get_question_router().classify(question, history=history).route
+            if route is QuestionRoute.COMPANY_360:
+                _compat_rebuilt = compatible_scope_rebuild(
+                    self._sessions.get_template(session_id), question)
+                if _compat_rebuilt:
+                    question = _compat_rebuilt
+                    route = get_question_router().classify(question, history=history).route
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    start_date, end_date = self._rag_dates(effective_range)
+                    logger.info("[STREAM] compatible rebuilt_len=%d route=%s", len(question), route.value)
             if (
                 route in (QuestionRoute.SQL_AGENT, QuestionRoute.CLARIFY)
                 and get_question_router().is_slot_fragment(question)

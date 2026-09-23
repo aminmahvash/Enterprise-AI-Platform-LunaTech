@@ -140,6 +140,10 @@ def _fake_execute(self, sql, params, table, max_rows):
     s = sql.upper()
     if table == "StringMap" or "STRINGMAP" in s:
         codes = [str(p) for p in (params or [])[2:]]
+        if not codes and "ATTRIBUTEVALUE IN" not in s:
+            # Full approved-mapping load (no IN filter): the server returns
+            # one preferred row per code for the whole entity/attribute.
+            codes = [str(c) for c in LABELS.keys()]
         return ([{"code": c, "label": LABELS.get(c, c)} for c in codes], meta)
     if "AS [V]" in s:
         if "OWNERIDNAME" in s:

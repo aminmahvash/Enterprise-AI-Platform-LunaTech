@@ -40,6 +40,19 @@ class DomainSpec:
     global_policy: str = "allow"
     display_safe_fields: tuple[str, ...] = ()
     forbidden_fields: tuple[str, ...] = ()
+    # General entity metadata contract (§3): approved logical entity name
+    # for ObjectTypeCode resolution, canonical record/timestamp identity,
+    # status/state attributes, owner role + label projection (when the
+    # source exposes a verified owner relationship), and the approved
+    # language preference. Metadata discovery never grants execution
+    # permission; only registered capabilities may use it.
+    object_type: str = ""
+    status_attribute: str = "statuscode"
+    state_attribute: str = ""
+    owner_supported: bool = False
+    owner_role: str = ""
+    owner_label_column: str = ""
+    language_preference: tuple[int, ...] = (1065, 1033)
 
 
 REGISTRY: dict[str, DomainSpec] = {}
@@ -73,6 +86,13 @@ _register(DomainSpec(
     display_safe_fields=("ticket", "title", "description", "created", "owner",
                           "customer", "status", "state", "status_label"),
     forbidden_fields=("password", "secret", "connection_string", "api_key"),
+    object_type="incident",
+    status_attribute="statuscode",
+    state_attribute="statecode",
+    owner_supported=True,
+    owner_role="systemuser",
+    owner_label_column="OwnerIdName",
+    language_preference=(1065, 1033),
 ))
 
 _register(DomainSpec(
@@ -88,16 +108,23 @@ _register(DomainSpec(
     scope_column="CustomerId",
     status_resolver="opportunity_status_labels",
     supported_operations=frozenset({
-        "latest_one", "latest_list", "count",
-        "field_date", "field_status", "field_summary", "ordinal",
+        "latest_one", "latest_list", "count", "get_by_id",
+        "field_owner", "field_date", "field_status", "field_summary", "ordinal",
     }),
     default_list_limit=3,
     max_list_limit=50,
     ordering="CreatedOn DESC, OpportunityId DESC",
     global_policy="allow",
     display_safe_fields=("opportunity_id", "name", "customer_id", "status_code",
-                          "status_label", "estimated_value", "created_on"),
+                          "status_label", "estimated_value", "created_on", "owner"),
     forbidden_fields=("password", "secret", "connection_string", "api_key"),
+    object_type="opportunity",
+    status_attribute="statuscode",
+    state_attribute="",
+    owner_supported=True,
+    owner_role="systemuser",
+    owner_label_column="OwnerIdName",
+    language_preference=(1065, 1033),
 ))
 
 _register(DomainSpec(
@@ -123,6 +150,13 @@ _register(DomainSpec(
     display_safe_fields=("lead_id", "full_name", "company_name", "subject",
                           "status_code", "status_label", "created_on"),
     forbidden_fields=("password", "secret", "connection_string", "api_key"),
+    object_type="lead",
+    status_attribute="statuscode",
+    state_attribute="statecode",
+    owner_supported=False,
+    owner_role="",
+    owner_label_column="",
+    language_preference=(1065, 1033),
 ))
 
 
@@ -178,6 +212,16 @@ def validate_registry(registry: dict[str, DomainSpec] | None = None) -> list[str
             errors.append(f"{key}: missing global policy")
         if not 1 <= spec.default_list_limit <= spec.max_list_limit:
             errors.append(f"{key}: invalid bounds")
+        if not spec.object_type:
+            errors.append(f"{key}: missing approved entity binding (object_type)")
+        if "field_status" in spec.supported_operations and not spec.status_attribute:
+            errors.append(f"{key}: status support without approved status attribute")
+        if spec.owner_supported and not spec.owner_label_column:
+            errors.append(f"{key}: owner support without approved owner label projection")
+        if "field_owner" in spec.supported_operations and not spec.owner_supported:
+            errors.append(f"{key}: field_owner operation without supported owner role")
+        if not spec.language_preference or spec.language_preference[0] is None:
+            errors.append(f"{key}: missing language preference")
     return errors
 
 

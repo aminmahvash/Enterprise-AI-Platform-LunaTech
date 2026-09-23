@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from enum import Enum
 
 from app.services import crm_vocabulary
-from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS, _REFERRAL_RE
+from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS, _REFERRAL_RE, strip_grammatical_wrapper
 from app.services import timefilter
 
 
@@ -518,6 +518,11 @@ _FOLLOWUP_TICKET_REFS = (
 _FOLLOWUP_DATE_WORDS = (
     "ثبت شده", "ثبتش", "ثبت شده است", "ایجاد شده", "ایجادش", "تاریخ ثبت",
     "تاریخ", "چه زمانی", "چه روزی", "چه تاریخی", "کی ثبت",
+    # Time-of-day asks («چه ساعتی؟», «ساعتش چنده؟») request the time
+    # component of the current record's approved timestamp. Substring match
+    # covers ساعتی/ساعتش/ساعات; whole-question guards at the call site keep
+    # unrelated sentences out.
+    "ساعت",
 )
 _FOLLOWUP_STATUS_WORDS = (
     "وضعیت", "وضعیتش", "باز است", "بازاست", "بازه", "بسته شده", "بسته است",
@@ -572,6 +577,74 @@ def _has_ticket_ref(q: str) -> bool:
 def _has_bare_ref(q: str) -> bool:
     """A bare fragment carrying a pronominal referent («خلاصه اش کن»)."""
     return any(_contains_word(q, t) for t in _BARE_REF_TOKENS)
+
+
+# Equivalent deterministic summary forms («خلاصه کن», «خلاصه‌اش کن»,
+# «یه خلاصه بگو») must converge on one operation. A short message whose
+# tokens are all summary verbs/determiners/referents (and which names no
+# ticket/customer/owner/company noun) is that operation; anything richer
+# («خلاصه گزارش ماه») keeps its existing route.
+_BARE_SUMMARY_ALLOW = frozenset({
+    "خلاصه", "اش", "شان", "کن", "کنید", "بکن", "بکنید",
+    "بگو", "بگید", "بده", "بدید", "ببین", "بنویس", "بفرست",
+    "یه", "یک", "لطفا", "لطفاً", "تو", "را", "رو", "و", "هم",
+    "کمی", "برام", "برایم", "من", "ما", "از", "در", "به", "که",
+    "این", "آن", "همین", "همون", "قبلی", "یعنی", "چه", "چی",
+    "چیه", "چیست", "میشه", "میشود",
+})
+# Equivalent time-of-day forms («چه ساعتی؟», «ساعت ثبتش؟»,
+# «چه ساعتی ثبت شده؟», «ساعتش چنده؟») request the time component of the
+# current record's approved timestamp. Same closed-vocabulary rule.
+_BARE_TIME_ALLOW = frozenset({
+    "چه", "چی", "ساعت", "ساعتی", "ساعتش", "ساعته", "ساعات",
+    "ثبت", "ثبتش", "ثبتشده", "شده", "است", "هست", "بود", "شد",
+    "کی", "چنده", "چند", "دقیق", "دقیقا", "دقیقاً", "بگو", "بده",
+    "یعنی", "میشه", "میشود", "لطفا", "لطفاً", "یه", "یک",
+    "و", "را", "رو", "از", "در", "به", "که", "آن", "این",
+    "همین", "همون", "قبلی", "اش", "شان", "ایجاد", "ایجادش",
+    "کدوم", "کدام",
+})
+
+
+def _tokens_in_allowlist(q: str, allow: frozenset) -> bool:
+    """True when every token of ``q`` belongs to a closed follow-up vocabulary."""
+    tokens = [
+        t.strip("«»\"'()[]{}.,;:!؟?،؛–—-").lower()
+        .replace("ي", "ی").replace("ك", "ک")
+        for t in re.split(r"[\s\u200c]+", q or "")
+    ]
+    tokens = [t for t in tokens if t]
+    return bool(tokens) and all(t in allow for t in tokens)
+
+
+def _is_bare_summary_ask(q: str) -> bool:
+    """A short, noun-free summary ask equivalent to «خلاصه‌اش کن»."""
+    if "خلاصه" not in q:
+        return False
+    if len(q.split()) > 5:
+        return False
+    if any(_contains_word(q, w) for w in (
+        "تیکت", "کیس", "case", "incident", "رکورد", "مورد",
+        "مشتری", "شرکت", "customer", "مالک", "مسئول", "مسعول",
+        "فرصت", "سرنخ", "لید",
+    )):
+        return False
+    return _tokens_in_allowlist(q, _BARE_SUMMARY_ALLOW)
+
+
+def _is_bare_time_ask(q: str) -> bool:
+    """A short, noun-free time ask equivalent to «ساعت ثبتش؟»."""
+    if "ساعت" not in q:
+        return False
+    if len(q.split()) > 5:
+        return False
+    if any(_contains_word(q, w) for w in (
+        "تیکت", "کیس", "case", "incident", "رکورد", "مورد",
+        "مشتری", "شرکت", "customer", "مالک", "مسئول", "مسعول",
+        "فرصت", "سرنخ", "لید",
+    )):
+        return False
+    return _tokens_in_allowlist(q, _BARE_TIME_ALLOW)
 
 
 _TICKET_ORDINAL_MAP = (
@@ -691,13 +764,19 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     # An explicitly named entity keeps its normal route. Pure plural or
     # possessive residue («هایشان», «شان») is not a name, so a question like
     # «فرصت‌هایشان را مقایسه کن» is still treated as entity-free.
+    # Closed-vocabulary record asks («خلاصه کن», «ساعتش چنده؟») are exempt:
+    # their tokens are all verbs/determiners/referents naming no
+    # ticket/customer/owner noun, so possessive forms («ساعتش») can never be
+    # misread as an entity name here.
     _entity = IncidentSqlService.extract_entity_candidate(question)
     if _entity is not None and _entity[1]:
         _residue = re.sub(
             r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
             str(_entity[1]), flags=re.IGNORECASE,
         )
-        if " ".join(_residue.split()):
+        if " ".join(_residue.split()) and not (
+            _is_bare_summary_ask(q) or _is_bare_time_ask(q)
+        ):
             return None
     if any(t in q for t in _SEMANTIC_FILTER_TERMS):
         return None
@@ -810,6 +889,13 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
             t in q for t in ("تیکت", "کیس", "case", "incident", "مشتری", "شرکت", "مالک")
         ):
             return {"intent": "summary", "scope": "bare", "ordinal": None}
+        # Equivalent closed-vocabulary forms converge on the same operation:
+        # «خلاصه کن» / «یه خلاصه بگو» behave like «خلاصه‌اش کن», and
+        # «چه ساعتی؟» / «ساعتش چنده؟» behave like «ساعت ثبتش؟».
+        if is_summary and _is_bare_summary_ask(q):
+            return {"intent": "summary", "scope": "bare", "ordinal": None}
+        if _is_bare_time_ask(q):
+            return {"intent": "date", "scope": "bare", "ordinal": None}
         if is_status and ("هنوز" in q or (
             "وضعیت" in q and any(_contains_word(q, t) for t in ("این", "آن", "همین", "همون"))
         )) and not any(
@@ -1086,6 +1172,10 @@ class QuestionRouter:
         # record follow-up, not general chat; let the follow-up branch own it.
         if "خلاصه" in q and _has_ticket_ref(q):
             return False
+        # Equivalent bare summary/time forms («خلاصه کن», «چه ساعتی؟») are
+        # deterministic record follow-ups too, never general chat.
+        if _is_bare_summary_ask(q) or _is_bare_time_ask(q):
+            return False
         if _VERBOSE_MARKER_RE.search(q):
             return False
         if _TICKET_RE.search(q):
@@ -1135,6 +1225,14 @@ class QuestionRouter:
         q = _norm(question)
         if not q:
             return RouteDecision(QuestionRoute.GENERAL, 0.0, "empty")
+
+        # ---- Dialogue control precedes number/entity parsing -----------------
+        # A bare rejection («نه», «نخیر», «خیر») is never a count of nine and
+        # never an entity name: it must not resolve a customer, bind an
+        # ordinal, or drive any retrieval. The session layer turns it into an
+        # explicit rejection; here it is simply kept away from data routes.
+        if q.strip("؟?!.،,").strip() in ("نه", "نخیر", "خیر"):
+            return RouteDecision(QuestionRoute.CLARIFY, 1.0, "bare rejection (never a count or entity)")
 
         # ---- Bug B: general chat / small talk never touches SQL or RAG -------
         # These must be decided BEFORE any CRM branch, and they must not require
@@ -1271,7 +1369,11 @@ class QuestionRouter:
             if candidate is None:
                 bare = re.search(r"^(.+?)\s+(?:چطور|چطوره)\s*[؟?]?$", q)
                 if bare and not bare.group(1).startswith(("وضعیت ", "اطلاعات ")):
-                    bare_name = IncidentSqlService._norm_domain(bare.group(1))
+                    # Grammatical wrappers («برای X چطور؟») are not part of
+                    # the candidate name; stripping is discovery only and the
+                    # name still resolves canonically downstream.
+                    bare_name = strip_grammatical_wrapper(
+                        IncidentSqlService._norm_domain(bare.group(1)))
                     if is_plausible_entity_name(bare_name):
                         candidate = (None, bare_name)
             if (
