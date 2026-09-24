@@ -176,6 +176,17 @@ class Company360Service:
             return {"status": "ambiguous", "account": None,
                     "alternatives": [str(c.get("name") or "") for c in pool if c.get("name")]}
         if len(candidates) == 1 and not overflow:
+            sole = _normalize_for_match((candidates[0] or {}).get("name"))
+            # A single prefix-only match is not canonical identity: the one
+            # returned row cannot prove uniqueness, and a bare prefix is not
+            # an approved exact name or alias. True infix matches keep the
+            # historical single-substring resolution; strict-prefix matches
+            # (either direction) clarify with the candidate named.
+            if sole and sole != want and not (
+                    want_compact and sole.replace(" ", "") == want_compact):
+                if sole.startswith(want) or want.startswith(sole):
+                    return {"status": "ambiguous", "account": None,
+                            "alternatives": [str(candidates[0].get("name") or "")]}
             return {"status": "unique", "account": candidates[0], "alternatives": []}
         return {"status": "ambiguous", "account": None,
                 "alternatives": [str(c.get("name") or "") for c in candidates if c.get("name")]}

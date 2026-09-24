@@ -98,23 +98,23 @@ N1 = {"ticket": "T-311", "title": "Niroo one", "description": "Niroo body",
       "status": 1, "state": 0}
 INCIDENTS = [dict(M1), dict(M2), dict(N1)]
 
-OA1 = {"opportunity_id": "O-101", "name": "Alpha opp one", "customer_id": "آلفا",
+OA1 = {"opportunity_id": "30000000-0000-0000-0000-000000000101", "name": "Alpha opp one", "customer_id": "آلفا",
        "status_code": 1, "estimated_value": 100, "created_on": "2026-09-02",
        "owner": "مالک آلفا یک"}
-OA2 = {"opportunity_id": "O-102", "name": "Alpha opp two", "customer_id": "آلفا",
+OA2 = {"opportunity_id": "30000000-0000-0000-0000-000000000102", "name": "Alpha opp two", "customer_id": "آلفا",
        "status_code": 3, "estimated_value": 200, "created_on": "2026-08-15",
        "owner": "مالک آلفا دو"}
-ON1 = {"opportunity_id": "O-201", "name": "Niroo opp one", "customer_id": "نیرو فراب",
+ON1 = {"opportunity_id": "30000000-0000-0000-0000-000000000201", "name": "Niroo opp one", "customer_id": "نیرو فراب",
        "status_code": 1, "estimated_value": 500, "created_on": "2026-09-04",
        "owner": "مالک فرصت یک"}
-ON2 = {"opportunity_id": "O-202", "name": "Niroo opp two", "customer_id": "نیرو فراب",
+ON2 = {"opportunity_id": "30000000-0000-0000-0000-000000000202", "name": "Niroo opp two", "customer_id": "نیرو فراب",
        "status_code": 3, "estimated_value": 700, "created_on": "2026-08-20",
        "owner": "مالک فرصت دو"}
 OPPS = [dict(OA1), dict(OA2), dict(ON1), dict(ON2)]
 
-LA1 = {"lead_id": "L-101", "full_name": "Lead A one", "company_name": "آلفا",
+LA1 = {"lead_id": "40000000-0000-0000-0000-000000000101", "full_name": "Lead A one", "company_name": "آلفا",
        "subject": "Sub A", "status_code": 1, "created_on": "2026-09-03"}
-LA2 = {"lead_id": "L-102", "full_name": "Lead A two", "company_name": "آلفا",
+LA2 = {"lead_id": "40000000-0000-0000-0000-000000000102", "full_name": "Lead A two", "company_name": "آلفا",
        "subject": "Sub B", "status_code": 2, "created_on": "2026-08-11"}
 LEADS = [dict(LA1), dict(LA2)]
 
@@ -524,7 +524,7 @@ def test_opportunity_followups() -> None:
             k0, m0, a0 = _turn(service, runner, "۲ فرصت آخر نیرو فراب", sid)
             stored = ((_ctx(service, sid).get("opp_last_set") or {}).get("ids") or [])
         check(f"{runner} list kind", k0, "incident_sql")
-        check(f"{runner} stored ids", stored, ["O-201", "O-202"])
+        check(f"{runner} stored ids", stored, ["30000000-0000-0000-0000-000000000201", "30000000-0000-0000-0000-000000000202"])
         with _recording(calls), T._company_stubs():
             k1, m1, a1 = _turn(service, runner, "مالک فرصت اول کیست؟", sid)
         check(f"{runner} owner kind", k1, "incident_sql")
@@ -543,7 +543,7 @@ def test_opportunity_followups() -> None:
         with _recording([]), T._company_stubs():
             k4, m4, a4 = _turn(service, runner, "فرصت دوم", sid)
         check(f"{runner} bare ordinal kind", k4, "incident_sql")
-        check_true(f"{runner} bare ordinal record", "O-202" in a4, a4[:200])
+        check_true(f"{runner} bare ordinal record", "30000000-0000-0000-0000-000000000202" in a4, a4[:200])
         with _recording([]), T._company_stubs():
             k5, m5, a5 = _turn(service, runner, "مالک فرصت سوم کیست؟", sid)
         check(f"{runner} out-of-range clarifies", k5, "clarification")
@@ -551,7 +551,7 @@ def test_opportunity_followups() -> None:
     # approved OwnerIdName projection the label must come through.
     row = dict(ON1)
     check("owner answer", format_opportunity_detail_answer(row, "owner"),
-          "مالک/مسئول ثبت‌شده فرصت «O-201»: مالک فرصت یک.\nمنبع: SQL Server / opportunity")
+          "مالک/مسئول ثبت‌شده فرصت «30000000-0000-0000-0000-000000000201»: مالک فرصت یک.\nمنبع: SQL Server / opportunity")
     check("unsupported answer", format_opportunity_detail_answer({}, "owner"),
           "دریافت مالک فرصت در حال حاضر از منبع تأییدشده پشتیبانی نمی‌شود.\n"
           "منبع: SQL Server / opportunity")
@@ -584,7 +584,7 @@ def test_cross_domain_isolation() -> None:
             kind, meta, answer = _turn(service, runner, "وضعیت تیکت دوم چیست؟", sid)
         check(f"{runner} ticket status kind", kind, "incident_sql")
         check_true(f"{runner} ticket status", "باز" in answer, answer[:200])
-        check_true(f"{runner} no opp leakage", "O-20" not in answer, answer[:200])
+        check_true(f"{runner} no opp leakage", "30000000-0000" not in answer, answer[:200])
 
         service = build_chat_service()
         sid = f"c3c-{runner}-{uuid.uuid4().hex[:8]}"
@@ -601,7 +601,7 @@ def test_cross_domain_isolation() -> None:
             _turn(service, runner, "۲ فرصت آخر نیرو فراب", sid)
             kind, meta, answer = _turn(service, runner, "مالک تیکت اول کیست؟", sid)
         check(f"{runner} opp->ticket clarifies", kind, "clarification")
-        check_true(f"{runner} no opp id leak", "O-20" not in answer, answer[:200])
+        check_true(f"{runner} no opp id leak", "30000000-0000" not in answer, answer[:200])
 
 
 # --------------------------------------------------------------------------

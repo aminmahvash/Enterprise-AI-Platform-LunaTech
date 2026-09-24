@@ -323,13 +323,24 @@ class SqlClient:
             self._ping_cache = (now, result)
             return dict(result)
 
+    def _scope_prefix(self) -> str:
+        """Datasource scope for cache identity (host only, never secrets).
+
+        Two sources with the same database name must never share schema
+        metadata in this process-wide cache.
+        """
+        try:
+            return str(getattr(self._settings, "sql_host", "") or "").strip().lower()
+        except Exception:  # noqa: BLE001 - best-effort scope only
+            return ""
+
     def schema(self, table: str, database: str | None = None, schema: str | None = None) -> SqlTableInfo | None:
         """Read column names/types from INFORMATION_SCHEMA for a table.
 
         ``database`` may be given to inspect a table living in a different
         database than the connection default. ``schema`` defaults to ``dbo``.
         """
-        key = f"schema::{database or ''}::{schema or 'dbo'}::{table.lower()}"
+        key = f"schema::{self._scope_prefix()}::{database or ''}::{schema or 'dbo'}::{table.lower()}"
         cached = self._cache_get(key)
         if cached is not None:
             return cached
@@ -362,7 +373,7 @@ class SqlClient:
 
     def primary_keys(self, table: str, database: str | None = None, schema: str | None = None) -> list[str]:
         """Return the primary-key column names of a table (empty if none)."""
-        key = f"pk::{database or ''}::{schema or 'dbo'}::{table.lower()}"
+        key = f"pk::{self._scope_prefix()}::{database or ''}::{schema or 'dbo'}::{table.lower()}"
         cached = self._cache_get(key)
         if cached is not None:
             return cached
@@ -388,7 +399,7 @@ class SqlClient:
 
     def list_tables(self, database: str | None = None, schema: str | None = None) -> list[str]:
         """List tables/views visible in the (default) database schema (default dbo)."""
-        key = f"tables::{database or ''}::{schema or 'dbo'}"
+        key = f"tables::{self._scope_prefix()}::{database or ''}::{schema or 'dbo'}"
         cached = self._cache_get(key)
         if cached is not None:
             return cached

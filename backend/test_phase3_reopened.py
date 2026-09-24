@@ -91,17 +91,17 @@ B1 = {"ticket": "T-B1", "title": "Title B", "description": "Body B",
       "status": 1, "state": 0}
 INCIDENTS = [dict(A1), dict(A2), dict(B1)]
 
-OA1 = {"opportunity_id": "O-101", "name": "Alpha opp one", "customer_id": "آلفا",
+OA1 = {"opportunity_id": "50000000-0000-0000-0000-000000000101", "name": "Alpha opp one", "customer_id": "آلفا",
        "status_code": 1, "estimated_value": 100, "created_on": "2026-09-02",
        "owner": "مالک آلفا یک"}
-OA2 = {"opportunity_id": "O-102", "name": "Alpha opp two", "customer_id": "آلفا",
+OA2 = {"opportunity_id": "50000000-0000-0000-0000-000000000102", "name": "Alpha opp two", "customer_id": "آلفا",
        "status_code": 3, "estimated_value": 200, "created_on": "2026-08-15",
        "owner": "مالک آلفا دو"}
 OPPS = [dict(OA1), dict(OA2)]
 
-LA1 = {"lead_id": "L-101", "full_name": "Lead A one", "company_name": "آلفا",
+LA1 = {"lead_id": "60000000-0000-0000-0000-000000000101", "full_name": "Lead A one", "company_name": "آلفا",
        "subject": "Sub A", "status_code": 1, "created_on": "2026-09-03"}
-LA2 = {"lead_id": "L-102", "full_name": "Lead A two", "company_name": "آلفا",
+LA2 = {"lead_id": "60000000-0000-0000-0000-000000000102", "full_name": "Lead A two", "company_name": "آلفا",
        "subject": "Sub B", "status_code": 2, "created_on": "2026-08-11"}
 LEADS = [dict(LA1), dict(LA2)]
 
@@ -441,7 +441,7 @@ def test_rendered_committed_invariant() -> None:
         with _recording(calls):
             kind, meta, answer = _turn(service, runner, "۲ فرصت آخر آلفا", sid)
             stored = ((_ctx(service, sid).get("opp_last_set") or {}).get("ids") or [])
-        check(f"{runner} stored", stored, ["O-101", "O-102"])
+        check(f"{runner} stored", stored, ["50000000-0000-0000-0000-000000000101", "50000000-0000-0000-0000-000000000102"])
         check(f"{runner} count", (_ctx(service, sid).get("opp_last_set") or {}).get("count"), 2)
         # Malformed identity: rows displayed, zero IDs -> explicit failure.
         service = build_chat_service()
@@ -456,7 +456,7 @@ def test_rendered_committed_invariant() -> None:
             MALFORMED_OPPS["on"] = False
         check(f"{runner} identity outcome", outcome, "identity_failure")
         check(f"{runner} identity clarifies", kind2, "clarification")
-        check_true(f"{runner} identity no rerun", "O-101" not in answer2, answer2[:200])
+        check_true(f"{runner} identity no rerun", "50000000-0000" not in answer2, answer2[:200])
     # Canonical boundary: UUID objects and serialized strings compare equal.
     check("uuid canonical", canonical_row_id("opportunity", {"opportunity_id": uuid.UUID(int=1)}),
           canonical_row_id("opportunity", {"opportunity_id": str(uuid.UUID(int=1))}))
@@ -467,7 +467,7 @@ def test_rendered_committed_invariant() -> None:
         with _stubs():
             k0, m0, a0 = _turn(service, runner, "فرصت آخر آلفا", sid)
             stored = ((_ctx(service, sid).get("opp_last_set") or {}).get("ids") or [])
-        check(f"{runner} single stored", stored, ["O-101"])
+        check(f"{runner} single stored", stored, ["50000000-0000-0000-0000-000000000101"])
         with _stubs():
             k1, m1, a1 = _turn(service, runner, "مالک فرصت اول کیست؟", sid)
             k2, m2, a2 = _turn(service, runner, "وضعیت فرصت دوم چیست؟", sid)
@@ -499,7 +499,7 @@ def test_ordinal_lifecycle() -> None:
             after = dict(_ctx(service, sid).get("opp_last_set") or {})
         check(f"{runner} ordinal3 clarifies", k3, "clarification")
         check(f"{runner} set preserved", after, before)
-        check_true(f"{runner} set intact", (after.get("ids") or []) == ["O-101", "O-102"], after)
+        check_true(f"{runner} set intact", (after.get("ids") or []) == ["50000000-0000-0000-0000-000000000101", "50000000-0000-0000-0000-000000000102"], after)
         with _stubs():
             k1, m1, a1 = _turn(service, runner, "مالک فرصت اول کیست؟", sid)
             k2, m2, a2 = _turn(service, runner, "وضعیت فرصت دوم چیست؟", sid)
@@ -645,8 +645,12 @@ def test_canonical_resolution_units() -> None:
         check("unknown", svc.resolve_account_canonical("زرنگی")["status"], "none")
         check("empty", svc.resolve_account_canonical("  ")["status"], "none")
         out = svc.resolve_account_canonical("100%")
-        check("wildcard literal", (out["status"], (out["account"] or {}).get("account_id")),
-              ("unique", "ACC-G1"))
+        # Literal-wildcard proof: the escaped % matches exactly one account
+        # (an unescaped % would return every account). A bare prefix is not
+        # an approved exact name or alias, so it clarifies with the single
+        # candidate named instead of resolving silently.
+        check("wildcard literal", (out["status"], out["alternatives"]),
+              ("ambiguous", ["100% مطمئن"]))
         check("legacy unique", (svc.resolve_account("آلفا") or {}).get("account_id"), "ACC-A")
         check("legacy ambiguous none", svc.resolve_account("فراب"), None)
         card = svc.build_by_id("ACC-C")

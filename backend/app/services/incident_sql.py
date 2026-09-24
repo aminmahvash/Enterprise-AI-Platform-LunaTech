@@ -609,9 +609,8 @@ def canonical_row_id(domain: str, row: dict | None) -> str:
     Opportunity/Lead IDs are source GUIDs: structural validation accepts any
     UUID version (no version-bit rewriting) and UUID objects via ``str()``.
     Incident TicketNumber has its own business-key contract and never uses
-    GUID validation. Synthetic non-GUID fixtures (e.g. ``O-101``) are
-    preserved for backward compatibility; GUID-like strings that fail
-    structural validation return ``""``.
+    GUID validation. Non-GUID values carry no usable identity for these
+    domains and yield ``""`` (callers clarify instead of inventing an ID).
     """
     from app.services import domain_registry
 
@@ -637,12 +636,8 @@ def canonical_row_id(domain: str, row: dict | None) -> str:
     text = str(value).strip()
     if not text or text.lower() in ("none", "nan", "بدون شماره"):
         return ""
-    if domain in ("opportunity", "lead"):
-        if not _is_valid_domain_guid(text):
-            # GUID-like but malformed -> no usable identity. Non-GUID
-            # synthetic/opaque IDs are preserved.
-            if _looks_guid_like(text):
-                return ""
+    if domain in ("opportunity", "lead") and not _is_valid_domain_guid(text):
+        return ""
     return text
 
 
@@ -651,30 +646,17 @@ _GUID_RE = re.compile(
 )
 
 
-def _looks_guid_like(text: str) -> bool:
-    """True when a string is GUID-shaped (hex/hyphen/brace heavy)."""
-    t = (text or "").strip()
-    if not t:
-        return False
-    hex_chars = sum(1 for c in t if c in "0123456789abcdefABCDEF")
-    # 32 hex chars with hyphens/braces suggests a GUID attempt.
-    return hex_chars >= 16 and "-" in t
-
-
 def _is_valid_domain_guid(text: str) -> bool:
     """Structural GUID validation without UUID-version restrictions.
 
-    Accepts any version/variant (never rewrites version bits); handles
-    brace-wrapped forms and UUID objects via ``str()`` upstream. Returns
-    True for non-GUID opaque IDs (synthetic fixtures) so existing
-    deterministic tests are preserved; False only for GUID-like strings
-    that fail the structural pattern.
+    Accepts any version/variant (never rewrites version bits); brace-wrapped
+    forms are accepted. UUID objects are normalized via ``str()`` upstream.
+    Anything else — including opaque legacy IDs — is not a usable mapped
+    Dynamics primary ID.
     """
     t = (text or "").strip()
     if not t:
         return False
-    if not _looks_guid_like(t):
-        return True
     return bool(_GUID_RE.match(t))
 
 
@@ -1619,12 +1601,16 @@ class IncidentSqlService:
 
         Used for ordinal/field follow-ups so «اولی» binds the displayed ID
         instead of re-running a changing list query. Returns ``None`` when
-        the ID is unknown; never substitutes another record.
+        the ID is unknown; never substitutes another record. A structurally
+        invalid GUID is rejected before any SQL (fail-closed, no query).
         """
         t, qualified, columns = self._mapping("opportunity")
         wanted = str(opportunity_id or "").strip()
         if not wanted:
             return None, {"source_type": "opportunity_sql", "query_executed": True}
+        if not _is_valid_domain_guid(wanted):
+            return None, {"source_type": "opportunity_sql", "query_executed": False,
+                           "reason": "invalid_record_id"}
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
         select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
@@ -1815,12 +1801,16 @@ class IncidentSqlService:
 
         Used for ordinal/field follow-ups so «اولی» binds the displayed ID
         instead of re-running a changing list query. Returns ``None`` when
-        the ID is unknown; never substitutes another record.
+        the ID is unknown; never substitutes another record. A structurally
+        invalid GUID is rejected before any SQL (fail-closed, no query).
         """
         t, qualified, columns = self._mapping("lead")
         wanted = str(lead_id or "").strip()
         if not wanted:
             return None, {"source_type": "lead_sql", "query_executed": True}
+        if not _is_valid_domain_guid(wanted):
+            return None, {"source_type": "lead_sql", "query_executed": False,
+                           "reason": "invalid_record_id"}
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
         select_parts.append(

@@ -631,6 +631,13 @@ _PLURAL_OWNER_WORDS = ("مالک", "مسئول", "مسعول", "مسئوول", "
 # profile establishes the focus; after this many accepted turns it expires
 # and possessive asks clarify instead of reusing it.
 _ACCOUNT_FOCUS_TTL_TURNS = 4
+# Holdback window (chars) for cross-chunk secret masking in the provider
+# stream loop. A credential pattern (label + up to 3 words + value) can be
+# split across streamed chunks; emitting everything but the trailing window
+# keeps any splittable pattern whole before masking. Partial patterns at the
+# cut cannot false-match (credential shape needs digits + length), so
+# ordinary text flows byte-identical and the tail is flushed masked at end.
+_STREAM_MASK_HOLDBACK = 160
 # Generic list continuation after an explicit count («نمایش بده» after
 # «تعداد تیکت‌های امروز»). Bounded: only these verb forms with no new
 # entity/date/status change the operation from count to list, preserving
@@ -7028,6 +7035,12 @@ class ChatService:
         usage = None
         cancelled = False
         established = False
+        # Cross-chunk masking: raw provider tokens are never emitted
+        # verbatim. Everything but a trailing holdback window is masked and
+        # emitted; the window keeps a chunk-split credential whole so the
+        # pattern matches before masking, and is flushed masked at the end.
+        # Session history therefore records only masked text.
+        _mask_pending = ""
 
         logger.info("[STREAM] provider_request_started request_id=%s", rid or "-")
         try:
@@ -7050,13 +7063,25 @@ class ChatService:
                             rid or "-", first_token_at - gen_started,
                         )
                     token_count += 1
-                    content.append(chunk.content)
-                    logger.info("[STREAM] chunks_received request_id=%s count=%d", rid or "-", token_count)
-                    yield {"type": "chunk", "content": chunk.content}
-                    logger.info("[STREAM] chunk_sent request_id=%s count=%d", rid or "-", token_count)
+                    _mask_buf = _mask_pending + (chunk.content or "")
+                    if len(_mask_buf) > _STREAM_MASK_HOLDBACK:
+                        _emit = mask_secrets(_mask_buf[:-_STREAM_MASK_HOLDBACK])
+                        _mask_pending = _mask_buf[-_STREAM_MASK_HOLDBACK:]
+                    else:
+                        _emit, _mask_pending = "", _mask_buf
+                    if _emit:
+                        content.append(_emit)
+                        logger.info("[STREAM] chunks_received request_id=%s count=%d", rid or "-", token_count)
+                        yield {"type": "chunk", "content": _emit}
+                        logger.info("[STREAM] chunk_sent request_id=%s count=%d", rid or "-", token_count)
                 if chunk.usage and (chunk.usage.get("output_tokens") or chunk.usage.get("eval_count")):
                     usage = chunk.usage
             if not cancelled:
+                _tail = mask_secrets(_mask_pending)
+                _mask_pending = ""
+                if _tail:
+                    content.append(_tail)
+                    yield {"type": "chunk", "content": _tail}
                 logger.info("[STREAM] provider_stream_completed request_id=%s", rid or "-")
         except GeneratorExit:
             # Client disconnected (browser abort / Stop) -> stop asking Ollama.

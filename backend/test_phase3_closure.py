@@ -70,22 +70,22 @@ LEAD_MAP = ("lead", "[dbo].[Lead]",
              "status": "StatusCode", "created": "CreatedOn",
              "qualified_opportunity_id": "QualifyingOpportunityId"})
 
-OA1 = {"opportunity_id": "O-001", "name": "Opp A one", "customer_id": "آلفا",
+OA1 = {"opportunity_id": "10000000-0000-0000-0000-000000000001", "name": "Opp A one", "customer_id": "آلفا",
        "status_code": 3, "estimated_value": 100, "created_on": "2026-09-02"}
-OA2 = {"opportunity_id": "O-002", "name": "Opp A two", "customer_id": "آلفا",
+OA2 = {"opportunity_id": "10000000-0000-0000-0000-000000000002", "name": "Opp A two", "customer_id": "آلفا",
        "status_code": 1, "estimated_value": 200, "created_on": "2026-08-15"}
-OA3 = {"opportunity_id": "O-003", "name": "Opp A three", "customer_id": "آلفا",
+OA3 = {"opportunity_id": "10000000-0000-0000-0000-000000000003", "name": "Opp A three", "customer_id": "آلفا",
        "status_code": 3, "estimated_value": 300, "created_on": "2026-08-01"}
-OB1 = {"opportunity_id": "O-010", "name": "Opp B one", "customer_id": "بتا",
+OB1 = {"opportunity_id": "10000000-0000-0000-0000-000000000010", "name": "Opp B one", "customer_id": "بتا",
        "status_code": 3, "estimated_value": 500, "created_on": "2026-09-04"}
 OPPS = [dict(OA1), dict(OA2), dict(OA3), dict(OB1)]
 LABELS = {"1": ("باز", "Open"), "2": ("بسته", "Closed"), "3": ("برنده", "Won")}
 
-LA1 = {"lead_id": "L-001", "full_name": "Lead A one", "company_name": "آلفا",
+LA1 = {"lead_id": "20000000-0000-0000-0000-000000000001", "full_name": "Lead A one", "company_name": "آلفا",
        "subject": "Sub A", "status_code": 1, "created_on": "2026-09-03"}
-LA2 = {"lead_id": "L-002", "full_name": "Lead A two", "company_name": "آلفا",
+LA2 = {"lead_id": "20000000-0000-0000-0000-000000000002", "full_name": "Lead A two", "company_name": "آلفا",
        "subject": "Sub B", "status_code": 2, "created_on": "2026-08-11"}
-LB1 = {"lead_id": "L-010", "full_name": "Lead B one", "company_name": "بتا",
+LB1 = {"lead_id": "20000000-0000-0000-0000-000000000010", "full_name": "Lead B one", "company_name": "بتا",
        "subject": "Sub C", "status_code": 1, "created_on": "2026-09-06"}
 LEADS = [dict(LA1), dict(LA2), dict(LB1)]
 XE1 = {"ticket": "T-030", "title": "East one", "description": "East body",
@@ -274,14 +274,14 @@ def test_opp_latest_forms() -> None:
     """A: equivalent opportunity latest forms bind count + scope."""
     print("P3A) opp latest forms")
     forms = [
-        ("3 فرصت آخر بتا", 3, ["Opp B one"], ["O-010"]),
-        ("سه فرصت آخر بتا", 3, ["Opp B one"], ["O-010"]),
-        ("۳ تا از آخرین فرصت‌های بتا", 3, ["Opp B one"], ["O-010"]),
-        ("آخرین 3 فرصت بتا", 3, ["Opp B one"], ["O-010"]),
-        ("فرصت آخر بتا", 1, ["Opp B one"], ["O-010"]),
+        ("3 فرصت آخر بتا", 3, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
+        ("سه فرصت آخر بتا", 3, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
+        ("۳ تا از آخرین فرصت‌های بتا", 3, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
+        ("آخرین 3 فرصت بتا", 3, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
+        ("فرصت آخر بتا", 1, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
         ("3 فرصت آخر", 3, ["Opp B one", "Opp A one", "Opp A two"],
-         ["O-010", "O-001", "O-002"]),
-        ("فرصت آخر", 1, ["Opp B one"], ["O-010"]),
+         ["10000000-0000-0000-0000-000000000010", "10000000-0000-0000-0000-000000000001", "10000000-0000-0000-0000-000000000002"]),
+        ("فرصت آخر", 1, ["Opp B one"], ["10000000-0000-0000-0000-000000000010"]),
     ]
     for runner in ("ask", "stream"):
         for question, want_n, want_names, want_ids in forms:
@@ -351,7 +351,7 @@ def test_opp_slot_hijack() -> None:
         check(f"{runner} global latest", kind, "incident_sql")
         check(f"{runner} three global", meta.get("applied_limit"), 3)
         stored = ((_ctx(service, sid).get("opp_last_set") or {}).get("ids") or [])
-        check(f"{runner} global ids", stored, ["O-010", "O-001", "O-002"])
+        check(f"{runner} global ids", stored, ["10000000-0000-0000-0000-000000000010", "10000000-0000-0000-0000-000000000001", "10000000-0000-0000-0000-000000000002"])
         check_true(f"{runner} no alpha scope",
                    "آلفا" not in (answer.split("منبع")[0]), answer[:200])
 
@@ -403,7 +403,7 @@ def test_lead_isolation() -> None:
         check(f"{runner} no customer scope", (ctx.get("customer") or {}).get("name"), None)
         check(f"{runner} company stored", (ctx.get("lead_company") or {}).get("name"), "آلفا")
         stored = ((ctx.get("lead_last_set") or {}).get("ids") or [])
-        check(f"{runner} lead ids", stored, ["L-001", "L-002"])
+        check(f"{runner} lead ids", stored, ["20000000-0000-0000-0000-000000000001", "20000000-0000-0000-0000-000000000002"])
 
 
 def test_three_ta_domain_correction() -> None:
@@ -424,7 +424,7 @@ def test_three_ta_domain_correction() -> None:
             _turn(service, runner, "3 فرصت آخر بتا", sid)
             kind, meta, answer = _turn(service, runner, "تیکت اول", sid)
         check_true(f"{runner} no cross bind",
-                   kind == "clarification" and "O-010" not in answer, f"{kind} {answer[:120]}")
+                   kind == "clarification" and "10000000-0000-0000-0000-000000000010" not in answer, f"{kind} {answer[:120]}")
 
 
 def test_negation_confirmation() -> None:
