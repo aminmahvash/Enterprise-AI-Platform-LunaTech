@@ -857,7 +857,7 @@ def test_preservation_transport() -> None:
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
     client = TestClient(app, raise_server_exceptions=False)
-    sid = f"r7h-{uuid.uuid4().hex[:8]}"
+    sid = str(uuid.uuid4())  # HTTP contract: session ids are UUID-shaped.
     with _stubs():
         r1 = client.post("/api/chat", json={"question": "اطلاعات شرکت آلفا",
                                             "session_id": sid})

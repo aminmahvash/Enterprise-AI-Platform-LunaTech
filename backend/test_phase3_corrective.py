@@ -930,7 +930,8 @@ def test_http_corrective() -> None:
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
     client = TestClient(app, raise_server_exceptions=False)
-    sid = f"c10-{uuid.uuid4().hex[:8]}"
+    # HTTP contract: session ids must be UUID-shaped.
+    sid = str(uuid.uuid4())
     with _stubs(), T._company_stubs():
         r1 = client.post("/api/chat", json={"question": "۲ فرصت آخر نیرو فراب",
                                             "session_id": sid})

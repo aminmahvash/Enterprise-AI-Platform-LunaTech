@@ -95,9 +95,12 @@ def create_app() -> FastAPI:
     async def _unhandled_exception(request: Request, exc: Exception):
         request_id = getattr(request.state, "request_id", "")
         logger.exception("UNHANDLED %s at %s (request_id=%s)", type(exc).__name__, request.url.path, request_id or "-")
+        # The wire response is always generic: raw messages, SQL, paths or
+        # file content must never reach the client. Full traceback stays in
+        # server logs for operators.
         return JSONResponse(
             status_code=500,
-            content={"detail": str(exc) or type(exc).__name__, "request_id": request_id or ""},
+            content={"detail": "[500] خطای داخلی سرور.", "request_id": request_id or ""},
         )
 
     return app

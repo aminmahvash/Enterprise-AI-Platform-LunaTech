@@ -901,7 +901,9 @@ def test_http_ask_stream() -> None:
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
     client = TestClient(app, raise_server_exceptions=False)
-    sid = f"p3ch-{uuid.uuid4().hex[:8]}"
+    # HTTP contract: session ids must be UUID-shaped (server mints otherwise,
+    # malformed values are rejected with 422).
+    sid = str(uuid.uuid4())
     with _stubs(), T._company_stubs():
         r1 = client.post("/api/chat", json={"question": "آخرین تیکت آلفا", "session_id": sid})
         check("ask 200", r1.status_code, 200)
@@ -954,7 +956,7 @@ def test_http_error_exposure() -> None:
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=_Boom())
     client = TestClient(app, raise_server_exceptions=False)
-    r = client.post("/api/chat", json={"question": "stats", "session_id": "p3ce"})
+    r = client.post("/api/chat", json={"question": "stats", "session_id": str(uuid.uuid4())})
     check("502 status", r.status_code, 502)
     body = r.json().get("detail", "") if isinstance(r.json(), dict) else ""
     check_true("generic detail", "secret-param-xyz" not in body and "SELECT" not in body, body[:160])

@@ -26,3 +26,5 @@ frontend/.vite/
 Thumbs.db
 .idea/
 .vscode/
+
+opencode.json

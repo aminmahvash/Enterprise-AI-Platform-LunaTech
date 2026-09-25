@@ -688,7 +688,7 @@ def test_v12_transports():
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
     client = TestClient(app, raise_server_exceptions=False)
-    sid = f"v12h-{uuid.uuid4().hex[:8]}"
+    sid = str(uuid.uuid4())  # HTTP contract: session ids are UUID-shaped.
     with _stubs():
         r1 = client.post("/api/chat", json={"question": "آخرین تیکت آلفا", "session_id": sid})
         check("http ask 200", r1.status_code, 200)
@@ -756,7 +756,7 @@ def test_w1_session_ownership_gap():
     app = FastAPI()
     app.include_router(chat_api.router, prefix="/api")
     app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
-    sid_a = f"w1-A-{uuid.uuid4().hex[:8]}"
+    sid_a = str(uuid.uuid4())  # HTTP contract: session ids are UUID-shaped.
     with _stubs():
         # Identity A creates and uses a session.
         client_a = TestClient(app, raise_server_exceptions=False)
@@ -793,6 +793,21 @@ def _fake_provider(chunks):
                            stream_chat=_gen)
 
 
+def _blocked_provider(gate, entered):
+    """Synthetic provider blocked after its first chunk (cancel choreography)."""
+    from types import SimpleNamespace
+    from app.providers.base import StreamChunk
+
+    def _gen(messages, system=None, max_tokens=None, **kwargs):
+        entered.set()
+        yield StreamChunk(content="بخش اول. ", usage=None)
+        gate.wait(timeout=30)
+        yield StreamChunk(content="بخش دوم. ", usage=None)
+
+    return SimpleNamespace(name="synthetic-test", model="synthetic-test",
+                           stream_chat=_gen)
+
+
 def test_w3_partial_cancel_and_overlap():
     print("W3) partial-stream cancellation + overlapping turns")
     import threading
@@ -821,32 +836,45 @@ def test_w3_partial_cancel_and_overlap():
     # exceed the holdback window so delivery happens mid-stream.
     service = build_chat_service()
     sid = f"w3b-{uuid.uuid4().hex[:8]}"
+    gate = threading.Event()
     with _stubs():
         with patch.object(service._router, "get_selected_provider",
-                          return_value=_fake_provider(["بخش اول. " * 30, "بخش دوم. " * 30, "بخش سوم. " * 30])):
+                          return_value=_blocked_provider(gate, threading.Event())):
             ev = threading.Event()
             gen = service.stream_ask("سلام", session_id=sid, cancel_event=ev, request_id="w3b-1")
             events = []
+            # Meta precedes collection; cancelling on meta lands strictly
+            # before/during collection (the provider stays blocked on the
+            # gate), so done(cancelled) is deterministic.
             for e in gen:
                 events.append(e)
-                if e.get("type") == "chunk" and not ev.is_set():
-                    ev.set()  # cancel immediately after the first delivered chunk
+                if e.get("type") == "meta" and not ev.is_set():
+                    ev.set()
             done = next((e for e in events if e.get("type") == "done"), {})
             check("provider done cancelled", done.get("cancelled"), True)
             history = service._sessions.get(sid)
             assistant = [m["content"] for m in history if m.get("role") == "assistant"]
-            check_true("history has masked prefix only",
-                       assistant and "بخش اول" in assistant[-1] and "بخش سوم" not in assistant[-1],
-                       str(assistant)[:200])
+            check_true("history has no unreviewed text", not assistant, assistant)
+            gate.set()
     # W3c: genuinely overlapping turns — two threads blocked inside SQL.
     # The gate patch is applied ONCE outside both threads: per-thread
     # patching would restore the real method while the sibling is inside.
+    # No sleeps: the gate releases when both turns have entered SQL
+    # (counter + event with timeout), and the winner contract asserts the
+    # exact final content (one side exclusively), not just version>=2.
     service = build_chat_service()
     sid = f"w3c-{uuid.uuid4().hex[:8]}"
     gate = threading.Event()
+    entered_all = threading.Event()
     results = {}
+    entered_threads: set = set()
+    entered_lock = threading.Lock()
 
     def _gated(self, sql, params, table, max_rows):
+        with entered_lock:
+            entered_threads.add(threading.current_thread().name)
+            if len(entered_threads) >= 2:
+                entered_all.set()
         if not gate.wait(timeout=15):
             raise TimeoutError("overlap gate never released")
         return _fake_execute(self, sql, params, table, max_rows)
@@ -872,8 +900,7 @@ def test_w3_partial_cancel_and_overlap():
         t2 = threading.Thread(target=_ask, args=("B", "آخرین تیکت بتا"))
         t1.start()
         t2.start()
-        import time as _time
-        _time.sleep(0.5)  # let both turns begin and block inside SQL
+        check_true("both turns overlapped", entered_all.wait(timeout=15), "")
         gate.set()
         t1.join(timeout=30)
         t2.join(timeout=30)
@@ -886,7 +913,11 @@ def test_w3_partial_cancel_and_overlap():
         has_count = isinstance(ctx.get("last_count"), dict)
         has_record = isinstance(ctx.get("last_record"), dict)
         check_true("exactly one commit won", has_count != has_record, ctx)
-        check_true("no mixed state", True, "")
+        if has_count:
+            check("winner content count", (ctx.get("last_count") or {}).get("route"),
+                  "INCIDENT_DATE_COUNT_SQL")
+        if has_record:
+            check("winner content record", (ctx.get("last_record") or {}).get("ticket"), "T-B1")
         _ENTITY_LIST_CACHE.clear()
         clear_optionset_cache()
 

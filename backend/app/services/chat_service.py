@@ -631,13 +631,6 @@ _PLURAL_OWNER_WORDS = ("مالک", "مسئول", "مسعول", "مسئوول", "
 # profile establishes the focus; after this many accepted turns it expires
 # and possessive asks clarify instead of reusing it.
 _ACCOUNT_FOCUS_TTL_TURNS = 4
-# Holdback window (chars) for cross-chunk secret masking in the provider
-# stream loop. A credential pattern (label + up to 3 words + value) can be
-# split across streamed chunks; emitting everything but the trailing window
-# keeps any splittable pattern whole before masking. Partial patterns at the
-# cut cannot false-match (credential shape needs digits + length), so
-# ordinary text flows byte-identical and the tail is flushed masked at end.
-_STREAM_MASK_HOLDBACK = 160
 # Generic list continuation after an explicit count («نمایش بده» after
 # «تعداد تیکت‌های امروز»). Bounded: only these verb forms with no new
 # entity/date/status change the operation from count to list, preserving
@@ -1732,7 +1725,12 @@ class ChatService:
         logger.info("[CHAT] service.ask started request_id=%s", rid or "-")
 
         started = time.perf_counter()
-        session_id = session_id or "default"
+        from app.services.session_ids import resolve_service_session_id
+
+        # Exactly-once identity: the HTTP layer validates/generates first, so
+        # a provided value is reused verbatim here. ``None`` (direct caller)
+        # mints one fresh id. The shared "default" session no longer exists.
+        session_id = resolve_service_session_id(session_id)
         # Accept one serialized turn: the version versions every structured
         # state write below, so stale concurrent completions are rejected.
         turn_version = self._sessions.begin_turn(session_id)
@@ -6716,6 +6714,94 @@ class ChatService:
         payload["meta"] = {**(payload.get("meta") or {}), "route": "HYBRID", "rag_evidence_count": len(sql_sources)}
         return payload
 
+    @staticmethod
+    def _collect_provider_buffer(provider, messages, system, max_tokens,
+                                 cancel_event, request_id,
+                                 max_chars: int, timeout_seconds: float):
+        """Collect one provider stream into a bounded raw buffer (no emission).
+
+        Provider iteration runs in a daemon helper thread feeding a bounded
+        internal queue; this side pulls with I/O-boundary timeouts, so a
+        stalled provider cannot hang collection (elapsed-time-only checks
+        are never used as iterator timeouts). The helper abandons itself on
+        a full queue or a stop flag — it is never force-killed.
+
+        Returns ``(outcome, text, usage, token_count)`` with outcome in
+        ``{"completed", "cancelled", "timeout", "overflow"}``. ``text`` is
+        RAW and populated only for ``"completed"``: every other outcome
+        returns ``""`` so unreviewed bytes can never leak — the caller must
+        still mask even the completed buffer before any delivery.
+        """
+        import queue as _queue
+        import threading as _threading
+        import time as _time
+
+        _END = object()
+        pending: _queue.Queue = _queue.Queue(maxsize=64)
+        stop = {"on": False}
+
+        def _pump():
+            try:
+                for chunk in provider.stream_chat(
+                    messages, system=system, max_tokens=max_tokens,
+                    cancel_event=cancel_event, request_id=request_id,
+                ):
+                    if stop["on"] or (cancel_event is not None and cancel_event.is_set()):
+                        return
+                    try:
+                        pending.put(chunk, timeout=2.0)
+                    except _queue.Full:
+                        return  # consumer gone; abandon (daemon, never force-killed)
+                try:
+                    pending.put(_END, timeout=5.0)
+                except _queue.Full:
+                    pass
+            except Exception as exc:  # noqa: BLE001 - re-raised on the consumer side
+                try:
+                    pending.put(exc, timeout=5.0)
+                except _queue.Full:
+                    pass
+
+        worker = _threading.Thread(
+            target=_pump, name=f"provider-collect-{request_id or '-'}", daemon=True)
+        worker.start()
+        parts: list[str] = []
+        total = 0
+        usage = None
+        tokens = 0
+        outcome = "completed"
+        deadline = _time.monotonic() + max(1.0, float(timeout_seconds))
+        while True:
+            if cancel_event is not None and cancel_event.is_set():
+                outcome = "cancelled"
+                break
+            try:
+                item = pending.get(timeout=1.0)
+            except _queue.Empty:
+                if _time.monotonic() >= deadline:
+                    outcome = "timeout"
+                    break
+                continue
+            if item is _END:
+                break
+            if isinstance(item, Exception):
+                stop["on"] = True
+                raise item
+            text = getattr(item, "content", "") or ""
+            if text:
+                tokens += 1
+                parts.append(text)
+                total += len(text)
+                if total > max(1, int(max_chars)):
+                    outcome = "overflow"
+                    break
+            item_usage = getattr(item, "usage", None)
+            if isinstance(item_usage, dict) and (
+                    item_usage.get("output_tokens") or item_usage.get("eval_count")):
+                usage = item_usage
+        stop["on"] = True
+        return outcome, ("".join(parts) if outcome == "completed" else ""), usage, tokens
+
     def stream_ask(
         self,
         question: str,
@@ -6740,7 +6826,9 @@ class ChatService:
         """
         rid = request_id or ""
         request_started = time.perf_counter()
-        session_id = session_id or "default"
+        from app.services.session_ids import resolve_service_session_id as _resolve_sid
+
+        session_id = _resolve_sid(session_id)
         # A pre-cancelled stream commits nothing: emit done(cancelled) with
         # zero state mutation.
         if cancel_event is not None and cancel_event.is_set():
@@ -6984,7 +7072,11 @@ class ChatService:
             for file_id in selected_ids:
                 record = self._repo.get(file_id)
                 if not record:
-                    raise ValueError(f"فایل «{record.filename}» یافت نشد (شناسه: {file_id}).")
+                    # Fixed: the old message read record.filename on a None
+                    # record (AttributeError instead of the intended safe
+                    # ValueError). The id is client-supplied; filenames of
+                    # other records are never interpolated here.
+                    raise ValueError(f"فایل «{file_id}» یافت نشد.")
                 if not is_ready(record.status):
                     raise ValueError(f"فایل «{record.filename}» آماده نیست (وضعیت: {record.status}).")
                 if record.kind != "text":
@@ -7029,59 +7121,52 @@ class ChatService:
         yield {"type": "meta", **meta}
 
         gen_started = time.perf_counter()
-        first_token_at = None
         token_count = 0
-        content: list[str] = []
         usage = None
         cancelled = False
-        established = False
-        # Cross-chunk masking: raw provider tokens are never emitted
-        # verbatim. Everything but a trailing holdback window is masked and
-        # emitted; the window keeps a chunk-split credential whole so the
-        # pattern matches before masking, and is flushed masked at the end.
-        # Session history therefore records only masked text.
-        _mask_pending = ""
 
         logger.info("[STREAM] provider_request_started request_id=%s", rid or "-")
+        # Bounded-buffer sanitized delivery (token streaming was removed
+        # here): raw provider text is collected into a bounded buffer and
+        # ONLY the whole-buffer-masked answer is delivered as one chunk.
+        # Nothing raw reaches the wire, history, meta, sources or logs;
+        # cancel/timeout/overflow discard the buffer and commit nothing.
+        _buf_max = max(1, int(getattr(self._settings, "stream_buffer_max_chars", 20000) or 20000))
+        _buf_timeout = float(getattr(self._settings, "stream_buffer_timeout_seconds", 60.0) or 60.0)
         try:
-            for chunk in provider.stream_chat(
+            _outcome, _raw, _usage, token_count = self._collect_provider_buffer(
+                provider,
                 history + [{"role": "user", "content": prompt}],
                 system=self._general_system_prompt(question, is_local=is_local),
                 max_tokens=budget,
                 cancel_event=cancel_event,
                 request_id=rid,
-            ):
-                if cancel_event and cancel_event.is_set():
-                    cancelled = True
-                    break
-                established = True
-                if chunk.content:
-                    if first_token_at is None:
-                        first_token_at = time.perf_counter()
-                        logger.info(
-                            "[STREAM] first_chunk_received request_id=%s first_token_latency=%.2fs",
-                            rid or "-", first_token_at - gen_started,
-                        )
-                    token_count += 1
-                    _mask_buf = _mask_pending + (chunk.content or "")
-                    if len(_mask_buf) > _STREAM_MASK_HOLDBACK:
-                        _emit = mask_secrets(_mask_buf[:-_STREAM_MASK_HOLDBACK])
-                        _mask_pending = _mask_buf[-_STREAM_MASK_HOLDBACK:]
-                    else:
-                        _emit, _mask_pending = "", _mask_buf
-                    if _emit:
-                        content.append(_emit)
-                        logger.info("[STREAM] chunks_received request_id=%s count=%d", rid or "-", token_count)
-                        yield {"type": "chunk", "content": _emit}
-                        logger.info("[STREAM] chunk_sent request_id=%s count=%d", rid or "-", token_count)
-                if chunk.usage and (chunk.usage.get("output_tokens") or chunk.usage.get("eval_count")):
-                    usage = chunk.usage
-            if not cancelled:
-                _tail = mask_secrets(_mask_pending)
-                _mask_pending = ""
-                if _tail:
-                    content.append(_tail)
-                    yield {"type": "chunk", "content": _tail}
+                max_chars=_buf_max,
+                timeout_seconds=_buf_timeout,
+            )
+            if _usage:
+                usage = _usage
+            if _outcome == "cancelled" or (cancel_event is not None and cancel_event.is_set()):
+                cancelled = True
+            if cancelled:
+                logger.info("[STREAM] generation_cancelled request_id=%s", rid or "-")
+            elif _outcome == "timeout":
+                logger.error("[STREAM] provider_timeout request_id=%s", rid or "-")
+                yield {"type": "error", "message": "مهلت دریافت پاسخ سرویس model تمام شد.",
+                       "code": "provider_timeout", "request_id": rid}
+                return
+            elif _outcome == "overflow":
+                logger.error("[STREAM] buffer_overflow request_id=%s", rid or "-")
+                yield {"type": "error", "message": "حجم پاسخ سرویس model بیش از سقف مجاز است.",
+                       "code": "stream_buffer_overflow", "request_id": rid}
+                return
+            else:
+                answer = mask_secrets((_raw or "").strip())
+                if answer:
+                    self._sessions.append(session_id, "user", question)
+                    self._sessions.append(session_id, "assistant", answer)
+                    logger.info("[STREAM] sanitized_chunk_sent request_id=%s", rid or "-")
+                    yield {"type": "chunk", "content": answer}
                 logger.info("[STREAM] provider_stream_completed request_id=%s", rid or "-")
         except GeneratorExit:
             # Client disconnected (browser abort / Stop) -> stop asking Ollama.
@@ -7091,31 +7176,30 @@ class ChatService:
             raise
         except httpx.HTTPStatusError as exc:
             code = getattr(exc.response, "status_code", None)
-            detail = (
-                f"مدل «{resolved_model}» در Ollama نصب نیست. ابتدا آن را pull کنید."
-                if is_local and code == 404
-                else f"خطای { 'Ollama' if is_local else 'Cloud' } (HTTP {code}): {exc}"
-            )
-            logger.error("[STREAM] error id=%s %s", rid or "-", exc)
-            yield {"type": "error", "detail": detail}
+            if is_local and code == 404:
+                detail = f"مدل «{resolved_model}» در Ollama نصب نیست. ابتدا آن را pull کنید."
+                err_code = "model_not_installed"
+            else:
+                detail = "خطای سرویس model. لطفاً دوباره تلاش کنید."
+                err_code = "model_http_error"
+            logger.error("[STREAM] error id=%s type=%s", rid or "-", type(exc).__name__)
+            yield {"type": "error", "message": detail, "code": err_code, "request_id": rid}
             return
         except httpx.ConnectError as exc:
-            logger.error("[STREAM] error id=%s connect %s", rid or "-", exc)
-            yield {"type": "error", "detail": "اتصال به سرویس model برقرار نشد. مطمئن شوید سرویس روشن است."}
+            logger.error("[STREAM] error id=%s type=%s", rid or "-", type(exc).__name__)
+            yield {"type": "error", "message": "اتصال به سرویس model برقرار نشد. مطمئن شوید سرویس روشن است.",
+                   "code": "model_connect_error", "request_id": rid}
             return
         except httpx.ReadTimeout as exc:
-            logger.error("[STREAM] error id=%s read-timeout %s", rid or "-", exc)
-            yield {"type": "error", "detail": "مهلت خواندن پاسخ سرویس model تمام شد."}
+            logger.error("[STREAM] error id=%s type=%s", rid or "-", type(exc).__name__)
+            yield {"type": "error", "message": "مهلت خواندن پاسخ سرویس model تمام شد.",
+                   "code": "model_timeout", "request_id": rid}
             return
         except httpx.RemoteProtocolError as exc:
-            logger.error("[STREAM] error id=%s remote-disconnect %s", rid or "-", exc)
-            yield {"type": "error", "detail": "سرویس model اتصال را ناگهانی قطع کرد."}
+            logger.error("[STREAM] error id=%s type=%s", rid or "-", type(exc).__name__)
+            yield {"type": "error", "message": "سرویس model اتصال را ناگهانی قطع کرد.",
+                   "code": "model_disconnect", "request_id": rid}
             return
-        finally:
-            answer = "".join(content).strip()
-            if answer:
-                self._sessions.append(session_id, "user", question)
-                self._sessions.append(session_id, "assistant", answer)
 
         gen_duration = time.perf_counter() - gen_started
         tokens_per_sec = (token_count / gen_duration) if gen_duration > 0 and token_count else 0.0

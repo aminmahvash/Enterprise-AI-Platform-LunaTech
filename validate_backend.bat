@@ -78,6 +78,26 @@ echo === test_phase3_reopened ===
 call :RECORD_RESULT "test_phase3_reopened" %ERRORLEVEL%
 
 echo.
+echo === test_phase3_verify ===
+"%PYEXE%" backend\test_phase3_verify.py
+call :RECORD_RESULT "test_phase3_verify" %ERRORLEVEL%
+
+echo.
+echo === test_phase3_session ===
+"%PYEXE%" backend\test_phase3_session.py
+call :RECORD_RESULT "test_phase3_session" %ERRORLEVEL%
+
+echo.
+echo === test_phase3_stream ===
+"%PYEXE%" backend\test_phase3_stream.py
+call :RECORD_RESULT "test_phase3_stream" %ERRORLEVEL%
+
+echo.
+echo === test_phase3_errors ===
+"%PYEXE%" backend\test_phase3_errors.py
+call :RECORD_RESULT "test_phase3_errors" %ERRORLEVEL%
+
+echo.
 echo === git diff --check ===
 git diff --check
 call :RECORD_RESULT "git diff --check" %ERRORLEVEL%

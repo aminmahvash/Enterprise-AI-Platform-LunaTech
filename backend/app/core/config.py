@@ -233,6 +233,25 @@ class Settings(BaseSettings):
     # JSON Lines structured log for every question handled by the agent.
     sql_agent_log_path: str = str(PROJECT_ROOT / "data" / "logs" / "sql_agent.jsonl")
 
+    # -- Streaming sanitized delivery (interim conservative defaults) --
+    # The provider stream path buffers raw model text and delivers only the
+    # whole-buffer-masked answer (see ChatService provider section). These
+    # caps are a documented interim decision: no magic numbers live in the
+    # service/router; tune them with deployment evidence.
+    # Max raw provider characters retained per stream (chars).
+    stream_buffer_max_chars: int = 20000
+    # Wall-clock budget (seconds) for collecting one provider stream.
+    stream_buffer_timeout_seconds: float = 60.0
+    # Handoff queue between the SSE producer thread and the response
+    # generator (events, not chars).
+    stream_queue_maxsize: int = 100
+    # Timeout (seconds) for one handoff put/get slice.
+    stream_queue_timeout_seconds: float = 5.0
+    # Concurrent live streams per process; exhaustion fails closed (503).
+    stream_max_concurrent: int = 32
+    # Timeout (seconds) to acquire a stream slot.
+    stream_slot_timeout_seconds: float = 5.0
+
     @property
     def sql_server_address(self) -> str:
         """host[,port] fragment used by the ODBC server attribute."""

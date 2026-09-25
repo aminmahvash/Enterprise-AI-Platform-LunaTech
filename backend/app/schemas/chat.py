@@ -62,5 +62,6 @@ class ChatResponse(BaseModel):
     provider: str = ""
     model: str = ""
     session_id: str = ""
+    request_id: str = ""
     progress: str = ""
     elapsed_ms: int = 0
