@@ -446,7 +446,9 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
         except GeneratorExit:
             # Framework cancellation (e.g. client disconnect): propagate to
             # the producer as cancellation and run owner-checked cleanup.
-            logger.info("[STREAM] client_aborted request_id=%s", request_id)
+            # The disconnect is observed HERE (framework-owned); the pump
+            # observes it via the shared cancel event between stages/lines.
+            logger.info("[STREAM] cancel_requested request_id=%s source=client_aborted outcome=signalled", request_id)
             cancel_event.set()
             raise
         except ValueError as exc:
@@ -487,17 +489,23 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
 
 @router.post("/stream/{request_id}/cancel")
 def cancel_chat_stream(request_id: str):
-    """Abort a live Ollama stream and release its request state.
+    """Signal a live stream to stop (shared cancellation event).
 
     Cancelling only signals the run's own cancel event; it is not proof
-    that generation already stopped (see the stream contract).
+    that generation already stopped -- the pump's worker_exited /
+    lease_released logs are the proof. After cancellation no new
+    SQL/RAG/fallback or provider request starts for that run.
     """
     with _STREAM_LOCK:
         entry = _ACTIVE_STREAMS.get(request_id)
     event = entry.get("event") if isinstance(entry, dict) else None
     if event is None:
+        logger.info("[STREAM] cancel_requested request_id=%s outcome=no_such_run", request_id)
         return {"cancelled": False, "request_id": request_id}
+    already = event.is_set()
     event.set()
+    logger.info("[STREAM] cancel_requested request_id=%s outcome=signalled already_set=%s",
+                request_id, str(bool(already)).lower())
     return {"cancelled": True, "request_id": request_id}
 
 

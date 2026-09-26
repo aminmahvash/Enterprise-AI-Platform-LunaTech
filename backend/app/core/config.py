@@ -95,6 +95,15 @@ class Settings(BaseSettings):
     # leaves abandoned pumps unbounded. 90 is a test assumption (prefill up
     # to ~60s), not a measurement. Exposed as OLLAMA_READ_TIMEOUT.
     ollama_read_timeout: int = 90
+    # Explicit DEVELOPMENT-ONLY unlimited wait for local Ollama on CPU.
+    # Default OFF. When True AND the selected provider is local Ollama:
+    #   - the provider-buffer collection deadline is disabled (None), and
+    #   - the HTTP read timeout on the normal + streaming paths is disabled
+    #     (read=None) while the connect timeout is preserved.
+    # It never affects cloud providers or the default behaviour.
+    # Exposed as OLLAMA_DEV_UNLIMITED_WAIT. WARNING: dev only, never enable
+    # in production: a hung model then holds its slot indefinitely.
+    ollama_dev_unlimited_wait: bool = False
     # Optional value forwarded to Ollama's ``keep_alive`` request field.
     # Must be a duration with a UNIT (e.g. "15m", "1h", "24h") or "0".
     # NOTE: this Ollama build REJECTS the unitless "-1" (→ HTTP 400

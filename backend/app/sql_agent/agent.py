@@ -40,7 +40,19 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import Settings, get_settings
-from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
+from app.services.gates import (
+    ProviderBusy,
+    ProviderCancelled,
+    ProviderWaitTimeout,
+    provider_call,
+)
+
+
+def _is_cancelled(cancel_event) -> bool:
+    try:
+        return bool(cancel_event is not None and cancel_event.is_set())
+    except Exception:  # noqa: BLE001 - foreign event objects must not break staging
+        return False
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.sql_agent import prompts
 from app.sql_agent.executor import ExecutionResult, SqlExecutor
@@ -171,6 +183,7 @@ class SqlAgent:
         history: list[dict[str, str]] | None = None,
         start_date: str | None = None,
         end_date: str | None = None,
+        cancel_event=None,
     ) -> dict[str, Any] | None:
         today_g, today_j = _today_context()
         history_text = self._history_text(session_id, history)
@@ -183,59 +196,91 @@ class SqlAgent:
             )
         started = time.perf_counter()
         logger.info(
-            "[SQL_AGENT] generation_started request_id=%s provider=%s model=%s",
+            "[SQL_AGENT] generation_started request_id=%s stage=generate provider=%s model=%s",
             run_log.request_id or "-", getattr(provider, "name", "-") or "-",
             getattr(provider, "model", "") or "-",
         )
+        if _is_cancelled(cancel_event):
+            logger.info(
+                "[SQL_AGENT] cancel_requested request_id=%s stage=generate outcome=cancelled",
+                run_log.request_id or "-",
+            )
+            raise ProviderCancelled()
         try:
-            with provider_call("sql-agent-generate"):
+            with provider_call("sql-agent-generate", cancel_event=cancel_event):
                 resp = provider.generate(
                     question,
                     system=system,
                     max_tokens=self._settings.sql_agent_sql_max_tokens,
                     json_mode=True,
                 )
-        except (ProviderBusy, ProviderWaitTimeout):
+        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled):
             raise
         except Exception as exc:  # noqa: BLE001
+            # Safe log: request/stage/outcome/type/timing only. Never the
+            # question, prompt, SQL text or raw model content.
             logger.error(
-                "[SQL_AGENT] generation_failed request_id=%s elapsed_ms=%d error=%s",
-                run_log.request_id or "-", int((time.perf_counter() - started) * 1000), exc,
+                "[SQL_AGENT] stage_failed request_id=%s stage=generate outcome=generation_failed "
+                "exc_type=%s elapsed_ms=%d",
+                run_log.request_id or "-", type(exc).__name__,
+                int((time.perf_counter() - started) * 1000),
             )
             run_log.add_llm_call()
             return None
         parsed = _extract_json(resp.content or "")
         logger.info(
-            "[SQL_AGENT] generation_completed request_id=%s elapsed_ms=%d status=%s",
+            "[SQL_AGENT] generation_completed request_id=%s stage=generate outcome=%s "
+            "elapsed_ms=%d raw_chars=%d",
             run_log.request_id or "-",
-            int((time.perf_counter() - started) * 1000),
             "parsed" if parsed is not None else "unparsable",
+            int((time.perf_counter() - started) * 1000),
+            len(resp.content or ""),
         )
         run_log.add_llm_call(resp.usage)
         if parsed is None:
-            logger.warning("[SQL_AGENT] generation returned no parsable JSON: %r", (resp.content or "")[:300])
+            # Shape only: raw model text never reaches logs.
+            logger.warning(
+                "[SQL_AGENT] generation_unparsable request_id=%s stage=generate outcome=parse_failure raw_chars=%d",
+                run_log.request_id or "-", len(resp.content or ""),
+            )
         return parsed
 
-    def _call_repair(self, provider, sql_text: str, error: str, run_log: SqlAgentRunLog) -> dict[str, Any] | None:
+    def _call_repair(self, provider, sql_text: str, error: str, run_log: SqlAgentRunLog,
+                     cancel_event=None) -> dict[str, Any] | None:
         prompt = prompts.build_repair_prompt(sql_text, error)
+        started = time.perf_counter()
+        if _is_cancelled(cancel_event):
+            logger.info(
+                "[SQL_AGENT] cancel_requested request_id=%s stage=repair outcome=cancelled",
+                run_log.request_id or "-",
+            )
+            raise ProviderCancelled()
         try:
-            with provider_call("sql-agent-repair"):
+            with provider_call("sql-agent-repair", cancel_event=cancel_event):
                 resp = provider.generate(
                     prompt,
                     system=None,
                     max_tokens=self._settings.sql_agent_repair_max_tokens,
                     json_mode=True,
                 )
-        except (ProviderBusy, ProviderWaitTimeout):
+        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled):
             raise
         except Exception as exc:  # noqa: BLE001
-            logger.error("[SQL_AGENT] repair LLM call failed: %s", exc)
+            logger.error(
+                "[SQL_AGENT] stage_failed request_id=%s stage=repair outcome=generation_failed "
+                "exc_type=%s elapsed_ms=%d",
+                run_log.request_id or "-", type(exc).__name__,
+                int((time.perf_counter() - started) * 1000),
+            )
             run_log.add_llm_call()
             return None
         run_log.add_llm_call(resp.usage)
         parsed = _extract_json(resp.content or "")
         if parsed is None:
-            logger.warning("[SQL_AGENT] repair returned no parsable JSON: %r", (resp.content or "")[:300])
+            logger.warning(
+                "[SQL_AGENT] generation_unparsable request_id=%s stage=repair outcome=parse_failure raw_chars=%d",
+                run_log.request_id or "-", len(resp.content or ""),
+            )
         return parsed
 
     # ------------------------------------------------------------ validation
@@ -319,7 +364,14 @@ class SqlAgent:
             raise SqlValidationError("فیلتر بازه مؤثر باید به‌صورت کامل در SQL incident باشد.")
         return bound, params
 
-    def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog, start_date=None, end_date=None) -> list[ExecutionResult]:
+    def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog, start_date=None, end_date=None,
+                       cancel_event=None) -> list[ExecutionResult]:
+        if _is_cancelled(cancel_event):
+            logger.info(
+                "[SQL_AGENT] cancel_requested request_id=%s stage=execute outcome=cancelled",
+                run_log.request_id or "-",
+            )
+            raise ProviderCancelled()
         executable = [self._bind_effective_range(sql, start_date, end_date) for sql in bounded_sql]
         # Keep compatibility with existing executor implementations/test fakes
         # when no range parameters are needed.
@@ -338,6 +390,7 @@ class SqlAgent:
         history: list[dict[str, str]] | None = None,
         start_date: str | None = None,
         end_date: str | None = None,
+        cancel_event=None,
     ) -> dict[str, Any]:
         """Run the full bounded pipeline for one free-form question.
 
@@ -345,11 +398,28 @@ class SqlAgent:
         dicts) forwarded from the chat layer so follow-up questions are
         interpreted against the previous turn, not as a brand-new request.
 
+        ``cancel_event`` (optional threading.Event, shared with the HTTP/SSE
+        layer): checked before every stage (generate/retry/validate/execute/
+        repair). After cancellation no new provider or SQL work starts; the
+        result carries ``status="cancelled"`` (never the secure-query
+        failure message) so callers can skip fallbacks and history writes.
+
         Returns ``{"answer": str, "clarify": Optional[str], "meta": {...}}``.
-        Never raises: every failure path returns a clean Persian message.
+        Capacity/cancellation paths raise nothing but are NEVER mapped to
+        the secure-query failure message: busy/wait-timeout/cancelled each
+        carry their own status and user text.
         """
         rid = request_id or ""
         run_log = SqlAgentRunLog(question=question, session_id=session_id, request_id=rid)
+
+        if _is_cancelled(cancel_event):
+            logger.info(
+                "[SQL_AGENT] cancel_requested request_id=%s stage=entry outcome=cancelled",
+                rid or "-",
+            )
+            record = run_log.finish(answer="", status="cancelled")
+            write_run_log(record, self._settings)
+            return self._result("", None, rid, status="cancelled")
 
         if not self._settings.sql_agent_enabled:
             record = run_log.finish(answer=_FAILURE_MESSAGE, status="disabled")
@@ -366,12 +436,44 @@ class SqlAgent:
         # If the slot is already spent and the error persists, no third call is
         # made -- the user gets the clean Persian failure message. Final ceiling:
         # 2 LLM calls total; at most 2 execution rounds of <=3 queries each.
-        parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date)
+        # Cancellation or capacity errors never consume the correction slot
+        # and never fall through to a second call: they return immediately.
+        try:
+            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event)
+        except ProviderCancelled:
+            record = run_log.finish(answer="", status="cancelled")
+            write_run_log(record, self._settings)
+            return self._result("", None, rid, status="cancelled")
+        except ProviderBusy:
+            record = run_log.finish(answer="", status="provider_busy")
+            write_run_log(record, self._settings)
+            return self._result(ProviderBusy.message, None, rid, status="provider_busy")
+        except ProviderWaitTimeout:
+            record = run_log.finish(answer="", status="provider_wait_timeout")
+            write_run_log(record, self._settings)
+            return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout")
         correction_used = False
         if parsed is None:
+            if _is_cancelled(cancel_event):
+                record = run_log.finish(answer="", status="cancelled")
+                write_run_log(record, self._settings)
+                return self._result("", None, rid, status="cancelled")
             correction_used = True
             logger.info("[SQL_AGENT] malformed JSON on generation; spending correction slot on retry request_id=%s", rid or "-")
-            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date)
+            try:
+                parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event)
+            except ProviderCancelled:
+                record = run_log.finish(answer="", status="cancelled")
+                write_run_log(record, self._settings)
+                return self._result("", None, rid, status="cancelled")
+            except ProviderBusy:
+                record = run_log.finish(answer="", status="provider_busy")
+                write_run_log(record, self._settings)
+                return self._result(ProviderBusy.message, None, rid, status="provider_busy")
+            except ProviderWaitTimeout:
+                record = run_log.finish(answer="", status="provider_wait_timeout")
+                write_run_log(record, self._settings)
+                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout")
         if parsed is None or not isinstance(parsed, dict):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="generation_failed")
@@ -402,6 +504,16 @@ class SqlAgent:
             return self._result("", None, rid, status=f"routed_{intent.lower()}", intent=intent, answer_type=answer_type)
 
         # ---- validate + execute (round 1) -----------------------------------------------
+        # Cancellation is checked before validation/execution so a Stop or
+        # disconnect never starts new SQL work.
+        if _is_cancelled(cancel_event):
+            logger.info(
+                "[SQL_AGENT] cancel_requested request_id=%s stage=validate outcome=cancelled",
+                rid or "-",
+            )
+            record = run_log.finish(answer="", status="cancelled")
+            write_run_log(record, self._settings)
+            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type)
         bounded_sql = self._validate_batch(queries, run_log)
         if bounded_sql is None:
             answer = _FAILURE_MESSAGE
@@ -409,7 +521,12 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return self._result(answer, None, rid, status="validation_rejected", intent=intent, answer_type=answer_type)
 
-        results = self._execute_batch(bounded_sql, run_log, start_date, end_date)
+        try:
+            results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event)
+        except ProviderCancelled:
+            record = run_log.finish(answer="", status="cancelled")
+            write_run_log(record, self._settings)
+            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
 
         # ---- execution error -> repair only if the correction slot is free ----
         if any(not r.ok for r in results):
@@ -419,11 +536,28 @@ class SqlAgent:
                 record = run_log.finish(answer=answer, status="execution_failed")
                 write_run_log(record, self._settings)
                 return self._result(answer, None, rid, status="execution_failed", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+            if _is_cancelled(cancel_event):
+                record = run_log.finish(answer="", status="cancelled")
+                write_run_log(record, self._settings)
+                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
             failed = next(r for r in results if not r.ok)
-            answer, results, bounded_sql, status = self._repair_round(
-                provider, bounded_sql, failed, run_log, rid, intent, answer_type,
-                start_date, end_date,
-            )
+            try:
+                answer, results, bounded_sql, status = self._repair_round(
+                    provider, bounded_sql, failed, run_log, rid, intent, answer_type,
+                    start_date, end_date, cancel_event=cancel_event,
+                )
+            except ProviderCancelled:
+                record = run_log.finish(answer="", status="cancelled")
+                write_run_log(record, self._settings)
+                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+            except ProviderBusy:
+                record = run_log.finish(answer="", status="provider_busy")
+                write_run_log(record, self._settings)
+                return self._result(ProviderBusy.message, None, rid, status="provider_busy", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+            except ProviderWaitTimeout:
+                record = run_log.finish(answer="", status="provider_wait_timeout")
+                write_run_log(record, self._settings)
+                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
             if status:
                 return self._result(answer, None, rid, status=status, intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
 
@@ -455,12 +589,17 @@ class SqlAgent:
         answer_type: str,
         start_date: str | None = None,
         end_date: str | None = None,
+        cancel_event=None,
     ) -> tuple[str, list[ExecutionResult], list[str], str]:
-        """Exactly one repair round: LLM call #2 + one more execution round."""
+        """Exactly one repair round: LLM call #2 + one more execution round.
+
+        Capacity/cancellation errors propagate (never swallowed into
+        execution_failed) so the caller maps them to distinct outcomes.
+        """
         repair_error = failed_result.error
         if start_date and end_date:
             repair_error += f"; preserve mandatory CreatedOn range [{start_date}, {end_date})"
-        repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log)
+        repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log, cancel_event=cancel_event)
         queries = self._extract_queries(repaired)
         if not queries:
             answer = _FAILURE_MESSAGE
@@ -475,7 +614,7 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return answer, [], previous_sql, "validation_rejected"
 
-        results = self._execute_batch(bounded_sql, run_log, start_date, end_date)
+        results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event)
         if any(not r.ok for r in results):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="execution_failed")

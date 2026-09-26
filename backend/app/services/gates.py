@@ -259,13 +259,30 @@ class ProviderWaitTimeout(Exception):
     message = "نوبت تولید مدل در مهلت مقرر آزاد نشد. لطفاً دوباره تلاش کنید."
 
 
-def provider_call(kind: str = ""):
+class ProviderCancelled(Exception):
+    """Acquisition observed cancellation while waiting (stable code).
+
+    Distinct from busy/timeout: the caller asked to stop (disconnect,
+    Stop, deadline propagation), so no retry or silent fallback may
+    follow. Raised only from :func:`provider_call` /
+    :func:`acquire_provider` paths that were given a cancel event.
+    """
+
+    code = "provider_cancelled"
+    message = "درخواست لغو شد؛ تولید جدیدی آغاز نشد."
+
+
+def provider_call(kind: str = "", cancel_event=None):
     """Context manager holding one provider unit for model work.
 
     Same-thread nesting is free (internal retries/fallbacks never deadlock
     on their own outer slot and consume no extra capacity). Cross-thread
     handoff (collector -> pump) must NOT use this manager: acquire
     explicitly with :func:`acquire_provider` and transfer ownership.
+
+    ``cancel_event`` (optional threading.Event) is forwarded to the gate
+    wait: a cancelled wait raises :class:`ProviderCancelled` (distinct
+    from busy/timeout) instead of granting a unit.
     """
     @contextmanager
     def _scope():
@@ -273,11 +290,13 @@ def provider_call(kind: str = ""):
         if getattr(gate._local, "depth", 0) > 0:
             yield None  # nested: free, consumes nothing, releases nothing
             return
-        lease, outcome = acquire_provider(kind or "provider")
+        lease, outcome = acquire_provider(kind or "provider", cancel_event=cancel_event)
         if outcome == "busy":
             raise ProviderBusy()
         if outcome == "timeout":
             raise ProviderWaitTimeout()
+        if outcome == "cancelled":
+            raise ProviderCancelled()
         gate._local.depth = 1
         try:
             yield lease

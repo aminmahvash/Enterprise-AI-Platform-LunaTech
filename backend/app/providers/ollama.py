@@ -31,12 +31,16 @@ def iter_capped_lines(raw_lines, line_cap_bytes: int):
     """Yield transport lines with a hard per-line byte cap, applied BEFORE
     unbounded accumulation.
 
-    ``raw_lines`` is an iterable of text fragments as produced incrementally
-    while reading the transport. Bytes are counted as UTF-8 of the decoded
-    text held so far; a line (newline-terminated or trailing) exceeding the
-    cap raises :class:`LineTooLongError` instead of being truncated or
-    delivered partially. Split multibyte sequences are safe: callers only
-    ever see complete lines joined on success.
+    ``raw_lines`` is an iterable of RAW text fragments as produced
+    incrementally while reading the transport (e.g. httpx
+    ``iter_text()``), WITH newline characters intact. Pre-split iterables
+    whose lines lack terminators (e.g. httpx ``iter_lines()`` on 0.28.1)
+    must NOT be passed: without ``\\n`` no line ever completes mid-stream
+    and everything is held until end-of-stream. Bytes are counted as UTF-8
+    of the decoded text held so far; a line (newline-terminated or
+    trailing) exceeding the cap raises :class:`LineTooLongError` instead
+    of being truncated or delivered partially. Split multibyte sequences
+    are safe: callers only ever see complete lines joined on success.
     """
     pending: list[str] = []
     pending_bytes = 0
@@ -75,8 +79,21 @@ class OllamaProvider(ModelProvider):
     def _endpoint(self) -> str:
         return f"{self._settings.ollama_base_url.rstrip('/')}/api/chat"
 
-    def _timeout(self) -> float | None:
-        # 0 => wait indefinitely (no artificial cut for slow CPU inference).
+    def _dev_unlimited_wait(self) -> bool:
+        """Explicit dev-only unlimited wait, local Ollama only.
+
+        True only when ``ollama_dev_unlimited_wait`` is enabled (default
+        False). Callers additionally require the selected provider to be
+        local; this helper alone never widens scope to cloud providers.
+        """
+        return bool(getattr(self._settings, "ollama_dev_unlimited_wait", False)) is True
+
+    def _timeout(self) -> float | httpx.Timeout | None:
+        # Default behaviour unchanged: 0 => wait indefinitely.
+        if self._dev_unlimited_wait():
+            # Dev-only: read unlimited, connect still fails fast.
+            connect = self._settings.ollama_connect_timeout
+            return httpx.Timeout(connect=connect, write=connect, pool=connect, read=None)
         return None if self._settings.ollama_timeout == 0 else self._settings.ollama_timeout
 
     def _stream_timeout(self) -> httpx.Timeout:
@@ -85,8 +102,12 @@ class OllamaProvider(ModelProvider):
         - connect: short, so a down Ollama fails fast instead of hanging.
         - read: large/configurable (0 => never cut) so slow chunks between
           tokens are never interpreted as a timeout.
+        - dev-only (``ollama_dev_unlimited_wait``): read is forced to None
+          while connect is preserved.
         """
         connect = self._settings.ollama_connect_timeout
+        if self._dev_unlimited_wait():
+            return httpx.Timeout(connect=connect, write=connect, pool=connect, read=None)
         read = None if self._settings.ollama_read_timeout == 0 else self._settings.ollama_read_timeout
         return httpx.Timeout(connect=connect, write=connect, pool=connect, read=read)
 
@@ -249,11 +270,39 @@ class OllamaProvider(ModelProvider):
                 try:
                     line_cap = max(1, int(getattr(self._settings, "provider_frame_or_line_max_bytes",
                                                   262144) or 262144))
-                    for line in iter_capped_lines(resp.iter_lines(), line_cap):
+                    # Cooperative cancellation: observed BETWEEN transport
+                    # lines. A read blocked inside the body iterator
+                    # (headers / first body byte / next chunk gap) is
+                    # bounded by the configured connect/read timeouts, not
+                    # by this flag -- cross-thread close of the sync httpx
+                    # response is NOT attempted (not guaranteed thread-safe
+                    # on httpx 0.28.1), so cancel latency there equals the
+                    # transport timeout.
+                    # NOTE: the wrapper takes ``iter_text()`` (raw text
+                    # chunks WITH newlines), never bare ``iter_lines()``:
+                    # httpx 0.28.1 strips the trailing newline per line, so
+                    # a newline-waiting framer fed with iter_lines() would
+                    # hold EVERY line until end-of-stream (first-chunk
+                    # timing lost; a mid-stream timeout would discard all
+                    # received deltas instead of reporting them promptly).
+                    # The iter_lines branch below exists ONLY for old test
+                    # fakes without iter_text: stripped lines are
+                    # re-terminated so framing stays prompt there too.
+                    if hasattr(resp, "iter_text"):
+                        _raw_text = resp.iter_text()
+                    else:  # pragma: no cover - legacy test doubles only
+                        def _raw_text():
+                            for fragment in resp.iter_lines():
+                                text = fragment if isinstance(fragment, str) else str(fragment)
+                                yield text if text.endswith("\n") else text + "\n"
+                        _raw_text = _raw_text()
+                    for line in iter_capped_lines(_raw_text, line_cap):
                         if kwargs.get("cancel_event") and kwargs["cancel_event"].is_set():
-                            # Closing the response context aborts Ollama's
-                            # active generation instead of hiding its output.
-                            logger.info("Ollama stream cancelled for %s", self._model)
+                            logger.info(
+                                "[STREAM] ollama_cancel_observed request_id=%s model=%s elapsed_ms=%d",
+                                request_id, self._model,
+                                int((time.perf_counter() - request_started) * 1000),
+                            )
                             return
                         if not line:
                             continue
@@ -294,26 +343,33 @@ class OllamaProvider(ModelProvider):
 
     @staticmethod
     def _log_request_error(exc: httpx.HTTPStatusError, payload: dict) -> None:
-        """Log Ollama's error response body + the (truncated) request payload.
+        """Log Ollama's error shape without prompt/CRM/raw content.
 
-        Ollama returns important diagnostics in the body (e.g. ``time: missing
-        unit in duration ...`` for a bad keep_alive). Without this, a 400/404
-        surfaces to callers as a bare HTTP status with no cause.
+        Ollama returns diagnostics in the body (e.g. ``time: missing unit
+        in duration ...`` for a bad keep_alive). Only the error body
+        (server diagnostic, bounded) and payload SHAPE (message count,
+        char counts, option keys) are logged -- never message text.
         """
         try:
-            body = (getattr(exc.response, "text", "") or "")[:1000]
+            body = (getattr(exc.response, "text", "") or "")[:500]
         except Exception:  # noqa: BLE001 - best-effort body capture
             body = ""
         try:
-            payload_text = json.dumps(payload, ensure_ascii=False)[:2000]
-        except Exception:  # noqa: BLE001 - payload may contain non-serialisable values
-            payload_text = repr(payload)[:2000]
+            messages = payload.get("messages") or []
+            shape = (
+                f"messages={len(messages)} "
+                f"chars={sum(len(str(m.get('content') or '')) for m in messages if isinstance(m, dict))} "
+                f"options={sorted((payload.get('options') or {}).keys())} "
+                f"stream={payload.get('stream')}"
+            )
+        except Exception:  # noqa: BLE001 - shape logging is best-effort
+            shape = "messages=?"
         logger.error(
-            "[OLLAMA] http_error model=%s status=%s response=%r payload=%r",
+            "[OLLAMA] http_error model=%s status=%s response=%r payload_shape=%s",
             payload.get("model") or "-",
             getattr(exc.response, "status_code", None),
             body,
-            payload_text,
+            shape,
         )
 
     def _with_model(self, model: str) -> "OllamaProvider":
@@ -323,7 +379,9 @@ class OllamaProvider(ModelProvider):
         url = f"{self._settings.ollama_base_url.rstrip('/')}/api/embed"
         payload = {"model": self._settings.ollama_embedding_model, "input": texts}
         # Embedding is usually fast; keep a sane timeout unless disabled.
-        timeout = self._timeout()
+        # Intentionally independent of ollama_dev_unlimited_wait (chat-only).
+        _raw = self._settings.ollama_timeout
+        timeout = None if _raw == 0 else _raw
         with httpx.Client(timeout=timeout if timeout is not None else 300.0) as client:
             resp = client.post(url, json=payload)
             resp.raise_for_status()

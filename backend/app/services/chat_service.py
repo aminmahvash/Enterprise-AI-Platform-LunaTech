@@ -1706,6 +1706,22 @@ class ChatService:
         # If the question references previous context, keep conversation memory active.
         return any(word in question for word in ["حالا", "بعد", "آن", "همان", "او", "ایشان", "سیب", "چند", "کدام"]) and len(history) > 0
 
+    @staticmethod
+    def _cancel_requested(cancel_event) -> bool:
+        try:
+            return bool(cancel_event is not None and cancel_event.is_set())
+        except Exception:  # noqa: BLE001 - foreign event objects must not break staging
+            return False
+
+    def _cancelled_result(self, session_id: str, request_id: str) -> ChatResult:
+        logger.info("[CHAT] cancel_requested request_id=%s stage=ask outcome=cancelled",
+                    request_id or "-")
+        return ChatResult(
+            answer="", kind="cancelled", sources=[], session_id=session_id,
+            meta={"query_executed": False, "status": "cancelled",
+                  "code": "provider_cancelled", "request_id": request_id or ""},
+        )
+
     def ask(
         self,
         question: str,
@@ -1719,6 +1735,7 @@ class ChatService:
         request_id: str = "",
         date_filter: str | None = None,
         history: list[dict[str, str]] | None = None,
+        cancel_event=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -1877,11 +1894,16 @@ class ChatService:
                 # with no SQL/RAG context at all.
                 is_chat_only = True
             elif route is QuestionRoute.SQL_AGENT:
+                if self._cancel_requested(cancel_event):
+                    return self._cancelled_result(session_id, rid)
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
+                    cancel_event=cancel_event,
                 )
+                if self._cancel_requested(cancel_event):
+                    return self._cancelled_result(session_id, rid)
             else:
                 # Preserves handlers for every deterministic Incident route,
                 # INCIDENT_TEXT_SQL, GLOBAL_SQL_ANALYTICS and HYBRID. Routes
@@ -1933,6 +1955,10 @@ class ChatService:
                 except Exception:  # noqa: BLE001 - meta stamping is best-effort
                     pass
                 return direct_result
+        # Non-stream cancellation gate: after the SQL-agent stage, no new
+        # RAG retrieval or provider work starts once cancelled.
+        if self._cancel_requested(cancel_event):
+            return self._cancelled_result(session_id, rid)
         if not selected_ids or has_image:
             if not has_image:
                 # No-file semantic questions keep their established SQL RAG or
@@ -2233,6 +2259,15 @@ class ChatService:
             session_id=session_id,
         )
 
+    # Terminal SQL-agent statuses whose answers must never enter history:
+    # infrastructure/cancel/timeout/overflow carry no committable content and
+    # the secure-query failure text must not poison the next turn's HISTORY.
+    _SQL_AGENT_NON_COMMITTABLE = frozenset({
+        "cancelled", "provider_busy", "provider_wait_timeout",
+        "generation_failed", "execution_failed", "validation_rejected",
+        "empty_sql",
+    })
+
     def _maybe_answer_sql_agent(
         self,
         question: str,
@@ -2243,6 +2278,7 @@ class ChatService:
         model_override: str | None = None,
         request_id: str = "",
         effective_range=None,
+        cancel_event=None,
     ) -> ChatResult | None:
         """Run SQL-Agent for A1's default route and consume its intent safely.
 
@@ -2251,8 +2287,23 @@ class ChatService:
         the selected-file/document RAG flow below remains the actual document
         answer producer. ``DATA`` and ``clarify`` are terminal: a data request
         must never silently fall through to top-K RAG/general chat.
+
+        Outcome mapping (never collapse infra into the secure-query text):
+        busy/wait-timeout/cancelled keep their own status, user text and
+        kind; only validation/parse/execution failures use the secure-query
+        message. Failure/cancelled answers are never appended to history.
         """
+        from app.services.gates import ProviderBusy, ProviderCancelled, ProviderWaitTimeout
+
         rid = request_id or ""
+        if cancel_event is not None and cancel_event.is_set():
+            logger.info("[SQL_AGENT] cancel_requested request_id=%s stage=entry outcome=cancelled", rid or "-")
+            return ChatResult(
+                answer="", kind="sql_agent_cancelled", sources=[],
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "cancelled"},
+                session_id=session_id,
+            )
         try:
             payload = self._sql_agent().answer(
                 question,
@@ -2262,18 +2313,62 @@ class ChatService:
                 history=history,
                 start_date=effective_range.start_iso if effective_range else None,
                 end_date=effective_range.end_iso if effective_range else None,
+                cancel_event=cancel_event,
+            )
+        except ProviderCancelled:
+            logger.info("[SQL_AGENT] stage_cancelled request_id=%s stage=agent outcome=cancelled", rid or "-")
+            return ChatResult(
+                answer="", kind="sql_agent_cancelled", sources=[],
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "cancelled"},
+                session_id=session_id,
+            )
+        except ProviderBusy as exc:
+            logger.error("[SQL_AGENT] stage_failed request_id=%s stage=agent outcome=provider_busy exc_type=%s",
+                         rid or "-", type(exc).__name__)
+            return ChatResult(
+                answer=exc.message, kind="sql_agent_unavailable", sources=[],
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "provider_busy",
+                      "code": getattr(exc, "code", "provider_busy")},
+                session_id=session_id,
+            )
+        except ProviderWaitTimeout as exc:
+            logger.error("[SQL_AGENT] stage_failed request_id=%s stage=agent outcome=provider_wait_timeout exc_type=%s",
+                         rid or "-", type(exc).__name__)
+            return ChatResult(
+                answer=exc.message, kind="sql_agent_unavailable", sources=[],
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "provider_wait_timeout",
+                      "code": getattr(exc, "code", "provider_wait_timeout")},
+                session_id=session_id,
             )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("[SQL_AGENT] pipeline failed request_id=%s %s", rid or "-", exc)
+            # Safe log: type only; question/SQL/raw internals never logged.
+            logger.warning("[SQL_AGENT] pipeline failed request_id=%s exc_type=%s",
+                           rid or "-", type(exc).__name__)
             return ChatResult(
                 answer="متأسفانه این سؤال با پرس‌وجوی امن قابل پاسخ‌گویی نبود. لطفاً سؤال را واضح‌تر یا با جزئیات بیشتر مطرح کنید.",
                 kind="sql_agent_unavailable",
                 sources=[],
-                meta={"source_type": "sql_agent", "request_id": rid, "query_executed": False},
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "pipeline_failed",
+                      "exc_type": type(exc).__name__},
                 session_id=session_id,
             )
 
         meta = payload.get("meta") or {}
+        status = str(meta.get("status") or "")
+        # Capacity/cancelled payloads from the agent keep their own user text
+        # (never the secure-query message) and never touch history/fallbacks.
+        if status in ("provider_busy", "provider_wait_timeout", "cancelled"):
+            kind = "sql_agent_cancelled" if status == "cancelled" else "sql_agent_unavailable"
+            return ChatResult(
+                answer=payload.get("answer") or "", kind=kind, sources=[],
+                table=None, meta=meta,
+                retrieved_count=int(meta.get("row_count") or 0),
+                session_id=session_id,
+            )
         intent = str(meta.get("intent") or "").upper()
         clarify = payload.get("clarify")
         if intent in {"CHAT", "DOCS"} and not clarify:
@@ -2283,7 +2378,12 @@ class ChatService:
         if effective_range and effective_range.start and not clarify:
             answer = self._range_result(answer, effective_range, empty=int(meta.get("row_count") or 0) == 0 and bool(meta.get("query_executed")))
             meta["effective_range"] = {"start_date": effective_range.start_iso, "end_date": effective_range.end_iso, "label": effective_range.label}
-        if answer:
+        # Commit only real answers: failure/cancel/timeout/overflow text
+        # (including the secure-query message) must not enter history.
+        # ``clarify`` prompts and ``done`` DATA answers commit; every other
+        # status (generation/execution/validation failures, empty_sql,
+        # busy/wait-timeout/cancelled) commits nothing.
+        if answer and (clarify or status == "done"):
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer)
         return ChatResult(
@@ -6727,7 +6827,7 @@ class ChatService:
     @staticmethod
     def _collect_provider_buffer(provider, messages, system, max_tokens,
                                  cancel_event, request_id,
-                                 max_chars: int, timeout_seconds: float,
+                                 max_chars: int, timeout_seconds: float | None,
                                  lease=None, pump_exited=None):
         """Collect one provider stream into a bounded raw buffer (no emission).
 
@@ -6742,7 +6842,12 @@ class ChatService:
         EVERY loop iteration, with queue waits capped at the remaining time
         — continuous chunks cannot starve it. The clock starts at provider
         acquisition (before production work); gate waiting has its own
-        separate cap and never consumes this deadline.
+        separate cap and never consumes this deadline. ``timeout_seconds``
+        may be None to disable the deadline: this is used ONLY for local
+        Ollama when the explicit dev-only ``ollama_dev_unlimited_wait``
+        setting is enabled (default off); None removes just the deadline —
+        queue polling stays bounded (1s slices) so cancellation and pump
+        status are still observed. Never pass None for cloud providers.
 
         Memory (UTF-8 bytes for text, never RSS): per-chunk raw cap,
         running queued-payload total, and the collected-chars cap; over-cap
@@ -6849,19 +6954,36 @@ class ChatService:
         usage = None
         tokens = 0
         outcome = "completed"
-        deadline = _time.monotonic() + max(1.0, float(timeout_seconds))
+        collect_started = _time.monotonic()
+        first_output_at: float | None = None
+        deadline = None if timeout_seconds is None else _time.monotonic() + max(1.0, float(timeout_seconds))
+        cancel_logged = False
         while True:
             if cancel_event is not None and cancel_event.is_set():
                 internal_cancel.set()
                 outcome = "cancelled"
+                if not cancel_logged:
+                    cancel_logged = True
+                    logger.info(
+                        "[STREAM] cancel_requested request_id=%s stage=collect outcome=cancel_requested elapsed_ms=%d",
+                        request_id or "-",
+                        int((_time.monotonic() - collect_started) * 1000),
+                    )
                 break
-            remaining = deadline - _time.monotonic()
-            if remaining <= 0:
-                internal_cancel.set()
-                outcome = "timeout"
-                break
+            if deadline is not None:
+                remaining = deadline - _time.monotonic()
+                if remaining <= 0:
+                    internal_cancel.set()
+                    outcome = "timeout"
+                    break
+                wait = min(1.0, remaining)
+            else:
+                # Dev-unlimited (local Ollama only): no deadline, but polling
+                # stays bounded so cancellation is still observed promptly.
+                # Never an unbounded queue.get/join here.
+                wait = 1.0
             try:
-                item = pending.get(timeout=min(1.0, remaining))
+                item = pending.get(timeout=wait)
             except _queue.Empty:
                 continue
             if item is _END:
@@ -6888,6 +7010,14 @@ class ChatService:
             with queued_lock:
                 queued_bytes["n"] = max(0, queued_bytes["n"] - len(text.encode("utf-8")))
             if text:
+                if first_output_at is None:
+                    first_output_at = _time.monotonic()
+                    # Timing/count only: raw provider text never logged here.
+                    logger.info(
+                        "[STREAM] provider_first_output request_id=%s elapsed_ms=%d",
+                        request_id or "-",
+                        int((first_output_at - collect_started) * 1000),
+                    )
                 tokens += 1
                 parts.append(text)
                 total += len(text)
@@ -6901,6 +7031,35 @@ class ChatService:
                     item_usage.get("output_tokens") or item_usage.get("eval_count")):
                 usage = item_usage
         stop["on"] = True
+        # Bounded, measurable worker shutdown WITHOUT any thread join here
+        # (the collector never blocks on the pump; T9 guards this): the
+        # lease stays with the pump until its finally block runs (after
+        # real worker exit) -- it is never released here for a passing
+        # test. Exit is observed via the pump-owned ``pump_exited`` event
+        # and the lease's ``released`` flag only. Cross-thread close of the
+        # httpx response is deliberately NOT attempted (not guaranteed
+        # thread-safe on the pinned httpx 0.28.1 sync transport -- a
+        # blocked provider read stays bounded by the configured
+        # read/connect timeouts, reported in D).
+        elapsed_ms = int((_time.monotonic() - collect_started) * 1000)
+        exited = bool(pump_exited is not None and pump_exited.is_set())
+        if exited:
+            logger.info(
+                "[STREAM] worker_exited request_id=%s outcome=%s elapsed_ms=%d",
+                request_id or "-", outcome, elapsed_ms,
+            )
+        else:
+            logger.warning(
+                "[STREAM] worker_pending request_id=%s outcome=%s elapsed_ms=%d "
+                "lease_held_by_worker=%s",
+                request_id or "-", outcome, elapsed_ms,
+                str(worker.is_alive()).lower(),
+            )
+        if lease is not None and getattr(lease, "released", False):
+            logger.info(
+                "[STREAM] lease_released request_id=%s outcome=%s elapsed_ms=%d",
+                request_id or "-", outcome, elapsed_ms,
+            )
         return outcome, ("".join(parts) if outcome == "completed" else ""), usage, tokens
 
     def stream_ask(
@@ -6937,7 +7096,7 @@ class ChatService:
                    "sources": [], "session_id": session_id,
                    "meta": {"query_executed": False, "reason": "cancelled_before_start"}}
             yield {"type": "done", "usage": None, "cancelled": True,
-                   "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                   "generation": None}
             return
         turn_version = self._sessions.begin_turn(session_id)
         selected_ids = list(dict.fromkeys(file_ids or []))
@@ -6956,7 +7115,7 @@ class ChatService:
             if _pending_result.answer:
                 yield {"type": "chunk", "content": _pending_result.answer}
             yield {"type": "done", "usage": _pending_result.usage, "cancelled": False,
-                   "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                   "generation": None}
             return
         budget = self._max_tokens_for_question(question, max_tokens)
         effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
@@ -6965,7 +7124,7 @@ class ChatService:
         if effective_range.needs_clarification:
             yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id}
             yield {"type": "chunk", "content": "بازه را مشخص کنید"}
-            yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+            yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
             return
         sources: list[dict] = []
         kind = "general"
@@ -7004,7 +7163,7 @@ class ChatService:
                 else:
                     yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "orphan_slot_fragment"}}
                     yield {"type": "chunk", "content": "لطفاً سؤال را کامل‌تر مطرح کنید."}
-                    yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                    yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                     return
             # Table-aware ellipsis: an opportunity/lead follow-up keeps the
             # previous company; a missing template leaves the direct answer.
@@ -7029,7 +7188,7 @@ class ChatService:
                         yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": _pre.meta}
                         if _pre.answer:
                             yield {"type": "chunk", "content": _pre.answer}
-                        yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                        yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                         return
                 if _has_global_scope(question):
                     logger.info("[STREAM] table slot-fill skipped (explicit global scope)")
@@ -7062,12 +7221,12 @@ class ChatService:
                     if _cont.answer:
                         yield {"type": "chunk", "content": _cont.answer}
                     yield {"type": "done", "usage": _cont.usage, "cancelled": False,
-                           "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                           "generation": None}
                     return
             if route is QuestionRoute.CLARIFY:
                 yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "unrecognized_input"}}
                 yield {"type": "chunk", "content": "متوجه منظورتان نشدم. لطفاً سؤال را واضح‌تر و کامل‌تر مطرح کنید."}
-                yield {"type": "done", "usage": None, "cancelled": False, "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
             if route is QuestionRoute.GENERAL:
                 simple_chat = True
@@ -7086,11 +7245,16 @@ class ChatService:
                 "[STREAM] sql_gen_started request_id=%s route=%s history_turns=%d",
                 rid or "-", route.value, len(history),
             )
+            if self._cancel_requested(cancel_event):
+                logger.info("[STREAM] cancel_requested request_id=%s stage=sql_gen outcome=cancelled", rid or "-")
+                yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
+                return
             if route is QuestionRoute.SQL_AGENT:
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=budget,
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
+                    cancel_event=cancel_event,
                 )
             else:
                 direct_result = self._maybe_answer_incident_sql(
@@ -7099,6 +7263,12 @@ class ChatService:
                     request_id=rid, effective_range=effective_range,
                     turn_version=turn_version,
                 )
+            if self._cancel_requested(cancel_event):
+                # No RAG/fallback/provider work starts after cancellation, and
+                # no second model call follows a cancelled SQL stage.
+                logger.info("[STREAM] cancel_requested request_id=%s stage=sql_gen outcome=cancelled", rid or "-")
+                yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
+                return
             logger.info(
                 "[STREAM] sql_gen_completed request_id=%s elapsed_ms=%d route=%s handled=%s",
                 rid or "-", int((time.perf_counter() - sql_gen_started) * 1000),
@@ -7135,7 +7305,7 @@ class ChatService:
                     if _stream_mismatch.answer:
                         yield {"type": "chunk", "content": _stream_mismatch.answer}
                     yield {"type": "done", "usage": None, "cancelled": False,
-                           "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                           "generation": None}
                     return
                 _mutation = self._commit_conversation_context(session_id, direct_result, turn_version)
                 self._update_control_state(
@@ -7152,9 +7322,13 @@ class ChatService:
                 if direct_result.answer:
                     yield {"type": "chunk", "content": direct_result.answer}
                 yield {"type": "done", "usage": direct_result.usage, "cancelled": False,
-                       "generation": {"tokens": 0, "tokens_per_sec": 0, "duration_s": 0}}
+                       "generation": None}
                 return
 
+        if self._cancel_requested(cancel_event):
+            logger.info("[STREAM] cancel_requested request_id=%s stage=retrieval outcome=cancelled", rid or "-")
+            yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
+            return
         if not selected_ids and not simple_chat:
             # The UI sends ordinary text through this SSE endpoint.  Global SQL
             # must be handled here too; otherwise it would incorrectly drop to
@@ -7168,6 +7342,10 @@ class ChatService:
                 sources = sql_sources
                 kind = "rag"
 
+        if self._cancel_requested(cancel_event):
+            logger.info("[STREAM] cancel_requested request_id=%s stage=retrieval outcome=cancelled", rid or "-")
+            yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
+            return
         if selected_ids and not simple_chat:
             records = []
             for file_id in selected_ids:
@@ -7226,6 +7404,10 @@ class ChatService:
         usage = None
         cancelled = False
 
+        if self._cancel_requested(cancel_event):
+            logger.info("[STREAM] cancel_requested request_id=%s stage=provider_acquire outcome=cancelled", rid or "-")
+            yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
+            return
         logger.info("[STREAM] provider_request_started request_id=%s", rid or "-")
         # Bounded-buffer sanitized delivery (token streaming was removed
         # here): raw provider text is collected into a bounded buffer and
@@ -7235,10 +7417,22 @@ class ChatService:
         # Provider capacity is held for the whole collection: the lease is
         # acquired here but owned (and released) by the pump thread; if the
         # pump never starts, this setup path keeps release duty.
+        # The lease is NEVER released early for a passing test: release
+        # happens in the pump's finally (after real worker exit), observed
+        # via pump_exited + lease_released logs below.
         from app.services.gates import ProviderBusy, ProviderWaitTimeout, acquire_provider
 
         _buf_max = max(1, int(getattr(self._settings, "stream_buffer_max_chars", 20000) or 20000))
-        _buf_timeout = float(getattr(self._settings, "stream_buffer_timeout_seconds", 60.0) or 60.0)
+        # Dev-only unlimited wait: ONLY when explicitly enabled AND the
+        # selected provider is local Ollama. Cloud providers and the
+        # default path always keep the global deadline. Connect timeout,
+        # output caps, queue/concurrency bounds, masking and cancellation
+        # are untouched in every mode.
+        _dev_unlimited = bool(getattr(self._settings, "ollama_dev_unlimited_wait", False)) and is_local
+        if _dev_unlimited:
+            _buf_timeout = None
+        else:
+            _buf_timeout = float(getattr(self._settings, "stream_buffer_timeout_seconds", 60.0) or 60.0)
         _pump_exited = threading.Event()
         try:
             _provider_lease, _provider_outcome = acquire_provider(
@@ -7347,15 +7541,21 @@ class ChatService:
             rid or "-", token_count, gen_duration, tokens_per_sec,
             "cancelled" if cancelled else "completed",
         )
+        # Generation stats contract: unavailable stats are null/omitted, never
+        # fake zeros. Frontend renders `generation` only when present and not
+        # cancelled, so null here is safe.
+        generation = None
+        if not cancelled and token_count > 0:
+            generation = {
+                "tokens": token_count,
+                "tokens_per_sec": round(tokens_per_sec, 2),
+                "duration_s": round(gen_duration, 2),
+            }
         yield {
             "type": "done",
             "usage": usage,
             "cancelled": cancelled,
-            "generation": {
-                "tokens": token_count,
-                "tokens_per_sec": round(tokens_per_sec, 2),
-                "duration_s": round(gen_duration, 2),
-            },
+            "generation": generation,
         }
 
     @staticmethod
