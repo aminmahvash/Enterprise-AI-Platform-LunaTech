@@ -26,6 +26,7 @@ from app.core.config import Settings, get_settings
 from app.sql.client import SqlClient
 from app.sql.safety import validate_select, UnsafeSqlError
 from app.services.hybrid_router import HybridRouter, TaskCategory
+from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
 from app.services.incident_sql import mask_rows
 
 logger = logging.getLogger(__name__)
@@ -135,11 +136,14 @@ class SqlAnalyticsService:
             prompt += f"\nPrevious attempt was rejected. Reason: {feedback}\nFix the SQL and try again."
 
         try:
-            resp = provider.generate(
-                prompt,
-                system=_SQL_GEN_SYSTEM,
-                max_tokens=self._settings.sql_analytics_max_tokens,
-            )
+            with provider_call("sql-analytics-generate"):
+                resp = provider.generate(
+                    prompt,
+                    system=_SQL_GEN_SYSTEM,
+                    max_tokens=self._settings.sql_analytics_max_tokens,
+                )
+        except (ProviderBusy, ProviderWaitTimeout):
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.error("[SQL_ANALYTICS] SQL generation LLM call failed: %s", exc)
             raise
@@ -331,11 +335,14 @@ class SqlAnalyticsService:
             "Answer in Persian using the exact numbers above."
         )
         try:
-            response = provider.chat(
-                [{"role": "user", "content": prompt}],
-                system=_ANSWER_SYSTEM,
-                max_tokens=max_tokens or self._settings.sql_analytics_max_tokens,
-            )
+            with provider_call("sql-analytics-answer"):
+                response = provider.chat(
+                    [{"role": "user", "content": prompt}],
+                    system=_ANSWER_SYSTEM,
+                    max_tokens=max_tokens or self._settings.sql_analytics_max_tokens,
+                )
+        except (ProviderBusy, ProviderWaitTimeout):
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.error("[SQL_ANALYTICS] answer LLM call failed request_id=%s %s", request_id or "-", exc)
             return _plain_fallback(columns, rows, truncated)

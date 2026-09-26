@@ -10,6 +10,7 @@ touches a concrete provider directly.
 
 import logging
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -25,6 +26,7 @@ from app.services import timefilter
 from app.services import crm_vocabulary
 from app.services.file_repository import FileRepository
 from app.services.file_service import FileService, is_ready
+from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
@@ -1650,8 +1652,7 @@ class ChatService:
           - "complete/detailed" (and analysis) -> generous cloud budget so a
             comprehensive answer can actually be produced;
           - plain / "summary" asks -> short cloud budget.
-        Local models ignore small budgets: their num_predict is floored to
-        ollama_max_tokens by the provider, so long answers are never truncated.
+        Local models receive the budget verbatim as num_predict (no floor).
         """
         if requested:
             return requested
@@ -2075,7 +2076,8 @@ class ChatService:
             "فقط بر اساس متن‌های context پاسخ بده؛ اگر context حاوی دادهٔ کافی نیست، صریحاً بگو. "
             "در صورت استفاده از یک رکورد، شناسه (record id) و جدول آن را ذکر کن."
         )
-        response = provider.chat(messages, system=system, max_tokens=max_tokens)
+        with provider_call("answer-sql"):
+            response = provider.chat(messages, system=system, max_tokens=max_tokens)
         answer = (response.content or "").strip()
         if not answer:
             raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
@@ -2380,23 +2382,27 @@ class ChatService:
                 question=question, file_count=0,
             )
             evidence = "\n\n---\n\n".join(s["text"] for s in sources[:8])
-            response = provider.chat(
-                [{"role": "user", "content": f"تیکت‌های مرتبط:\n{evidence}\n\nسؤال کاربر:\n{question}"}],
-                system=(
-                    "تو یک دستیار فارسی CRM هستی. بر اساس تیکت‌های واقعی زیر یک خلاصهٔ روان و طبیعی "
-                    "به فارسی بنویس که بگوید چه مشکلات/درخواست‌هایی در این موضوع ثبت شده است. "
-                    "دسته‌های تکرارشونده را گروه‌بندی کن و برای هر مورد شمارهٔ تیکت را ذکر کن. "
-                    "فقط از همین تیکت‌ها استفاده کن، هیچ عدد یا موردی از خودت نساز، "
-                    "و اگر رمز/گذرواژه‌ای در متن بود آن را بازگو نکن."
-                ),
-                max_tokens=max_tokens or self._settings.complex_task_max_tokens,
-            )
+            with provider_call("answer-incident-summary"):
+                response = provider.chat(
+                    [{"role": "user", "content": f"تیکت‌های مرتبط:\n{evidence}\n\nسؤال کاربر:\n{question}"}],
+                    system=(
+                        "تو یک دستیار فارسی CRM هستی. بر اساس تیکت‌های واقعی زیر یک خلاصهٔ روان و طبیعی "
+                        "به فارسی بنویس که بگوید چه مشکلات/درخواست‌هایی در این موضوع ثبت شده است. "
+                        "دسته‌های تکرارشونده را گروه‌بندی کن و برای هر مورد شمارهٔ تیکت را ذکر کن. "
+                        "فقط از همین تیکت‌ها استفاده کن، هیچ عدد یا موردی از خودت نساز، "
+                        "و اگر رمز/گذرواژه‌ای در متن بود آن را بازگو نکن."
+                    ),
+                    max_tokens=max_tokens or self._settings.complex_task_max_tokens,
+                )
             content = (response.content or "").strip()
             if content:
                 valid_tickets = {str(r.get("ticket") or "") for r in rows}
                 valid_tickets |= {str(s.get("record_id") or "") for s in sources}
                 content = _validated_ticket_answer(content, valid_tickets)
                 answer = f"{content}\n\nمنبع: SQL Server / incident ({len(rows)} تیکت مرتبط)"
+        except (ProviderBusy, ProviderWaitTimeout):
+            # Capacity rejection is never degraded into a partial answer.
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.warning("[INCIDENT_SEMANTIC] summary synthesis skipped request_id=%s %s", rid or "-", exc)
 
@@ -6697,15 +6703,19 @@ class ChatService:
             f"Question: {question}"
         )
         try:
-            response = provider.chat(
-                history + [{"role": "user", "content": prompt}],
-                system="به فارسی پاسخ بده. رتبه‌بندی و تعدادها فقط از SQL results هستند. شواهد بازیابی‌شده فقط برای توضیح مشکلات‌اند و هرگز کل دیتابیس نیستند.",
-                max_tokens=max_tokens,
-            )
+            with provider_call("hybrid-narrative"):
+                response = provider.chat(
+                    history + [{"role": "user", "content": prompt}],
+                    system="به فارسی پاسخ بده. رتبه‌بندی و تعدادها فقط از SQL results هستند. شواهد بازیابی‌شده فقط برای توضیح مشکلات‌اند و هرگز کل دیتابیس نیستند.",
+                    max_tokens=max_tokens,
+                )
             if (response.content or "").strip():
                 valid_tickets = {str(s.get("record_id") or "") for s in sql_sources}
                 payload["answer"] = _validated_ticket_answer(response.content.strip(), valid_tickets)
                 payload["usage"] = response.usage
+        except (ProviderBusy, ProviderWaitTimeout):
+            # Capacity rejection is never degraded into a partial answer.
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.warning("[HYBRID] narrative synthesis skipped request_id=%s %s", request_id or "-", exc)
         payload["kind"] = "hybrid"
@@ -6717,39 +6727,89 @@ class ChatService:
     @staticmethod
     def _collect_provider_buffer(provider, messages, system, max_tokens,
                                  cancel_event, request_id,
-                                 max_chars: int, timeout_seconds: float):
+                                 max_chars: int, timeout_seconds: float,
+                                 lease=None, pump_exited=None):
         """Collect one provider stream into a bounded raw buffer (no emission).
 
-        Provider iteration runs in a daemon helper thread feeding a bounded
-        internal queue; this side pulls with I/O-boundary timeouts, so a
-        stalled provider cannot hang collection (elapsed-time-only checks
-        are never used as iterator timeouts). The helper abandons itself on
-        a full queue or a stop flag — it is never force-killed.
+        Ownership: the caller acquires a provider lease and transfers it
+        here; the pump thread releases it in its own finally block, after
+        provider work and provider cleanup are done. If the pump thread
+        never starts, the caller (setup path) keeps release duty. The
+        collector returning is NOT proof the pump exited; ``pump_exited``
+        (when given) is set by the pump itself.
+
+        Deadline: an absolute monotonic deadline computed here, checked on
+        EVERY loop iteration, with queue waits capped at the remaining time
+        — continuous chunks cannot starve it. The clock starts at provider
+        acquisition (before production work); gate waiting has its own
+        separate cap and never consumes this deadline.
+
+        Memory (UTF-8 bytes for text, never RSS): per-chunk raw cap,
+        running queued-payload total, and the collected-chars cap; over-cap
+        is explicit overflow, never truncation. Transport/parser buffering
+        outside the application (httpx line framing, proxies) is not
+        covered by these caps.
+
+        Cancellation: a linked internal event is handed to the provider
+        instead of the caller's event, and is set on caller-cancel AND on
+        timeout/overflow decisions, so a cooperative provider aborts
+        promptly in all three cases. The caller's event is never set here.
 
         Returns ``(outcome, text, usage, token_count)`` with outcome in
         ``{"completed", "cancelled", "timeout", "overflow"}``. ``text`` is
-        RAW and populated only for ``"completed"``: every other outcome
-        returns ``""`` so unreviewed bytes can never leak — the caller must
-        still mask even the completed buffer before any delivery.
+        RAW and populated only for ``"completed"``.
         """
         import queue as _queue
         import threading as _threading
         import time as _time
 
+        settings = get_settings()
+        chunk_cap = max(1, int(getattr(settings, "read_chunk_max_bytes", 16384) or 16384))
+        queued_cap = max(1, int(getattr(settings, "queued_payload_max_bytes", 262144) or 262144))
+
         _END = object()
         pending: _queue.Queue = _queue.Queue(maxsize=64)
         stop = {"on": False}
+        started = {"on": False}
+        internal_cancel = _threading.Event()
+        queued_bytes = {"n": 0}
+        queued_lock = _threading.Lock()
 
         def _pump():
+            owned = False
             try:
+                started["on"] = True
+                if stop["on"]:
+                    # Consumer already gave up (e.g. thread start was too
+                    # slow): never begin provider work without accounting.
+                    return
+                if lease is not None and not getattr(lease, "released", True):
+                    owned = True
                 for chunk in provider.stream_chat(
                     messages, system=system, max_tokens=max_tokens,
-                    cancel_event=cancel_event, request_id=request_id,
+                    cancel_event=internal_cancel, request_id=request_id,
                 ):
-                    if stop["on"] or (cancel_event is not None and cancel_event.is_set()):
+                    if stop["on"] or internal_cancel.is_set():
+                        return
+                    text = getattr(chunk, "content", "") or ""
+                    raw_len = len(text.encode("utf-8")) if text else 0
+                    if raw_len > chunk_cap:
+                        try:
+                            pending.put(("overflow-chunk", None), timeout=2.0)
+                        except _queue.Full:
+                            pass
+                        return
+                    with queued_lock:
+                        queued_bytes["n"] += raw_len
+                        over = queued_bytes["n"] > queued_cap
+                    if over:
+                        try:
+                            pending.put(("overflow-queue", None), timeout=2.0)
+                        except _queue.Full:
+                            pass
                         return
                     try:
-                        pending.put(chunk, timeout=2.0)
+                        pending.put(("chunk", chunk), timeout=2.0)
                     except _queue.Full:
                         return  # consumer gone; abandon (daemon, never force-killed)
                 try:
@@ -6761,10 +6821,29 @@ class ChatService:
                     pending.put(exc, timeout=5.0)
                 except _queue.Full:
                     pass
+            finally:
+                if pump_exited is not None:
+                    pump_exited.set()
+                if owned and lease is not None:
+                    lease.release()
 
         worker = _threading.Thread(
             target=_pump, name=f"provider-collect-{request_id or '-'}", daemon=True)
         worker.start()
+        if not started["on"]:
+            # The pump thread never ran: setup keeps release duty and the
+            # failure surfaces (never silently relabeled as cancelled).
+            pump_started = False
+            for _ in range(100):
+                if started["on"]:
+                    pump_started = True
+                    break
+                _time.sleep(0.01)
+            if not pump_started:
+                stop["on"] = True
+                if lease is not None and not getattr(lease, "released", True):
+                    lease.release()
+                raise RuntimeError("provider collection thread failed to start")
         parts: list[str] = []
         total = 0
         usage = None
@@ -6773,29 +6852,51 @@ class ChatService:
         deadline = _time.monotonic() + max(1.0, float(timeout_seconds))
         while True:
             if cancel_event is not None and cancel_event.is_set():
+                internal_cancel.set()
                 outcome = "cancelled"
                 break
+            remaining = deadline - _time.monotonic()
+            if remaining <= 0:
+                internal_cancel.set()
+                outcome = "timeout"
+                break
             try:
-                item = pending.get(timeout=1.0)
+                item = pending.get(timeout=min(1.0, remaining))
             except _queue.Empty:
-                if _time.monotonic() >= deadline:
-                    outcome = "timeout"
-                    break
                 continue
             if item is _END:
                 break
             if isinstance(item, Exception):
+                from app.providers.ollama import LineTooLongError as _LineTooLong
+
+                if isinstance(item, _LineTooLong):
+                    # Output-limit exceedance from bounded line framing:
+                    # explicit overflow, never truncation or partial success.
+                    stop["on"] = True
+                    internal_cancel.set()
+                    outcome = "overflow"
+                    break
                 stop["on"] = True
                 raise item
-            text = getattr(item, "content", "") or ""
+            kind, chunk = item
+            if kind != "chunk":
+                stop["on"] = True
+                internal_cancel.set()
+                outcome = "overflow"
+                break
+            text = getattr(chunk, "content", "") or ""
+            with queued_lock:
+                queued_bytes["n"] = max(0, queued_bytes["n"] - len(text.encode("utf-8")))
             if text:
                 tokens += 1
                 parts.append(text)
                 total += len(text)
                 if total > max(1, int(max_chars)):
+                    stop["on"] = True
+                    internal_cancel.set()
                     outcome = "overflow"
                     break
-            item_usage = getattr(item, "usage", None)
+            item_usage = getattr(chunk, "usage", None)
             if isinstance(item_usage, dict) and (
                     item_usage.get("output_tokens") or item_usage.get("eval_count")):
                 usage = item_usage
@@ -7131,19 +7232,47 @@ class ChatService:
         # ONLY the whole-buffer-masked answer is delivered as one chunk.
         # Nothing raw reaches the wire, history, meta, sources or logs;
         # cancel/timeout/overflow discard the buffer and commit nothing.
+        # Provider capacity is held for the whole collection: the lease is
+        # acquired here but owned (and released) by the pump thread; if the
+        # pump never starts, this setup path keeps release duty.
+        from app.services.gates import ProviderBusy, ProviderWaitTimeout, acquire_provider
+
         _buf_max = max(1, int(getattr(self._settings, "stream_buffer_max_chars", 20000) or 20000))
         _buf_timeout = float(getattr(self._settings, "stream_buffer_timeout_seconds", 60.0) or 60.0)
+        _pump_exited = threading.Event()
         try:
-            _outcome, _raw, _usage, token_count = self._collect_provider_buffer(
-                provider,
-                history + [{"role": "user", "content": prompt}],
-                system=self._general_system_prompt(question, is_local=is_local),
-                max_tokens=budget,
-                cancel_event=cancel_event,
-                request_id=rid,
-                max_chars=_buf_max,
-                timeout_seconds=_buf_timeout,
-            )
+            _provider_lease, _provider_outcome = acquire_provider(
+                "stream-collect", cancel_event=cancel_event)
+            if _provider_outcome == "busy":
+                raise ProviderBusy()
+            if _provider_outcome == "timeout":
+                raise ProviderWaitTimeout()
+            if _provider_outcome == "cancelled":
+                cancelled = True
+                _outcome, _raw, _usage = "cancelled", "", None
+            else:
+                try:
+                    _outcome, _raw, _usage, token_count = self._collect_provider_buffer(
+                        provider,
+                        history + [{"role": "user", "content": prompt}],
+                        system=self._general_system_prompt(question, is_local=is_local),
+                        max_tokens=budget,
+                        cancel_event=cancel_event,
+                        request_id=rid,
+                        max_chars=_buf_max,
+                        timeout_seconds=_buf_timeout,
+                        lease=_provider_lease,
+                        pump_exited=_pump_exited,
+                    )
+                except Exception as exc:  # noqa: BLE001 - non-httpx provider failure only here
+                    if isinstance(exc, (httpx.HTTPStatusError, httpx.ConnectError,
+                                        httpx.ReadTimeout, httpx.RemoteProtocolError)):
+                        raise
+                    logger.error("[STREAM] provider_error request_id=%s type=%s",
+                                 rid or "-", type(exc).__name__)
+                    yield {"type": "error", "message": "خطا در تولید پاسخ مدل.",
+                           "code": "provider_error", "request_id": rid}
+                    return
             if _usage:
                 usage = _usage
             if _outcome == "cancelled" or (cancel_event is not None and cancel_event.is_set()):
@@ -7151,14 +7280,14 @@ class ChatService:
             if cancelled:
                 logger.info("[STREAM] generation_cancelled request_id=%s", rid or "-")
             elif _outcome == "timeout":
-                logger.error("[STREAM] provider_timeout request_id=%s", rid or "-")
+                logger.error("[STREAM] generation_timeout request_id=%s", rid or "-")
                 yield {"type": "error", "message": "مهلت دریافت پاسخ سرویس model تمام شد.",
-                       "code": "provider_timeout", "request_id": rid}
+                       "code": "generation_timeout", "request_id": rid}
                 return
             elif _outcome == "overflow":
-                logger.error("[STREAM] buffer_overflow request_id=%s", rid or "-")
+                logger.error("[STREAM] output_limit_exceeded request_id=%s", rid or "-")
                 yield {"type": "error", "message": "حجم پاسخ سرویس model بیش از سقف مجاز است.",
-                       "code": "stream_buffer_overflow", "request_id": rid}
+                       "code": "output_limit_exceeded", "request_id": rid}
                 return
             else:
                 answer = mask_secrets((_raw or "").strip())
@@ -7168,6 +7297,16 @@ class ChatService:
                     logger.info("[STREAM] sanitized_chunk_sent request_id=%s", rid or "-")
                     yield {"type": "chunk", "content": answer}
                 logger.info("[STREAM] provider_stream_completed request_id=%s", rid or "-")
+        except ProviderBusy as exc:
+            logger.error("[STREAM] provider_busy request_id=%s", rid or "-")
+            yield {"type": "error", "message": exc.message, "code": exc.code,
+                   "request_id": rid}
+            return
+        except ProviderWaitTimeout as exc:
+            logger.error("[STREAM] provider_wait_timeout request_id=%s", rid or "-")
+            yield {"type": "error", "message": exc.message, "code": exc.code,
+                   "request_id": rid}
+            return
         except GeneratorExit:
             # Client disconnected (browser abort / Stop) -> stop asking Ollama.
             logger.info("[STREAM] client disconnected id=%s", rid or "-")
@@ -7229,7 +7368,8 @@ class ChatService:
         kwargs: dict = {}
         if image_b64:
             kwargs["image_b64"] = image_b64
-        return provider.chat(plain, system=system, max_tokens=max_tokens, **kwargs)
+        with provider_call("answer-image"):
+            return provider.chat(plain, system=system, max_tokens=max_tokens, **kwargs)
 
     def _answer_text(self, records: list, question: str, history: list[dict[str, str]], session_id: str, max_tokens: int | None = None, provider_mode: str = "auto", model_override: str | None = None,
                      start_date: str | None = None, end_date: str | None = None) -> ChatResult:
@@ -7265,7 +7405,8 @@ class ChatService:
         messages = list(self._message_budget(session_id))
         messages.append({"role": "user", "content": "\n\n".join(parts) + f"\n\nسؤال کاربر:\n{question}"})
         system = "دقیق و مستند به منابع پاسخ بده. منابع بازیابی‌شده شواهد جزئی هستند، نه کل دیتابیس و نه لزوماً جدیدترین رکوردها. در صورت استفاده از یک رکورد SQL، شناسه و جدول آن را هم ذکر کن. عددها را تا حد امکان دقیق بازگو کن."
-        response = provider.chat(messages, system=system, max_tokens=max_tokens)
+        with provider_call("answer-mixed"):
+            response = provider.chat(messages, system=system, max_tokens=max_tokens)
         answer = (response.content or "").strip()
         if not answer:
             raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
@@ -7318,14 +7459,15 @@ class ChatService:
                 raise ValueError(f"داده‌های فایل «{record.filename}» برای تحلیل در دسترس نیست.")
             contexts.append({"filename": record.filename, "columns": parsed.columns, "rows": parsed.rows[:10]})
         provider = self._router.get_selected_provider(provider_mode, TaskCategory.DEFAULT, model_override=model_override, question=question, file_count=len(records))
-        response = provider.chat(
-            self._message_budget(session_id) + [{
-                "role": "user",
-                "content": f"فایل‌های جدولی انتخاب‌شده: {contexts}\n\nسؤال: {question}",
-            }],
-            system="پاسخ فارسی و دقیق بده.",
-            max_tokens=max_tokens,
-        )
+        with provider_call("answer-multi-tabular"):
+            response = provider.chat(
+                self._message_budget(session_id) + [{
+                    "role": "user",
+                    "content": f"فایل‌های جدولی انتخاب‌شده: {contexts}\n\nسؤال: {question}",
+                }],
+                system="پاسخ فارسی و دقیق بده.",
+                max_tokens=max_tokens,
+            )
         if not (response.content or "").strip():
             raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
         self._sessions.append(session_id, "user", question)
@@ -7349,14 +7491,15 @@ class ChatService:
             }
             for source in sources[:3]
         ]
-        response = provider.chat(
-            self._message_budget(session_id) + [{
-                "role": "user",
-                "content": f"اسناد: {compact_sources}\nداده‌های جدولی: {tabular_contexts}\nسؤال: {question}",
-            }],
-            system="پاسخ فارسی و مستند بده.",
-            max_tokens=max_tokens,
-        )
+        with provider_call("answer-mixed-tabular"):
+            response = provider.chat(
+                self._message_budget(session_id) + [{
+                    "role": "user",
+                    "content": f"اسناد: {compact_sources}\nداده‌های جدولی: {tabular_contexts}\nسؤال: {question}",
+                }],
+                system="پاسخ فارسی و مستند بده.",
+                max_tokens=max_tokens,
+            )
         if not (response.content or "").strip():
             raise ValueError("مدل پاسخ متنی برنگرداند. تنظیمات provider و مدل را بررسی کنید.")
         citations = [{"text": mask_secrets(s["text"]), "preview": mask_secrets(s["text"][:500]), "metadata": mask_meta(dict(s.get("metadata") or {})), "filename": s["metadata"].get("filename", ""), "file_id": s["metadata"].get("file_id", ""), "page": s["metadata"].get("page"), "score": s.get("score"), "distance": s.get("distance")} for s in sources]

@@ -4,8 +4,8 @@ Tailored for on-premise CPU inference (e.g. Qwen2.5:14b). Local behaviour is
 kept distinct from cloud:
   - num_thread lets Ollama use the machine's full CPU.
   - timeout = 0 disables httpx timeout so long CPU answers never ReadTime out.
-  - num_predict uses a generous ceil (ollama_max_tokens) so answers are not
-    truncated; user "complete/detailed" requests are not arbitrarily capped.
+  - num_predict follows the caller's effective budget verbatim (no silent
+    floor); user "complete/detailed" requests carry their own larger budget.
 Non-streaming requests return the full content in one response.
 """
 
@@ -21,6 +21,44 @@ from app.core.config import get_settings
 from app.providers.base import ModelProvider, ModelResponse, StreamChunk
 
 logger = logging.getLogger(__name__)
+
+
+class LineTooLongError(ValueError):
+    """One provider line exceeded the byte cap (stable internal signal)."""
+
+
+def iter_capped_lines(raw_lines, line_cap_bytes: int):
+    """Yield transport lines with a hard per-line byte cap, applied BEFORE
+    unbounded accumulation.
+
+    ``raw_lines`` is an iterable of text fragments as produced incrementally
+    while reading the transport. Bytes are counted as UTF-8 of the decoded
+    text held so far; a line (newline-terminated or trailing) exceeding the
+    cap raises :class:`LineTooLongError` instead of being truncated or
+    delivered partially. Split multibyte sequences are safe: callers only
+    ever see complete lines joined on success.
+    """
+    pending: list[str] = []
+    pending_bytes = 0
+    for fragment in raw_lines:
+        text = fragment if isinstance(fragment, str) else str(fragment)
+        pending.append(text)
+        pending_bytes += len(text.encode("utf-8"))
+        if pending_bytes > line_cap_bytes:
+            raise LineTooLongError(
+                f"provider line exceeded {line_cap_bytes} bytes")
+        while True:
+            joined = "".join(pending)
+            newline_at = joined.find("\n")
+            if newline_at < 0:
+                break
+            line = joined[:newline_at + 1]
+            rest = joined[newline_at + 1:]
+            pending = [rest] if rest else []
+            pending_bytes = len(rest.encode("utf-8")) if rest else 0
+            yield line
+    if pending:
+        yield "".join(pending)
 
 
 class OllamaProvider(ModelProvider):
@@ -54,8 +92,12 @@ class OllamaProvider(ModelProvider):
 
     def _options(self, max_tokens: int | None) -> dict[str, Any]:
         options: dict[str, Any] = {}
-        ceiling = max(max_tokens or 0, self._settings.ollama_max_tokens)
-        options["num_predict"] = ceiling
+        # num_predict follows the effective requested budget verbatim: the
+        # previous max() floor against ollama_max_tokens silently overrode
+        # small budgets (e.g. 300 -> 8192). num_ctx is untouched (no num_ctx
+        # is set anywhere in this codebase).
+        if max_tokens is not None and max_tokens > 0:
+            options["num_predict"] = int(max_tokens)
         if self._settings.ollama_num_threads and self._settings.ollama_num_threads > 0:
             options["num_thread"] = self._settings.ollama_num_threads
         return options
@@ -205,7 +247,9 @@ class OllamaProvider(ModelProvider):
                     request_id, self._model, resp.status_code, int((time.perf_counter() - request_started) * 1000),
                 )
                 try:
-                    for line in resp.iter_lines():
+                    line_cap = max(1, int(getattr(self._settings, "provider_frame_or_line_max_bytes",
+                                                  262144) or 262144))
+                    for line in iter_capped_lines(resp.iter_lines(), line_cap):
                         if kwargs.get("cancel_event") and kwargs["cancel_event"].is_set():
                             # Closing the response context aborts Ollama's
                             # active generation instead of hiding its output.

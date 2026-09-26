@@ -40,6 +40,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import Settings, get_settings
+from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.sql_agent import prompts
 from app.sql_agent.executor import ExecutionResult, SqlExecutor
@@ -187,12 +188,15 @@ class SqlAgent:
             getattr(provider, "model", "") or "-",
         )
         try:
-            resp = provider.generate(
-                question,
-                system=system,
-                max_tokens=self._settings.sql_agent_sql_max_tokens,
-                json_mode=True,
-            )
+            with provider_call("sql-agent-generate"):
+                resp = provider.generate(
+                    question,
+                    system=system,
+                    max_tokens=self._settings.sql_agent_sql_max_tokens,
+                    json_mode=True,
+                )
+        except (ProviderBusy, ProviderWaitTimeout):
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.error(
                 "[SQL_AGENT] generation_failed request_id=%s elapsed_ms=%d error=%s",
@@ -215,12 +219,15 @@ class SqlAgent:
     def _call_repair(self, provider, sql_text: str, error: str, run_log: SqlAgentRunLog) -> dict[str, Any] | None:
         prompt = prompts.build_repair_prompt(sql_text, error)
         try:
-            resp = provider.generate(
-                prompt,
-                system=None,
-                max_tokens=self._settings.sql_agent_repair_max_tokens,
-                json_mode=True,
-            )
+            with provider_call("sql-agent-repair"):
+                resp = provider.generate(
+                    prompt,
+                    system=None,
+                    max_tokens=self._settings.sql_agent_repair_max_tokens,
+                    json_mode=True,
+                )
+        except (ProviderBusy, ProviderWaitTimeout):
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.error("[SQL_AGENT] repair LLM call failed: %s", exc)
             run_log.add_llm_call()

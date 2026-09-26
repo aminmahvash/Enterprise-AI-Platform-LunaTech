@@ -188,28 +188,53 @@ def test_api_validation():
 
 def test_registry_guards():
     print("S3) duplicate/cancel/slot guards")
-    import threading
     from app.api import chat as chat_api
+    from app.core.config import get_settings
+    from app.services.gates import stream_gate
 
     check("unknown cancel", chat_api.cancel_chat_stream("no-such-id"),
           {"cancelled": False, "request_id": "no-such-id"})
-    # Slot roundtrip; exhaustion is exercised against the real gate below.
-    check_true("acquire", chat_api._acquire_stream_slot(1.0), "")
-    chat_api._release_stream_slot()
-    check_true("re-acquire", chat_api._acquire_stream_slot(1.0), "")
-    chat_api._release_stream_slot()
-    with patch("app.api.chat._acquire_stream_slot", return_value=False):
-        from fastapi import FastAPI
-        from starlette.testclient import TestClient
-        from app.core.container import get_container
-        service = build_chat_service()
-        app = FastAPI()
-        app.include_router(chat_api.router, prefix="/api")
-        app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
-        client = TestClient(app, raise_server_exceptions=False)
-        r = client.post("/api/chat/stream", json={"question": "سلام", "session_id": str(uuid.uuid4()),
-                                                  "request_id": str(uuid.uuid4())})
-        check("exhausted 503", r.status_code, 503)
+    # Lease roundtrip on the real gate: acquire, release, re-acquire, and a
+    # repeated release that stays a counted no-op instead of corrupting.
+    gate = stream_gate()
+    first = gate.acquire(2, 2, 1.0, kind="s3")
+    check_true("acquire", first is not None, "")
+    check("release once", first.release(), "released")
+    check("release twice counted", first.release(), "duplicate")
+    second = gate.acquire(2, 2, 1.0, kind="s3")
+    check_true("re-acquire", second is not None, "")
+    second.release()
+    snap = gate.stats()
+    check_true("balanced", snap["acquired"] >= snap["released"] and snap["released"] >= 2, snap)
+    # Exhaustion through the real HTTP gate: shrink capacity to one held
+    # unit, then a new stream id must fail closed with 503 (duplicate ids
+    # still get 409 even when full — covered in test_phase3_stream.py).
+    settings = get_settings()
+    saved_cap = settings.stream_max_concurrent
+    saved_slot_timeout = settings.stream_slot_timeout_seconds
+    settings.stream_max_concurrent = 1
+    settings.stream_slot_timeout_seconds = 0.5
+    try:
+        held = gate.acquire(1, 0, 0.1, kind="s3-fill")
+        check_true("prefill one unit", held is not None, "")
+        try:
+            from fastapi import FastAPI
+            from starlette.testclient import TestClient
+            from app.core.container import get_container
+            service = build_chat_service()
+            app = FastAPI()
+            app.include_router(chat_api.router, prefix="/api")
+            app.dependency_overrides[get_container] = lambda: SimpleNamespace(chat_service=service)
+            client = TestClient(app, raise_server_exceptions=False)
+            r = client.post("/api/chat/stream", json={"question": "سلام", "session_id": str(uuid.uuid4()),
+                                                      "request_id": str(uuid.uuid4())})
+            check("exhausted 503", r.status_code, 503)
+        finally:
+            if held is not None:
+                held.release()
+    finally:
+        settings.stream_max_concurrent = saved_cap
+        settings.stream_slot_timeout_seconds = saved_slot_timeout
 
 
 def main():

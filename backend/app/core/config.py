@@ -10,6 +10,8 @@ from pathlib import Path
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+import math
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
 PROJECT_ROOT = BASE_DIR.parent
@@ -89,7 +91,10 @@ class Settings(BaseSettings):
     # long on-prem generation it must be large (0 => never cut). Exposed as
     # OLLAMA_CONNECT_TIMEOUT / OLLAMA_READ_TIMEOUT.
     ollama_connect_timeout: int = 15
-    ollama_read_timeout: int = 0  # 0 => no read timeout for streaming
+    # Interim default 90s (finite): 0/None/negative mean "never cut", which
+    # leaves abandoned pumps unbounded. 90 is a test assumption (prefill up
+    # to ~60s), not a measurement. Exposed as OLLAMA_READ_TIMEOUT.
+    ollama_read_timeout: int = 90
     # Optional value forwarded to Ollama's ``keep_alive`` request field.
     # Must be a duration with a UNIT (e.g. "15m", "1h", "24h") or "0".
     # NOTE: this Ollama build REJECTS the unitless "-1" (→ HTTP 400
@@ -251,6 +256,30 @@ class Settings(BaseSettings):
     stream_max_concurrent: int = 32
     # Timeout (seconds) to acquire a stream slot.
     stream_slot_timeout_seconds: float = 5.0
+    # -- Provider admission (interim conservative dev/test values) --
+    # Shared by /ask and stream: at most one active model generation per
+    # process with two bounded waiters; further callers fail fast. These
+    # numbers are NOT a capacity benchmark and NOT final production
+    # approval (see the phase report). Units noted per field.
+    # Max simultaneous model generations in this process (count).
+    provider_max_inflight: int = 1
+    # Max callers waiting for a provider slot, shared across transports.
+    provider_max_waiters: int = 2
+    # Max seconds a waiter waits for a provider slot (seconds).
+    provider_acquire_timeout_seconds: float = 10.0
+    # Slow-consumer policy: sustained full-queue stall (seconds) before a
+    # controlled consumer_stalled failure; stalled transport send (seconds).
+    consumer_queue_stall_timeout_seconds: float = 5.0
+    transport_send_timeout_seconds: float = 10.0
+    # Byte caps (bytes; UTF-8 length for text, never RSS).
+    # Max raw bytes of one provider chunk.
+    read_chunk_max_bytes: int = 16384
+    # Max bytes of one provider frame/line.
+    provider_frame_or_line_max_bytes: int = 262144
+    # Max queued payload bytes per payload queue.
+    queued_payload_max_bytes: int = 262144
+    # Max accumulated collected output bytes.
+    collected_output_max_bytes: int = 2097152
 
     @property
     def sql_server_address(self) -> str:
@@ -287,8 +316,43 @@ class Settings(BaseSettings):
                 setattr(self, attr, str((PROJECT_ROOT / raw).resolve()))
         return self
 
+    @model_validator(mode="after")
+    def _validate_streaming_caps(self):
+        """Fail fast on invalid streaming/provider capacity values.
+
+        Zero, negative, None or non-finite numbers are rejected instead of
+        being silently replaced by defaults: an unlimited read timeout or a
+        zero-capacity gate must be an explicit, reviewed decision, never an
+        accident of configuration. This includes an explicit ``0`` for
+        ``ollama_read_timeout`` (the former "never cut" spelling).
+        """
+        positive_ints = (
+            "stream_buffer_max_chars", "stream_queue_maxsize",
+            "stream_max_concurrent", "provider_max_inflight",
+            "provider_max_waiters", "read_chunk_max_bytes",
+            "provider_frame_or_line_max_bytes", "queued_payload_max_bytes",
+            "collected_output_max_bytes",
+        )
+        positive_floats = (
+            "stream_buffer_timeout_seconds", "stream_queue_timeout_seconds",
+            "stream_slot_timeout_seconds", "provider_acquire_timeout_seconds",
+            "consumer_queue_stall_timeout_seconds", "transport_send_timeout_seconds",
+            "ollama_read_timeout",
+        )
+        for attr in positive_ints:
+            value = getattr(self, attr)
+            if value is None or not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                raise ValueError(f"{attr} must be a positive integer.")
+        for attr in positive_floats:
+            value = getattr(self, attr)
+            if value is None or isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{attr} must be a positive number.")
+            if not math.isfinite(float(value)) or float(value) <= 0:
+                raise ValueError(f"{attr} must be a positive finite number.")
+        return self
+
     @property
-    def max_upload_bytes(self) -> int:
+    def max_upload_bytes(self) -> str:
         return self.max_upload_size_mb * 1024 * 1024
 
     @property

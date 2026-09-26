@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.core.container import Container, get_container
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.gates import ProviderBusy, ProviderWaitTimeout
 from app.services.session_ids import (
     REQUEST_INVALID_CODE,
     REQUEST_INVALID_MESSAGE,
@@ -30,14 +31,99 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 # Active streams keyed by request id. Values are per-run dicts holding the
-# run's own cancel event plus an owner token, so cleanup can only remove
-# the entry that belongs to the same run (never a reused id's entry).
+# run's own cancel event, an owner token, a lifecycle state and the SSE
+# slot lease, so cleanup can only settle the entry that belongs to the same
+# run (never a reused id's entry) and every resource has exactly one owner.
 _ACTIVE_STREAMS: dict[str, dict] = {}
 _STREAM_LOCK = Lock()
 _STREAM_HEARTBEAT_SECONDS = 15.0
-_STREAM_SLOTS: threading.BoundedSemaphore | None = None
-_STREAM_SLOTS_SIZE = 0
-_STREAM_SLOTS_GUARD = Lock()
+# Reservation TTL (seconds) for an entry whose generator never started:
+# registration is necessary pre-SSE (for 409/503 decisions), but a run that
+# never begins iteration must not pin a slot or an id forever. Sweeping
+# happens lazily on the next registration (no reaper thread).
+_RESERVATION_TTL_SECONDS = 15.0
+
+
+def _sweep_expired_locked(now: float) -> None:
+    """Drop reserved-but-never-started entries past TTL (caller holds lock).
+
+    Each swept entry's slot lease is released exactly once here; the late
+    generator, if it ever runs, finds no entry and starts no work.
+    """
+    expired = [
+        rid for rid, entry in _ACTIVE_STREAMS.items()
+        if isinstance(entry, dict) and entry.get("state") == "reserved"
+        and now - float(entry.get("reserved_at", now)) > _RESERVATION_TTL_SECONDS
+    ]
+    for rid in expired:
+        entry = _ACTIVE_STREAMS.pop(rid, None)
+        slot = entry.get("slot") if isinstance(entry, dict) else None
+        if slot is not None:
+            slot.release()
+        logger.error("[STREAM] reservation_expired request_id=%s", rid)
+
+
+def _register_run(request_id: str, cancel_event: Event,
+                  owner: object) -> tuple:
+    """Register a run: duplicate check first, then capacity, then reserve.
+
+    Returns ``(entry, slot_lease, outcome)`` with outcome in
+    ``{"registered", "duplicate", "exhausted"}``. A duplicate active id is
+    rejected with 409 even when capacity is exhausted (never 503).
+    """
+    from app.core.config import get_settings
+    from app.services.gates import stream_gate
+
+    settings = get_settings()
+    cap = max(1, int(getattr(settings, "stream_max_concurrent", 3) or 3))
+    slot_timeout = float(getattr(settings, "stream_slot_timeout_seconds", 5.0) or 5.0)
+    now = time.monotonic()
+    with _STREAM_LOCK:
+        _sweep_expired_locked(now)
+        if request_id in _ACTIVE_STREAMS:
+            return None, None, "duplicate"
+    lease = stream_gate().acquire(cap, cap, slot_timeout, kind="stream")
+    if lease is None:
+        return None, None, "exhausted"
+    with _STREAM_LOCK:
+        if request_id in _ACTIVE_STREAMS:
+            lease.release()
+            return None, None, "duplicate"
+        entry = {"event": cancel_event, "owner": owner, "state": "reserved",
+                 "reserved_at": now, "slot": lease}
+        _ACTIVE_STREAMS[request_id] = entry
+        return entry, lease, "registered"
+
+
+def _claim_run(request_id: str, owner: object) -> bool:
+    """First-iteration claim: reserved -> active (atomic under lock)."""
+    with _STREAM_LOCK:
+        entry = _ACTIVE_STREAMS.get(request_id)
+        if not isinstance(entry, dict) or entry.get("owner") is not owner:
+            return False
+        if entry.get("state") != "reserved":
+            return False
+        entry["state"] = "active"
+        return True
+
+
+def _settle_run(request_id: str, owner: object, lease) -> bool:
+    """Terminal cleanup: pop only our own entry, release our slot once.
+
+    Returns True when this run owned the entry. A missing or foreign entry
+    means a sweep (or a newer run) already settled: the slot was released
+    exactly once there, so nothing is released here and no warning fires.
+    """
+    owned = False
+    with _STREAM_LOCK:
+        current = _ACTIVE_STREAMS.get(request_id)
+        if isinstance(current, dict) and current.get("owner") is owner:
+            _ACTIVE_STREAMS.pop(request_id, None)
+            current["state"] = "terminal"
+            owned = True
+    if owned and lease is not None and not lease.released:
+        lease.release()
+    return owned
 
 
 def _rid(payload: ChatRequest) -> str:
@@ -70,31 +156,6 @@ def _resolve_ids(payload: ChatRequest, *, pre_sse: bool) -> tuple[str, str]:
     )
 
 
-def _acquire_stream_slot(timeout_seconds: float) -> bool:
-    """Take one concurrent-stream slot, fail-closed on exhaustion.
-
-    The semaphore is process-local: it bounds a single worker only and is
-    not a multi-worker solution (see topology limits in the report).
-    """
-    global _STREAM_SLOTS, _STREAM_SLOTS_SIZE
-    from app.core.config import get_settings
-
-    want = max(1, int(getattr(get_settings(), "stream_max_concurrent", 32) or 32))
-    with _STREAM_SLOTS_GUARD:
-        if _STREAM_SLOTS is None or _STREAM_SLOTS_SIZE != want:
-            _STREAM_SLOTS = threading.BoundedSemaphore(want)
-            _STREAM_SLOTS_SIZE = want
-    return _STREAM_SLOTS.acquire(timeout=max(0.0, float(timeout_seconds)))
-
-
-def _release_stream_slot() -> None:
-    try:
-        if _STREAM_SLOTS is not None:
-            _STREAM_SLOTS.release()
-    except Exception:  # noqa: BLE001 - release is best-effort
-        pass
-
-
 def _stream_settings() -> tuple[int, float]:
     """Bounded-handoff settings (queue slots, one put/get slice)."""
     from app.core.config import get_settings
@@ -104,6 +165,22 @@ def _stream_settings() -> tuple[int, float]:
         max(1, int(getattr(settings, "stream_queue_maxsize", 100) or 100)),
         max(0.5, float(getattr(settings, "stream_queue_timeout_seconds", 5.0) or 5.0)),
     )
+
+
+def _stall_timeout() -> float:
+    """Sustained-full-queue window before a controlled stall failure."""
+    from app.core.config import get_settings
+
+    return max(0.5, float(
+        getattr(get_settings(), "consumer_queue_stall_timeout_seconds", 5.0) or 5.0))
+
+
+def _terminal_timeout() -> float:
+    """Single-attempt timeout for terminal/error puts (no unbounded retry)."""
+    from app.core.config import get_settings
+
+    return max(0.5, float(
+        getattr(get_settings(), "transport_send_timeout_seconds", 10.0) or 10.0))
 
 
 def _detail(status: int, detail: str, request_id: str) -> str:
@@ -168,6 +245,12 @@ def chat(payload: ChatRequest, container: Container = Depends(get_container)):
         logger.error("[CHAT] ValueError request_id=%s type=%s", request_id, type(exc).__name__)
         logger.debug("[CHAT] ValueError request_id=%s args=%s", request_id, exc.args)
         raise HTTPException(status_code=400, detail=_detail(400, str(exc), request_id), headers={"X-Request-ID": request_id})
+    except (ProviderBusy, ProviderWaitTimeout) as exc:
+        # Provider capacity rejected before any header was sent: fail closed
+        # with a stable code, never a generic 502.
+        logger.error("[CHAT] provider_capacity request_id=%s code=%s", request_id, exc.code)
+        raise HTTPException(status_code=503, detail=f"[503] {exc.message} (code={exc.code})",
+                            headers={"X-Request-ID": request_id})
     except Exception as exc:  # noqa: BLE001
         # Client and ordinary logs carry no raw internals (SQL text and
         # parameters must never leak through error paths); the traceback
@@ -201,46 +284,60 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
 
     session_id, request_id = _resolve_ids(payload, pre_sse=True)
-    from app.core.config import get_settings as _get_settings
-
-    _slot_timeout = float(getattr(_get_settings(), "stream_slot_timeout_seconds", 5.0) or 5.0)
-    if not _acquire_stream_slot(_slot_timeout):
+    cancel_event = Event()
+    _run_token = object()
+    _, slot_lease, outcome = _register_run(request_id, cancel_event, _run_token)
+    if outcome == "duplicate":
+        logger.error("[STREAM] duplicate_request_id request_id=%s", request_id)
+        raise HTTPException(
+            status_code=409,
+            detail="[409] درخواستی با این شناسه در حال اجراست.",
+            headers={"X-Request-ID": request_id},
+        )
+    if outcome == "exhausted":
         logger.error("[STREAM] slot_exhausted request_id=%s", request_id)
         raise HTTPException(
             status_code=503,
             detail="[503] ظرفیت streaming تکمیل است. لطفاً دوباره تلاش کنید.",
             headers={"X-Request-ID": request_id},
         )
-    cancel_event = Event()
-    _run_token = object()
-    with _STREAM_LOCK:
-        if request_id in _ACTIVE_STREAMS:
-            # Duplicate active request id: atomic reject before SSE starts.
-            # The running entry is never overwritten.
-            _release_stream_slot()
-            _slot_held = False
-            logger.error("[STREAM] duplicate_request_id request_id=%s", request_id)
-            raise HTTPException(
-                status_code=409,
-                detail="[409] درخواستی با این شناسه در حال اجراست.",
-                headers={"X-Request-ID": request_id},
-            )
-        _ACTIVE_STREAMS[request_id] = {"event": cancel_event, "owner": _run_token}
 
     started = time.perf_counter()
 
-    def event_stream():
-        # NOTE: intentionally a sync generator (served via Starlette's
-        # threadpool): an async variant deadlocked the in-process ASGI test
-        # client, which must stay usable for regression tests. Client abort
-        # propagates here as GeneratorExit at the suspended yield, which
-        # sets the run's cancel event below.
+    async def event_stream():
+        # Async consumer: framework cancellation (disconnect) is delivered
+        # here as GeneratorExit at an await point, which sets the run's
+        # cancel event and runs the owner-checked cleanup below. No
+        # is_disconnected polling: the framework listener owns disconnect
+        # observation; this loop only observes the cancel event and queue.
+        # Each blocking queue wait borrows one threadpool token transiently
+        # (released between slices); no dedicated per-waiter thread exists.
+        import anyio
+
         queue_maxsize, queue_slice = _stream_settings()
+        stall_timeout = _stall_timeout()
+        terminal_timeout = _terminal_timeout()
         events: Queue[dict | Exception | None] = Queue(maxsize=queue_maxsize)
 
-        def produce():
+        if not _claim_run(request_id, _run_token):
+            # Reservation expired before first iteration (or entry gone):
+            # start no worker, run no model code; the slot was already
+            # released by the sweep path.
+            logger.error("[STREAM] reservation_unclaimed request_id=%s", request_id)
+            return
+
+        def _put_event(event, timeout: float) -> bool:
+            """Single bounded put; False when the channel stays full."""
             try:
-                for event in container.chat_service.stream_ask(
+                events.put(event, timeout=timeout)
+                return True
+            except Full:
+                return False
+
+        def produce():
+            it = None
+            try:
+                it = container.chat_service.stream_ask(
                     question,
                     file_ids=payload.file_ids,
                     all_files=payload.all_files,
@@ -252,27 +349,49 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
                     request_id=request_id,
                     date_filter=payload.date_filter,
                     history=payload.history,
-                ):
+                )
+                stalled_since = None
+                for event in it:
                     # No early break on cancel: stream_ask itself emits the
                     # authoritative terminal done(cancelled) event, which the
                     # consumer must still receive.
-                    try:
-                        events.put(event, timeout=queue_slice)
-                    except Full:
-                        # Consumer gone: abandon instead of deadlocking the
-                        # producer or cleanup (daemon thread, documented).
-                        logger.error("[STREAM] queue_full_abandoned request_id=%s", request_id)
-                        return
+                    while not _put_event(event, queue_slice):
+                        # Momentary Full is not a disconnect: the SAME event
+                        # is retried until the sustained-stall window ends.
+                        # Only a consumer that stopped draining fails.
+                        now = time.monotonic()
+                        if stalled_since is None:
+                            stalled_since = now
+                        if now - stalled_since >= stall_timeout:
+                            try:
+                                it.close()
+                            except Exception:  # noqa: BLE001 - cooperative close only
+                                pass
+                            logger.error("[STREAM] consumer_stalled request_id=%s", request_id)
+                            cancel_event.set()
+                            # One bounded attempt to report the stall; the
+                            # channel is full by definition, so delivery is
+                            # not guaranteed (terminal depends on writability).
+                            _put_event({"type": "error",
+                                        "message": "مصرف‌کننده پاسخ را دریافت نکرد.",
+                                        "code": "consumer_stalled",
+                                        "request_id": request_id},
+                                       terminal_timeout)
+                            return
+                    stalled_since = None
             except Exception as exc:  # noqa: BLE001
-                try:
-                    events.put(exc, timeout=queue_slice)
-                except Full:
-                    pass
+                _put_event(exc, queue_slice)
             finally:
-                try:
-                    events.put(None, timeout=queue_slice)
-                except Full:
-                    pass
+                # Cooperative close of an already-exhausted iterator is a
+                # no-op; never force-close from another thread.
+                if it is not None:
+                    try:
+                        it.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                # Terminal marker: one attempt with the transport timeout,
+                # never an unbounded retry.
+                _put_event(None, terminal_timeout)
 
         logger.info("[STREAM] request_started request_id=%s", request_id)
         yield _sse({"type": "stream_started", "request_id": request_id,
@@ -281,16 +400,32 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
             "[STREAM] first_event_sent request_id=%s latency=%.3fs",
             request_id, time.perf_counter() - started,
         )
-        Thread(target=produce, name=f"chat-stream-{request_id}", daemon=True).start()
+        try:
+            Thread(target=produce, name=f"chat-stream-{request_id}", daemon=True).start()
+        except Exception as exc:  # noqa: BLE001 - thread spawn failure
+            # Producer never started: settle immediately so the reservation
+            # does not pin the slot or the id; the consumer loop below is
+            # never entered.
+            logger.error("[STREAM] producer_start_failed request_id=%s type=%s",
+                         request_id, type(exc).__name__)
+            _settle_run(request_id, _run_token, slot_lease)
+            yield _sse({"type": "error", "message": _detail(503, "خطای داخلی سرور.", request_id),
+                        "code": "stream_failed", "request_id": request_id})
+            return
+        last_heartbeat = time.perf_counter()
         try:
             while True:
                 try:
-                    event = events.get(timeout=_STREAM_HEARTBEAT_SECONDS)
+                    # One transient limiter token per blocking wait, released
+                    # between slices; no dedicated per-waiter thread exists.
+                    event = await anyio.to_thread.run_sync(events.get, True, queue_slice)
                 except Empty:
                     if cancel_event.is_set():
                         break
-                    logger.info("[STREAM] heartbeat_sent request_id=%s", request_id)
-                    yield ": keepalive\n\n"
+                    if time.perf_counter() - last_heartbeat >= _STREAM_HEARTBEAT_SECONDS:
+                        logger.info("[STREAM] heartbeat_sent request_id=%s", request_id)
+                        yield ": keepalive\n\n"
+                        last_heartbeat = time.perf_counter()
                     continue
                 if event is None:
                     break
@@ -309,10 +444,8 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
                     event["request_id"] = request_id
                 yield _sse(event)
         except GeneratorExit:
-            # Client abort (browser Stop / closed connection): propagate to
-            # the producer as cancellation. This is the disconnect signal
-            # for the sync-generator topology; it fires when Starlette
-            # closes the response iterator.
+            # Framework cancellation (e.g. client disconnect): propagate to
+            # the producer as cancellation and run owner-checked cleanup.
             logger.info("[STREAM] client_aborted request_id=%s", request_id)
             cancel_event.set()
             raise
@@ -334,13 +467,10 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
             yield _sse({"type": "error", "message": _detail(502, "خطای داخلی سرور.", request_id),
                         "code": "stream_failed", "request_id": request_id, "component": component})
         finally:
-            # Cleanup removes only this run's own entry (owner-token check),
-            # and the concurrency slot is always released here.
-            with _STREAM_LOCK:
-                current = _ACTIVE_STREAMS.get(request_id)
-                if isinstance(current, dict) and current.get("owner") is _run_token:
-                    _ACTIVE_STREAMS.pop(request_id, None)
-            _release_stream_slot()
+            # Cleanup settles only this run's own entry (owner-token check);
+            # the slot lease is released exactly once here unless a sweep
+            # already settled it (silent in that case, never a warning).
+            _settle_run(request_id, _run_token, slot_lease)
 
     # SSE needs explicit headers so reverse proxies (IIS/ARR, Nginx, Varnish)
     # do not buffer the whole response before forward it to the browser.

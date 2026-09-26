@@ -192,7 +192,7 @@ def test_http_overflow_timeout():
             finally:
                 _restore_settings(saved)
         err = next((e for e in events if e.get("type") == "error"), {})
-        check("overflow code", err.get("code"), "stream_buffer_overflow")
+        check("overflow code", err.get("code"), "output_limit_exceeded")
         check_true("overflow generic fa", "سقف مجاز" in (err.get("message") or ""), err)
         check_true("overflow no raw", "z" * 20 not in str(events), "")
         rel = threading.Event()
@@ -211,7 +211,7 @@ def test_http_overflow_timeout():
                 _restore_settings(saved)
                 rel.set()
         err = next((e for e in events if e.get("type") == "error"), {})
-        check("timeout code", err.get("code"), "provider_timeout")
+        check("timeout code", err.get("code"), "generation_timeout")
         check_true("timeout has rid", err.get("request_id") == "b2-timeout", err)
 
 

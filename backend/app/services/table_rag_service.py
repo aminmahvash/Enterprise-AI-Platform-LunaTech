@@ -31,6 +31,7 @@ from app.providers.embeddings import EmbeddingProvider, get_embedding_provider
 from app.rag.chunker import Chunker
 from app.rag.chroma_store import ChromaVectorStore
 from app.rag.vectorstore import VectorStore
+from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
 from app.services.hybrid_router import HybridRouter, TaskCategory
 
 logger = logging.getLogger(__name__)
@@ -508,7 +509,10 @@ class TableRagService:
         )
         messages = [{"role": "user", "content": f"context:\n{context}\n\nسؤال کاربر:\n{question}"}]
         try:
-            response = provider.chat(messages, system=system, max_tokens=self._settings.default_max_tokens)
+            with provider_call("table-rag-answer"):
+                response = provider.chat(messages, system=system, max_tokens=self._settings.default_max_tokens)
+        except (ProviderBusy, ProviderWaitTimeout):
+            raise
         except Exception as exc:  # noqa: BLE001
             logger.error("[RAG] LLM answer generation failed: %s", exc)
             return QueryResult(
