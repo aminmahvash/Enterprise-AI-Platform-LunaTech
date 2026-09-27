@@ -26,8 +26,16 @@ from app.services import timefilter
 from app.services import crm_vocabulary
 from app.services.file_repository import FileRepository
 from app.services.file_service import FileService, is_ready
-from app.services.gates import ProviderBusy, ProviderWaitTimeout, provider_call
+from app.services.gates import ProviderBusy, ProviderWaitTimeout, acquire_provider, provider_call
 from app.services.hybrid_router import HybridRouter, TaskCategory
+
+# Test-only seam (default None; production never sets it). When set by a
+# test to a callable, the provider-collect pump invokes it as its very first
+# step, BEFORE announcing `started` and BEFORE claiming the lease or
+# starting provider work. Runs in the pump thread with no lock held, so a
+# test can pause a successfully-started-but-not-yet-running worker with
+# witnesses (delayed startup). Must be bounded and must not raise.
+_test_pump_hook = None
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
 from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets, _code_text
@@ -6879,17 +6887,45 @@ class ChatService:
         internal_cancel = _threading.Event()
         queued_bytes = {"n": 0}
         queued_lock = _threading.Lock()
+        # Ownership handoff coordination: the pump's stop-check + claim and
+        # the setup path's stop-set + conditional release below are mutually
+        # exclusive under this lock, so exactly one side owns the lease.
+        # (`stop` itself stays a monotonic flag readable without the lock.)
+        handoff_lock = _threading.Lock()
+        claimed = {"on": False}
 
         def _pump():
             owned = False
             try:
+                _hook = _test_pump_hook
+                if _hook is not None:
+                    try:
+                        _hook(request_id)
+                    except Exception:  # noqa: BLE001 - a test seam must never break the pump
+                        logger.warning("[STREAM] pump hook failed request_id=%s", request_id or "-")
                 started["on"] = True
-                if stop["on"]:
-                    # Consumer already gave up (e.g. thread start was too
-                    # slow): never begin provider work without accounting.
+                with handoff_lock:
+                    if stop["on"]:
+                        # Consumer already gave up (e.g. thread start was too
+                        # slow) and setup reclaimed: never begin provider work
+                        # without accounting, and never claim a reclaimed lease.
+                        return
+                    if lease is not None and not getattr(lease, "released", True):
+                        owned = True
+                        claimed["on"] = True
+                        try:
+                            # P3-L1 explicit ownership: the pump is the designated
+                            # owner after handoff (collector acquired, pump
+                            # releases exactly once in its finally).
+                            lease.transfer_to()
+                        except Exception:  # noqa: BLE001 - observability only
+                            pass
+                if internal_cancel.is_set():
+                    # Collector already gave up (cancel/timeout/overflow)
+                    # before provider work began: never start a new provider
+                    # operation now. The pump still owns release duty below,
+                    # so the unit is freed exactly once at real pump exit.
                     return
-                if lease is not None and not getattr(lease, "released", True):
-                    owned = True
                 for chunk in provider.stream_chat(
                     messages, system=system, max_tokens=max_tokens,
                     cancel_event=internal_cancel, request_id=request_id,
@@ -6932,9 +6968,21 @@ class ChatService:
                 if owned and lease is not None:
                     lease.release()
 
-        worker = _threading.Thread(
-            target=_pump, name=f"provider-collect-{request_id or '-'}", daemon=True)
-        worker.start()
+        try:
+            worker = _threading.Thread(
+                target=_pump, name=f"provider-collect-{request_id or '-'}", daemon=True)
+            worker.start()
+        except Exception:
+            # The pump thread never started (Thread() or start() raised):
+            # no handoff happened, so the setup path keeps release duty.
+            # Without this the acquired unit leaks (active +1 forever).
+            # Coordinated with the pump's claim under handoff_lock (a pump
+            # that never ran cannot have claimed).
+            with handoff_lock:
+                stop["on"] = True
+                if not claimed["on"] and lease is not None and not getattr(lease, "released", True):
+                    lease.release()
+            raise
         if not started["on"]:
             # The pump thread never ran: setup keeps release duty and the
             # failure surfaces (never silently relabeled as cancelled).
@@ -6945,9 +6993,15 @@ class ChatService:
                     break
                 _time.sleep(0.01)
             if not pump_started:
-                stop["on"] = True
-                if lease is not None and not getattr(lease, "released", True):
-                    lease.release()
+                # Coordinated reclaim (contract b): only when the pump has
+                # not claimed. A late pump is barred via `stop` (checked
+                # under the same lock before claiming), so it neither starts
+                # provider work nor double-releases. Poll expiry alone,
+                # without this lock, would not authorize the release.
+                with handoff_lock:
+                    stop["on"] = True
+                    if not claimed["on"] and lease is not None and not getattr(lease, "released", True):
+                        lease.release()
                 raise RuntimeError("provider collection thread failed to start")
         parts: list[str] = []
         total = 0
@@ -7257,12 +7311,27 @@ class ChatService:
                     cancel_event=cancel_event,
                 )
             else:
-                direct_result = self._maybe_answer_incident_sql(
-                    question, history, session_id, max_tokens=budget,
-                    provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid, effective_range=effective_range,
-                    turn_version=turn_version,
-                )
+                try:
+                    direct_result = self._maybe_answer_incident_sql(
+                        question, history, session_id, max_tokens=budget,
+                        provider_mode=provider_mode, model_override=model_override,
+                        request_id=rid, effective_range=effective_range,
+                        turn_version=turn_version,
+                    )
+                except ProviderBusy as exc:
+                    # Capacity rejection keeps its own user text/code (same
+                    # envelope as the provider-collect path below), never a
+                    # generic stream failure. (ask() maps the raised form to
+                    # HTTP 503 at the API boundary instead.)
+                    logger.error("[STREAM] provider_busy request_id=%s", rid or "-")
+                    yield {"type": "error", "message": exc.message, "code": exc.code,
+                           "request_id": rid}
+                    return
+                except ProviderWaitTimeout as exc:
+                    logger.error("[STREAM] provider_wait_timeout request_id=%s", rid or "-")
+                    yield {"type": "error", "message": exc.message, "code": exc.code,
+                           "request_id": rid}
+                    return
             if self._cancel_requested(cancel_event):
                 # No RAG/fallback/provider work starts after cancellation, and
                 # no second model call follows a cancelled SQL stage.
@@ -7420,8 +7489,9 @@ class ChatService:
         # The lease is NEVER released early for a passing test: release
         # happens in the pump's finally (after real worker exit), observed
         # via pump_exited + lease_released logs below.
-        from app.services.gates import ProviderBusy, ProviderWaitTimeout, acquire_provider
-
+        # (Module-level gates imports cover this function; no local re-import
+        # here: a function-local import would shadow those names for the whole
+        # scope and break the capacity mapping in the SQL stage above.)
         _buf_max = max(1, int(getattr(self._settings, "stream_buffer_max_chars", 20000) or 20000))
         # Dev-only unlimited wait: ONLY when explicitly enabled AND the
         # selected provider is local Ollama. Cloud providers and the
