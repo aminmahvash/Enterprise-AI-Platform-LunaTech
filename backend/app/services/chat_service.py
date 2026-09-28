@@ -38,7 +38,7 @@ from app.services.hybrid_router import HybridRouter, TaskCategory
 _test_pump_hook = None
 from app.core.config import get_settings
 from app.providers.base import ModelProvider
-from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets, _code_text
+from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets, _code_text, _normalize_for_match
 
 logger = logging.getLogger(__name__)
 
@@ -1122,6 +1122,32 @@ def _push_recent_customer(context: dict, name: str | None, limit: int = 5) -> No
     recent.insert(0, {"name": name})
     context["recent_customers"] = recent[:limit]
     context["customer"] = {"name": name}
+
+
+def _snapshot_scope_compatible(set_scope: str | None, current_scope: str | None) -> bool:
+    """Ordinal snapshot scope check: bind only in a compatible context.
+
+    Either side empty/unknown means the scope cannot be judged, so binding
+    is allowed (preserves legacy and scope-free flows). Both sides known
+    but different means the snapshot belongs to another customer scope:
+    the caller must clarify, never guess.
+    """
+    a = (set_scope or "").strip()
+    b = (current_scope or "").strip()
+    if not a or not b:
+        return True
+    if a == b:
+        return True
+    try:
+        return _normalize_for_match(a) == _normalize_for_match(b)
+    except Exception:  # noqa: BLE001 - fail closed on normalization errors
+        return False
+
+
+def _session_customer_name(ctx: dict | None) -> str:
+    """Current customer focus of the session (see _push_recent_customer)."""
+    current = ((ctx or {}).get("customer") or {})
+    return str(current.get("name") or "").strip()
 
 
 def _record_to_context_row(row: dict | None) -> dict | None:
@@ -3030,6 +3056,10 @@ class ChatService:
                     count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
                     answer = format_customer_count_answer(name, count) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                    # Customer scope travels in meta so session focus follows
+                    # this turn (ordinal snapshot compatibility). Owner-kind
+                    # names below deliberately stay out of customer scope.
+                    meta = {**meta, "context_customer": name}
                 else:
                     answered = any(term in question.lower() for term in ("جواب داده", "پاسخ داده"))
                     count, _field, used_modified_by, meta = service.count_by_owner(name, answered=answered, start_date=range_start, end_date=range_end)
@@ -5597,6 +5627,23 @@ class ChatService:
                     "لطفاً یکی از موارد نمایش‌داده‌شده را بگویید.",
                     "domain_ordinal_out_of_range",
                 )
+            # Cross-customer guard: the set belongs to the customer scope it
+            # was displayed for. A later turn about another customer must
+            # clarify (same rule for opportunity `customer` and lead
+            # `company` scopes); unknown scope on either side still binds.
+            if domain == "opportunity":
+                _set_scope = str(dom_set.get("customer") or "")
+                _current_scope = _session_customer_name(ctx)
+            else:
+                _set_scope = str(dom_set.get("company") or "")
+                _lead_focus = ctx.get("lead_company") or {}
+                _current_scope = str(_lead_focus.get("name") or "")
+            if not _snapshot_scope_compatible(_set_scope, _current_scope):
+                return _clarify(
+                    f"شماره {ordinal} مربوط به فهرست «{_set_scope}» است؛ "
+                    f"برای ادامه درباره «{_current_scope}» لطفاً همان فهرست را دوباره بخواهید.",
+                    "stale_customer_scope",
+                )
             target_id = str(dom_ids[ordinal - 1])
         else:
             # Bare field fragment binds the eligible active focus; it never
@@ -6019,12 +6066,34 @@ class ChatService:
                     "no_active_comparison", session_id, rid,
                 )
             if tickets_o and 0 <= index < len(tickets_o):
+                # Cross-customer guard: the set belongs to the customer scope
+                # it was displayed for (see commit sites). Unknown scope on
+                # either side still binds; both known and different clarifies.
+                if not _snapshot_scope_compatible(
+                        str(set_o.get("customer") or ""),
+                        _session_customer_name(ctx_o)):
+                    return self._followup_clarification(
+                        f"شماره {ordinal} مربوط به فهرست «{set_o.get('customer')}» است؛ "
+                        f"برای ادامه درباره «{_session_customer_name(ctx_o)}» "
+                        "لطفاً همان فهرست را دوباره بخواهید.",
+                        "stale_customer_scope", session_id, rid,
+                    )
                 operation = {"intent": intent if intent in (
                     "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
                     session_id, str(tickets_o[index]), operation, turn_version, rid)
             record_o = ctx_o.get("last_record") if isinstance(ctx_o.get("last_record"), dict) else None
             if record_o and record_o.get("ticket") and index == 0:
+                # Same guard for the selected-record fallback: it carries its
+                # own customer (see _record_to_context_row).
+                if not _snapshot_scope_compatible(
+                        str(record_o.get("customer") or ""),
+                        _session_customer_name(ctx_o)):
+                    return self._followup_clarification(
+                        "رکورد انتخاب‌شده مربوط به مشتری دیگری است؛ "
+                        "لطفاً همان فهرست را دوباره بخواهید.",
+                        "stale_customer_scope", session_id, rid,
+                    )
                 operation = {"intent": intent if intent in (
                     "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
@@ -6459,9 +6528,12 @@ class ChatService:
             elif customer:
                 # Explicit customer switch (possibly zero-row): replace scope,
                 # invalidate stale record/set pointers. Comparison coexists.
+                # The customer scope travels with the set so a later ordinal
+                # binds only in a compatible context (never cross-customer).
                 _push_recent_customer(ctx, customer)
                 ctx["last_record"] = None
                 ctx["last_result_set"] = {"tickets": [], "count": 0,
+                                          "customer": customer,
                                           "version": int(expected_version)}
                 dirty = True
             elif meta.get("context_clear_record"):
@@ -6473,7 +6545,10 @@ class ChatService:
                 if customer:
                     _push_recent_customer(ctx, customer)
                 ctx["last_record"] = None
+                # The customer scope travels with the set so a later ordinal
+                # binds only in a compatible context (never cross-customer).
                 ctx["last_result_set"] = {"tickets": tickets, "count": len(tickets),
+                                          "customer": customer,
                                           "version": int(expected_version)}
                 dirty = True
                 if route == "INCIDENT_N_LATEST_SQL" and customer and tickets:
@@ -6640,6 +6715,16 @@ class ChatService:
                 dirty = True
             except Exception:
                 pass
+        if not dirty:
+            # Customer-focus tracking for turns that resolved a customer but
+            # committed no set/record of their own (e.g. incident count/owner
+            # turns): the session focus must follow the latest resolved
+            # customer, otherwise a later ordinal binds a stale set from
+            # another customer. No-op when focus already matches (list/record
+            # turns push it themselves above) or when no customer resolved.
+            if customer and _session_customer_name(ctx) != customer:
+                _push_recent_customer(ctx, customer)
+                dirty = True
         if not dirty:
             return "unchanged"
         ok = self._sessions.commit_context(session_id, ctx, expected_version)
