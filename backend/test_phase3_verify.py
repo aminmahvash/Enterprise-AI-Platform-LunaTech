@@ -98,6 +98,7 @@ GUID_OA1 = "11111111-1111-1111-1111-111111111111"
 GUID_OA2 = "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
 GUID_OB1 = "22222222-2222-2222-2222-222222222222"
 GUID_LA1 = "33333333-3333-3333-3333-333333333333"
+GUID_LA2 = "33333333-3333-3333-3333-333333333334"
 GUID_LB1 = "44444444-4444-4444-4444-444444444444"
 UUID_OBJ = uuid.UUID("55555555-5555-5555-5555-555555555555")
 
@@ -136,6 +137,8 @@ OPPS = [
 LEADS = [
     {"lead_id": GUID_LA1, "full_name": "Lead A one", "company_name": "آلفا",
      "subject": "Sub A", "status_code": 1, "created_on": "2026-09-03"},
+    {"lead_id": GUID_LA2, "full_name": "Lead A two", "company_name": "آلفا",
+     "subject": "Sub A2", "status_code": 1, "created_on": "2026-09-01"},
     {"lead_id": GUID_LB1, "full_name": "Lead B one", "company_name": "بتا",
      "subject": "Sub B", "status_code": 2, "created_on": "2026-09-04"},
 ]

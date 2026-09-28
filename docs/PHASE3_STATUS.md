@@ -1,0 +1,60 @@
+# Phase 3 Status Tracking (حافظهٔ کار)
+
+## Git Baseline & Branching
+- **BASE_COMMIT اولیه:** `f1845dd` (p3l1)
+- **HEAD واقعی مخزن:** `f49128c` (sth - Amin Mahvash Mohammadi, 2026-09-28 12:56:12)
+- **شاخهٔ کاری فعال:** `phase3-closure` (انشعاب ایمن از `f49128c`)
+- **تاریخچه گیت:** بدون هیچ‌گونه rebase/amend/reset؛ تمام تغییرات به صورت پچ‌های اتمیک ثبت می‌شوند.
+
+## شبکهٔ تست رگرسیون آفلاین گلدن (Golden Offline)
+- ایجاد فایل `backend/test_golden_offline.py` منطبق با تمام ۲۷ مورد `backend/golden_dataset.json` بدون نیاز به ارتباط دیتابیس یا سرور واقعی.
+- فایل مرجع `golden_dataset.json` ۱۰۰٪ دست‌نخورده باقی ماند.
+- نتیجه اجرای تست: **۲۷/۲۷ PASS (Exit code 0)**.
+
+## وضعیت بسته‌های فاز ۳ (Phase 3 Packages)
+
+### ۱. P3-S (امنیت / هویت / مجوز رکوردهای CRM) — وضعیت: BLOCKED-security
+- **ممیزی:** در لایه وب FastAPI (`backend/app/api/chat.py`) هیچ مکانیسم احراز هویت (Auth) و اعتبارسنجی مالکیت سشن وجود ندارد. صرف ارائه یک UUID تصادفی برای `session_id` به کلاینت دسترسی کامل به داده‌ها، پیام‌ها و کانتکست سشن دیگر را می‌دهد (اثبات‌شده با تست W1 در `test_phase3_verify.py`).
+- **مجوز رکوردهای CRM:** اجرای مستقیم SQL Agent روی پایگاه‌داده CRM مجوزهای سطحی مایکروسافت داینامیکس (Record-level Security / Business Units) را دور می‌زند.
+- **نتیجه:** هرگونه ادعای رفع کامل P3-S با تغییرات پایتونی بدون پیاده‌سازی زیرساخت احراز هویت و RBAC داینامیکس رد می‌شود. مسدود با برچسب `BLOCKED-security`.
+
+### ۲. P3-G و P3-A (سشن، کانتکست، اردینال و لید) — وضعیت: PASS
+- **فیکسچر لید:** فیکسچر دوم لید شرکت آلفا (`GUID_LA2`) به فیکسچرهای ساختگی در `backend/test_phase3_verify.py` اضافه شد.
+- **تکمیل تست پذیرش:** پیاده‌سازی آزمون‌های `A-lead-cross-company` برای هر دو حالت ask و stream در `backend/test_acceptance_ordinal.py`.
+- **اسلات‌فیلینگ (E-fill):** پوشش کامل آزمون `E-fill` برای حالت stream در `backend/test_acceptance_ordinal.py`.
+- **نتیجه اجرای `test_acceptance_ordinal.py`:** تمام سناریوهای A تا F در هر دو حالت ask و stream با **PASS ۱۰۰٪ و صفر NOT RUN** سپری شدند.
+
+### ۳. P3-B و P3-C (هم‌ارزی ask و stream، چرخه حیات و لغو 9a72) — وضعیت: PASS-local / BLOCKED-env
+- **لغو کلاینت (9a72):** در لایه اپلیکیشن و وب، قطع ارتباط کلاینت به موقع شناسایی شده، رویداد `done.cancelled` صادر گردیده و از فراخوانی مراحل بعدی RAG/Provider یا رونویسی کانتکست با خروجی‌های دیرهنگام جلوگیری می‌شود (اثبات در `test_step0_owner_bugs.py` و `test_phase3_stream.py` و `test_request_lifecycle.py`).
+- **محدودیت محیطی:** سوکت‌های بلاک‌شده در سطح pyodbc/SQL Server حین اجرای کوئری از بیرون قابل Kill شدن نیستند (`BLOCKED-env`).
+
+### ۴. P3-D (مرزهای SQL Agent و رفع رگرسیون روتر) — وضعیت: PASS
+- **محدودیت LLM و فرمت‌بندی:** نتایج اجرای SQL هرگز به LLM تحویل داده نمی‌شوند و خروجی مستقیماً با فرمت‌کننده ایمن کدنویسی‌شده پایتون قالب‌بندی می‌شود (حداکثر ۲ تماس LLM برای تولید و بازبینی ساختار JSON).
+- **رفع خطای رگرسیون در `question_router.py`:** علت شکست تست‌های قدیمی `test_sql_agent.py:253` و `test_routing_safety.py:30` این بود که عبارت «وضعیت پروژه چیست؟» به دلیل گارد ناقص `q.startswith(("وضعیت ", "اطلاعات "))` به اشتباه به `CLARIFY` هدایت می‌شد. با اصلاح این شرط به `q.startswith(...) and any(t in q for t in ("چطور", "چطوره"))` طبق کامنت صریح کد، عبارت «وضعیت پروژه چیست؟» به مسیر درست `SQL_AGENT` هدایت شد.
+- **نتایج تست:**
+  - `backend/test_sql_agent.py`: **ALL PASS (Exit code 0)**.
+  - `backend/test_routing_safety.py`: **ALL PASS (Exit code 0)**.
+  - `backend/test_router_fixes.py`: **ALL PASS (Exit code 0)**.
+  - `backend/test_coverage_guard.py`: **ALL PASS (Exit code 0)**.
+
+### ۵. P3-H و P3-E (ماسکینگ و عدم نشت اطلاعات) — وضعیت: PASS-local / BLOCKED-decision
+- **ماسکینگ بازگشتی:** ماسک کلمات عبور، نام‌های کاربری و مقادیر حساس در لایه استریم و خروجی‌ها در تمام سطوح اعمال می‌شود (`test_phase3_verify.py:V9,W4` و `test_request_lifecycle.py:T6`).
+- **طبقه بندی آزاد:** تعریف لیست کامل کلمات حساس متن آزاد نیازمند مصوبه کسب‌وکار است (`BLOCKED-decision`).
+
+### ۶. P3-F (قراردادهای باز) — وضعیت: BLOCKED-decision
+- قراردادهای Seen، C (ابطال اسنپ‌شات در لغو دیرهنگام) و سطح تساهل leniency نیازمند مستندسازی رسمی کارفرما هستند.
+
+## خلاصه آخرین اجرای تست‌ها در شاخه `phase3-closure`
+| نام فایل تست | وضعیت | تعداد موارد / نتیجه |
+| :--- | :--- | :--- |
+| `backend/test_golden_offline.py` | PASS | ۲۷ از ۲۷ مورد سبز |
+| `backend/test_acceptance_ordinal.py` | PASS | تمام موارد سبز، صفر NOT RUN |
+| `backend/test_phase3_verify.py` | PASS | V1 تا V14 و W1 تا W5 کاملاً سبز (0 failures) |
+| `backend/test_sql_agent.py` | PASS | ALL PASS |
+| `backend/test_routing_safety.py` | PASS | ALL PASS |
+| `backend/test_router_fixes.py` | PASS | ALL PASS |
+| `backend/test_coverage_guard.py` | PASS | ALL PASS |
+| `backend/test_request_lifecycle.py` | PASS | ALL PASS |
+| `backend/test_step0_owner_bugs.py` | PASS | 0 failures |
+| `backend/test_phase3_stream.py` | PASS | 0 failures |
+| `backend/test_phase3_closure.py` | PASS | ALL PHASE3 CHECKS PASSED |

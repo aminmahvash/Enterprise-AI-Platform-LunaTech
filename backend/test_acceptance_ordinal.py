@@ -83,7 +83,10 @@ def _kind_of_ask(res):
 
 def _kind_of_stream(meta, term):
     kind = meta.get("kind") or term.get("code") or ""
-    return kind, meta.get("route"), term.get("code") or meta.get("reason")
+    inner = meta.get("meta") if isinstance(meta.get("meta"), dict) else {}
+    route = inner.get("route") or meta.get("route")
+    reason = term.get("code") or inner.get("reason") or meta.get("reason")
+    return kind, route, reason
 
 
 # ---------------------------------------------------------------- A: cross-customer
@@ -138,13 +141,40 @@ def _a_opp(runner):
                      "FAIL" if any(f.startswith("A-opp") for f in FAILURES) else "PASS"))
 
 
+def _a_lead(runner):
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+    with V._stubs():
+        if runner == "ask":
+            r1 = _ask_turn(service, "سرنخ‌های آلفا", sid, 1)
+            k1 = _kind_of_ask(r1)
+            _ask_turn(service, "آخرین سرنخ بتا", sid, 2)
+            r3 = _ask_turn(service, "سرنخ دوم", sid, 3)
+            k3, route3, reason3, ans3 = _kind_of_ask(r3)
+        else:
+            _stream_turn(service, "سرنخ‌های آلفا", sid, 1)
+            _stream_turn(service, "آخرین سرنخ بتا", sid, 2)
+            meta3, term3, blob3, _ = _stream_turn(service, "سرنخ دوم", sid, 3)
+            k3, route3, reason3 = _kind_of_stream(meta3, term3)
+            ans3 = blob3
+            k1 = ("incident_sql",)
+        check(f"A-lead[{runner}] T1 list", k1[0], "incident_sql")
+        check(f"A-lead[{runner}] T3 clarifies", k3, "clarification")
+        check_true(f"A-lead[{runner}] no stale record bound",
+                   "Lead A two" not in ans3 and V.GUID_LA2 not in ans3,
+                   ans3[:160])
+    COVERAGE.append(("A-lead-cross-company", "lead", runner,
+                     "FAIL" if any(f.startswith("A-lead") for f in FAILURES) else "PASS"))
+
+
 def test_a_cross_customer():
     print("A cross-customer same-domain ordinals clarify (ask+stream)")
     _a_ticket("ask")
     _a_ticket("stream")
     _a_opp("ask")
     _a_opp("stream")
-    COVERAGE.append(("A-lead-cross-company", "lead", "ask+stream", "NOT RUN"))
+    _a_lead("ask")
+    _a_lead("stream")
 
 
 # ---------------------------------------------------------------- B: unknown snapshot
@@ -261,35 +291,66 @@ def test_d_bounds_and_empty():
 
 # ---------------------------------------------------------------- E: fill_slots (real logic)
 def test_e_fill_slots():
-    print("E fill_slots: explicit list/count kept, compatible inherit, domain change clean (ask)")
-    service = build_chat_service()
-    sid = str(uuid.uuid4())
-    with V._stubs():
-        r1 = _ask_turn(service, "فرصت‌های باز آلفا", sid, 1)
-        check("E T1 open list", ((r1.meta or {}).get("route")), "OPPORTUNITY_LIST_SQL")
-        r2 = _ask_turn(service, "چند تا فرصت برنده داره", sid, 2)
-        check("E count op preserved (not list)", (r2.meta or {}).get("route"), "OPPORTUNITY_COUNT_SQL")
-        check_true("E customer inherited", "آلفا" in (r2.answer or ""), (r2.answer or "")[:120])
-        r3 = _ask_turn(service, "فرصت‌های برنده آلفا", sid, 3)
-        check("E list op preserved (not count)", (r3.meta or {}).get("route"), "OPPORTUNITY_LIST_SQL")
-    service2 = build_chat_service()
-    sid2 = str(uuid.uuid4())
-    with V._stubs():
-        _ask_turn(service2, "فرصت‌های باز آلفا", sid2, 1)
-        r = _ask_turn(service2, "سرنخ‌ها", sid2, 2)
-        check("E domain change clarifies (no opp-filtered answer)", r.kind, "clarification")
-        _ask_turn(service2, "سرنخ‌های جدید", sid2, 3)
-        r4 = _ask_turn(service2, "فرصت‌ها", sid2, 4)
-        check("E reverse domain change clarifies", r4.kind, "clarification")
-    service3 = build_chat_service()
-    sid3 = str(uuid.uuid4())
-    with V._stubs():
-        _ask_turn(service3, "فرصت‌های باز آلفا", sid3, 1)
-        r = _ask_turn(service3, "برنده‌ها", sid3, 2)
-        check("E op-less fragment never silently answered", r.kind, "clarification")
-    COVERAGE.append(("E-fill", "opportunity/lead", "ask",
-                     "FAIL" if any(f.startswith("E ") for f in FAILURES) else "PASS"))
-    COVERAGE.append(("E-fill", "opportunity/lead", "stream", "NOT RUN"))
+    print("E fill_slots: explicit list/count kept, compatible inherit, domain change clean (ask+stream)")
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = str(uuid.uuid4())
+        with V._stubs():
+            if runner == "ask":
+                r1 = _ask_turn(service, "فرصت‌های باز آلفا", sid, 1)
+                check(f"E[{runner}] T1 open list", ((r1.meta or {}).get("route")), "OPPORTUNITY_LIST_SQL")
+                r2 = _ask_turn(service, "چند تا فرصت برنده داره", sid, 2)
+                check(f"E[{runner}] count op preserved (not list)", (r2.meta or {}).get("route"), "OPPORTUNITY_COUNT_SQL")
+                check_true(f"E[{runner}] customer inherited", "آلفا" in (r2.answer or ""), (r2.answer or "")[:120])
+                r3 = _ask_turn(service, "فرصت‌های برنده آلفا", sid, 3)
+                check(f"E[{runner}] list op preserved (not count)", (r3.meta or {}).get("route"), "OPPORTUNITY_LIST_SQL")
+            else:
+                meta1, term1, blob1, _ = _stream_turn(service, "فرصت‌های باز آلفا", sid, 1)
+                k1, r1, _ = _kind_of_stream(meta1, term1)
+                check(f"E[{runner}] T1 open list", r1, "OPPORTUNITY_LIST_SQL")
+                meta2, term2, blob2, _ = _stream_turn(service, "چند تا فرصت برنده داره", sid, 2)
+                k2, r2, _ = _kind_of_stream(meta2, term2)
+                check(f"E[{runner}] count op preserved (not list)", r2, "OPPORTUNITY_COUNT_SQL")
+                check_true(f"E[{runner}] customer inherited", "آلفا" in blob2, blob2[:120])
+                meta3, term3, blob3, _ = _stream_turn(service, "فرصت‌های برنده آلفا", sid, 3)
+                k3, r3, _ = _kind_of_stream(meta3, term3)
+                check(f"E[{runner}] list op preserved (not count)", r3, "OPPORTUNITY_LIST_SQL")
+
+        service2 = build_chat_service()
+        sid2 = str(uuid.uuid4())
+        with V._stubs():
+            if runner == "ask":
+                _ask_turn(service2, "فرصت‌های باز آلفا", sid2, 1)
+                r = _ask_turn(service2, "سرنخ‌ها", sid2, 2)
+                check(f"E[{runner}] domain change clarifies (no opp-filtered answer)", r.kind, "clarification")
+                _ask_turn(service2, "سرنخ‌های جدید", sid2, 3)
+                r4 = _ask_turn(service2, "فرصت‌ها", sid2, 4)
+                check(f"E[{runner}] reverse domain change clarifies", r4.kind, "clarification")
+            else:
+                _stream_turn(service2, "فرصت‌های باز آلفا", sid2, 1)
+                meta_d, term_d, _, _ = _stream_turn(service2, "سرنخ‌ها", sid2, 2)
+                k_d, _, _ = _kind_of_stream(meta_d, term_d)
+                check(f"E[{runner}] domain change clarifies (no opp-filtered answer)", k_d, "clarification")
+                _stream_turn(service2, "سرنخ‌های جدید", sid2, 3)
+                meta_r, term_r, _, _ = _stream_turn(service2, "فرصت‌ها", sid2, 4)
+                k_r, _, _ = _kind_of_stream(meta_r, term_r)
+                check(f"E[{runner}] reverse domain change clarifies", k_r, "clarification")
+
+        service3 = build_chat_service()
+        sid3 = str(uuid.uuid4())
+        with V._stubs():
+            if runner == "ask":
+                _ask_turn(service3, "فرصت‌های باز آلفا", sid3, 1)
+                r = _ask_turn(service3, "برنده‌ها", sid3, 2)
+                check(f"E[{runner}] op-less fragment never silently answered", r.kind, "clarification")
+            else:
+                _stream_turn(service3, "فرصت‌های باز آلفا", sid3, 1)
+                meta_f, term_f, _, _ = _stream_turn(service3, "برنده‌ها", sid3, 2)
+                k_f, _, _ = _kind_of_stream(meta_f, term_f)
+                check(f"E[{runner}] op-less fragment never silently answered", k_f, "clarification")
+
+        COVERAGE.append(("E-fill", "opportunity/lead", runner,
+                         "FAIL" if any(f.startswith(f"E[{runner}]") for f in FAILURES) else "PASS"))
 
 
 # ---------------------------------------------------------------- F: reference characterization

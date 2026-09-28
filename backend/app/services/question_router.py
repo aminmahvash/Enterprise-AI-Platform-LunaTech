@@ -1617,7 +1617,9 @@ class QuestionRouter:
             # A leading «وضعیت/اطلاعات X چطور» without a customer marker also
             # returns CLARIFY (not SQL_AGENT), since it's a recognisable 360
             # intent with an invalid/unknown entity.
-            if any(t in q for t in _CUSTOMER_TERMS) or q.startswith(("وضعیت ", "اطلاعات ")):
+            if any(t in q for t in _CUSTOMER_TERMS) or (
+                q.startswith(("وضعیت ", "اطلاعات ")) and any(t in q for t in ("چطور", "چطوره"))
+            ):
                 return RouteDecision(QuestionRoute.CLARIFY, 0.95, "invalid/unknown company fragment")
 
         # ---- Bug 1 (batch 4.1): semantic-filter questions -> sql_agent ---------
