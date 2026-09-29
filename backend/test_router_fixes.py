@@ -578,7 +578,7 @@ def test_repair_batch_guards() -> None:
         check(f"semantic spelling -> SQL_AGENT: {variant[:28]}", route(variant), QuestionRoute.SQL_AGENT)
         check_true(f"semantic spelling not a fragment: {variant[:25]}", not router.is_slot_fragment(variant))
     check_true("unknown status question is complete, not a slot", not router.is_slot_fragment("وضعیت لرزش زمین چطور"))
-    check("unknown status -> clarify", route("وضعیت لرزش زمین چطور"), QuestionRoute.CLARIFY)
+    check("unknown status without entity -> sql_agent", route("وضعیت لرزش زمین چطور"), QuestionRoute.SQL_AGENT)
     check("contract termination -> sql_agent", route("کدام مشتری قرارداد فسخ کرده"), QuestionRoute.SQL_AGENT)
     check("most-common subject -> sql_agent", route("مشترک‌ترین موضوع ماه اخیر"), QuestionRoute.SQL_AGENT)
     check("company compare route", route("مقایسه نیرو فراب و خانه سرمایه"), QuestionRoute.COMPANY_COMPARE_SQL)
@@ -1013,8 +1013,42 @@ def test_multi_status_slot_fill() -> None:
     check("single rebuild", fill_slots(tpl, "تعداد فرصت‌های باز"), "ساتین چند فرصت باز دارد؟")
 
 
+def test_structural_company_guard_and_lead_count() -> None:
+    """Step 1 & Step 2: Structural company guard and lead count entity extraction."""
+    print("P3-Fixes) structural company guard + lead count entity")
+    router = get_question_router()
+
+    # Positive: at least 4 phrases without company name (وضعیت/اطلاعات/گزارش/چطور) -> SQL_AGENT
+    check("'وضعیت پروژه چیست؟' -> SQL_AGENT", route("وضعیت پروژه چیست؟"), QuestionRoute.SQL_AGENT)
+    check("'اطلاعات تکمیلی سیستم را بده' -> SQL_AGENT", route("اطلاعات تکمیلی سیستم را بده"), QuestionRoute.SQL_AGENT)
+    check("'گزارش جامع سیستم چیست؟' -> SQL_AGENT", route("گزارش جامع سیستم چیست؟"), QuestionRoute.SQL_AGENT)
+    check("'سیستم چطور کار می‌کند؟' -> SQL_AGENT", route("سیستم چطور کار می‌کند؟"), QuestionRoute.SQL_AGENT)
+
+    # Negative: at least 4 phrases with invalid/unresolved company name -> CLARIFY
+    check("'وضعیت شرکت خخخخخ چطور است؟' -> CLARIFY", route("وضعیت شرکت خخخخخ چطور است؟"), QuestionRoute.CLARIFY)
+    check("'اطلاعات شرکت xyz123 را بده' -> CLARIFY", route("اطلاعات شرکت xyz123 را بده"), QuestionRoute.CLARIFY)
+    check("'شرکت نامعتبر۱۲۳ چطوره' -> CLARIFY", route("شرکت نامعتبر۱۲۳ چطوره"), QuestionRoute.CLARIFY)
+    check("'وضعیت شرکت فلان چیست؟' -> CLARIFY", route("وضعیت شرکت فلان چیست؟"), QuestionRoute.CLARIFY)
+
+    # Valid company 360 forms still route to COMPANY_360
+    check("'اطلاعات شرکت نیرو فراب پاسرگاد' -> COMPANY_360", route("اطلاعات شرکت نیرو فراب پاسرگاد"), QuestionRoute.COMPANY_360)
+    check("'نیرو فراب چطور؟' -> COMPANY_360", route("نیرو فراب چطور؟"), QuestionRoute.COMPANY_360)
+    check("'شرکت نیرو فراب پاسرگاد چطوره' -> COMPANY_360", route("شرکت نیرو فراب پاسرگاد چطوره"), QuestionRoute.COMPANY_360)
+
+    # Step 2: Lead count with company name «بتا» is entity, NOT unknown_status
+    lead_count = router.classify("چند سرنخ بتا هست؟")
+    check("'چند سرنخ بتا هست؟' -> LEAD_COUNT_SQL", lead_count.route, QuestionRoute.LEAD_COUNT_SQL)
+    check("lead count params name", (lead_count.params or {}).get("name"), "بتا")
+    check("lead count no unknown_status", (lead_count.params or {}).get("unknown_status"), None)
+
+    lead_latest = router.classify("آخرین سرنخ بتا")
+    check("'آخرین سرنخ بتا' -> LEAD_LIST_SQL", lead_latest.route, QuestionRoute.LEAD_LIST_SQL)
+    check("lead latest params name", (lead_latest.params or {}).get("name"), "بتا")
+
+
 def main() -> int:
     for test in (
+        test_structural_company_guard_and_lead_count,
         test_status_resolver_prefers_longest_overlapping_phrase,
         test_status_resolver_keeps_disjoint_statuses,
         test_status_resolver_does_not_match_open_inside_lost,

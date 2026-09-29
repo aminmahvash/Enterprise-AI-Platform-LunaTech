@@ -1492,13 +1492,18 @@ class QuestionRouter:
             if (
                 candidate is not None
                 and candidate[1]
-                and is_plausible_entity_name(candidate[1])
                 and not _TICKET_RE.search(q)
             ):
-                return RouteDecision(
-                    QuestionRoute.COMPANY_360, 0.9, "company 360 via explain/define",
-                    {"name": candidate[1]},
-                )
+                cand_name = candidate[1]
+                if not is_plausible_entity_name(cand_name):
+                    return RouteDecision(QuestionRoute.CLARIFY, 0.95, "implausible company candidate")
+                _cstatus, _cname = _resolve_account_canonical(cand_name)
+                if _cstatus in ("unique", "ambiguous"):
+                    return RouteDecision(
+                        QuestionRoute.COMPANY_360, 0.9, "company 360 via explain/define",
+                        {"name": _cname or cand_name},
+                    )
+                return RouteDecision(QuestionRoute.CLARIFY, 0.95, "unresolved company candidate")
 
         # ---- Company 360: «نمای 360/۳۶۰ X» / «مشخصات مشتری/شرکت X» -------
         # Profile-intent forms. "360/۳۶۰" is part of the intent, never a
@@ -1554,31 +1559,20 @@ class QuestionRouter:
         ):
             candidate = IncidentSqlService.extract_entity_candidate(question)
             # Complete standalone 360 form without an explicit «شرکت» marker:
-            # «نیرو فراب پاسرگاد چطوره». Leading «وضعیت X چطور» is NOT treated
-            # this way; without a customer marker it remains CLARIFY.
+            # «نیرو فراب پاسرگاد چطوره».
             if candidate is None:
                 bare = re.search(r"^(.+?)\s+(?:چطور|چطوره)\s*[؟?]?$", q)
-                if bare and not bare.group(1).startswith(("وضعیت ", "اطلاعات ")):
+                if bare:
                     # Grammatical wrappers («برای X چطور؟») are not part of
                     # the candidate name; stripping is discovery only and the
                     # name still resolves canonically downstream.
                     bare_name = strip_grammatical_wrapper(
                         IncidentSqlService._norm_domain(bare.group(1)))
                     if is_plausible_entity_name(bare_name):
-                        candidate = (None, bare_name)
-            if (
-                candidate is not None
-                and candidate[1]
-                # Item 3: a verb phrase («قرارداد فسخ کرده») is not a company; a
-                # 360 card built on it would be a confident wrong answer.
-                and is_plausible_entity_name(candidate[1])
-                and (any(t in q for t in _CUSTOMER_TERMS) or candidate[0] is None)
-                and not any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
-):
-                return RouteDecision(
-                    QuestionRoute.COMPANY_360, 0.9, "company 360 card",
-                    {"name": candidate[1]},
-                )
+                        _bstatus, _bname = _resolve_account_canonical(bare_name)
+                        if _bstatus in ("unique", "ambiguous"):
+                            candidate = (None, _bname or bare_name)
+
             # C1: «اطلاعات/کامل/جزییات NAME» with NO other subject keyword. The
             # patterns above need a literal «شرکت/مشتری»; the bare NAME is
             # resolved against the canonical Account table so «اطلاعات
@@ -1608,18 +1602,27 @@ class QuestionRouter:
                     if info_name and is_plausible_entity_name(info_name):
                         _istatus, _iname = _resolve_account_canonical(info_name)
                         if _istatus in ("unique", "ambiguous"):
-                            return RouteDecision(
-                                QuestionRoute.COMPANY_360, 0.9,
-                                "company 360 by account resolution", {"name": _iname},
-                            )
-            # A 360-looking phrase with an explicit customer marker but no
-            # valid entity returns CLARIFY.
-            # A leading «وضعیت/اطلاعات X چطور» without a customer marker also
-            # returns CLARIFY (not SQL_AGENT), since it's a recognisable 360
-            # intent with an invalid/unknown entity.
-            if any(t in q for t in _CUSTOMER_TERMS) or (
-                q.startswith(("وضعیت ", "اطلاعات ")) and any(t in q for t in ("چطور", "چطوره"))
+                            candidate = (None, _iname or info_name)
+
+            if (
+                candidate is not None
+                and candidate[1]
+                and not any(t in q for t in ("چند", "تعداد", "لیست", "نمایش", "نشان"))
             ):
+                cand_name = candidate[1]
+                if not is_plausible_entity_name(cand_name):
+                    return RouteDecision(QuestionRoute.CLARIFY, 0.95, "implausible company candidate")
+                _cstatus, _cname = _resolve_account_canonical(cand_name)
+                if _cstatus in ("unique", "ambiguous"):
+                    return RouteDecision(
+                        QuestionRoute.COMPANY_360, 0.9, "company 360 card",
+                        {"name": _cname or cand_name},
+                    )
+                return RouteDecision(QuestionRoute.CLARIFY, 0.95, "unresolved company candidate")
+
+            # A 360-looking phrase with an explicit customer marker but no
+            # candidate name returns CLARIFY.
+            if any(t in q for t in _CUSTOMER_TERMS):
                 return RouteDecision(QuestionRoute.CLARIFY, 0.95, "invalid/unknown company fragment")
 
         # ---- Bug 1 (batch 4.1): semantic-filter questions -> sql_agent ---------
@@ -1754,6 +1757,16 @@ class QuestionRouter:
             # in this tenant, so it maps to the unknown-status message on
             # either route. In the list form X would otherwise be read as a
             # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
+            _bare_candidate = candidate if (
+                candidate is not None and candidate[1]
+                and is_plausible_entity_name(candidate[1])
+            ) else None
+            # Unknown status is honest for BOTH the count form
+            # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
+            # a lost-status word («بازنده/باخته/از دست رفته») has no StatusCode
+            # in this tenant, so it maps to the unknown-status message on
+            # either route. In the list form X would otherwise be read as a
+            # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
             # while silently dropping the status (that asymmetry was the bug).
             unknown_status = None
             _lost_phrases = [phrase for phrase, canon in _resolved if canon == "lost"]
@@ -1761,7 +1774,7 @@ class QuestionRouter:
             _known_present = crm_vocabulary.any_status_present(q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS)
             if lost_word:
                 unknown_status = lost_word
-            elif statuses is None and not _known_present:
+            elif _bare_candidate is None and statuses is None and not _known_present:
                 m = re.search(
                     r"(?:چند\s+فرصت|فرصت[-\s]?های?)\s+(\S+)\s+"
                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
@@ -1782,10 +1795,6 @@ class QuestionRouter:
             # Bare domain selection («فرصت ها»): the operation is unspecified.
             # It must clarify with zero business queries, never inherit an old
             # customer/operation and never run a whole-system list silently.
-            _bare_candidate = candidate if (
-                candidate is not None and candidate[1]
-                and is_plausible_entity_name(candidate[1])
-            ) else None
             if (
                 wants_list and not has_explicit_list and not has_count_words
                 and not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS)
@@ -1879,11 +1888,15 @@ class QuestionRouter:
                 if _lead_plan.status_codes:
                     statuses = list(_lead_plan.status_codes)
                     status_canonicals = list(_lead_plan.canonical_statuses)
+            _bare_candidate = candidate if (
+                candidate is not None and candidate[1]
+                and is_plausible_entity_name(candidate[1])
+            ) else None
             # Unknown status is honest ONLY for the count form
             # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
             # company (status interpretation only for a KNOWN status word).
             unknown_status = None
-            if statuses is None and not crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
+            if _bare_candidate is None and statuses is None and not crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
                 m = re.search(
                     r"(?:چند\s+سرنخ|چند\s+لید|سرنخ[-\s]?های?|لید[-\s]?های?)\s+(\S+)\s+"
                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
@@ -1903,10 +1916,6 @@ class QuestionRouter:
                      "name": None, "statuses": None, "unknown_status": unknown_status,
                      "valid_statuses": valid_statuses_str},
                 )
-            _bare_candidate = candidate if (
-                candidate is not None and candidate[1]
-                and is_plausible_entity_name(candidate[1])
-            ) else None
             if (
                 wants_list and not has_explicit_list and not has_count_words
                 and not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS)

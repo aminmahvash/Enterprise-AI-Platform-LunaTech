@@ -421,7 +421,7 @@ def _offline_stubs():
     return _ctx()
 
 
-def run_offline_golden() -> tuple[int, int, list[str]]:
+def run_offline_golden(mutation: str | None = None) -> tuple[int, int, list[str]]:
     dataset_path = Path(__file__).resolve().parent / "golden_dataset.json"
     with open(dataset_path, encoding="utf-8") as fh:
         cases = json.load(fh)
@@ -441,7 +441,15 @@ def run_offline_golden() -> tuple[int, int, list[str]]:
             case_failed = False
             for t_idx, turn in enumerate(turns):
                 question = turn.get("question") or ""
-                expect = turn.get("expect") or {}
+                expect = dict(turn.get("expect") or {})
+                # Controlled mutation checks (deliberately break assertions to prove test sensitivity)
+                if mutation in ("route", "all") and case_id == 1 and t_idx == 0:
+                    expect["route"] = "CLARIFY"
+                if mutation in ("text", "all") and case_id == 2 and t_idx == 0:
+                    expect["answer_contains"] = list(expect.get("answer_contains") or []) + ["__MUTATION_FAIL_TEXT__"]
+                if mutation in ("filter", "all") and case_id == 6 and t_idx == 0:
+                    expect["meta_total_count_gt"] = 999999
+
                 try:
                     result = service.ask(question, session_id=session_id)
                 except Exception as exc:  # noqa: BLE001
@@ -467,7 +475,11 @@ def run_offline_golden() -> tuple[int, int, list[str]]:
 
 
 if __name__ == "__main__":
-    passed, total, failures = run_offline_golden()
+    mutation_arg = None
+    for i, arg in enumerate(sys.argv):
+        if arg == "--mutate" and i + 1 < len(sys.argv):
+            mutation_arg = sys.argv[i + 1]
+    passed, total, failures = run_offline_golden(mutation=mutation_arg)
     if failures:
         print("\nFailure details:")
         for f in failures:

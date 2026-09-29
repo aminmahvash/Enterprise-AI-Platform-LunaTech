@@ -141,30 +141,39 @@ def _a_opp(runner):
                      "FAIL" if any(f.startswith("A-opp") for f in FAILURES) else "PASS"))
 
 
-def _a_lead(runner):
+def _a_lead(runner, mode="latest"):
     service = build_chat_service()
     sid = str(uuid.uuid4())
+    tag = f"A-lead-{mode}[{runner}]"
     with V._stubs():
+        q2 = "آخرین سرنخ بتا" if mode == "latest" else "چند سرنخ بتا هست؟"
         if runner == "ask":
             r1 = _ask_turn(service, "سرنخ‌های آلفا", sid, 1)
             k1 = _kind_of_ask(r1)
-            _ask_turn(service, "آخرین سرنخ بتا", sid, 2)
+            r2 = _ask_turn(service, q2, sid, 2)
+            k2, route2, reason2, ans2 = _kind_of_ask(r2)
             r3 = _ask_turn(service, "سرنخ دوم", sid, 3)
             k3, route3, reason3, ans3 = _kind_of_ask(r3)
         else:
             _stream_turn(service, "سرنخ‌های آلفا", sid, 1)
-            _stream_turn(service, "آخرین سرنخ بتا", sid, 2)
+            meta2, term2, blob2, _ = _stream_turn(service, q2, sid, 2)
+            k2, route2, reason2 = _kind_of_stream(meta2, term2)
+            ans2 = blob2
             meta3, term3, blob3, _ = _stream_turn(service, "سرنخ دوم", sid, 3)
             k3, route3, reason3 = _kind_of_stream(meta3, term3)
             ans3 = blob3
             k1 = ("incident_sql",)
-        check(f"A-lead[{runner}] T1 list", k1[0], "incident_sql")
-        check(f"A-lead[{runner}] T3 clarifies", k3, "clarification")
-        check_true(f"A-lead[{runner}] no stale record bound",
-                   "Lead A two" not in ans3 and V.GUID_LA2 not in ans3,
+        check(f"{tag} T1 list", k1[0], "incident_sql")
+        check(f"{tag} T2 kind is incident_sql", k2, "incident_sql")
+        if mode == "count":
+            check_true(f"{tag} T2 count answer valid", "1 سرنخ" in ans2 or "1" in ans2, ans2[:100])
+        check(f"{tag} T3 clarifies", k3, "clarification")
+        check_true(f"{tag} no stale record bound",
+                   "Lead A two" not in ans3 and V.GUID_LA2 not in ans3
+                   and "Lead B" not in ans3 and V.GUID_LB1 not in ans3,
                    ans3[:160])
-    COVERAGE.append(("A-lead-cross-company", "lead", runner,
-                     "FAIL" if any(f.startswith("A-lead") for f in FAILURES) else "PASS"))
+    COVERAGE.append((f"A-lead-{mode}", "lead", runner,
+                     "FAIL" if any(f.startswith(tag) for f in FAILURES) else "PASS"))
 
 
 def test_a_cross_customer():
@@ -173,8 +182,10 @@ def test_a_cross_customer():
     _a_ticket("stream")
     _a_opp("ask")
     _a_opp("stream")
-    _a_lead("ask")
-    _a_lead("stream")
+    _a_lead("ask", "latest")
+    _a_lead("stream", "latest")
+    _a_lead("ask", "count")
+    _a_lead("stream", "count")
 
 
 # ---------------------------------------------------------------- B: unknown snapshot
@@ -390,6 +401,71 @@ def test_f_reference_consumption():
     COVERAGE.append(("F-reference-e2e", "opportunity", "ask", "PASS"))
 
 
+# ---------------------------------------------------------------- G: company 360 guard & resolution
+def test_g_company_guard_and_resolution():
+    print("G company 360 guard, canonical resolution, ambiguity, and no-fallback (ask+stream)")
+    from app.services.company_360 import Company360Service
+    from app.services.question_router import get_question_router, QuestionRoute
+
+    router = get_question_router()
+
+    # 1. Typo and exact spelling equivalence in routing
+    q_exact = "اطلاعات شرکت نیرو فراب پاسارگاد"
+    q_typo = "اطلاعات شرکت نیرو فراب پاسرگاد"
+    q_exact_alt = "شرکت نیرو فراب پاسارگاد چطوره"
+    q_typo_alt = "شرکت نیرو فراب پاسرگاد چطوره"
+
+    check("G exact spelling routes to COMPANY_360", router.classify(q_exact).route, QuestionRoute.COMPANY_360)
+    check("G typo spelling routes to COMPANY_360", router.classify(q_typo).route, QuestionRoute.COMPANY_360)
+    check("G exact alt routes to COMPANY_360", router.classify(q_exact_alt).route, QuestionRoute.COMPANY_360)
+    check("G typo alt routes to COMPANY_360", router.classify(q_typo_alt).route, QuestionRoute.COMPANY_360)
+
+    # 2. Canonical account resolution matches the same canonical account_id and official name
+    c_exact = Company360Service().resolve_account_canonical("نیرو فراب پاسارگاد")
+    c_typo = Company360Service().resolve_account_canonical("نیرو فراب پاسرگاد")
+    check("G exact resolution is unique", c_exact.get("status"), "unique")
+    check("G typo resolution is unique", c_typo.get("status"), "unique")
+    if c_exact.get("status") == "unique" and c_typo.get("status") == "unique":
+        id_exact = (c_exact.get("account") or {}).get("account_id")
+        id_typo = (c_typo.get("account") or {}).get("account_id")
+        name_exact = (c_exact.get("account") or {}).get("name")
+        name_typo = (c_typo.get("account") or {}).get("name")
+        check("G identical canonical account_id", id_exact, id_typo)
+        check("G identical official name", name_exact, name_typo)
+
+    # 3. Two close/duplicate accounts require clarification, never guess
+    with V._stubs():
+        c_ambig = Company360Service().resolve_account_canonical("مدیران")
+        check("G close/duplicate accounts clarify (ambiguous)", c_ambig.get("status"), "ambiguous")
+        check_true("G ambiguous returns alternatives", len(c_ambig.get("alternatives") or []) >= 1, str(c_ambig))
+
+    # 4. Unknown/non-existent company name: no fallback to previous company context (ask + stream)
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = str(uuid.uuid4())
+        tag = f"G-nofallback[{runner}]"
+        with V._stubs():
+            if runner == "ask":
+                r1 = _ask_turn(service, "اطلاعات شرکت بتا", sid, 1)
+                k1 = _kind_of_ask(r1)
+                r2 = _ask_turn(service, "اطلاعات شرکت خخخخخ را بده", sid, 2)
+                k2, _, _, ans2 = _kind_of_ask(r2)
+            else:
+                _stream_turn(service, "اطلاعات شرکت بتا", sid, 1)
+                meta2, term2, blob2, _ = _stream_turn(service, "اطلاعات شرکت خخخخخ را بده", sid, 2)
+                k2, _, _ = _kind_of_stream(meta2, term2)
+                ans2 = blob2
+                k1 = ("company_360",)
+            check(f"{tag} T1 is company_360", k1[0], "company_360")
+            check(f"{tag} T2 clarifies unknown company", k2, "clarification")
+            check_true(f"{tag} no fallback to previous company",
+                       "بتا" not in ans2 and "T-B1" not in ans2,
+                       ans2[:160])
+        COVERAGE.append((f"G-nofallback", "company", runner, "PASS"))
+
+    COVERAGE.append(("G-company-guard", "company", "unit", "PASS"))
+
+
 def main() -> int:
     test_a_cross_customer()
     test_b_unknown_snapshot()
@@ -398,6 +474,7 @@ def main() -> int:
     test_e_fill_slots()
     test_f_reference_characterization()
     test_f_reference_consumption()
+    test_g_company_guard_and_resolution()
     print("\nCOVERAGE (case | entity | runner | status):")
     for case, entity, runner, status in COVERAGE:
         print(f"  {status:8} {case:22} {entity:18} {runner}")

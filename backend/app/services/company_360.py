@@ -128,6 +128,25 @@ class Company360Service:
         if ("\u200c" not in normalized and " " not in spaced
                 and len(compact) >= 4):
             needles.append((f"{_escape_like(compact[:4])}%", True))
+
+        # Multi-token discovery needles: if candidate has multiple tokens (e.g.
+        # «نیرو فراب پاسرگاد» with typo in one word), add needles for the leading
+        # tokens and individual significant tokens (len >= 4) to widen candidate
+        # discovery for controlled fuzzy ranking.
+        from app.services.incident_sql import _is_entity_stop_word, _find_entity_matches
+        tokens = [t for t in spaced.split() if t]
+        if len(tokens) >= 2:
+            lead2 = " ".join(tokens[:2])
+            if len(lead2) >= 4:
+                needle = f"%{_escape_like(lead2)}%"
+                if not any(n == needle for n, _ in needles):
+                    needles.append((needle, False))
+        for t in tokens:
+            if len(t) >= 4 and not _is_entity_stop_word(t):
+                needle = f"%{_escape_like(t)}%"
+                if not any(n == needle for n, _ in needles):
+                    needles.append((needle, False))
+
         acc = self._qualified("account")
         ors = " OR ".join(["Name LIKE ? ESCAPE N'\\'"] * len(needles))
         sql = (
@@ -154,7 +173,7 @@ class Company360Service:
         Ordering is stable (ORDER BY Name) and duplicate names stay
         distinct with IDs preserved for selection.
         """
-        from app.services.incident_sql import _normalize_for_match
+        from app.services.incident_sql import _normalize_for_match, _find_entity_matches
 
         # Overflow probe: fetch one extra row to detect TOP-N truncation.
         _probe_limit = 21
@@ -175,13 +194,20 @@ class Company360Service:
             pool = exact if exact else candidates
             return {"status": "ambiguous", "account": None,
                     "alternatives": [str(c.get("name") or "") for c in pool if c.get("name")]}
+
+        # Controlled fuzzy matching via shared _find_entity_matches across discovered candidates
+        candidate_names = [str(c.get("name") or "") for c in candidates if c.get("name")]
+        best_name, alt_name = _find_entity_matches(name, candidate_names)
+        if best_name and not alt_name and not overflow:
+            matched = [c for c in candidates if str(c.get("name") or "") == best_name]
+            if len(matched) == 1:
+                return {"status": "unique", "account": matched[0], "alternatives": []}
+        if best_name and alt_name:
+            return {"status": "ambiguous", "account": None,
+                    "alternatives": [best_name, alt_name]}
+
         if len(candidates) == 1 and not overflow:
             sole = _normalize_for_match((candidates[0] or {}).get("name"))
-            # A single prefix-only match is not canonical identity: the one
-            # returned row cannot prove uniqueness, and a bare prefix is not
-            # an approved exact name or alias. True infix matches keep the
-            # historical single-substring resolution; strict-prefix matches
-            # (either direction) clarify with the candidate named.
             if sole and sole != want and not (
                     want_compact and sole.replace(" ", "") == want_compact):
                 if sole.startswith(want) or want.startswith(sole):
