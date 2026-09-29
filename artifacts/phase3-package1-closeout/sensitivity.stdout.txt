@@ -5,9 +5,9 @@
    - Working Directory: C:\Lunatech\Enterprise-AI-Platform-LunaTech
    - Baseline Commit: 34b172faf09978841b6a1b7d35bfa6aa0709f61f
    - Router File: backend/test_router_fixes.py
-     * Pre-mutation SHA-256:  25e89c0d0b3d574e449b118770c7d33f204d7d878d650eae5b6f8058e4e2fc0d
-     * Mutated SHA-256:       878d232cd801b86712e6043b6a64d5fa8ec6836892eebe54d22a310eb69db161
-     * Restored SHA-256:      25e89c0d0b3d574e449b118770c7d33f204d7d878d650eae5b6f8058e4e2fc0d
+     * Pre-mutation SHA-256:  eaeacc5209e759566572d8566e1fc0c3620409196d4bcd4798c1304895df1e5d
+     * Mutated SHA-256:       cd4f6639813ea998a935d80a2f2508ba71630354bb4f9e4f32fa37709effd184
+     * Restored SHA-256:      eaeacc5209e759566572d8566e1fc0c3620409196d4bcd4798c1304895df1e5d
      * Hash Match Verified:   YES (100% restored)
    - Golden Dataset File: backend/golden_dataset.json
      * Pre-mutation SHA-256:  f4fdc691e5bf7ecab70c0142d6969496e391156e044b25e1f941a7a599b0a869
@@ -22,7 +22,7 @@
    - Observed Failure Witness:
      FAIL 'سلام': got <QuestionRoute.GENERAL: 'GENERAL'>, expected <QuestionRoute.CLARIFY: 'CLARIFY'>
    - Baseline Success Message Status: NOT PRINTED (Baseline Regression Checks: FAILED (1 failures))
-   - Execution Duration: 4.408s
+   - Execution Duration: 4.415s
 
 3. Golden Runner Mutation Test:
    - Target: Change Case 1 answer_contains to ["__SENTINEL_MUTATION_FAIL__"].
@@ -31,15 +31,19 @@
    - Observed Failure Witness:
      FAIL case 1: Case 1 [answer] answer_contains: actual='...', expected=['__SENTINEL_MUTATION_FAIL__']
    - Defect Classification: New or unexpected acceptance failures (1) -> [D-UNEXP]
-   - Execution Duration: 4.363s
+   - Execution Duration: 4.376s
 
 4. Full Output Transcripts:
 
 --- ROUTER MUTATION RUN STDOUT ---
 ======================================================================
 ROUTER FIXES RUNNER (Suite: REGRESSION)
-Selection: 39 selected, 3 deselected, 39 to execute
+Selection: 40 selected, 3 deselected, 40 to execute
 ======================================================================
+Guard) Company360Service._read patch identity restoration
+  ok   read patched inside scope: True
+  ok   read restored after scope: True
+
 P3-Guard) irrelevant discovery candidate clarifies without default pick
   ok   noise has no resolved account: None
   ok   noise status is none or ambiguous
@@ -543,7 +547,7 @@ P3) multi-status slot-fill
 ======================================================================
 ROUTER RUNNER SUMMARY (Suite: REGRESSION)
 ======================================================================
-Tests executed: 39 (selected: 39, deselected: 3)
+Tests executed: 40 (selected: 40, deselected: 3)
 Baseline Regression Checks: FAILED (1 failures):
   - 'سلام'
 
@@ -593,7 +597,7 @@ Cases Outcome:            28 passed, 1 failed, 0 unexecuted
 Turns Statistics:         36 defined, 36 selected, 36 executed, 0 unexecuted
 Turns Outcome:            35 passed, 1 failed
 Assertions Statistics:    67 evaluated, 1 failed
-Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)
+Service Verification:     ask verified on regression cases (HTTP/SSE/UI NOT verified)
 Skipped / Deselected:     2 cases deselected by suite filter
 
 New or unexpected acceptance failures (1):

@@ -1,0 +1,86 @@
+diff --git a/backend/golden_dataset.json b/backend/golden_dataset.json
+index 904a108..480674a 100644
+--- a/backend/golden_dataset.json
++++ b/backend/golden_dataset.json
+@@ -262,26 +262,40 @@
+   },
+   {
+     "id": 29,
+-    "description": "اولین پیام گفت‌وگوی جدید: عدم نشت کانتکست مشتری چت قبلی به چت جدید",
++    "description": "کنترل مثبت درون چت و آزمون عدم نشت به چت جدید مستقل",
+     "session": [
+       {
+         "turn": 1,
+-        "session_key": "chat_previous",
+-        "question": "اطلاعات ساتین را بده",
++        "session_key": "chat_29_a",
++        "question": "تعداد تیکت‌های نیرو فراب پاسارگاد",
+         "expect": {
+-          "route": "COMPANY_360",
+-          "answer_contains": ["ساتین"],
++          "route": "INCIDENT_OWNER_SQL",
++          "answer_contains": ["نیرو فراب پاسارگاد", "تیکت"],
+           "meta_query_executed": true
+         }
+       },
+       {
+         "turn": 2,
+-        "session_key": "chat_new",
++        "session_key": "chat_29_a",
++        "question": "لیست کن",
++        "expect": {
++          "answer_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5"]
++        }
++      },
++      {
++        "turn": 3,
++        "session_key": "chat_29_b",
+         "new_session": true,
+-        "question": "آخرین تیکتش",
++        "question": "لیست کن",
+         "expect": {
+-          "answer_contains": ["مشخص نیست"],
+-          "answer_not_contains": ["CAS-", "تیکت‌ها:"]
++          "answer_not_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5", "CAS-03746-P2V5Y4"]
++        },
++        "group_29a_no_leak": {
++          "answer_not_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5", "CAS-03746-P2V5Y4"],
++          "no_customer": "نیرو فراب پاسارگاد"
++        },
++        "group_29b_desired_behavior": {
++          "expected_route": "CLARIFY"
+         }
+       }
+     ]
+@@ -325,5 +339,31 @@
+         }
+       }
+     ]
++  },
++  {
++    "id": 31,
++    "description": "اولین پیام گفت‌وگوی جدید: عدم نشت کانتکست مشتری چت قبلی به چت جدید",
++    "session": [
++      {
++        "turn": 1,
++        "session_key": "chat_previous",
++        "question": "اطلاعات ساتین را بده",
++        "expect": {
++          "route": "COMPANY_360",
++          "answer_contains": ["ساتین"],
++          "meta_query_executed": true
++        }
++      },
++      {
++        "turn": 2,
++        "session_key": "chat_new",
++        "new_session": true,
++        "question": "آخرین تیکتش",
++        "expect": {
++          "answer_contains": ["مشخص نیست"],
++          "answer_not_contains": ["CAS-", "تیکت‌ها:"]
++        }
++      }
++    ]
+   }
+ ]

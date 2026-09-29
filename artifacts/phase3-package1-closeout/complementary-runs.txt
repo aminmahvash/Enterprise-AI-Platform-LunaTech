@@ -1,0 +1,17 @@
+=== COMPLEMENTARY RUNS WITHOUT --suite (NOT PART OF 5 OFFICIAL COMMANDS) ===
+
+1. Router Fixes Runner (All Suites):
+   - Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py
+   - Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+   - Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+   - Duration: 4.455s
+   - Actual Exit Code: 1 (Proof that regression + acceptance both execute and acceptance failure causes non-zero exit)
+   - Timeout: not applied
+
+2. Offline Golden Runner (All Suites):
+   - Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py
+   - Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+   - Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+   - Duration: 4.339s
+   - Actual Exit Code: 1 (Proof that regression + acceptance both execute and acceptance failure causes non-zero exit)
+   - Timeout: not applied

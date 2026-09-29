@@ -1,13 +1,17 @@
 ======================================================================
 === OFFICIAL ROUTER REGRESSION SUITE EXECUTION                     ===
 === Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py --suite regression
-=== Exit Code: 0 | Duration: 4.502s
+=== Exit Code: 0 | Duration: 4.461s
 ======================================================================
 
 ======================================================================
 ROUTER FIXES RUNNER (Suite: REGRESSION)
-Selection: 39 selected, 3 deselected, 39 to execute
+Selection: 40 selected, 3 deselected, 40 to execute
 ======================================================================
+Guard) Company360Service._read patch identity restoration
+  ok   read patched inside scope: True
+  ok   read restored after scope: True
+
 P3-Guard) irrelevant discovery candidate clarifies without default pick
   ok   noise has no resolved account: None
   ok   noise status is none or ambiguous
@@ -511,8 +515,8 @@ P3) multi-status slot-fill
 ======================================================================
 ROUTER RUNNER SUMMARY (Suite: REGRESSION)
 ======================================================================
-Tests executed: 39 (selected: 39, deselected: 3)
-Baseline Regression Checks (39): ALL PASSED (0 failures)
+Tests executed: 40 (selected: 40, deselected: 3)
+Baseline Regression Checks (40): ALL PASSED (0 failures)
 
 Final Suite Result: exit_code=0
 
@@ -520,12 +524,12 @@ Final Suite Result: exit_code=0
 ======================================================================
 === OFFICIAL ROUTER ACCEPTANCE SUITE EXECUTION                     ===
 === Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py --suite acceptance
-=== Exit Code: 1 | Duration: 4.309s
+=== Exit Code: 1 | Duration: 4.251s
 ======================================================================
 
 ======================================================================
 ROUTER FIXES RUNNER (Suite: ACCEPTANCE)
-Selection: 3 selected, 39 deselected, 3 to execute
+Selection: 3 selected, 40 deselected, 3 to execute
 ======================================================================
 P3-Item5-Resolver) single irrelevant candidate at resolver boundary
   ok   discovery yields exactly 1 candidate: 1
@@ -549,9 +553,9 @@ P3-Item5-8Inputs) 8 previous inputs under single irrelevant candidate discovery
 ======================================================================
 ROUTER RUNNER SUMMARY (Suite: ACCEPTANCE)
 ======================================================================
-Tests executed: 3 (selected: 3, deselected: 39)
+Tests executed: 3 (selected: 3, deselected: 40)
 
-Product Acceptance Criteria Checks (7 defects recorded):
+Product Acceptance Criteria Checks (7 assertion ناموفق مرتبط با D4):
   - [resolver_single_irrelevant_candidate]: resolve_account_canonical selected 'شرکت مهندسی کاوشگران بی‌ربط' as 'unique' for noise query 'خخخخخ' because company_360.py:216 unconditionally resolves single candidate.
   - [router_single_irrelevant_candidate]: Router classified noise query as COMPANY_360 instead of CLARIFY because resolver erroneously picked single candidate.
   - [INP-2]: [INP-2] 'اطلاعات تکمیلی سیستم را بده': expected route SQL_AGENT, got COMPANY_360 (resolved irrelevant candidate due to company_360.py:216)

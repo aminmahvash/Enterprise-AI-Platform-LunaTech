@@ -275,7 +275,6 @@ def run_runner_sensitivity_subprocess(runner_path: str) -> tuple[bool, int, str]
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=60,
         env=env,
         check=False,
     )

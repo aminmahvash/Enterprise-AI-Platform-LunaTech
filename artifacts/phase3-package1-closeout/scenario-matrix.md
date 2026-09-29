@@ -1,12 +1,10 @@
 # ماتریس سناریوها و ارزیابی تشخیصی بستهٔ ۱ (Phase 3 Package 1 Closeout)
 
-این سند مرجع تشخیصی سناریوهای آزمون، جدول تطبیق حساب‌های تفکیکی کلیه Assertionها، دفتر جامع نقایص محصول (D1..D4)، و ارزیابی شواهد مرزبندی بستهٔ ۱ را ارائه می‌دهد.
+این سند مرجع تشخیصی سناریوهای آزمون، جدول تطبیق حساب‌های تفکیکی کلیه Assertionها، دفتر جامع نقایص محصول (D1..D4)، شاهد آزمون محدود متدهای سرویس (ask vs stream_ask)، و ارزیابی شواهد مرزبندی بستهٔ ۱ را ارائه می‌دهد.
 
 ---
 
 ## ۱. جدول تطبیق حساب‌های تفکیکی Assertionها (Accounts Reconciliation)
-
-جدول زیر کلیه ارزیابی‌های Assertionها را در هر دو مجموعهٔ رگرسیون و پذیرش با تفکیک دقیق نتیجه، انتظارات، و انتساب به شناسهٔ نقص مستند می‌کند:
 
 | assertion_id | suite | case / test | turn | expected | actual | result | D# |
 | :--- | :--- | :--- | :---: | :--- | :--- | :---: | :---: |
@@ -16,30 +14,32 @@
 | `guard_dotenv_block` | regression | test_offline_guard | - | `env blocked / fake loaded` | `env blocked / fake loaded` | **PASS** | - |
 | `guard_check_sens` | regression | test_offline_guard | - | `exit=1, witness logged` | `exit=1, witness logged` | **PASS** | `[tautological]` |
 | `guard_check_true_sens` | regression | test_offline_guard | - | `exit=1, witness logged` | `exit=1, witness logged` | **PASS** | `[tautological]` |
-| `router_reg_39_checks` | regression | test_router_fixes (39 tests) | - | ۳۹ آزمون بدون خطا (`failures=0`) | `failures=0` | **PASS** | - |
-| `golden_reg_29_cases` | regression | test_golden_offline (29 cases) | ۳۵ نوبت | ۲۹ کیس موفق (`failures=0`) | ۲۹ کیس پاس شد (`exit_code=0`) | **PASS** | - |
+| `router_patch_identity`| regression | test_router_fixes | - | `patch restores identity` | `identity restored` | **PASS** | - |
+| `router_reg_40_checks` | regression | test_router_fixes (40 tests) | - | ۴۰ آزمون بدون خطا (`failures=0`)| `failures=0` | **PASS** | - |
+| `golden_reg_29_cases` | regression | test_golden_offline (29 cases)| ۳۶ نوبت | ۲۹ کیس موفق (`failures=0`)| ۲۹ کیس پاس شد (`exit_code=0`) | **PASS** | - |
 | `resolver_single_cand_len` | acceptance | test_resolver_single_irrelevant_candidate | - | `len(candidates) == 1` | `1` | **PASS** | - |
-| `resolver_single_cand_name` | acceptance | test_resolver_single_irrelevant_candidate | - | `name == 'شرکت مهندسی کاوشگران بی‌ربط'` | `'شرکت مهندسی کاوشگران بی‌ربط'` | **PASS** | - |
-| `resolver_single_cand_reject` | acceptance | test_resolver_single_irrelevant_candidate | - | `status in ('none', 'ambiguous') & account is None` | `status='unique', account='شرکت مهندسی کاوشگران بی‌ربط'` | **FAIL** | **D4** |
-| `inp1_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
-| `inp2_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == SQL_AGENT` | `COMPANY_360` | **FAIL** | **D4** |
-| `inp3_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
-| `inp4_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
-| `inp5_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
-| `inp6_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
-| `inp7_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
-| `inp8_route` | acceptance | test_router_single_irrelevant_candidate | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
-| `stream_parity_check` | acceptance | test_stream_ask_context_parity | - | `parity ask vs stream_ask` | `parity confirmed` | **PASS** | - |
+| `resolver_single_cand_name`| acceptance | test_resolver_single_irrelevant_candidate | - | `name == 'شرکت مهندسی کاوشگران بی‌ربط'` | `'شرکت مهندسی کاوشگران بی‌ربط'` | **PASS** | - |
+| `resolver_single_cand_reject`| acceptance| test_resolver_single_irrelevant_candidate | - | `status in ('none', 'ambiguous') & account is None` | `status='unique', account='شرکت مهندسی کاوشگران بی‌ربط'` | **FAIL** | **D4** |
+| `router_single_cand` | acceptance | test_router_single_irrelevant_candidate | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
+| `inp1_route` | acceptance | test_eight_previous_inputs | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
+| `inp2_route` | acceptance | test_eight_previous_inputs | - | `route == SQL_AGENT` | `COMPANY_360` | **FAIL** | **D4** |
+| `inp3_route` | acceptance | test_eight_previous_inputs | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
+| `inp4_route` | acceptance | test_eight_previous_inputs | - | `route == SQL_AGENT` | `SQL_AGENT` | **PASS** | - |
+| `inp5_route` | acceptance | test_eight_previous_inputs | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
+| `inp6_route` | acceptance | test_eight_previous_inputs | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
+| `inp7_route` | acceptance | test_eight_previous_inputs | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
+| `inp8_route` | acceptance | test_eight_previous_inputs | - | `route == CLARIFY` | `COMPANY_360` | **FAIL** | **D4** |
 | `28_turn1_route` | acceptance | golden_dataset / Case 28 | ۱ | `INCIDENT_CUSTOMER_SQL` | `INCIDENT_CUSTOMER_SQL` | **PASS** | - |
 | `28_turn1_contains` | acceptance | golden_dataset / Case 28 | ۱ | `answer_contains ['نیرو فراب']` | شامل «نیرو فراب» | **PASS** | - |
-| `28_turn1_not_contains` | acceptance | golden_dataset / Case 28 | ۱ | `answer_not_contains ['پیدا نشد']` | فاقد «پیدا نشد» | **PASS** | - |
-| `28_turn2_route` | acceptance | golden_dataset / Case 28 | ۲ | `INCIDENT_CUSTOMER_SQL` | `CLARIFY` | **FAIL** | **D1** |
+| `28_turn1_not_contains`| acceptance | golden_dataset / Case 28 | ۱ | `answer_not_contains ['پیدا نشد']` | فاقد «پیدا نشد» | **PASS** | - |
+| `28_turn2_route` | acceptance | golden_dataset / Case 28 | ۲ | `INCIDENT_CUSTOMER_SQL` | `clarification` | **FAIL** | **D1** |
 | `28_turn2_contains` | acceptance | golden_dataset / Case 28 | ۲ | `answer_contains ['نیرو فراب']` | متن درخواست شفاف‌سازی | **FAIL** | **D1** |
 | `29_turn1_route` | acceptance | golden_dataset / Case 29 | ۱ | `INCIDENT_OWNER_SQL` | `INCIDENT_OWNER_SQL` | **PASS** | - |
 | `29_turn1_contains` | acceptance | golden_dataset / Case 29 | ۱ | `answer_contains ['نیرو فراب']` | شامل «نیرو فراب» | **PASS** | - |
 | `29_turn1_count_gt` | acceptance | golden_dataset / Case 29 | ۱ | `meta_total_count_gt > 0` | `count > 0` | **PASS** | - |
 | `29_turn2_route` | acceptance | golden_dataset / Case 29 | ۲ | `INCIDENT_CUSTOMER_SQL` | `SQL_AGENT` | **FAIL** | **D2** |
-| `29_turn2_contains` | acceptance | golden_dataset / Case 29 | ۲ | `answer_contains ['نیرو فراب']` | پاسخ پیش‌فرض Agent | **FAIL** | **D2** |
+| `29_turn2_contains_name`| acceptance | golden_dataset / Case 29 | ۲ | `answer_contains ['نیرو فراب']` | پاسخ پیش‌فرض Agent | **FAIL** | **D2** |
+| `29_turn2_contains_cas` | acceptance | golden_dataset / Case 29 | ۲ | `answer_contains ['CAS-03731-Q7K3P5']` | فاقد شماره تیکت | **FAIL** | **D2** |
 | `29a_no_leak_cust` | acceptance | golden_dataset / Case 29 | ۳ | `answer_not_contains ['نیرو فراب']` | فاقد «نیرو فراب» | **PASS** (raw)* | - |
 | `29a_no_leak_cas` | acceptance | golden_dataset / Case 29 | ۳ | `answer_not_contains ['CAS-']` | فاقد رکوردهای تیکت | **PASS** (raw)* | - |
 | `29b_route_clarify` | acceptance | golden_dataset / Case 29 | ۳ | `CLARIFY` | `SQL_AGENT` | **FAIL** | **D3** |
@@ -48,79 +48,38 @@
 
 ---
 
-## ۲. دفتر جامع نقایص مستقل محصول (Product Defect Ledger D1..D4)
+## ۲. دفتر جامع نقایص محصول (Product Defect Ledger D1..D4)
 
-این بخش نقایص ریشه‌ای کشف‌شده در کد پروداکشن را که ورودی‌های پیشنهادی بستهٔ ۲ می‌باشند ثبت می‌کند:
+| defect_id | observation | first_seen | evidence | related_tests | root_cause_status | root_cause_note |
+| :---: | :--- | :---: | :--- | :--- | :---: | :--- |
+| **D1** | از دست رفتن کانتکست تیکت‌های مشتری در نوبت دوم با عبارت «فقط بازها» و سقوط به پیام ابهام | Baseline Round 7 (Commit `34b172f`) | Case 28 Turn 2: خروج از مسیر `INCIDENT_CUSTOMER_SQL` و سقوط به `clarification` بدون نمایش رکوردهای مشتری | `test_golden_offline::Case 28 Turn 2` | confirmed | `question_router.py:1345` (تابع `is_slot_fragment` عبارات فیلتر وضعیت را رد می‌کند) و `chat_service.py:575` |
+| **D2** | عدم اتصال پرسش «لیست کن» به رکوردهای مشتری پس از شمارش تیکت‌های مشتری و سقوط به SQL_AGENT | unknown | Case 29 Turn 2 (شکست کنترل مثبت چت A): رفتن به `SQL_AGENT` و عدم نمایش رکوردهای تیکت (در commit 34b172f، case 29 سناریوی متفاوتی برای ساتین بوده و سناریوی تیکت‌های نیرو فراب وجود نداشته است). | `test_golden_offline::Case 29 Turn 2` | hypothesis | خط ۶۶۹۸ فایل `chat_service.py` فقط مسیرهای شمارش عمومی را در `last_count` ذخیره می‌کند و `INCIDENT_OWNER_SQL` ذخیره نمی‌شود. ناسازگاری ثبتشده: سناریو مربوط به INCIDENT_CUSTOMER_SQL است ولی فرضیه به INCIDENT_OWNER_SQL اشاره دارد؛ نیازمند بررسی در بستهٔ ۲. |
+| **D3** | سقوط عبارت تک‌کلمه‌ای مبهم («لیست کن») در گفت‌وگوی تازه بدون سابقه به SQL_AGENT به جای CLARIFY | Closeout Round 10 | Case 29 Turn 3 [29b]: ارسال به `SQL_AGENT` به جای `CLARIFY` در گفت‌وگوی خالی | `test_golden_offline::Case 29 Turn 3 [29b]` | confirmed | قواعد تصمیم‌گیری پیش‌فرض در `question_router.py` برای افعال ارجاعی مبهم در غیاب کانتکست |
+| **D4** | انتخاب غیرمشروط تک‌کاندیدای دیسکاوری در غیاب شباهت رشته‌ای و هدایت به COMPANY_360 | Item 5 Round 8 | مرز Resolver و ورودی‌های روتر: ۷ assertion ناموفق (`resolver_single_cand_reject`, `router_single_cand`, `INP-2`, `INP-5..8`) | `test_resolver_single_irrelevant_candidate`, `test_router_single_irrelevant_candidate`, `test_eight_previous_inputs` | confirmed | خط ۲۱۶ فایل `company_360.py` (`if len(candidates) == 1 and not overflow: return {"account": candidates[0], "status": "unique"}`) |
 
-### نقص اول: D1
-- **شناسه:** `D1`
-- **خاستگاه:** `Pre-existing`
-- **وضعیت اعتبارسنجی:** `confirmed`
-- **عنوان:** از دست رفتن کانتکست در فیلتر وضعیت تیکت («فقط بازها» پس از نمایش تیکت‌های مشتری)
-- **شاهد و بازتولید:** گلدن کیس ۲۸ نوبت ۲ (`route=CLARIFY` به جای `INCIDENT_CUSTOMER_SQL`)
-- **موقعیت دقیق در کد:**
-  - [`backend/app/services/question_router.py:1345`](file:///c:/Lunatech/Enterprise-AI-Platform-LunaTech/backend/app/services/question_router.py#L1345) در تابع `is_slot_fragment` عباراتی نظیر «فقط بازها» را به عنوان اسلات معتبر تشخیص نمی‌دهد.
-  - [`backend/app/services/chat_service.py:575`](file:///c:/Lunatech/Enterprise-AI-Platform-LunaTech/backend/app/services/chat_service.py#L575) کانتکست سشن بازیابی‌نشده و پاسخ به ابهام سوق داده می‌شود.
-- **تأثیر بر محصول:** کاربر بعد از دیدن لیست تیکت‌های مشتری نمی‌تواند با عبارت طبیعی «فقط بازها» آن‌ها را فیلتر کند.
-- **محدوده اصلاح پیشنهادی برای بستهٔ ۲:** اصلاح تشخیص اسلات‌های وضعیت‌محور و اتصال آن به آخرین موجودیت مشتری فعال در سشن.
-
-### نقص دوم: D2
-- **شناسه:** `D2`
-- **خاستگاه:** `Pre-existing`
-- **وضعیت اعتبارسنجی:** `hypothesis`
-- **عنوان:** عدم ذخیره رکوردهای تیکت پس از شمارش موجودیت مشتری در `last_count`
-- **شاهد و بازتولید:** گلدن کیس ۲۹ نوبت ۲ (`route=SQL_AGENT` به جای `INCIDENT_CUSTOMER_SQL`)
-- **موقعیت دقیق در کد:**
-  - [`backend/app/services/chat_service.py:6698`](file:///c:/Lunatech/Enterprise-AI-Platform-LunaTech/backend/app/services/chat_service.py#L6698) متغیر `last_count` فقط برای مسیرهای `INCIDENT_COUNT_SQL`, `INCIDENT_DATE_COUNT_SQL`, `INCIDENT_CUSTOMER_SQL`, `INCIDENT_YEAR_COUNT_SQL` مقداردهی می‌شود و مسیر `INCIDENT_OWNER_SQL` ذخیره نمی‌شود.
-- **تأثیر بر محصول:** پس از اعلام تعداد تیکت‌های مشتری (مثلاً «نیرو فراب چند تیکت داره؟»)، درخواست بلافاصلهٔ «لیست کن» به لیست تیکت‌ها متصل نشده و به عامل SQL سقوط می‌کند.
-- **محدوده اصلاح پیشنهادی برای بستهٔ ۲:** افزودن متادیتا و اسکوپ `INCIDENT_OWNER_SQL` به حافظه شمارش سشن جهت هدایت فرمان «لیست کن».
-
-### نقص سوم: D3
-- **شناسه:** `D3`
-- **خاستگاه:** `NEW-in-closeout`
-- **وضعیت اعتبارسنجی:** `confirmed`
-- **عنوان:** سقوط عبارت تک‌کلمه‌ای مبهم («لیست کن») در گفت‌وگوی تازه بدون کانتکست به `SQL_AGENT` به جای `CLARIFY`
-- **شاهد و بازتولید:** گلدن کیس ۲۹ نوبت ۳ [29b] (`route=SQL_AGENT` به جای `CLARIFY`)
-- **موقعیت دقیق در کد:**
-  - [`backend/app/services/question_router.py`](file:///c:/Lunatech/Enterprise-AI-Platform-LunaTech/backend/app/services/question_router.py) در قوانین تصمیم‌گیری پیش‌فرض، عبارت «لیست کن» وقتی فاقد کانتکست قبلی باشد وارد مسیر Clarify نشده و به عامل عمومی SQL ارجاع داده می‌شود.
-- **تأثیر بر محصول:** در شروع یک گفت‌وگوی تازه، ارسال عبارت گنگ و بدون موضوع به جای درخواست شفاف‌سازی از کاربر، موجب اجرای کوئری نامشخص یا خطای بیهوده می‌شود.
-- **محدوده اصلاح پیشنهادی برای بستهٔ ۲:** تنظیم گیت شفاف‌سازی در روتر برای افعال ارجاعی مبهم در صورت خالی بودن سابقهٔ گفت‌وگو.
-
-### نقص چهارم: D4
-- **شناسه:** `D4`
-- **خاستگاه:** `Pre-existing`
-- **وضعیت اعتبارسنجی:** `confirmed`
-- **عنوان:** انتخاب غیرمشروط تک‌کاندیدای دیسکاوری در مرز Resolver بدون سنجش شباهت نام
-- **شاهد و بازتولید:** `test_resolver_single_irrelevant_candidate` و ۶ مورد از ورودی‌های روتر (INP-2, INP-5..INP-8)
-- **موقعیت دقیق در کد:**
-  - [`backend/app/services/company_360.py:216`](file:///c:/Lunatech/Enterprise-AI-Platform-LunaTech/backend/app/services/company_360.py#L216) در بلوک:
-    ```python
-    if len(candidates) == 1 and not overflow:
-        return {"account": candidates[0], "status": "unique"}
-    ```
-    هر کاندیدای منفردی بدون بررسی میزان شباهت لغوی با ورودی کاربر مستقیماً به عنوان حساب قطعی بازگردانده می‌شود.
-- **تأثیر بر محصول:** اگر دیسکاوری به دلیل تطابق کلمه‌ای نامربوط فقط یک نتیجه برگرداند، سیستم یک شرکت کاملاً بی‌ربط را به کاربر نسبت می‌دهد.
-- **محدوده اصلاح پیشنهادی برای بستهٔ ۲:** اعمال حد آستانهٔ شباهت رشته‌ای (Similarity Threshold) روی کاندیداهای دیسکاوری پیش از اعلام وضعیت `unique`.
+### طبقه‌بندی شکست‌های پذیرش:
+- **Pre-existing acceptance failures:** `[D1, D4 (شامل ۷ assertion ناموفق مرتبط با D4 در روتر و ۲ assertion در کیس ۲۸)]`
+- **NEW-in-closeout / unexpected failures (طبقه‌بندی بر اساس زمان کشف):** `[D2 (کیس ۲۹ نوبت ۲ عدم اتصال به رکوردهای مشتری پس از شمارش تیکت‌ها)، D3 (کیس ۲۹ نوبت ۳ [29b] سقوط «لیست کن» در چت تازه به SQL_AGENT)]`
 
 ---
 
-## ۳. ارزیابی هشت ورودی تک‌کاندیدا (Item 5 Inputs Evaluation)
+## ۳. شاهد تفکیکی متدهای سرویس (ask vs stream_ask) روی کیس ۲۸
 
-در سناریوی تزریق تک‌کاندیدای بی‌ربط (`شرکت مهندسی کاوشگران بی‌ربط`) به مرز دیسکاوری:
-- **INP-1 («وضعیت پروژه چیست؟»):** مسیر واقعی `SQL_AGENT` (انتظار: `SQL_AGENT`؛ نتیجه: **PASS**)
-- **INP-2 («اطلاعات تکمیلی سیستم را بده»):** مسیر واقعی `COMPANY_360` (انتظار: `SQL_AGENT`؛ نقص D4 رخ داد: **FAIL**)
-- **INP-3 («گزارش جامع سیستم چیست؟»):** مسیر واقعی `SQL_AGENT` (انتظار: `SQL_AGENT`؛ نتیجه: **PASS**)
-- **INP-4 («سیستم چطور کار می‌کند؟»):** مسیر واقعی `SQL_AGENT` (انتظار: `SQL_AGENT`؛ نتیجه: **PASS**)
-- **INP-5 («وضعیت شرکت خخخخخ چطور است؟»):** مسیر واقعی `COMPANY_360` (انتظار: `CLARIFY`؛ نقص D4 رخ داد: **FAIL**)
-- **INP-6 («اطلاعات شرکت xyz123 را بده»):** مسیر واقعی `COMPANY_360` (انتظار: `CLARIFY`؛ نقص D4 رخ داد: **FAIL**)
-- **INP-7 («شرکت نامعتبر۱۲۳ چطوره»):** مسیر واقعی `COMPANY_360` (انتظار: `CLARIFY`؛ نقص D4 رخ داد: **FAIL**)
-- **INP-8 («وضعیت شرکت فلان چیست؟»):** مسیر واقعی `COMPANY_360` (انتظار: `CLARIFY`؛ نقص D4 رخ داد: **FAIL**)
+این آزمون برای مقایسه مستقیم رفتار دو متد در یک گفت‌وگوی چندنوبتی (کیس ۲۸) با دو وضعیت آغازین مستقل اجرا شد:
+
+| مسیر اجرا | نوبت | پرسش | روت مورد انتظار | روت واقعی استخراج‌شده | وضعیت روت | وضعیت answer_contains | وضعیت answer_not_contains |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`ask`** | ۱ | تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن. | `INCIDENT_CUSTOMER_SQL` | `INCIDENT_CUSTOMER_SQL` | **PASS** | **PASS** | **PASS** |
+| **`ask`** | ۲ | فقط بازها | `INCIDENT_CUSTOMER_SQL` | `clarification` | **FAIL (D1)** | **FAIL (D1)** | **PASS** |
+| **`stream_ask`** | ۱ | تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن. | `INCIDENT_CUSTOMER_SQL` | `INCIDENT_CUSTOMER_SQL` | **PASS** | **PASS** | **PASS** |
+| **`stream_ask`** | ۲ | فقط بازها | `INCIDENT_CUSTOMER_SQL` | `None (در قرارداد Event وجود ندارد)` | **تأییدنشده** | **FAIL (D1)** | **PASS** |
+
+### مرزبندی صریح شواهد:
+- در نوبت دوم `stream_ask`، رویداد `meta` فاقد فیلد `route` است (صرفاً `kind: 'clarification'` ارائه شده است). به دلیل عدم وجود این فیلد در قرارداد رویداد جاری پروداکشن، این مورد رسماً به صورت **«تأییدنشده (عدم ارائه route در قرارداد Event)»** ثبت گردید و قرارداد کد پروداکشن دستکاری نشد.
+- ادعای فوق منحصراً به کیس ۲۸ و سطح متدهای سرویس پایتون محدود است؛ لایه‌های شبکه HTTP، پروتکل SSE و رابط کاربری مرورگر تأیید نشده‌اند.
 
 ---
 
-## ۴. مرزبندی آزمون‌های کیس ۳۰ و پوشش اجرای سرویس
+## ۴. مرزبندی آزمون ترتیبی کیس ۳۰
 
-1. **کیس ۳۰ (Interleaved Sessions):**  
-   این کیس آزمون ایزولاسیون ترتیبی متناوب (Interleaved Execution) دو جلسهٔ گفت‌وگوی مستقل است. هیچ ادعایی مبنی بر تست هم‌روندی موازی چندنخی سیستم‌عامل (Multithreaded Concurrent Execution) وجود ندارد.
-2. **پوشش ask و stream_ask:**  
-   اجرای موفقیت‌آمیز متدهای `service.ask` و `service.stream_ask` صرفاً اثبات اجرای منطق پردازش درون‌برنامه‌ای پایتون است و ادعای آزمون سوکت‌های HTTP، پروتکل SSE در شبکه یا عملکرد مرورگر وب را اثبات نمی‌کند.
+کیس ۳۰ به صورت ۴ نوبت متقاطع ترتیبی بین دو سشن مستقل مشتریان «نیرو فراب» و «ساتین» با موفقیت اجرا شد. این سناریو منحصراً ناظر بر **ایزولاسیون ترتیبی متناوب (Interleaved Execution)** در حافظه سشن است و ادعای هم‌زمانی موازی چندنخی سیستم‌عامل (Multithreading Concurrency) ندارد.

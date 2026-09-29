@@ -1,0 +1,53 @@
+=== CLOSEOUT WORKING TREE STATUS ===
+Baseline Commit: 34b172faf09978841b6a1b7d35bfa6aa0709f61f
+Current HEAD:    a24d5fe9e8f760cac680ee5cbd5a720039bdcfdb
+Branch:          fix/package-a-offline-harness
+Production Diff: 0 bytes (backend/app and frontend/src completely untouched)
+
+--- GIT STATUS SHORT ---
+ M artifacts/phase3-package1-closeout/commands.txt
+ M artifacts/phase3-package1-closeout/exit-codes.txt
+ M artifacts/phase3-package1-closeout/golden.stdout.txt
+ M artifacts/phase3-package1-closeout/router.stdout.txt
+ M artifacts/phase3-package1-closeout/sensitivity.stdout.txt
+ M backend/test_golden_offline.py
+ M backend/test_offline_guard.py
+ M backend/test_router_fixes.py
+?? artifacts/phase3-package1-closeout/complementary-runs.txt
+?? artifacts/phase3-package1-closeout/dataset-diff-vs-34b172f.patch
+?? artifacts/phase3-package1-closeout/product-diff-vs-34b172f.patch
+?? run_final_closeout.py
+
+
+--- GIT STATUS FULL ---
+On branch master
+Your branch is up to date with 'origin/master'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   artifacts/phase3-package1-closeout/commands.txt
+	modified:   artifacts/phase3-package1-closeout/exit-codes.txt
+	modified:   artifacts/phase3-package1-closeout/golden.stdout.txt
+	modified:   artifacts/phase3-package1-closeout/router.stdout.txt
+	modified:   artifacts/phase3-package1-closeout/sensitivity.stdout.txt
+	modified:   backend/test_golden_offline.py
+	modified:   backend/test_offline_guard.py
+	modified:   backend/test_router_fixes.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	artifacts/phase3-package1-closeout/complementary-runs.txt
+	artifacts/phase3-package1-closeout/dataset-diff-vs-34b172f.patch
+	artifacts/phase3-package1-closeout/product-diff-vs-34b172f.patch
+	run_final_closeout.py
+
+no changes added to commit (use "git add" and/or "git commit -a")
+
+
+--- GIT BRANCH -V ---
+  fix/package-a-offline-harness a24d5fe fix pkg1
+* master                        a24d5fe fix pkg1
+  phase3-closure                20b83b7 fix with antigravity 0.1
+  phase3-pass1-wip              f1c1cdf phase 3 not closed
+

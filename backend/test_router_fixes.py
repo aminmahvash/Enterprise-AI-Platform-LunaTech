@@ -56,7 +56,21 @@ def _fake_router_accounts_read(self, sql, params=None, max_rows=None):
         return out
     return accs
 
-Company360Service._read = _fake_router_accounts_read
+
+ORIGINAL_COMPANY360_READ = Company360Service._read
+import contextlib
+
+
+@contextlib.contextmanager
+def patch_company_read(fake_fn):
+    """Context manager for temporary scoped monkeypatching of Company360Service._read."""
+    orig = Company360Service._read
+    Company360Service._read = fake_fn
+    try:
+        yield
+    finally:
+        Company360Service._read = orig
+
 
 from typing import Any
 
@@ -127,6 +141,16 @@ def check_true(label: str, condition: bool, detail: str = "") -> None:
 
 def route(question: str) -> QuestionRoute:
     return get_question_router().classify(question).route
+
+
+def test_monkeypatch_restores_identity() -> None:
+    """Guard: Company360Service._read patch restores original identity upon scope exit."""
+    print("Guard) Company360Service._read patch identity restoration")
+    orig_identity = Company360Service._read
+    dummy_fn = lambda self, *a, **kw: []
+    with patch_company_read(dummy_fn):
+        check("read patched inside scope", Company360Service._read is dummy_fn, True)
+    check("read restored after scope", Company360Service._read is orig_identity, True)
 
 
 def setup_function():
@@ -1115,13 +1139,10 @@ def test_resolver_single_irrelevant_candidate() -> None:
     """Section 5: Resolver behavior when discovery returns exactly 1 irrelevant candidate."""
     print("P3-Item5-Resolver) single irrelevant candidate at resolver boundary")
     svc = Company360Service()
-    orig_read = Company360Service._read
-    try:
-        # 1. Discovery returns exactly 1 irrelevant candidate
-        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
-            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
-        ]
-
+    fake_read = lambda self, sql, params=None, max_rows=None: [
+        {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
+    ]
+    with patch_company_read(fake_read):
         # Witness 1: discovery is called and returns exactly 1 candidate
         cands = svc.find_account_candidates("خخخخخ")
         check("discovery yields exactly 1 candidate", len(cands), 1)
@@ -1141,20 +1162,16 @@ def test_resolver_single_irrelevant_candidate() -> None:
             KNOWN_PRODUCT_FAILURES.append({"test": "resolver_single_irrelevant_candidate", "detail": detail})
         else:
             print("  ok   single irrelevant candidate rejected by resolver")
-    finally:
-        Company360Service._read = orig_read
 
 
 def test_router_single_irrelevant_candidate() -> None:
     """Section 5: Router classification when discovery returns exactly 1 irrelevant candidate."""
     print("P3-Item5-Router) router classification with 1 irrelevant candidate")
     router = get_question_router()
-    orig_read = Company360Service._read
-    try:
-        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
-            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
-        ]
-
+    fake_read = lambda self, sql, params=None, max_rows=None: [
+        {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
+    ]
+    with patch_company_read(fake_read):
         classified = router.classify("وضعیت شرکت خخخخخ چطور است؟")
         if classified.route != QuestionRoute.CLARIFY:
             detail = (
@@ -1165,8 +1182,6 @@ def test_router_single_irrelevant_candidate() -> None:
             KNOWN_PRODUCT_FAILURES.append({"test": "router_single_irrelevant_candidate", "detail": detail})
         else:
             print("  ok   router correctly classified as CLARIFY")
-    finally:
-        Company360Service._read = orig_read
 
 
 def test_eight_previous_inputs_under_single_irrelevant_discovery() -> None:
@@ -1179,14 +1194,10 @@ def test_eight_previous_inputs_under_single_irrelevant_discovery() -> None:
     """
     print("P3-Item5-8Inputs) 8 previous inputs under single irrelevant candidate discovery")
     router = get_question_router()
-
-    orig_read = Company360Service._read
-    try:
-        # Discovery returns exactly 1 irrelevant candidate
-        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
-            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
-        ]
-
+    fake_read = lambda self, sql, params=None, max_rows=None: [
+        {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
+    ]
+    with patch_company_read(fake_read):
         cases = [
             ("INP-1", "وضعیت پروژه چیست؟", QuestionRoute.SQL_AGENT),
             ("INP-2", "اطلاعات تکمیلی سیستم را بده", QuestionRoute.SQL_AGENT),
@@ -1209,11 +1220,10 @@ def test_eight_previous_inputs_under_single_irrelevant_discovery() -> None:
                 )
                 print(f"  FAIL [{cid}] {detail}")
                 KNOWN_PRODUCT_FAILURES.append({"test": cid, "detail": detail})
-    finally:
-        Company360Service._read = orig_read
 
 
 REGRESSION_TESTS = [
+    test_monkeypatch_restores_identity,
     test_discovery_irrelevant_candidates_clarify_not_default_pick,
     test_structural_company_guard_and_lead_count,
     test_status_resolver_prefers_longest_overlapping_phrase,
@@ -1268,6 +1278,38 @@ def main() -> int:
         if arg == "--suite" and i + 1 < len(sys.argv):
             suite = sys.argv[i + 1].lower()
 
+    # -------------------------------------------------------------------------
+    # Suite Membership Validation (Item 3)
+    # -------------------------------------------------------------------------
+    reg_set = set(REGRESSION_TESTS)
+    acc_set = set(ACCEPTANCE_TESTS)
+
+    # 1. No duplicate test definitions
+    if len(REGRESSION_TESTS) != len(reg_set):
+        print("ERROR: Duplicate test entries found in REGRESSION_TESTS!")
+        return 2
+    if len(ACCEPTANCE_TESTS) != len(acc_set):
+        print("ERROR: Duplicate test entries found in ACCEPTANCE_TESTS!")
+        return 2
+
+    # 2. Intersection must be strictly empty
+    intersection = reg_set & acc_set
+    if intersection:
+        print(f"ERROR: Suite intersection is not empty: {[t.__name__ for t in intersection]}!")
+        return 2
+
+    # 3. Union equals all defined tests in this module starting with test_
+    all_module_tests = {
+        obj for name, obj in globals().items()
+        if name.startswith("test_") and callable(obj)
+    }
+    union_set = reg_set | acc_set
+    if union_set != all_module_tests:
+        unassigned = all_module_tests - union_set
+        unknown = union_set - all_module_tests
+        print(f"ERROR: Suite membership mismatch! Unassigned: {[t.__name__ for t in unassigned]}, Unknown: {[t.__name__ for t in unknown]}")
+        return 2
+
     if suite == "regression":
         tests_to_run = REGRESSION_TESTS
         selected = len(REGRESSION_TESTS)
@@ -1287,14 +1329,17 @@ def main() -> int:
     print(f"Selection: {selected} selected, {deselected} deselected, {len(tests_to_run)} to execute")
     print("=" * 70)
 
-    for test in tests_to_run:
-        try:
-            test()
-        except AssertionError as exc:
-            FAILURES.append(str(exc))
-        except Exception as exc:
-            FAILURES.append(f"{test.__name__} raised {type(exc).__name__}: {exc}")
-        print()
+    with patch_company_read(_fake_router_accounts_read):
+        for test in tests_to_run:
+            try:
+                test()
+            except AssertionError as exc:
+                FAILURES.append(str(exc))
+            except Exception as exc:
+                FAILURES.append(f"{test.__name__} raised {type(exc).__name__}: {exc}")
+            print()
+
+    assert Company360Service._read is ORIGINAL_COMPANY360_READ, "Company360Service._read identity was not restored!"
 
     from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
     if FORBIDDEN_ACCESS_ATTEMPTS:
@@ -1316,7 +1361,7 @@ def main() -> int:
 
     if suite in ("acceptance", "all"):
         if KNOWN_PRODUCT_FAILURES:
-            print(f"\nProduct Acceptance Criteria Checks ({len(KNOWN_PRODUCT_FAILURES)} defects recorded):")
+            print(f"\nProduct Acceptance Criteria Checks ({len(KNOWN_PRODUCT_FAILURES)} assertion ناموفق مرتبط با D4):")
             for kf in KNOWN_PRODUCT_FAILURES:
                 print(f"  - [{kf['test']}]: {kf['detail']}")
         else:

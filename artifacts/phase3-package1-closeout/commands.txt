@@ -3,7 +3,7 @@ Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\pytho
 Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
 Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
 Exit Code: 0
-Duration: 9.524s
+Duration: 9.367s
 Timeout: not applied
 ------------------------------------------------------------
 Target: router_regression
@@ -11,7 +11,7 @@ Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\pytho
 Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
 Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
 Exit Code: 0
-Duration: 4.502s
+Duration: 4.461s
 Timeout: not applied
 ------------------------------------------------------------
 Target: router_acceptance
@@ -19,7 +19,7 @@ Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\pytho
 Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
 Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
 Exit Code: 1
-Duration: 4.309s
+Duration: 4.251s
 Timeout: not applied
 ------------------------------------------------------------
 Target: golden_regression
@@ -27,7 +27,7 @@ Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\pytho
 Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
 Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
 Exit Code: 0
-Duration: 4.379s
+Duration: 4.293s
 Timeout: not applied
 ------------------------------------------------------------
 Target: golden_acceptance
@@ -35,6 +35,6 @@ Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\pytho
 Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
 Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
 Exit Code: 1
-Duration: 4.314s
+Duration: 4.189s
 Timeout: not applied
 ------------------------------------------------------------

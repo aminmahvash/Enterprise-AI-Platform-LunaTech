@@ -1,0 +1,13 @@
+=== NEW FILES AND ATTRIBUTION DECLARATION ===
+
+Declaration on Snapshot Attribution:
+تفکیک قطعی «تغییرات همین دور» از تغییرات دورهای قبلی ممکن نیست چون snapshot ابتدای این دور به صورت ایزوله ثبت نشده بود.
+تمام تغییرات موجود در فایل‌های رانر و دیتاست با دقت بر پایهٔ بندهای ۱ تا ۸ دستور کاربر تنظیم شده‌اند و هیچ فایل کاربری reset یا restore نشده است.
+
+--- UNTRACKED FILES IN REPOSITORY ---
+artifacts/phase3-package1-closeout/closeout-working-tree-status.txt
+artifacts/phase3-package1-closeout/complementary-runs.txt
+artifacts/phase3-package1-closeout/dataset-diff-vs-34b172f.patch
+artifacts/phase3-package1-closeout/product-diff-vs-34b172f.patch
+run_final_closeout.py
+

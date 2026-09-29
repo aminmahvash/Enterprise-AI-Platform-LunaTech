@@ -1,0 +1,58 @@
+source: manual user run
+runner sha256: 572cde08ce821b58d0a504a59a27affffe0663f011a9cfc1d0f5fdecd8b7aefc
+dataset before: f4fdc691e5bf7ecab70c0142d6969496e391156e044b25e1f941a7a599b0a869
+original answer_contains: ['نیرو فراب پاسارگاد']
+dataset mutated: 47314c99acac9a697087c74a1edd875353b8b8af3d6d646e6dbd585d074449c8
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: REGRESSION)
+Selection: 29 cases selected, 2 deselected, 29 to execute
+======================================================================
+FAIL case 1
+ok   case 2
+ok   case 3
+ok   case 4
+ok   case 5
+ok   case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+ok   case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+ok   case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+ok   case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: REGRESSION)
+======================================================================
+Dataset Cases:            31 total (29 selected, 2 deselected, 29 executed)
+Cases Outcome:            28 passed, 1 failed, 0 unexecuted
+Turns Statistics:         36 defined, 36 selected, 36 executed, 0 unexecuted
+Turns Outcome:            35 passed, 1 failed
+Assertions Statistics:    67 evaluated, 1 failed
+Service Verification:     ask verified on regression cases (HTTP/SSE/UI NOT verified)
+Skipped / Deselected:     2 cases deselected by suite filter
+
+New or unexpected acceptance failures (1):
+  - Case 1 Turn 1 [answer_contains] (D-UNEXP): Case 1 [content] answer_contains: actual='مشتری «نیرو فراب پاسارگاد» در مجموع 3 تیکت دارد.\nمنبع: SQL Server / incident', expected='__SENTINEL_MUTATION__' (q: نیرو فراب چند تیکت داره؟)
+
+Final Suite Result: exit_code=1
+
+STDERR: 
+mutation exit: 1
+dataset restored: f4fdc691e5bf7ecab70c0142d6969496e391156e044b25e1f941a7a599b0a869 match: True

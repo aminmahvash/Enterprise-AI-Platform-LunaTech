@@ -480,6 +480,87 @@ def _offline_stubs():
     return _ctx()
 
 
+def evaluate_ask_vs_stream_multi_turn_witness(service) -> dict:
+    """Requirement 4: Dedicated multi-turn witness for Case 28 (ask vs stream_ask).
+
+    - Executes ask and stream_ask with two independent, equivalent initial states;
+    - Preserves turn order of Case 28;
+    - Consumes stream completely;
+    - Extracts final response (joined chunks) and route from event contract;
+    - Evaluates route, answer_contains, and answer_not_contains separately;
+    - Marks route as 'unverified' when stream event contract does not provide it;
+    - Scope strictly limited to service level (HTTP/SSE/UI NOT verified).
+    """
+    sid_ask = f"witness-ask-c28-{uuid.uuid4().hex[:8]}"
+    sid_stream = f"witness-stream-c28-{uuid.uuid4().hex[:8]}"
+
+    turns = [
+        {
+            "turn": 1,
+            "question": "تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.",
+            "expect_route": "INCIDENT_CUSTOMER_SQL",
+            "contains": ["نیرو فراب"],
+            "not_contains": ["پیدا نشد"],
+        },
+        {
+            "turn": 2,
+            "question": "فقط بازها",
+            "expect_route": "INCIDENT_CUSTOMER_SQL",
+            "contains": ["نیرو فراب"],
+            "not_contains": ["پیدا نشد"],
+        },
+    ]
+
+    results = {"ask": [], "stream": []}
+
+    # 1. ask path
+    for t in turns:
+        res = service.ask(t["question"], session_id=sid_ask)
+        res_meta = getattr(res, "meta", None) or {}
+        route_val = res_meta.get("route") or (res.kind if getattr(res, "kind", None) == "clarification" else str(getattr(res, "kind", "") or ""))
+        actual_route = str(route_val)
+        route_ok = actual_route == t["expect_route"]
+        ans = getattr(res, "answer", "") or ""
+        cont_ok = all(c in ans for c in t["contains"])
+        not_cont_ok = all(nc not in ans for nc in t["not_contains"])
+        results["ask"].append({
+            "turn": t["turn"],
+            "question": t["question"],
+            "route_expected": t["expect_route"],
+            "route_actual": actual_route,
+            "route_status": "PASS" if route_ok else "FAIL",
+            "contains_status": "PASS" if cont_ok else "FAIL",
+            "not_contains_status": "PASS" if not_cont_ok else "FAIL",
+        })
+
+    # 2. stream path
+    for t in turns:
+        events = list(service.stream_ask(t["question"], session_id=sid_stream))
+        meta_event = next((e for e in events if e.get("type") == "meta"), {})
+        route_in_meta = (meta_event.get("meta") or {}).get("route") or meta_event.get("route")
+        if route_in_meta is not None:
+            actual_stream_route = str(route_in_meta)
+            stream_route_status = "PASS" if actual_stream_route == t["expect_route"] else "FAIL"
+        else:
+            actual_stream_route = "None (not provided in stream event contract)"
+            stream_route_status = "UNVERIFIED (event contract lacks route)"
+
+        stream_ans = "".join(e.get("content", "") for e in events if e.get("type") == "chunk")
+        stream_cont_ok = all(c in stream_ans for c in t["contains"])
+        stream_not_cont_ok = all(nc not in stream_ans for nc in t["not_contains"])
+        results["stream"].append({
+            "turn": t["turn"],
+            "question": t["question"],
+            "route_expected": t["expect_route"],
+            "route_actual": actual_stream_route,
+            "route_status": stream_route_status,
+            "contains_status": "PASS" if stream_cont_ok else "FAIL",
+            "not_contains_status": "PASS" if stream_not_cont_ok else "FAIL",
+        })
+
+    return results
+
+
 REGRESSION_CASES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31}
 ACCEPTANCE_CASES = {28, 29}
 
@@ -491,6 +572,31 @@ def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple
     dataset_path = Path(__file__).resolve().parent / "golden_dataset.json"
     with open(dataset_path, encoding="utf-8") as fh:
         cases = json.load(fh)
+
+    # -------------------------------------------------------------------------
+    # Suite Membership Validation (Item 3)
+    # -------------------------------------------------------------------------
+    case_ids = [c["id"] for c in cases]
+    case_id_set = set(case_ids)
+
+    # 1. No duplicate case IDs in dataset
+    if len(case_ids) != len(case_id_set):
+        print("ERROR: Duplicate case IDs found in dataset!")
+        sys.exit(2)
+
+    # 2. Intersection must be strictly empty
+    intersection = REGRESSION_CASES & ACCEPTANCE_CASES
+    if intersection:
+        print(f"ERROR: Suite intersection is not empty: {intersection}!")
+        sys.exit(2)
+
+    # 3. Union equals all defined cases in dataset
+    union = REGRESSION_CASES | ACCEPTANCE_CASES
+    if union != case_id_set:
+        unassigned = case_id_set - union
+        unknown = union - case_id_set
+        print(f"ERROR: Suite membership mismatch! Unassigned: {unassigned}, Unknown: {unknown}")
+        sys.exit(2)
 
     if suite == "regression":
         cases_to_run = [c for c in cases if c.get("id") in REGRESSION_CASES]
@@ -533,6 +639,10 @@ def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple
 
     with _offline_stubs():
         service = build_chat_service()
+        witness_c28 = None
+        if suite in ("acceptance", "all"):
+            witness_c28 = evaluate_ask_vs_stream_multi_turn_witness(service)
+
         for case in cases_to_run:
             case_id = case.get("id", "?")
             session_map: dict[str, str] = {}
@@ -693,7 +803,18 @@ def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple
     print(f"Turns Statistics:         {total_turns} defined, {selected_turns} selected, {executed_turns} executed, {unexecuted_turns} unexecuted")
     print(f"Turns Outcome:            {passed_turns} passed, {failed_turns} failed")
     print(f"Assertions Statistics:    {assertions_evaluated} evaluated, {assertions_failed} failed")
-    print(f"Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)")
+    if suite in ("acceptance", "all") and witness_c28:
+        print(f"Service Verification:     ask vs stream_ask evaluated on Case 28 (HTTP/SSE/UI NOT verified)")
+        print("-" * 70)
+        print("WITNESS CASE 28 (Service Level - HTTP/SSE/UI NOT verified):")
+        for path in ("ask", "stream"):
+            for tr in witness_c28[path]:
+                print(f"  [{path.upper()}] Turn {tr['turn']} (q: '{tr['question']}'):")
+                print(f"      route: {tr['route_status']} (actual: {tr['route_actual']!r}, expected: {tr['route_expected']!r})")
+                print(f"      contains: {tr['contains_status']}, not_contains: {tr['not_contains_status']}")
+        print("-" * 70)
+    else:
+        print(f"Service Verification:     ask verified on regression cases (HTTP/SSE/UI NOT verified)")
     print(f"Skipped / Deselected:     {deselected_cases} cases deselected by suite filter")
 
     if suite in ("acceptance", "all"):
