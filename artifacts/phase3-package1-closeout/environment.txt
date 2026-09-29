@@ -1,0 +1,9 @@
+OS: Windows (win32)
+Python Executable: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Python Version: 3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]
+sys.prefix: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv
+sys.base_prefix: C:\Users\Administrator\AppData\Local\Programs\Python\Python312
+Working Directory: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Git Branch: fix/package-a-offline-harness
+Git Commit Baseline: 34b172faf09978841b6a1b7d35bfa6aa0709f61f
+Pytest in venv: NOT INSTALLED (Execution strictly uses direct python script execution)

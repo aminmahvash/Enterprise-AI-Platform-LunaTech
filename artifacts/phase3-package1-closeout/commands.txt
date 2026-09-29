@@ -1,0 +1,40 @@
+Target: guard
+Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_offline_guard.py
+Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Exit Code: 0
+Duration: 9.524s
+Timeout: not applied
+------------------------------------------------------------
+Target: router_regression
+Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py --suite regression
+Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Exit Code: 0
+Duration: 4.502s
+Timeout: not applied
+------------------------------------------------------------
+Target: router_acceptance
+Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py --suite acceptance
+Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Exit Code: 1
+Duration: 4.309s
+Timeout: not applied
+------------------------------------------------------------
+Target: golden_regression
+Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py --suite regression
+Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Exit Code: 0
+Duration: 4.379s
+Timeout: not applied
+------------------------------------------------------------
+Target: golden_acceptance
+Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py --suite acceptance
+Cwd: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+Exit Code: 1
+Duration: 4.314s
+Timeout: not applied
+------------------------------------------------------------

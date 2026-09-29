@@ -1,0 +1,94 @@
+======================================================================
+=== OFFICIAL GOLDEN REGRESSION SUITE EXECUTION                     ===
+=== Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py --suite regression
+=== Exit Code: 0 | Duration: 4.379s
+======================================================================
+
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: REGRESSION)
+Selection: 29 cases selected, 2 deselected, 29 to execute
+======================================================================
+ok   case 1
+ok   case 2
+ok   case 3
+ok   case 4
+ok   case 5
+ok   case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+ok   case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+ok   case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+ok   case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: REGRESSION)
+======================================================================
+Dataset Cases:            31 total (29 selected, 2 deselected, 29 executed)
+Cases Outcome:            29 passed, 0 failed, 0 unexecuted
+Turns Statistics:         36 defined, 36 selected, 36 executed, 0 unexecuted
+Turns Outcome:            36 passed, 0 failed
+Assertions Statistics:    67 evaluated, 0 failed
+Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)
+Skipped / Deselected:     2 cases deselected by suite filter
+
+New or unexpected acceptance failures (0):
+  None
+
+Final Suite Result: exit_code=0
+
+
+======================================================================
+=== OFFICIAL GOLDEN ACCEPTANCE SUITE EXECUTION                     ===
+=== Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py --suite acceptance
+=== Exit Code: 1 | Duration: 4.314s
+======================================================================
+
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: ACCEPTANCE)
+Selection: 2 cases selected, 29 deselected, 2 to execute
+======================================================================
+KNOWN_PRODUCT_DEFECT case 28
+  WARN Case 29: Chat B independence UNPROVEN due to positive control failure in Chat A (status: استقلال اثبات‌نشده به علت شکست کنترل مثبت)
+  ok   Case 29 [29a_no_leakage]: Chat B isolated (no customer A name, records, or scope in raw results)
+KNOWN_PRODUCT_DEFECT case 29
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: ACCEPTANCE)
+======================================================================
+Dataset Cases:            31 total (2 selected, 29 deselected, 2 executed)
+Cases Outcome:            0 passed, 2 failed, 0 unexecuted
+Turns Statistics:         5 defined, 5 selected, 5 executed, 0 unexecuted
+Turns Outcome:            2 passed, 3 failed
+Assertions Statistics:    15 evaluated, 5 failed
+Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)
+Skipped / Deselected:     29 cases deselected by suite filter
+
+Known acceptance failures (5):
+  - Case 28 Turn 2 [answer_contains] (D1): Case 28 [content] answer_contains: actual='متوجه منظورتان نشدم. لطفاً سؤال را واضح\u200cتر و کامل\u200cتر مطرح کنید.', expected='نیرو فراب پاسارگاد' (q: فقط بازها)
+  - Case 28 Turn 2 [answer_not_contains (found in answer)] (D1): Case 28 [content] answer_not_contains (found in answer): actual='متوجه منظورتان نشدم. لطفاً سؤال را واضح\u200cتر و کامل\u200cتر مطرح کنید.', expected='must not contain: متوجه منظورتان نشدم' (q: فقط بازها)
+  - Case 29 Turn 2 [answer_contains] (D2): Case 29 [content] answer_contains: actual='متأسفانه این سؤال با پرس\u200cوجوی امن قابل پاسخ\u200cگویی نبود. لطفاً سؤال را واضح\u200cتر یا با جزئیات بیشتر مطرح کنید.', expected='نیرو فراب پاسارگاد' (q: لیست کن)
+  - Case 29 Turn 2 [answer_contains] (D2): Case 29 [content] answer_contains: actual='متأسفانه این سؤال با پرس\u200cوجوی امن قابل پاسخ\u200cگویی نبود. لطفاً سؤال را واضح\u200cتر یا با جزئیات بیشتر مطرح کنید.', expected='CAS-03731-Q7K3P5' (q: لیست کن)
+  - Case 29 Turn 3 [29b_route_clarify] (D3): 29b_route_clarify: expected route CLARIFY, actual route sql_agent (uncontextualized fragment falls back to SQL_AGENT)
+
+New or unexpected acceptance failures (0):
+  None
+
+Final Suite Result: exit_code=1

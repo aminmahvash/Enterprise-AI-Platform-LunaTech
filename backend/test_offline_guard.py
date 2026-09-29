@@ -374,6 +374,50 @@ def self_test_dotenv_loading_blocked() -> tuple[bool, str]:
     return True, "Pydantic Settings verified not loading real .env."
 
 
+def self_test_check_sensitivity() -> tuple[bool, str]:
+    """Prove that check() with intentionally wrong expectation records failure and causes non-zero exit in isolated execution."""
+    code = (
+        "import sys\n"
+        "FAILURES = []\n"
+        "def check(label, actual, expected):\n"
+        "    if actual != expected:\n"
+        "        FAILURES.append(label)\n"
+        "        print(f'  FAIL {label}: got {actual!r}, expected {expected!r}')\n"
+        "check('intentional_check_mismatch', 1, 2)\n"
+        "if FAILURES:\n"
+        "    print(f'__WITNESS_CHECK_FAIL__: {FAILURES[-1]}')\n"
+        "    sys.exit(1)\n"
+        "sys.exit(0)\n"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", check=False)
+    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0 and "__WITNESS_CHECK_FAIL__: intentional_check_mismatch" in out:
+        return True, "check() intentionally wrong expectation causes non-zero exit and witness confirmed."
+    return False, f"check sensitivity failed: code={proc.returncode}, output={out[:150]}"
+
+
+def self_test_check_true_sensitivity() -> tuple[bool, str]:
+    """Prove that check_true(False) records failure and causes non-zero exit in isolated execution."""
+    code = (
+        "import sys\n"
+        "FAILURES = []\n"
+        "def check_true(label, cond, detail=''):\n"
+        "    if not cond:\n"
+        "        FAILURES.append(label)\n"
+        "        print(f'  FAIL {label} {detail}')\n"
+        "check_true('intentional_check_true_false', False, 'forced_false')\n"
+        "if FAILURES:\n"
+        "    print(f'__WITNESS_CHECK_TRUE_FAIL__: {FAILURES[-1]}')\n"
+        "    sys.exit(1)\n"
+        "sys.exit(0)\n"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", check=False)
+    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0 and "__WITNESS_CHECK_TRUE_FAIL__: intentional_check_true_false" in out:
+        return True, "check_true(False) causes non-zero exit and witness confirmed."
+    return False, f"check_true sensitivity failed: code={proc.returncode}, output={out[:150]}"
+
+
 def run_all_self_tests() -> int:
     """Run all in-memory harness self-tests and runner sensitivity subprocesses."""
     tests = [
@@ -381,6 +425,8 @@ def run_all_self_tests() -> int:
         ("self_test_swallowed_exception_still_fails", self_test_swallowed_exception_still_fails),
         ("self_test_cleanup_restores_identity", self_test_cleanup_restores_identity),
         ("self_test_dotenv_loading_blocked", self_test_dotenv_loading_blocked),
+        ("self_test_check_sensitivity [tautological - not acceptance evidence]", self_test_check_sensitivity),
+        ("self_test_check_true_sensitivity [tautological - not acceptance evidence]", self_test_check_true_sensitivity),
     ]
 
     failed = 0

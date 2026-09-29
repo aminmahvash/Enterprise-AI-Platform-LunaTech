@@ -1,0 +1,13 @@
+=== RUNNING OFFLINE HARNESS IN-MEMORY SELF-TESTS ===
+  ok   self_test_guard_blocks_and_records: Guard successfully blocked and recorded forbidden access attempt.
+  ok   self_test_swallowed_exception_still_fails: Swallowed exception successfully detected by FORBIDDEN_ACCESS_ATTEMPTS.
+  ok   self_test_cleanup_restores_identity: Scope installation and identity restoration verified.
+  ok   self_test_dotenv_loading_blocked: Pydantic Settings verified not loading real .env.
+  ok   self_test_check_sensitivity [tautological - not acceptance evidence]: check() intentionally wrong expectation causes non-zero exit and witness confirmed.
+  ok   self_test_check_true_sensitivity [tautological - not acceptance evidence]: check_true(False) causes non-zero exit and witness confirmed.
+
+=== RUNNING SUBPROCESS RUNNER SENSITIVITY TESTS ===
+  ok   router_runner_sensitivity (exit_code=1, witness confirmed)
+  ok   golden_runner_sensitivity (exit_code=1, witness confirmed)
+
+HARNESS SELF-TESTS SUMMARY: PASSED (failures: 0)

@@ -1,0 +1,603 @@
+=== WITNESS: USER MANUAL MUTATION SENSITIVITY TEST ===
+
+1. Environment & Target Files:
+   - Interpreter: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe
+   - Working Directory: C:\Lunatech\Enterprise-AI-Platform-LunaTech
+   - Baseline Commit: 34b172faf09978841b6a1b7d35bfa6aa0709f61f
+   - Router File: backend/test_router_fixes.py
+     * Pre-mutation SHA-256:  25e89c0d0b3d574e449b118770c7d33f204d7d878d650eae5b6f8058e4e2fc0d
+     * Mutated SHA-256:       878d232cd801b86712e6043b6a64d5fa8ec6836892eebe54d22a310eb69db161
+     * Restored SHA-256:      25e89c0d0b3d574e449b118770c7d33f204d7d878d650eae5b6f8058e4e2fc0d
+     * Hash Match Verified:   YES (100% restored)
+   - Golden Dataset File: backend/golden_dataset.json
+     * Pre-mutation SHA-256:  f4fdc691e5bf7ecab70c0142d6969496e391156e044b25e1f941a7a599b0a869
+     * Mutated SHA-256:       51e33a67be35764fe55f9655c0e4418eecc4ca3a56d62b58ce50ccd9d7fe0a36
+     * Restored SHA-256:      f4fdc691e5bf7ecab70c0142d6969496e391156e044b25e1f941a7a599b0a869
+     * Hash Match Verified:   YES (100% restored)
+
+2. Router Runner Mutation Test:
+   - Target: Change expectation of 'سلام' from GENERAL to CLARIFY in test_general_chat_routes.
+   - Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_router_fixes.py --suite regression
+   - Actual Exit Code: 1 (Expected: 1)
+   - Observed Failure Witness:
+     FAIL 'سلام': got <QuestionRoute.GENERAL: 'GENERAL'>, expected <QuestionRoute.CLARIFY: 'CLARIFY'>
+   - Baseline Success Message Status: NOT PRINTED (Baseline Regression Checks: FAILED (1 failures))
+   - Execution Duration: 4.408s
+
+3. Golden Runner Mutation Test:
+   - Target: Change Case 1 answer_contains to ["__SENTINEL_MUTATION_FAIL__"].
+   - Command: C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe backend/test_golden_offline.py --suite regression
+   - Actual Exit Code: 1 (Expected: 1)
+   - Observed Failure Witness:
+     FAIL case 1: Case 1 [answer] answer_contains: actual='...', expected=['__SENTINEL_MUTATION_FAIL__']
+   - Defect Classification: New or unexpected acceptance failures (1) -> [D-UNEXP]
+   - Execution Duration: 4.363s
+
+4. Full Output Transcripts:
+
+--- ROUTER MUTATION RUN STDOUT ---
+======================================================================
+ROUTER FIXES RUNNER (Suite: REGRESSION)
+Selection: 39 selected, 3 deselected, 39 to execute
+======================================================================
+P3-Guard) irrelevant discovery candidate clarifies without default pick
+  ok   noise has no resolved account: None
+  ok   noise status is none or ambiguous
+  ok   'وضعیت شرکت خخخخخ چطور است؟' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   'اطلاعات شرکت xyz123 را بده' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   intentional typo resolves: unique
+  ok   intentional typo name matches canonical: نیرو فراب پاسارگاد
+  ok   'اطلاعات شرکت نیرو فراب پاسرگاد' -> COMPANY_360: QuestionRoute.COMPANY_360
+
+P3-Fixes) structural company guard + lead count entity
+  ok   'وضعیت پروژه چیست؟' -> SQL_AGENT: QuestionRoute.SQL_AGENT
+  ok   'اطلاعات تکمیلی سیستم را بده' -> SQL_AGENT: QuestionRoute.SQL_AGENT
+  ok   'گزارش جامع سیستم چیست؟' -> SQL_AGENT: QuestionRoute.SQL_AGENT
+  ok   'سیستم چطور کار می‌کند؟' -> SQL_AGENT: QuestionRoute.SQL_AGENT
+  ok   'وضعیت شرکت خخخخخ چطور است؟' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   'اطلاعات شرکت xyz123 را بده' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   'شرکت نامعتبر۱۲۳ چطوره' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   'وضعیت شرکت فلان چیست؟' -> CLARIFY: QuestionRoute.CLARIFY
+  ok   'اطلاعات شرکت نیرو فراب پاسرگاد' -> COMPANY_360: QuestionRoute.COMPANY_360
+  ok   'نیرو فراب چطور؟' -> COMPANY_360: QuestionRoute.COMPANY_360
+  ok   'شرکت نیرو فراب پاسرگاد چطوره' -> COMPANY_360: QuestionRoute.COMPANY_360
+  ok   'چند سرنخ بتا هست؟' -> LEAD_COUNT_SQL: QuestionRoute.LEAD_COUNT_SQL
+  ok   lead count params name: بتا
+  ok   lead count no unknown_status: None
+  ok   'آخرین سرنخ بتا' -> LEAD_LIST_SQL: QuestionRoute.LEAD_LIST_SQL
+  ok   lead latest params name: بتا
+
+H5) longest overlapping phrase wins
+  ok   موقتا متوقف single onhold: [('موقتا متوقف', 'onhold')]
+
+H5) disjoint statuses kept
+  ok   باز + برنده kept: [('باز', 'open'), ('برنده', 'won')]
+
+H5) no substring match inside lost
+  ok   بازنده lost only: [('بازنده', 'lost')]
+
+B) general chat -> GENERAL
+  FAIL 'سلام': got <QuestionRoute.GENERAL: 'GENERAL'>, expected <QuestionRoute.CLARIFY: 'CLARIFY'>
+  ok   'سلام خوبی': QuestionRoute.GENERAL
+  ok   'صبح بخیر': QuestionRoute.GENERAL
+  ok   'ممنون': QuestionRoute.GENERAL
+  ok   'چه کارهایی می\u200cتوانی انجام بدهی؟': QuestionRoute.GENERAL
+  ok   'چه کاری می\u200cتونی برام انجام بدی؟': QuestionRoute.GENERAL
+  ok   'قابلیت\u200cهایت چیست؟': QuestionRoute.GENERAL
+  ok   'خودت را معرفی کن': QuestionRoute.GENERAL
+  ok   'یک شوخی بگو': QuestionRoute.GENERAL
+  ok   'یک شوخی کوتاه بگو': QuestionRoute.GENERAL
+  ok   'یه جوک تعریف کن': QuestionRoute.GENERAL
+
+H) unrecognized input -> CLARIFY
+  ok   'ا': QuestionRoute.CLARIFY
+  ok   'م': QuestionRoute.CLARIFY
+  ok   'امنتخهعغنت': QuestionRoute.CLARIFY
+  ok   'abc': QuestionRoute.CLARIFY
+  ok   'ژ ک ف': QuestionRoute.CLARIFY
+
+E) total count synonyms -> INCIDENT_COUNT_SQL
+  ok   'تعداد رکوردهای جدول incident الان چندتاست؟': QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'تعداد کل تیکت\u200cهای موجود در CRM چقدر است؟': QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'تعداد کل تیکت ها چندتا هست؟': QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'چند تیکت ثبت شده؟': QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'در کل چند تیکت داریم؟': QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'مجموعا چند تیکت در سیستم هست؟': QuestionRoute.INCIDENT_COUNT_SQL
+
+A) latest routing + limits
+  ok   'آخرین تیکت ثبت‌شده چیست؟' route: QuestionRoute.INCIDENT_LATEST_SQL
+  ok   'آخرین ۵ تیکت' route: QuestionRoute.INCIDENT_LATEST_SQL
+  ok   'شرکتِ آخرین تیکت' route: QuestionRoute.INCIDENT_LATEST_FIELD_SQL
+  ok   'مالک آخرین تیکت' route: QuestionRoute.INCIDENT_LATEST_FIELD_SQL
+  ok   limit('آخرین تیکت ثبت‌شده چیست؟'): 1
+  ok   limit('آخرین تیکت'): 1
+  ok   limit('جدیدترین تیکت کدام است؟'): 1
+  ok   limit('آخرین ۵ تیکت ...'): 5
+  ok   limit('آخرین ۳ تیکت ...'): 3
+  ok   limit('آخرین 12 تیکت'): 12
+  ok   limit('۱۰ تیکت آخر'): 10
+  ok   field('شرکتِ آخرین تیکت چیست؟'): customer
+  ok   field('مالک آخرین تیکت کیست؟'): owner
+  ok   field('آخرین تیکت ثبت‌شده چیست؟'): None
+  ok   field('آخرین ۳ تیکت را با عنوان و تاریخ بگو.'): None
+
+C) semantic ticket-content questions -> INCIDENT_SEMANTIC_SQL
+  ok   'مشکلات مربوط به دسترسی کاربران چه بوده است؟': QuestionRoute.INCIDENT_SEMANTIC_SQL
+  ok   'درباره مشکل نمایش تیکت\u200cها چه درخواست\u200cهایی ثبت شده؟': QuestionRoute.INCIDENT_SEMANTIC_SQL
+  ok   'مشکلات مربوط به گزارش\u200cها چه بوده است؟': QuestionRoute.INCIDENT_SEMANTIC_SQL
+  ok   'تعداد مشکلات مربوط به دسترسی چندتاست؟' stays analytical: True
+  ok   search terms contain 'دسترسی'
+  ok   search terms contain 'کاربر'
+  ok   topic extracted
+
+Opp) opportunity routing (count/list/status) + semantic guard
+  ok   'نیرو فراب چند فرصت داره؟' -> OPPORTUNITY_COUNT_SQL: QuestionRoute.OPPORTUNITY_COUNT_SQL
+  ok   count params name: نیرو فراب
+  ok   count has no status filter: None
+  ok   'فرصت‌های نیرو فراب' -> OPPORTUNITY_LIST_SQL: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   list params name: نیرو فراب
+  ok   'فرصت‌های باز نیرو فراب' -> OPPORTUNITY_LIST_SQL: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   open statuses = {1,2,5}: [1, 2, 5]
+  ok   'فرصت‌های برنده نیرو فراب' -> OPPORTUNITY_LIST_SQL: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   won statuses = {3}: [3]
+  ok   'فرصت‌های لغو شده نیرو فراب' -> OPPORTUNITY_LIST_SQL: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   'تعداد فرصت‌های باز نیرو فراب' -> OPPORTUNITY_COUNT_SQL: QuestionRoute.OPPORTUNITY_COUNT_SQL
+  ok   open count statuses = {1,2,5}: [1, 2, 5]
+  ok   'نیرو فراب چند تیکت داره؟' stays ticket: QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'چند تیکت داریم در مجموع؟' stays total: QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'اطلاعات شرکت نیرو فراب پاسرگاد' stays 360: QuestionRoute.COMPANY_360
+  ok   فرصت sentence is not semantic: True
+  ok   قرارداد sentence is not ticket-semantic: True
+  ok   'مشکلات مربوط به دسترسی کاربران ...' stays semantic: QuestionRoute.INCIDENT_SEMANTIC_SQL
+
+D/G) owner + customer routing
+  ok   '۱۰ مالک برتر ...': QuestionRoute.INCIDENT_TOP_OWNERS_SQL
+  ok   'کدام مالک بیشترین تیکت را دارد؟': QuestionRoute.INCIDENT_TOP_OWNERS_SQL
+  ok   'در سال ۲۰۲۶ کدام مالک بیشترین ...': QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL
+  ok   'حسین نظری مالک چند تیکت است؟': QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'آقای نظری چند تیکت دارد؟': QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'رضایی چند تیکت دارد؟': QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'میانگین تعداد تیکت هر مشتری ...': QuestionRoute.INCIDENT_AVG_CUSTOMER_SQL
+  ok   'بین A و B ... اختلاف': QuestionRoute.INCIDENT_OWNER_COMPARE_SQL
+  ok   'برای مشتری X تعداد تیکت و آخرین تیکت': QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL
+  ok   'تیکت‌های مشتری X را لیست کن': QuestionRoute.INCIDENT_CUSTOMER_SQL
+  ok   'تیکت‌های امروز را لیست کن': QuestionRoute.INCIDENT_DATE_LIST_SQL
+  ok   'امروز چند تیکت ثبت شده است؟': QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   'این هفته چند تیکت ثبت شده است؟': QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   'تعداد تیکت‌های سال ۲۰۲۶': QuestionRoute.INCIDENT_YEAR_COUNT_SQL
+  ok   '۱۰ مشتری بیشترین تعداد ...': QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL
+  ok   '۱۰ مشتری برتر + مجموع': QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL
+  ok   comparison names: ('مائده خراسانی', 'حسین نظری')
+
+D) exact ticket lookup
+  ok   real ticket: QuestionRoute.INCIDENT_TICKET_SQL
+  ok   fake ticket: QuestionRoute.INCIDENT_TICKET_SQL
+  ok   not-found wording
+  ok   not-found names the ticket
+
+F) secret masking
+  ok   masked 'Fake123@'
+  ok   kept label for 'Fake123@'
+  ok   masked 'Hunter2!'
+  ok   kept label for 'Hunter2!'
+  ok   masked 'Abcd1234'
+  ok   kept label for 'Abcd1234'
+  ok   masked 'Xy12345'
+  ok   kept label for 'Xy12345'
+  ok   masked 'sk-live-abcdef123456'
+  ok   kept label for 'sk-live-abcdef123456'
+  ok   masked 'eyJhbGciOiJIUzI1'
+  ok   kept label for 'eyJhbGciOiJIUzI1'
+  ok   plain text untouched: کاربر نمی‌تواند وارد سیستم شود و خطای دسترسی می‌گیرد.
+  ok   ticket answer masks secret
+
+A/G) formatter shapes
+  ok   single latest is a record, not a list
+  ok   two latest rows render a numbered list
+  ok   comparison states winner
+  ok   comparison difference is 6
+  ok   sum computed in code
+
+F2) three-layer secret masking
+  ok   row cell masked
+  ok   label kept
+  ok   format masks secret
+  ok   evidence text masked
+
+R1) ChatResult masks answer + rows + sources + meta
+  ok   layer1 answer masked
+  ok   layer2 table.rows masked
+  ok   layer3 sources masked
+  ok   layer3 meta masked
+  ok   row keeps *** label
+  ok   non-string cell intact: CAS-03731-Q7K3P5
+  ok   innocent «یوزر با» not over-masked: یک یوزر با تمام دسترسی ها
+  ok   pair answer
+  ok   pair rows
+  ok   pair sources nested
+  ok   pair meta nested
+  ok   context username Acc4 masked
+  ok   numeric order ids untouched: کد سفارش 69111156 و 69109009
+
+G2) latest-entity no-match guard
+  ok   no-match says not found
+  ok   no-match names the entity
+  ok   customer no-match not found
+
+G3) entity extraction + honorifics
+  ok   'آخرین تیکت آقای سراج' -> owner 'سراج': ('owner', 'سراج')
+  ok   'آخرین تیکت شرکت پارس فریم مال کیه' -> customer 'پارس فریم': ('customer', 'پارس فریم')
+  ok   'آخرین تیکت آقای امید سراج' strips honorific: ('owner', 'امید سراج')
+  ok   'مالکِ آخرین تیکت کیست؟' -> no entity: None
+  ok   'آخرین تیکت ثبت‌شده چیست؟' -> no entity: None
+  ok   '۲ مشتری اول از نظر ...' -> no customer: 
+
+G4) latest-entity routing anti-collision
+  ok   'آخرین تیکت آقای سراج' -> entity route: QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+  ok   'آخرین تیکت شرکت پارس فریم مال کیه' -> entity route: QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+  ok   'مالکِ آخرین تیکت کیست؟' -> still field-of-latest: QuestionRoute.INCIDENT_LATEST_FIELD_SQL
+  ok   'آخرین تیکت ثبت‌شده چیست؟' -> still global latest: QuestionRoute.INCIDENT_LATEST_SQL
+
+G5) bare-name candidate + DB disambiguation
+  ok   'اخرین تیکت نیرو فراب' -> candidate: ('candidate', 'نیرو فراب')
+  ok   'نیرو فراب' -> customer: customer
+  ok   customer name contains 'نیرو فراب'
+  ok   'نیرو فراب' not ambiguous: False
+  ok   'اخرین تیکت نیرو فراب پاسارگاد' -> candidate: ('candidate', 'نیرو فراب پاسارگاد')
+  ok   'نیرو فراب پاسارگاد' -> customer: customer
+  ok   full name preserved: نیرو فراب پاسارگاد
+  ok   'اخرین تیکت رضایی' -> candidate: ('candidate', 'رضایی')
+  ok   'رضایی' -> owner: owner
+  ok   owner name contains 'رضایی'
+  ok   'آخرین تیکت زرنگی' -> candidate: ('candidate', 'زرنگی')
+  ok   'زرنگی' -> none: none
+  ok   'زرنگی' no-match message
+  ok   'آخرین تیکت شرکت پارس فریم مال کیه' -> customer: ('customer', 'پارس فریم')
+  ok   'آخرین تیکت' -> global latest: QuestionRoute.INCIDENT_LATEST_SQL
+  ok   'مالک اخرین تیکت کیه؟' -> field-of-latest: QuestionRoute.INCIDENT_LATEST_FIELD_SQL
+  ok   'اخرین تیکت ۵ تا اخیر' -> no entity: None
+  ok   'اخرین تیکت ۵ تا اخیر' -> global latest: QuestionRoute.INCIDENT_LATEST_SQL
+
+H) unified entity resolution (count / owner / customer)
+  ok   'تعداد تیکت های شیخی' -> candidate 'شیخی': (None, 'شیخی')
+  ok   'تعداد تیکت های شیخی' -> owner count route: QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'شیخی' -> owner: owner
+  ok   owner matched full name: صبا شیخی
+  ok   'صبا شیخی مالک چند تیکته؟' -> owner 'صبا شیخی': ('owner', 'صبا شیخی')
+  ok   'صبا شیخی مالک چند تیکته؟' -> owner count route: QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'زرنگی' -> none: none
+  ok   'زرنگی' not-found message
+  ok   'تعداد تیکت های نیرو فراب' -> candidate: (None, 'نیرو فراب')
+  ok   'نیرو فراب' -> customer: customer
+  ok   customer matched full name: نیرو فراب پاسارگاد
+  ok   'حسین نظری مالک چند تیکت است؟' -> owner: ('owner', 'حسین نظری')
+  ok   'کدام مالک بیشترین تیکت را دارد' -> top owners: QuestionRoute.INCIDENT_TOP_OWNERS_SQL
+  ok   'آخرین تیکت آقای سراج' -> owner: ('owner', 'سراج')
+  ok   'آخرین تیکت نیرو فراب' -> candidate: ('candidate', 'نیرو فراب')
+
+I1) slot-filling (ellipsis)
+  ok   'دیروز چی' alone -> SQL_AGENT (hook trigger): QuestionRoute.SQL_AGENT
+  ok   'دیروز چی' rebuilds a date question
+  ok   'دیروز چی' rebuild routes to date-count: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   no template -> None: None
+  ok   'نیرو فراب چطور؟' alone -> COMPANY_360: QuestionRoute.COMPANY_360
+  ok   'نیرو فراب چطور؟' rebuilds entity question: نیرو فراب چند تیکت دارد؟
+  ok   rebuilt entity routes to owner/customer count: QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'دیروز چند تیکت ثبت شد؟' full -> None: None
+  ok   'دیروز چند تیکت ثبت شد؟' direct route: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+
+R2) repair-batch slot/confidence/fuzzy guards
+  ok   full semantic question is not a fragment
+  ok   full question receives no previous ticket: None
+  ok   full semantic route stays SQL_AGENT: QuestionRoute.SQL_AGENT
+  ok   semantic spelling -> SQL_AGENT: کدام مشتری‌ها بیشترین تیکت ب: QuestionRoute.SQL_AGENT
+  ok   semantic spelling not a fragment: کدام مشتری‌ها بیشترین تیک
+  ok   semantic spelling -> SQL_AGENT: کدام مشتری‌ها بیشترین تیکت ب: QuestionRoute.SQL_AGENT
+  ok   semantic spelling not a fragment: کدام مشتری‌ها بیشترین تیک
+  ok   semantic spelling -> SQL_AGENT: کدام مشتری‌ها بیشترین تیکت ب: QuestionRoute.SQL_AGENT
+  ok   semantic spelling not a fragment: کدام مشتری‌ها بیشترین تیک
+  ok   semantic spelling -> SQL_AGENT: کدام مشتری بیشترین تیکت بی-پ: QuestionRoute.SQL_AGENT
+  ok   semantic spelling not a fragment: کدام مشتری بیشترین تیکت ب
+  ok   unknown status question is complete, not a slot
+  ok   unknown status without entity -> sql_agent: QuestionRoute.SQL_AGENT
+  ok   contract termination -> sql_agent: QuestionRoute.SQL_AGENT
+  ok   most-common subject -> sql_agent: QuestionRoute.SQL_AGENT
+  ok   company compare route: QuestionRoute.COMPANY_COMPARE_SQL
+  ok   fuzzy پاسرگاد: نیرو فراب پاسارگاد
+  ok   fuzzy پسارگاد token: نیرو فراب پاسارگاد
+  ok   سراج never matches unrelated names: None
+  ok   shared-prefix chooses shorter: ملک مقوا
+  ok   shared-prefix exposes alternative: کارخانه ملک مقوا
+  ok   multi candidate chooses a nearest
+  ok   multi candidate discloses alternative
+  ok   اخرین تیکتهای X: ('candidate', 'بهینه چوب')
+  ok   آخرین تیکت‌های X: ('candidate', 'بهینه چوب')
+  ok   typoed company is a 360 route: QuestionRoute.COMPANY_360
+  ok   schema overview <=15 lines
+  ok   schema overview includes all core tables
+  ok   'جدول\u200cها را توضیح بده' -> SCHEMA_OVERVIEW: QuestionRoute.SCHEMA_OVERVIEW
+  ok   'جدولها را توضیح بده' -> SCHEMA_OVERVIEW: QuestionRoute.SCHEMA_OVERVIEW
+  ok   'جداول را توضیح بده' -> SCHEMA_OVERVIEW: QuestionRoute.SCHEMA_OVERVIEW
+  ok   thread follow-up keeps ticket
+  ok   thread why follow-up keeps ticket
+  ok   360 contacts follow-up keeps company
+  ok   360 ticket-count follow-up keeps company
+  ok   orphan date fragment has no rebuild: None
+
+I2) named Jalali months
+  ok   'از اول شهریور تا امروز' start: 2026-08-23
+  ok   'از اول فروردین تا امروز' start: 2026-03-21
+  ok   'از اول شهریور ...' -> date-count route: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+
+I3) phase-1 regression + date-vs-entity
+  ok   'شیخی' -> owner: owner
+  ok   owner matched: صبا شیخی
+  ok   'اخرین تیکت نیرو فراب' -> candidate: ('candidate', 'نیرو فراب')
+  ok   'نیرو فراب' -> customer: customer
+  ok   'زرنگی' -> none: none
+  ok   'زرنگی' not-found
+  ok   'در کل چند تیکت داریم؟' -> count_all: QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'تعداد تیکت های امروز' -> date-count: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   'تعداد تیکت های امروز' -> no entity candidate: None
+
+I4) phase-2 bug fixes
+  ok   'تعداد تیکت ها در کل' -> count_all: QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'تعداد تیکت ها موجود' -> count_all: QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'تعداد تیکت ها در کل' no entity: None
+  ok   'تعداد تیکت های ماه اخیر' -> count route: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   'این ۳ ماه چی' -> count question: این ۳ ماه چند تیکت ثبت شده است؟
+  ok   'این ۳ ماه چی' rebuild -> count route: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+  ok   'این ۳ ماه' == 'در 3 ماه اخیر' start: 2026-06-22
+  ok   '3 ماه' canonical start: 2026-06-22
+  ok   'تعداد تیکت های شیخی' -> owner route: QuestionRoute.INCIDENT_OWNER_SQL
+  ok   'دیروز چی' rebuild date: دیروز چند تیکت ثبت شده است؟
+
+I5) shorthand 'X چند تیکت دارد؟' extraction
+  ok   'رضایی چند تیکت دارد؟' -> 'رضایی': (None, 'رضایی')
+  ok   'حسین نظری چند تیکت دارد؟' -> 'حسین نظری': (None, 'حسین نظری')
+  ok   'تعداد تیکت های شیخی؟' -> 'شیخی': شیخی
+  ok   'رضایی؟' alone -> no entity: None
+  ok   '؟' alone -> no entity: None
+
+J) phase-3 features
+  ok   username value masked
+  ok   password value masked
+  ok   username: X explicit mask
+  ok   user name: X mask
+  ok   plain username prose untouched: این یوزر دسترسی ندارد
+  ok   rows layer masked
+  ok   fake CAS dropped
+  ok   real CAS kept
+  ok   single_value labeled: مائده خراسانی: 756 تیکت
+  ok   single_value unlabeled keeps نتیجه: نتیجه: 756
+  ok   'اینسیدنت چیه' -> DEFINITION: QuestionRoute.DEFINITION
+  ok   'آخرین تیکت' -> latest: QuestionRoute.INCIDENT_LATEST_SQL
+  ok   'چند تیکت داریم؟' -> count_all: QuestionRoute.INCIDENT_COUNT_SQL
+  ok   'داینامیکس چیست' not DEFINITION: True
+  ok   'رضایی چند تیکت دارد؟' -> 'رضایی': (None, 'رضایی')
+  ok   '؟' never an entity: None
+  ok   'دیروز چی' slot-fill: دیروز چند تیکت ثبت شده است؟
+  ok   'از اول فروردین' start: 2026-03-21
+  ok   'از اول فروردین چند تیکت' -> date-count: QuestionRoute.INCIDENT_DATE_COUNT_SQL
+
+K) surrender + verbose slot-fill
+  ok   'داینامیکس چیه' -> no entity fill: None
+  ok   'این یوزر دسترسی ندارد' -> no entity fill: None
+  ok   'کامل بنویس' -> verbose previous: CAS-03731-Q7K3P5 را توضیح بده کامل
+  ok   'به صورت کامل توضیح بده' -> verbose previous: CAS-03731-Q7K3P5 را توضیح بده کامل
+  ok   'به صورت کامل توضیح بده' not GENERAL follow-up: True
+  ok   'توضیح بده' still follow-up GENERAL: QuestionRoute.GENERAL
+  ok   'داینامیکس چیه' not DEFINITION: True
+  ok   'داینامیکس چیه' not entity route: True
+  ok   'این یوزر دسترسی ندارد' not entity route: True
+  ok   'رضایی چند تیکت دارد؟' -> 'رضایی': (None, 'رضایی')
+
+L) glued-verb extraction
+  ok   '...خانم رضایی چندتاست' -> 'رضایی': رضایی
+  ok   'رضایی چندتاست' -> 'رضایی': (None, 'رضایی')
+  ok   'حسین نظری چندتاست؟' -> 'حسین نظری': (None, 'حسین نظری')
+  ok   'تعداد تیکت های رضایی' -> 'رضایی': (None, 'رضایی')
+  ok   'رضایی چند تیکت دارد؟' -> 'رضایی': (None, 'رضایی')
+  ok   'اخرین تیکت رضایی' -> candidate 'رضایی': ('candidate', 'رضایی')
+  ok   'تعداد تیکت های شیخی' -> 'شیخی': (None, 'شیخی')
+  ok   'داینامیکس چیه' -> no entity: None
+  ok   'داینامیکس چیه' -> sql_agent (not entity): True
+
+M) unicode word boundary (shared implementation)
+  ok   برنده؟ matches: True
+  ok   برنده، matches: True
+  ok   باز not in بازنده: False
+  ok   بازنده matches: True
+  ok   router delegates (punct): True
+  ok   router delegates (inside): False
+  ok   latin token: True
+  ok   latin prefix is a token: True
+  ok   zwnj spelling matches itself: True
+  ok   space spelling matches itself: True
+  ok   space vs zwnj still distinct: False
+
+P3) opportunity multi-status params
+  ok   'فرصت‌های باز و برنده' -> LIST: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   union codes: [1, 2, 3, 5]
+  ok   canonicals: ['open', 'won']
+  ok   no entity: None
+  ok   'تعداد ... باز و برنده' -> COUNT: QuestionRoute.OPPORTUNITY_COUNT_SQL
+  ok   count union codes: [1, 2, 3, 5]
+  ok   satin name: ساتین
+  ok   satin codes: [1, 2, 3, 5]
+  ok   niroo name: نیرو فراب
+  ok   فرصت‌های باز و برنده د no entity: None
+  ok   فرصت‌های باز و برنده د codes: [1, 2, 3, 5]
+  ok   فرصت‌های باز و برنده د no entity: None
+  ok   فرصت‌های باز و برنده د codes: [1, 2, 3, 5]
+  ok   triple codes dedup: [1, 2, 3, 5]
+  ok   triple canonicals: ['onhold', 'open', 'won']
+  ok   triple name: ساتین
+  ok   open stays [1,2,5]: [1, 2, 5]
+  ok   won stays [3]: [3]
+  ok   onhold stays [2]: [2]
+  ok   lost unknown_status: بازنده
+  ok   lost no filter: None
+
+P3) lead multi-status params
+  ok   lead whole COUNT: QuestionRoute.LEAD_COUNT_SQL
+  ok   lead union codes: [1, 7]
+  ok   lead canonicals: ['new', 'cancelled']
+  ok   lead LIST: QuestionRoute.LEAD_LIST_SQL
+  ok   lead name: نیرو فراب
+  ok   lead named codes: [1, 7]
+  ok   lead single stays [1]: [1]
+
+P3V) opportunity subject variants
+  ok   فرصت‌های باز route: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   فرصت‌های باز codes: [1, 2, 5]
+  ok   فرصت‌های باز canonicals: ['open']
+  ok   فرصتهای باز route: QuestionRoute.OPPORTUNITY_LIST_SQL
+  ok   فرصتهای باز codes: [1, 2, 5]
+  ok   فرصتهای باز canonicals: ['open']
+  ok   فرصت‌های در جریان codes: [1, 2, 5]
+  ok   فرصت‌های در جریان canonicals: ['open']
+  ok   فرصت‌های متوقف codes: [2]
+  ok   فرصت‌های متوقف canonicals: ['onhold']
+  ok   فرصت‌های برنده codes: [3]
+  ok   فرصت‌های برنده canonicals: ['won']
+  ok   فرصت‌های باز و برنده codes: [1, 2, 3, 5]
+  ok   فرصت‌های باز و برنده canonicals: ['open', 'won']
+  ok   فرصت‌های در جریان و متوق codes: [1, 2, 5]
+  ok   فرصت‌های در جریان و متوق canonicals: ['onhold', 'open']
+  ok   بازنده unknown: بازنده
+  ok   فرصت‌های جدید no filter: None
+  ok   فرصت‌های جدید no unknown collapse: None
+  ok   فرصتهای جدید no filter: None
+  ok   فرصتهای جدید no unknown collapse: None
+  ok   فرصت‌های لغوشده no filter: None
+  ok   فرصت‌های لغوشده no unknown collapse: None
+  ok   سرنخ‌های جدید lead route: QuestionRoute.LEAD_LIST_SQL
+  ok   سرنخ‌های جدید lead codes: [1]
+  ok   سرنخ‌های جدید lead canonicals: ['new']
+  ok   سرنخهای جدید و لغوشده lead route: QuestionRoute.LEAD_LIST_SQL
+  ok   سرنخهای جدید و لغوشده lead codes: [1, 7]
+  ok   سرنخهای جدید و لغوشده lead canonicals: ['new', 'cancelled']
+
+P3V) opportunity union canonicals
+  ok   open canonicals: ['open']
+  ok   open codes: [1, 2, 5]
+  ok   won canonicals: ['won']
+  ok   won codes: [3]
+  ok   open+won canonicals: ['open', 'won']
+  ok   open+won codes: [1, 2, 3, 5]
+  ok   open+won labels: باز و برنده
+  ok   open+onhold canonicals: ['onhold', 'open']
+  ok   open+onhold codes: [1, 2, 5]
+  ok   open+onhold both labels
+  ok   won+onhold canonicals: ['onhold', 'won']
+  ok   won+onhold codes: [2, 3]
+  ok   won+onhold labels: معلق و برنده
+  ok   triple canonicals: ['onhold', 'open', 'won']
+  ok   triple codes: [1, 2, 3, 5]
+  ok   codes are ints
+  ok   codes sorted deduped: [1, 2, 3, 5]
+
+P3V) unsupported opportunity words
+  ok   بازنده lost: [('بازنده', 'lost')]
+  ok   لغو شده cancelled: ['cancelled']
+  ok   لغوشده cancelled: ['cancelled']
+  ok   در جریان open: ['open']
+  ok   متوقف onhold: ['onhold']
+  ok   باز open: ['open']
+  ok   برنده won: ['won']
+  ok   duplicate aliases collapse: [('موقتا متوقف', 'onhold')]
+  ok   جدید foreign to opp: [('جدید', 'foreign')]
+  ok   نکردیم bare invisible: []
+  ok   برنده invisible to lead: []
+  ok   lost plan canonicals: []
+  ok   lost plan codes: []
+  ok   won+لغوشده canonicals: ['won']
+  ok   won+لغوشده codes: [3]
+
+P3) global scope phrases
+  ok   global: تعداد فرصت‌های باز و برنده در 
+  ok   blocks inherit: تعداد فرصت‌های باز و برنده در : None
+  ok   global: تعداد فرصت‌های باز و برنده در 
+  ok   blocks inherit: تعداد فرصت‌های باز و برنده در : None
+  ok   global: تعداد فرصت‌های برنده در مجموع
+  ok   blocks inherit: تعداد فرصت‌های برنده در مجموع: None
+  ok   global: فرصت‌های باز و برنده مجموعاً
+  ok   blocks inherit: فرصت‌های باز و برنده مجموعاً: None
+  ok   global: فرصت‌های باز و برنده مجموعا
+  ok   blocks inherit: فرصت‌های باز و برنده مجموعا: None
+  ok   global: فرصت‌ها به طور کلی
+  ok   blocks inherit: فرصت‌ها به طور کلی: None
+  ok   global: تعداد فرصت‌های برنده کل
+  ok   blocks inherit: تعداد فرصت‌های برنده کل: None
+  ok   explicit satin not global-only
+  ok   explicit niroo not global
+
+P3) multi-status slot-fill
+  ok   multi inherits satin: تعداد فرصت‌های باز و برنده ساتین
+  ok   rebuilt routes COUNT: QuestionRoute.OPPORTUNITY_COUNT_SQL
+  ok   explicit wins: None
+  ok   single rebuild: ساتین چند فرصت باز دارد؟
+
+
+======================================================================
+ROUTER RUNNER SUMMARY (Suite: REGRESSION)
+======================================================================
+Tests executed: 39 (selected: 39, deselected: 3)
+Baseline Regression Checks: FAILED (1 failures):
+  - 'سلام'
+
+Final Suite Result: exit_code=1
+
+
+--- GOLDEN MUTATION RUN STDOUT ---
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: REGRESSION)
+Selection: 29 cases selected, 2 deselected, 29 to execute
+======================================================================
+FAIL case 1
+ok   case 2
+ok   case 3
+ok   case 4
+ok   case 5
+ok   case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+ok   case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+ok   case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+ok   case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: REGRESSION)
+======================================================================
+Dataset Cases:            31 total (29 selected, 2 deselected, 29 executed)
+Cases Outcome:            28 passed, 1 failed, 0 unexecuted
+Turns Statistics:         36 defined, 36 selected, 36 executed, 0 unexecuted
+Turns Outcome:            35 passed, 1 failed
+Assertions Statistics:    67 evaluated, 1 failed
+Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)
+Skipped / Deselected:     2 cases deselected by suite filter
+
+New or unexpected acceptance failures (1):
+  - Case 1 Turn 1 [answer_contains] (D-UNEXP): Case 1 [content] answer_contains: actual='مشتری «نیرو فراب پاسارگاد» در مجموع 3 تیکت دارد.\nمنبع: SQL Server / incident', expected='__SENTINEL_MUTATION_FAIL__' (q: نیرو فراب چند تیکت داره؟)
+
+Final Suite Result: exit_code=1
+

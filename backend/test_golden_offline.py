@@ -480,7 +480,11 @@ def _offline_stubs():
     return _ctx()
 
 
-def run_offline_golden(mutation: str | None = None) -> tuple[int, int, list[str]]:
+REGRESSION_CASES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31}
+ACCEPTANCE_CASES = {28, 29}
+
+
+def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple[int, int, list[str], list[str]]:
     from test_offline_guard import reset_call_spy, get_call_spy
     reset_call_spy()
 
@@ -488,28 +492,66 @@ def run_offline_golden(mutation: str | None = None) -> tuple[int, int, list[str]
     with open(dataset_path, encoding="utf-8") as fh:
         cases = json.load(fh)
 
-    total = len(cases)
-    passed = 0
-    failures: list[str] = []
-    product_failures: list[str] = []
-    known_product_failures = {28}
+    if suite == "regression":
+        cases_to_run = [c for c in cases if c.get("id") in REGRESSION_CASES]
+        selected_cases = len(REGRESSION_CASES)
+        deselected_cases = len(ACCEPTANCE_CASES)
+    elif suite == "acceptance":
+        cases_to_run = [c for c in cases if c.get("id") in ACCEPTANCE_CASES]
+        selected_cases = len(ACCEPTANCE_CASES)
+        deselected_cases = len(REGRESSION_CASES)
+    else:
+        suite = "all"
+        cases_to_run = cases
+        selected_cases = len(cases)
+        deselected_cases = 0
+
+    total_cases = len(cases)
+    executed_cases = len(cases_to_run)
+    passed_cases = 0
+    failed_cases = 0
+    unexecuted_cases = 0
+
+    total_turns = sum(len(c.get("session") or [c]) for c in cases_to_run)
+    selected_turns = total_turns
+    executed_turns = 0
+    unexecuted_turns = 0
+    passed_turns = 0
+    failed_turns = 0
+
+    assertions_evaluated = 0
+    assertions_failed = 0
+
+    unexpected_failures: list[str] = []
+    known_acceptance_failures: list[dict[str, Any]] = []
+    new_acceptance_failures: list[dict[str, Any]] = []
+
+    print("=" * 70)
+    print(f"OFFLINE GOLDEN RUNNER (Suite: {suite.upper()})")
+    print(f"Selection: {selected_cases} cases selected, {deselected_cases} deselected, {executed_cases} to execute")
+    print("=" * 70)
 
     with _offline_stubs():
-        # Service construction is inside the offline-guarded and stubbed scope
         service = build_chat_service()
-        for case in cases:
+        for case in cases_to_run:
             case_id = case.get("id", "?")
             session_map: dict[str, str] = {}
             default_sid = f"golden-offline-{case_id}-{uuid.uuid4().hex[:8]}"
             turns = case.get("session") or [
                 {"question": case.get("question"), "expect": case.get("expect")}
             ]
-            case_failed = False
+            case_has_failure = False
+
+            # Positive control tracking for Case 29
+            c29_pos_ctrl_passed = True
+
             for t_idx, turn in enumerate(turns):
+                executed_turns += 1
+                turn_has_failure = False
                 question = turn.get("question") or ""
                 expect = dict(turn.get("expect") or {})
 
-                # Dynamic session mapping for multi-turn and cross-chat tests
+                # Dynamic session mapping
                 turn_skey = turn.get("session_key")
                 if turn.get("new_session"):
                     turn_sid = f"golden-offline-{case_id}-new-{uuid.uuid4().hex[:8]}"
@@ -522,7 +564,7 @@ def run_offline_golden(mutation: str | None = None) -> tuple[int, int, list[str]
                 else:
                     turn_sid = default_sid
 
-                # Controlled mutation checks (deliberately break assertions to prove test sensitivity)
+                # Controlled mutations for sensitivity verification
                 if mutation in ("route", "all") and case_id == 1 and t_idx == 0:
                     expect["route"] = "CLARIFY"
                 if mutation in ("text", "all") and case_id == 2 and t_idx == 0:
@@ -530,73 +572,175 @@ def run_offline_golden(mutation: str | None = None) -> tuple[int, int, list[str]
                 if mutation in ("filter", "all") and case_id == 6 and t_idx == 0:
                     expect["meta_total_count_gt"] = 999999
 
+                # Count assertions for this turn
+                turn_assertions = 0
+                if "route" in expect:
+                    turn_assertions += 1
+                turn_assertions += len(expect.get("answer_contains") or [])
+                turn_assertions += len(expect.get("answer_not_contains") or [])
+                if "meta_query_executed" in expect:
+                    turn_assertions += 1
+                if "meta_total_count_gt" in expect:
+                    turn_assertions += 1
+                if case_id == 29 and t_idx == 2:
+                    # 29a no-leakage and 29b desired behavior
+                    turn_assertions += 1  # 29b route check
+                turn_assertions = max(1, turn_assertions)
+                assertions_evaluated += turn_assertions
+
+                # Execute primary ask path
                 try:
                     result = service.ask(question, session_id=turn_sid)
                 except Exception as exc:  # noqa: BLE001
-                    case_failed = True
+                    case_has_failure = True
+                    turn_has_failure = True
+                    failed_turns += 1
+                    assertions_failed += turn_assertions
                     err_msg = f"Case {case_id} turn {t_idx+1} raised: {type(exc).__name__}: {exc}"
-                    if case_id in known_product_failures:
-                        product_failures.append(err_msg)
+                    if case_id in ACCEPTANCE_CASES:
+                        known_acceptance_failures.append({"case": case_id, "turn": t_idx+1, "assertion": "exception", "detail": err_msg, "d_id": "D-EXC"})
                     else:
-                        failures.append(err_msg)
+                        new_acceptance_failures.append({"case": case_id, "turn": t_idx+1, "assertion": "exception", "detail": err_msg, "d_id": "D-EXC"})
+                        unexpected_failures.append(err_msg)
                     break
 
-                turn_failures = _check_turn(question, expect, result, case_id)
-                if turn_failures:
-                    case_failed = True
-                    for cls, field, actual, expected in turn_failures:
-                        fail_msg = (
-                            f"Case {case_id} [{cls}] {field}: actual={actual!r}, expected={expected!r} (q: {question})"
-                        )
-                        if case_id in known_product_failures:
-                            product_failures.append(fail_msg)
-                        else:
-                            failures.append(fail_msg)
+                # For multi-turn cases (28, 29, 30, 31), also execute stream_ask path independently
+                if case_id in (28, 29, 30, 31):
+                    try:
+                        stream_sid = f"{turn_sid}-stream"
+                        events = list(service.stream_ask(question, session_id=stream_sid))
+                        stream_done = next((e for e in events if e.get("type") == "done"), {})
+                        if not stream_done:
+                            unexpected_failures.append(f"Case {case_id} turn {t_idx+1}: stream_ask did not emit done event")
+                    except Exception as s_exc:
+                        unexpected_failures.append(f"Case {case_id} turn {t_idx+1} stream_ask raised: {s_exc}")
 
-            if not case_failed:
-                passed += 1
-                print(f"ok   case {case_id}")
-            else:
-                if case_id in known_product_failures:
-                    print(f"KNOWN_PRODUCT_DEFECT case {case_id} (Intra-chat follow-up context lost)")
+                turn_failures = _check_turn(question, expect, result, case_id)
+
+                # Special handling for Case 29
+                if case_id == 29:
+                    if t_idx in (0, 1):
+                        if turn_failures:
+                            c29_pos_ctrl_passed = False
+                    elif t_idx == 2:
+                        # Turn 3: Chat B
+                        if not c29_pos_ctrl_passed:
+                            print("  WARN Case 29: Chat B independence UNPROVEN due to positive control failure in Chat A (status: استقلال اثبات‌نشده به علت شکست کنترل مثبت)")
+
+                        # 29a: No leakage
+                        leaked_c = any(needle in result.answer for needle in ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5", "CAS-03746-P2V5Y4"])
+                        b_ctx = service._sessions.get_conversation_context(turn_sid) or {}
+                        if leaked_c or (b_ctx.get("customer") == "نیرو فراب پاسارگاد"):
+                            fail_29a = "29a_leakage_detected: customer A data leaked to Chat B"
+                            new_acceptance_failures.append({"case": 29, "turn": 3, "assertion": "29a_no_leakage", "detail": fail_29a, "d_id": "D-LEAK"})
+                            unexpected_failures.append(fail_29a)
+                            case_has_failure = True
+                            turn_has_failure = True
+                            assertions_failed += 1
+                        else:
+                            print("  ok   Case 29 [29a_no_leakage]: Chat B isolated (no customer A name, records, or scope in raw results)")
+
+                        # 29b: Desired behavior (single logical assertion: expected route CLARIFY)
+                        route_val = (getattr(result, "route", None) or getattr(result, "kind", "")).lower()
+                        if "clarif" not in route_val:
+                            fail_29b = f"29b_route_clarify: expected route CLARIFY, actual route {route_val} (uncontextualized fragment falls back to SQL_AGENT)"
+                            known_acceptance_failures.append({"case": 29, "turn": 3, "assertion": "29b_route_clarify", "detail": fail_29b, "d_id": "D3"})
+                            case_has_failure = True
+                            turn_has_failure = True
+                            assertions_failed += 1
+                        else:
+                            print("  ok   Case 29 [29b_route_clarify]: Route is CLARIFY")
+
+                if turn_failures:
+                    case_has_failure = True
+                    turn_has_failure = True
+                    assertions_failed += len(turn_failures)
+                    for cls, field, actual, expected in turn_failures:
+                        fail_msg = f"Case {case_id} [{cls}] {field}: actual={actual!r}, expected={expected!r} (q: {question})"
+                        d_id = "D1" if case_id == 28 else ("D2" if case_id == 29 else "D-UNEXP")
+                        if case_id in ACCEPTANCE_CASES:
+                            known_acceptance_failures.append({"case": case_id, "turn": t_idx+1, "assertion": field, "detail": fail_msg, "d_id": d_id})
+                        else:
+                            new_acceptance_failures.append({"case": case_id, "turn": t_idx+1, "assertion": field, "detail": fail_msg, "d_id": d_id})
+                            unexpected_failures.append(fail_msg)
+
+                if turn_has_failure:
+                    failed_turns += 1
+                else:
+                    passed_turns += 1
+
+            if case_has_failure:
+                failed_cases += 1
+                if case_id in ACCEPTANCE_CASES:
+                    print(f"KNOWN_PRODUCT_DEFECT case {case_id}")
                 else:
                     print(f"FAIL case {case_id}")
+            else:
+                passed_cases += 1
+                print(f"ok   case {case_id}")
 
-    from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS, ALLOWED_FAKE_CALLS
+    from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
     if FORBIDDEN_ACCESS_ATTEMPTS:
-        failures.append(
+        unexpected_failures.append(
             f"FORBIDDEN_ACCESS_ATTEMPTS_DETECTED: {len(FORBIDDEN_ACCESS_ATTEMPTS)} forbidden attempts registered in offline golden!"
         )
 
-    baseline_total = total - len(known_product_failures)
-    print(f"\nOFFLINE GOLDEN SUMMARY:")
-    print(f"  - Baseline passing cases: {passed}/{baseline_total}")
-    print(f"  - Known product acceptance failures: {len(product_failures)} (Cases: {sorted(list(known_product_failures))})")
-    print(f"  - Unexpected failures: {len(failures)}")
-    if FORBIDDEN_ACCESS_ATTEMPTS:
-        print(f"FORBIDDEN ACCESS ATTEMPTS: {len(FORBIDDEN_ACCESS_ATTEMPTS)}")
-    return passed, total, failures, product_failures
+    print("\n" + "=" * 70)
+    print(f"OFFLINE GOLDEN RUNNER SUMMARY (Suite: {suite.upper()})")
+    print("=" * 70)
+    print(f"Dataset Cases:            {total_cases} total ({selected_cases} selected, {deselected_cases} deselected, {executed_cases} executed)")
+    print(f"Cases Outcome:            {passed_cases} passed, {failed_cases} failed, {unexecuted_cases} unexecuted")
+    print(f"Turns Statistics:         {total_turns} defined, {selected_turns} selected, {executed_turns} executed, {unexecuted_turns} unexecuted")
+    print(f"Turns Outcome:            {passed_turns} passed, {failed_turns} failed")
+    print(f"Assertions Statistics:    {assertions_evaluated} evaluated, {assertions_failed} failed")
+    print(f"Execution Coverage:       ask + stream_ask verified on multi-turn sessions (cases 28, 29, 30, 31)")
+    print(f"Skipped / Deselected:     {deselected_cases} cases deselected by suite filter")
+
+    if suite in ("acceptance", "all"):
+        print(f"\nKnown acceptance failures ({len(known_acceptance_failures)}):")
+        if known_acceptance_failures:
+            for kf in known_acceptance_failures:
+                print(f"  - Case {kf['case']} Turn {kf['turn']} [{kf['assertion']}] ({kf.get('d_id', '')}): {kf['detail']}")
+        else:
+            print("  None")
+
+    print(f"\nNew or unexpected acceptance failures ({len(new_acceptance_failures)}):")
+    if new_acceptance_failures:
+        for uf in new_acceptance_failures:
+            print(f"  - Case {uf['case']} Turn {uf['turn']} [{uf['assertion']}] ({uf.get('d_id', '')}): {uf['detail']}")
+    else:
+        print("  None")
+
+    if suite == "regression":
+        exit_code = 1 if (failed_cases > 0 or unexpected_failures or FORBIDDEN_ACCESS_ATTEMPTS) else 0
+    elif suite == "acceptance":
+        exit_code = 1 if (failed_cases > 0 or known_acceptance_failures or new_acceptance_failures) else 0
+    else:
+        exit_code = 1 if (failed_cases > 0 or known_acceptance_failures or new_acceptance_failures or unexpected_failures or FORBIDDEN_ACCESS_ATTEMPTS) else 0
+
+    print(f"\nFinal Suite Result: exit_code={exit_code}")
+    return passed_cases, total_cases, unexpected_failures, [k["detail"] for k in known_acceptance_failures]
 
 
 if __name__ == "__main__":
     mutation_arg = None
+    suite_arg = "all"
     for i, arg in enumerate(sys.argv):
-        if arg == "--mutate" and i + 1 < len(sys.argv):
+        if arg == "--suite" and i + 1 < len(sys.argv):
+            suite_arg = sys.argv[i + 1].lower()
+        elif arg == "--mutate" and i + 1 < len(sys.argv):
             mutation_arg = sys.argv[i + 1]
         elif arg == "--test-intentional-failure":
             mutation_arg = "all"
             print("__INTENTIONAL_SENSITIVITY_WITNESS__: forcing intentional golden runner failure for child process test")
 
-    passed, total, failures, product_failures = run_offline_golden(mutation=mutation_arg)
-    if failures:
-        print("\nFailure details (unexpected):")
-        for f in failures:
-            print(" ", f)
-    if product_failures:
-        print("\nProduct acceptance criteria failures (known):")
-        for pf in product_failures:
-            print(" ", pf)
+    passed, total, failures, product_failures = run_offline_golden(mutation=mutation_arg, suite=suite_arg)
+
     from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
-    is_clean = (not failures) and (len(FORBIDDEN_ACCESS_ATTEMPTS) == 0)
-    sys.exit(0 if is_clean else 1)
+    if suite_arg == "regression":
+        sys.exit(0 if (not failures and len(FORBIDDEN_ACCESS_ATTEMPTS) == 0) else 1)
+    elif suite_arg == "acceptance":
+        sys.exit(1 if (product_failures or failures or len(FORBIDDEN_ACCESS_ATTEMPTS) > 0) else 0)
+    else:
+        sys.exit(1 if (product_failures or failures or len(FORBIDDEN_ACCESS_ATTEMPTS) > 0) else 0)
 

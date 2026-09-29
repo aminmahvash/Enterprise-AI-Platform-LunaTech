@@ -58,7 +58,7 @@ def _fake_router_accounts_read(self, sql, params=None, max_rows=None):
 
 Company360Service._read = _fake_router_accounts_read
 
-import pytest  # noqa: E402
+from typing import Any
 
 FAILURES: list[str] = []
 KNOWN_PRODUCT_FAILURES: list[dict[str, Any]] = []
@@ -1111,116 +1111,226 @@ def test_discovery_irrelevant_candidates_clarify_not_default_pick() -> None:
     check("'اطلاعات شرکت نیرو فراب پاسرگاد' -> COMPANY_360", route("اطلاعات شرکت نیرو فراب پاسرگاد"), QuestionRoute.COMPANY_360)
 
 
-@pytest.mark.xfail(
-    reason="Known Product Defect in company_360.py:216 (resolve_account_canonical selects single discovery candidate without substring evidence)",
-    strict=True,
-)
-def test_single_irrelevant_discovery_candidate_rejection() -> None:
-    """Item 1: Exactly 1 irrelevant candidate at discovery boundary must NOT be selected as unique."""
-    print("P3-Item1) single irrelevant discovery candidate verification")
+def test_resolver_single_irrelevant_candidate() -> None:
+    """Section 5: Resolver behavior when discovery returns exactly 1 irrelevant candidate."""
+    print("P3-Item5-Resolver) single irrelevant candidate at resolver boundary")
     svc = Company360Service()
-
     orig_read = Company360Service._read
     try:
-        # Inject at discovery boundary: exactly 1 candidate
+        # 1. Discovery returns exactly 1 irrelevant candidate
         Company360Service._read = lambda self, sql, params=None, max_rows=None: [
-            {"account_id": "00000000-0000-0000-0000-000000000001", "name": "نیرو فراب پاسارگاد", "telephone": "02111111", "city": "تهران"}
+            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
         ]
 
-        # 1. Prove discovery returned exactly this 1 candidate
+        # Witness 1: discovery is called and returns exactly 1 candidate
         cands = svc.find_account_candidates("خخخخخ")
         check("discovery yields exactly 1 candidate", len(cands), 1)
-        check("candidate name matches injected record", cands[0]["name"], "نیرو فراب پاسارگاد")
+        check("candidate name matches injected record", cands[0]["name"], "شرکت مهندسی کاوشگران بی‌ربط")
 
-        # 2. Run REAL unmocked canonical resolver
+        # Witness 2: real unmocked resolver consumes this candidate
         outcome = svc.resolve_account_canonical("خخخخخ")
-        print(f"  actual resolver outcome: {outcome}")
-
-        # 3. Product Requirement: Must NOT select the customer without valid evidence
         status = outcome.get("status")
         account = outcome.get("account")
         is_rejected = (status in ("none", "ambiguous")) and (account is None)
         if not is_rejected:
             detail = (
-                f"KNOWN PRODUCT FAILURE: resolve_account_canonical selected '{account.get('name')}' "
-                f"as 'unique' for noise query 'خخخخخ' because company_360.py:216 unconditionally resolves single candidate."
+                f"resolve_account_canonical selected '{(account or {}).get('name')}' as 'unique' for noise query 'خخخخخ' "
+                f"because company_360.py:216 unconditionally resolves single candidate."
             )
-            print(f"  {detail}")
-            KNOWN_PRODUCT_FAILURES.append({"test": "single_irrelevant_candidate", "detail": detail})
-            raise AssertionError(detail)
-
-        print("  ok   single irrelevant candidate rejected")
+            print(f"  FAIL KNOWN PRODUCT DEFECT: {detail}")
+            KNOWN_PRODUCT_FAILURES.append({"test": "resolver_single_irrelevant_candidate", "detail": detail})
+        else:
+            print("  ok   single irrelevant candidate rejected by resolver")
     finally:
         Company360Service._read = orig_read
 
 
+def test_router_single_irrelevant_candidate() -> None:
+    """Section 5: Router classification when discovery returns exactly 1 irrelevant candidate."""
+    print("P3-Item5-Router) router classification with 1 irrelevant candidate")
+    router = get_question_router()
+    orig_read = Company360Service._read
+    try:
+        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
+            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
+        ]
+
+        classified = router.classify("وضعیت شرکت خخخخخ چطور است؟")
+        if classified.route != QuestionRoute.CLARIFY:
+            detail = (
+                f"Router classified noise query as {classified.route.value} instead of CLARIFY "
+                f"because resolver erroneously picked single candidate."
+            )
+            print(f"  FAIL KNOWN PRODUCT DEFECT: {detail}")
+            KNOWN_PRODUCT_FAILURES.append({"test": "router_single_irrelevant_candidate", "detail": detail})
+        else:
+            print("  ok   router correctly classified as CLARIFY")
+    finally:
+        Company360Service._read = orig_read
+
+
+def test_eight_previous_inputs_under_single_irrelevant_discovery() -> None:
+    """Section 5: Evaluate the 8 previous inputs when discovery returns exactly 1 irrelevant candidate.
+
+    Inputs 1-4 (no company structure) -> expected: SQL_AGENT (passes)
+    Inputs 5-8 (unresolved company) -> expected: CLARIFY (desired).
+    Under product bug in company_360.py:216, 5-8 resolve the irrelevant candidate and route to COMPANY_360!
+    Each input is tested and reported independently.
+    """
+    print("P3-Item5-8Inputs) 8 previous inputs under single irrelevant candidate discovery")
+    router = get_question_router()
+
+    orig_read = Company360Service._read
+    try:
+        # Discovery returns exactly 1 irrelevant candidate
+        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
+            {"account_id": "00000000-0000-0000-0000-000000000099", "name": "شرکت مهندسی کاوشگران بی‌ربط", "telephone": "02199999", "city": "مشهد"}
+        ]
+
+        cases = [
+            ("INP-1", "وضعیت پروژه چیست؟", QuestionRoute.SQL_AGENT),
+            ("INP-2", "اطلاعات تکمیلی سیستم را بده", QuestionRoute.SQL_AGENT),
+            ("INP-3", "گزارش جامع سیستم چیست؟", QuestionRoute.SQL_AGENT),
+            ("INP-4", "سیستم چطور کار می‌کند؟", QuestionRoute.SQL_AGENT),
+            ("INP-5", "وضعیت شرکت خخخخخ چطور است؟", QuestionRoute.CLARIFY),
+            ("INP-6", "اطلاعات شرکت xyz123 را بده", QuestionRoute.CLARIFY),
+            ("INP-7", "شرکت نامعتبر۱۲۳ چطوره", QuestionRoute.CLARIFY),
+            ("INP-8", "وضعیت شرکت فلان چیست؟", QuestionRoute.CLARIFY),
+        ]
+
+        for cid, query, exp_route in cases:
+            actual_route = router.classify(query).route
+            if actual_route == exp_route:
+                print(f"  ok   [{cid}] '{query}' -> {actual_route.value}")
+            else:
+                detail = (
+                    f"[{cid}] '{query}': expected route {exp_route.value}, got {actual_route.value} "
+                    f"(resolved irrelevant candidate due to company_360.py:216)"
+                )
+                print(f"  FAIL [{cid}] {detail}")
+                KNOWN_PRODUCT_FAILURES.append({"test": cid, "detail": detail})
+    finally:
+        Company360Service._read = orig_read
+
+
+REGRESSION_TESTS = [
+    test_discovery_irrelevant_candidates_clarify_not_default_pick,
+    test_structural_company_guard_and_lead_count,
+    test_status_resolver_prefers_longest_overlapping_phrase,
+    test_status_resolver_keeps_disjoint_statuses,
+    test_status_resolver_does_not_match_open_inside_lost,
+    test_general_chat_routes,
+    test_unrecognized_inputs_clarify,
+    test_count_synonyms,
+    test_latest_routes_and_limits,
+    test_semantic_routes,
+    test_opportunity_routes,
+    test_owner_and_customer_routes,
+    test_ticket_routes,
+    test_secret_masking,
+    test_formatters,
+    test_three_layer_masking,
+    test_chat_result_masks_every_layer,
+    test_latest_entity_no_match_guard,
+    test_entity_extraction_and_honorifics,
+    test_latest_entity_routing,
+    test_bare_name_entity_and_no_match,
+    test_unified_entity_resolution,
+    test_slot_filling,
+    test_repair_batch_guards,
+    test_jalali_months,
+    test_phase1_regression_guard,
+    test_phase2_bugfixes,
+    test_shorthand_owner_extraction,
+    test_phase3_features,
+    test_surrender_and_verbose,
+    test_glued_verb_extraction,
+    test_unicode_word_boundary,
+    test_opportunity_multi_status_params,
+    test_lead_multi_status_params,
+    test_opportunity_subject_variants,
+    test_opportunity_union_canonicals,
+    test_opportunity_unsupported_words,
+    test_global_scope_phrases,
+    test_multi_status_slot_fill,
+]
+
+ACCEPTANCE_TESTS = [
+    test_resolver_single_irrelevant_candidate,
+    test_router_single_irrelevant_candidate,
+    test_eight_previous_inputs_under_single_irrelevant_discovery,
+]
+
+
 def main() -> int:
-    known_failures_in_runner = 0
-    for test in (
-        test_discovery_irrelevant_candidates_clarify_not_default_pick,
-        test_single_irrelevant_discovery_candidate_rejection,
-        test_structural_company_guard_and_lead_count,
-        test_status_resolver_prefers_longest_overlapping_phrase,
-        test_status_resolver_keeps_disjoint_statuses,
-        test_status_resolver_does_not_match_open_inside_lost,
-        test_general_chat_routes,
-        test_unrecognized_inputs_clarify,
-        test_count_synonyms,
-        test_latest_routes_and_limits,
-        test_semantic_routes,
-        test_opportunity_routes,
-        test_owner_and_customer_routes,
-        test_ticket_routes,
-        test_secret_masking,
-        test_formatters,
-        test_three_layer_masking,
-        test_chat_result_masks_every_layer,
-        test_latest_entity_no_match_guard,
-        test_entity_extraction_and_honorifics,
-        test_latest_entity_routing,
-        test_bare_name_entity_and_no_match,
-        test_unified_entity_resolution,
-        test_slot_filling,
-        test_repair_batch_guards,
-        test_jalali_months,
-        test_phase1_regression_guard,
-        test_phase2_bugfixes,
-        test_shorthand_owner_extraction,
-        test_phase3_features,
-        test_surrender_and_verbose,
-        test_glued_verb_extraction,
-        test_unicode_word_boundary,
-        test_opportunity_multi_status_params,
-        test_lead_multi_status_params,
-        test_opportunity_subject_variants,
-        test_opportunity_union_canonicals,
-        test_opportunity_unsupported_words,
-        test_global_scope_phrases,
-        test_multi_status_slot_fill,
-    ):
+    suite = "all"
+    for i, arg in enumerate(sys.argv):
+        if arg == "--suite" and i + 1 < len(sys.argv):
+            suite = sys.argv[i + 1].lower()
+
+    if suite == "regression":
+        tests_to_run = REGRESSION_TESTS
+        selected = len(REGRESSION_TESTS)
+        deselected = len(ACCEPTANCE_TESTS)
+    elif suite == "acceptance":
+        tests_to_run = ACCEPTANCE_TESTS
+        selected = len(ACCEPTANCE_TESTS)
+        deselected = len(REGRESSION_TESTS)
+    else:
+        suite = "all"
+        tests_to_run = REGRESSION_TESTS + ACCEPTANCE_TESTS
+        selected = len(tests_to_run)
+        deselected = 0
+
+    print("=" * 70)
+    print(f"ROUTER FIXES RUNNER (Suite: {suite.upper()})")
+    print(f"Selection: {selected} selected, {deselected} deselected, {len(tests_to_run)} to execute")
+    print("=" * 70)
+
+    for test in tests_to_run:
         try:
             test()
         except AssertionError as exc:
-            if "KNOWN PRODUCT FAILURE" in str(exc):
-                known_failures_in_runner += 1
-            else:
-                FAILURES.append(str(exc))
+            FAILURES.append(str(exc))
+        except Exception as exc:
+            FAILURES.append(f"{test.__name__} raised {type(exc).__name__}: {exc}")
         print()
+
     from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
     if FORBIDDEN_ACCESS_ATTEMPTS:
         print(f"FORBIDDEN ACCESS DETECTED IN ROUTER RUNNER: {len(FORBIDDEN_ACCESS_ATTEMPTS)} attempts!")
         return 1
-    if FAILURES:
-        print(f"UNEXPECTED FAILURES ({len(FAILURES)}): " + ", ".join(FAILURES))
-        return 1
-    print("=== BASELINE ROUTER/EXTRACTOR CHECKS ===")
-    print("ALL BASELINE CHECKS PASSED")
-    if KNOWN_PRODUCT_FAILURES:
-        print(f"\n=== KNOWN PRODUCT ACCEPTANCE FAILURES (Phase 3 Package 1 Baseline) ===")
-        print(f"Total: {len(KNOWN_PRODUCT_FAILURES)}")
-        for kf in KNOWN_PRODUCT_FAILURES:
-            print(f"  - {kf['test']}: {kf['detail']}")
-    return 0
+
+    print("\n" + "=" * 70)
+    print(f"ROUTER RUNNER SUMMARY (Suite: {suite.upper()})")
+    print("=" * 70)
+    print(f"Tests executed: {len(tests_to_run)} (selected: {selected}, deselected: {deselected})")
+
+    if suite in ("regression", "all"):
+        if not FAILURES:
+            print(f"Baseline Regression Checks ({len(REGRESSION_TESTS)}): ALL PASSED (0 failures)")
+        else:
+            print(f"Baseline Regression Checks: FAILED ({len(FAILURES)} failures):")
+            for f in FAILURES:
+                print(f"  - {f}")
+
+    if suite in ("acceptance", "all"):
+        if KNOWN_PRODUCT_FAILURES:
+            print(f"\nProduct Acceptance Criteria Checks ({len(KNOWN_PRODUCT_FAILURES)} defects recorded):")
+            for kf in KNOWN_PRODUCT_FAILURES:
+                print(f"  - [{kf['test']}]: {kf['detail']}")
+        else:
+            print("Product Acceptance Criteria Checks: None failed")
+
+    if suite == "regression":
+        exit_code = 1 if FAILURES else 0
+    elif suite == "acceptance":
+        exit_code = 1 if (KNOWN_PRODUCT_FAILURES or FAILURES) else 0
+    else:
+        exit_code = 1 if (FAILURES or KNOWN_PRODUCT_FAILURES) else 0
+
+    print(f"\nFinal Suite Result: exit_code={exit_code}")
+    return exit_code
 
 
 if __name__ == "__main__":
