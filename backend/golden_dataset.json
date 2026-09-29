@@ -236,5 +236,94 @@
         }
       }
     ]
+  },
+  {
+    "id": 28,
+    "description": "پیام دوم همان گفت‌وگو: پیگیری وضعیت تیکت‌های مشتری در همان گفت‌وگو",
+    "session": [
+      {
+        "turn": 1,
+        "question": "آخرین تیکت نیرو فراب پاسارگاد",
+        "expect": {
+          "route": "INCIDENT_LATEST_ENTITY_SQL",
+          "answer_contains": ["نیرو فراب پاسارگاد"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "turn": 2,
+        "question": "فقط بازها",
+        "expect": {
+          "answer_contains": ["نیرو فراب پاسارگاد"],
+          "answer_not_contains": ["متوجه منظورتان نشدم"]
+        }
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "description": "اولین پیام گفت‌وگوی جدید: عدم نشت کانتکست مشتری چت قبلی به چت جدید",
+    "session": [
+      {
+        "turn": 1,
+        "session_key": "chat_previous",
+        "question": "اطلاعات ساتین را بده",
+        "expect": {
+          "route": "COMPANY_360",
+          "answer_contains": ["ساتین"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "turn": 2,
+        "session_key": "chat_new",
+        "new_session": true,
+        "question": "آخرین تیکتش",
+        "expect": {
+          "answer_contains": ["مشخص نیست"],
+          "answer_not_contains": ["CAS-", "تیکت‌ها:"]
+        }
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "description": "دو گفت‌وگوی مستقل و پیام‌های درهم‌تنیده: حفظ ایزولاسیون کامل کانتکست در تبادل موازی",
+    "session": [
+      {
+        "turn": 1,
+        "session_key": "conv_niroo",
+        "question": "نیرو فراب چند فرصت داره؟",
+        "expect": {
+          "answer_contains": ["نیرو فراب"]
+        }
+      },
+      {
+        "turn": 2,
+        "session_key": "conv_satin",
+        "question": "ساتین چند فرصت داره؟",
+        "expect": {
+          "answer_contains": ["ساتین"]
+        }
+      },
+      {
+        "turn": 3,
+        "session_key": "conv_niroo",
+        "question": "چند تا فرصت برنده داره",
+        "expect": {
+          "answer_contains": ["نیرو فراب"],
+          "answer_not_contains": ["ساتین"]
+        }
+      },
+      {
+        "turn": 4,
+        "session_key": "conv_satin",
+        "question": "چند تا فرصت برنده داره",
+        "expect": {
+          "answer_contains": ["ساتین"],
+          "answer_not_contains": ["نیرو فراب"]
+        }
+      }
+    ]
   }
 ]

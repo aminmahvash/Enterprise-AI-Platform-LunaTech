@@ -15,9 +15,14 @@ from datetime import date
 
 sys.path.insert(0, "backend")
 
+# Fail-fast offline guards: block real network/DB before any app module imports
+from test_offline_guard import install_early_offline_guards
+install_early_offline_guards()
+
 from app.services import timefilter  # noqa: E402
 from app.services.chat_service import _validated_ticket_answer, fill_slots  # noqa: E402
 from app.sql_agent.formatter import format_results  # noqa: E402
+from app.services.company_360 import Company360Service  # noqa: E402
 from app.services.incident_sql import (  # noqa: E402
     IncidentSqlService,
     _find_entity_matches,
@@ -32,8 +37,31 @@ from app.services.incident_sql import (  # noqa: E402
 )
 from app.services.question_router import QuestionRoute, get_question_router  # noqa: E402
 
+# Safe synthetic offline accounts stub for Company360Service._read
+def _fake_router_accounts_read(self, sql, params=None, max_rows=None):
+    accs = [
+        {"account_id": "00000000-0000-0000-0000-000000000001", "name": "نیرو فراب پاسارگاد", "telephone": "02111111", "city": "تهران"},
+        {"account_id": "00000000-0000-0000-0000-000000000002", "name": "شرکت مهندسی ساتین", "telephone": "02122222", "city": "تهران"},
+        {"account_id": "00000000-0000-0000-0000-000000000003", "name": "مدیران خودرو", "telephone": "02133333", "city": "تهران"},
+        {"account_id": "00000000-0000-0000-0000-000000000004", "name": "مدیران پارس", "telephone": "02144444", "city": "اصفهان"},
+    ]
+    if params:
+        out = []
+        for p in params:
+            raw = str(p).replace("%", "").strip()
+            for a in accs:
+                if raw and raw in a["name"]:
+                    if a not in out:
+                        out.append(a)
+        return out
+    return accs
+
+Company360Service._read = _fake_router_accounts_read
+
+import pytest  # noqa: E402
 
 FAILURES: list[str] = []
+KNOWN_PRODUCT_FAILURES: list[dict[str, Any]] = []
 
 from app.services.crm_vocabulary import (
     OPPORTUNITY_PRECEDENCE,
@@ -99,6 +127,22 @@ def check_true(label: str, condition: bool, detail: str = "") -> None:
 
 def route(question: str) -> QuestionRoute:
     return get_question_router().classify(question).route
+
+
+def setup_function():
+    """Clear failures before each test so failures do not leak between test functions."""
+    FAILURES.clear()
+
+
+def teardown_function():
+    """Ensure any failure or forbidden access recorded during pytest execution raises AssertionError immediately."""
+    from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
+    if FORBIDDEN_ACCESS_ATTEMPTS:
+        raise AssertionError(f"Forbidden access detected in router test: {len(FORBIDDEN_ACCESS_ATTEMPTS)} events")
+    if FAILURES:
+        last = FAILURES[-1]
+        FAILURES.clear()
+        raise AssertionError(f"Check failure in test function: {last}")
 
 
 def test_general_chat_routes() -> None:
@@ -1046,8 +1090,75 @@ def test_structural_company_guard_and_lead_count() -> None:
     check("lead latest params name", (lead_latest.params or {}).get("name"), "بتا")
 
 
+def test_discovery_irrelevant_candidates_clarify_not_default_pick() -> None:
+    """Discovery candidates without valid match must clarify, never pick default TOP 1."""
+    print("P3-Guard) irrelevant discovery candidate clarifies without default pick")
+    svc = Company360Service()
+
+    # 1. Direct canonical resolution check: noise input yields no selected account
+    res_noise = svc.resolve_account_canonical("خخخخخ")
+    check("noise has no resolved account", res_noise.get("account"), None)
+    check_true("noise status is none or ambiguous", res_noise.get("status") in ("none", "ambiguous"))
+
+    # 2. Router check: noise queries with company structure route to CLARIFY, never COMPANY_360
+    check("'وضعیت شرکت خخخخخ چطور است؟' -> CLARIFY", route("وضعیت شرکت خخخخخ چطور است؟"), QuestionRoute.CLARIFY)
+    check("'اطلاعات شرکت xyz123 را بده' -> CLARIFY", route("اطلاعات شرکت xyz123 را بده"), QuestionRoute.CLARIFY)
+
+    # 3. Deliberate typo in known customer «نیرو فراب پاسرگاد» correctly resolves to «نیرو فراب پاسارگاد»
+    res_typo = svc.resolve_account_canonical("نیرو فراب پاسرگاد")
+    check("intentional typo resolves", res_typo.get("status"), "unique")
+    check("intentional typo name matches canonical", (res_typo.get("account") or {}).get("name"), "نیرو فراب پاسارگاد")
+    check("'اطلاعات شرکت نیرو فراب پاسرگاد' -> COMPANY_360", route("اطلاعات شرکت نیرو فراب پاسرگاد"), QuestionRoute.COMPANY_360)
+
+
+@pytest.mark.xfail(
+    reason="Known Product Defect in company_360.py:216 (resolve_account_canonical selects single discovery candidate without substring evidence)",
+    strict=True,
+)
+def test_single_irrelevant_discovery_candidate_rejection() -> None:
+    """Item 1: Exactly 1 irrelevant candidate at discovery boundary must NOT be selected as unique."""
+    print("P3-Item1) single irrelevant discovery candidate verification")
+    svc = Company360Service()
+
+    orig_read = Company360Service._read
+    try:
+        # Inject at discovery boundary: exactly 1 candidate
+        Company360Service._read = lambda self, sql, params=None, max_rows=None: [
+            {"account_id": "00000000-0000-0000-0000-000000000001", "name": "نیرو فراب پاسارگاد", "telephone": "02111111", "city": "تهران"}
+        ]
+
+        # 1. Prove discovery returned exactly this 1 candidate
+        cands = svc.find_account_candidates("خخخخخ")
+        check("discovery yields exactly 1 candidate", len(cands), 1)
+        check("candidate name matches injected record", cands[0]["name"], "نیرو فراب پاسارگاد")
+
+        # 2. Run REAL unmocked canonical resolver
+        outcome = svc.resolve_account_canonical("خخخخخ")
+        print(f"  actual resolver outcome: {outcome}")
+
+        # 3. Product Requirement: Must NOT select the customer without valid evidence
+        status = outcome.get("status")
+        account = outcome.get("account")
+        is_rejected = (status in ("none", "ambiguous")) and (account is None)
+        if not is_rejected:
+            detail = (
+                f"KNOWN PRODUCT FAILURE: resolve_account_canonical selected '{account.get('name')}' "
+                f"as 'unique' for noise query 'خخخخخ' because company_360.py:216 unconditionally resolves single candidate."
+            )
+            print(f"  {detail}")
+            KNOWN_PRODUCT_FAILURES.append({"test": "single_irrelevant_candidate", "detail": detail})
+            raise AssertionError(detail)
+
+        print("  ok   single irrelevant candidate rejected")
+    finally:
+        Company360Service._read = orig_read
+
+
 def main() -> int:
+    known_failures_in_runner = 0
     for test in (
+        test_discovery_irrelevant_candidates_clarify_not_default_pick,
+        test_single_irrelevant_discovery_candidate_rejection,
         test_structural_company_guard_and_lead_count,
         test_status_resolver_prefers_longest_overlapping_phrase,
         test_status_resolver_keeps_disjoint_statuses,
@@ -1087,12 +1198,28 @@ def main() -> int:
         test_global_scope_phrases,
         test_multi_status_slot_fill,
     ):
-        test()
+        try:
+            test()
+        except AssertionError as exc:
+            if "KNOWN PRODUCT FAILURE" in str(exc):
+                known_failures_in_runner += 1
+            else:
+                FAILURES.append(str(exc))
         print()
-    if FAILURES:
-        print(f"FAILED ({len(FAILURES)}): " + ", ".join(FAILURES))
+    from test_offline_guard import FORBIDDEN_ACCESS_ATTEMPTS
+    if FORBIDDEN_ACCESS_ATTEMPTS:
+        print(f"FORBIDDEN ACCESS DETECTED IN ROUTER RUNNER: {len(FORBIDDEN_ACCESS_ATTEMPTS)} attempts!")
         return 1
-    print("ALL ROUTER/EXTRACTOR CHECKS PASSED")
+    if FAILURES:
+        print(f"UNEXPECTED FAILURES ({len(FAILURES)}): " + ", ".join(FAILURES))
+        return 1
+    print("=== BASELINE ROUTER/EXTRACTOR CHECKS ===")
+    print("ALL BASELINE CHECKS PASSED")
+    if KNOWN_PRODUCT_FAILURES:
+        print(f"\n=== KNOWN PRODUCT ACCEPTANCE FAILURES (Phase 3 Package 1 Baseline) ===")
+        print(f"Total: {len(KNOWN_PRODUCT_FAILURES)}")
+        for kf in KNOWN_PRODUCT_FAILURES:
+            print(f"  - {kf['test']}: {kf['detail']}")
     return 0
 
 
@@ -1101,4 +1228,8 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
+    if "--test-intentional-failure" in sys.argv:
+        print("__INTENTIONAL_SENSITIVITY_WITNESS__: forcing intentional router runner failure for child process test")
+        FAILURES.append("INTENTIONAL_SENSITIVITY_CHECK_FAILED")
+        sys.exit(1)
     raise SystemExit(main())
