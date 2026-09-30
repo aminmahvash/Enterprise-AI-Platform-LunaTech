@@ -567,7 +567,7 @@ _FOLLOWUP_OWNER_WORDS = (
 _FOLLOWUP_TITLE_WORDS = (
     "موضوع", "موضوعش", "عنوان", "عنوانش",
 )
-_FOLLOWUP_SUMMARY_WORDS = ("خلاصه",)
+_FOLLOWUP_SUMMARY_WORDS = ("خلاصه", "توضیح", "توضیحات", "توضیحش", "شرح", "شرحش", "بیشتر")
 _FOLLOWUP_SET_MARKERS = ("شان", "شان")
 _CUSTOMER_REF_WORDS = ("این مشتری", "مشتری فعلی", "مشتری قبلی", "آن مشتری", "اون مشتری")
 # Bare-fragment referent markers (whole tokens only): «خلاصه اش کن» is a
@@ -626,6 +626,7 @@ _BARE_SUMMARY_ALLOW = frozenset({
     "کمی", "برام", "برایم", "من", "ما", "از", "در", "به", "که",
     "این", "آن", "همین", "همون", "قبلی", "یعنی", "چه", "چی",
     "چیه", "چیست", "میشه", "میشود",
+    "توضیح", "توضیحات", "توضیحش", "شرح", "شرحش", "بیشتر", "بیشتری",
 })
 # Equivalent time-of-day forms («چه ساعتی؟», «ساعت ثبتش؟»,
 # «چه ساعتی ثبت شده؟», «ساعتش چنده؟») request the time component of the
@@ -634,7 +635,7 @@ _BARE_SUMMARY_ALLOW = frozenset({
 # «چه ساعتی زده؟» (extra verb «زده/کرده» with a time stem). «کی زده؟»
 # alone stays ambiguous (person vs time) and must clarify elsewhere.
 _BARE_TIME_ALLOW = frozenset({
-    "چه", "چی", "ساعت", "ساعتی", "ساعتیه", "ساعتش", "ساعته", "ساعات",
+    "چه", "چی", "چیه", "چیست", "ساعت", "ساعتی", "ساعتیه", "ساعتش", "ساعته", "ساعات",
     "روز", "روزی", "روزش", "روزهفته‌ای", "هفته", "هفته‌ای", "ای",
     "تاریخ", "تاریخی", "تاریخیه", "تاریخش", "تاریخشه", "تاریخه",
     "ثبت", "ثبتش", "ثبتشده", "شده", "است", "هست", "بود", "بوده", "بودند",
@@ -643,6 +644,7 @@ _BARE_TIME_ALLOW = frozenset({
     "و", "را", "رو", "از", "در", "به", "که", "آن", "این",
     "همین", "همون", "قبلی", "اش", "شان", "ایجاد", "ایجادش",
     "کدوم", "کدام",
+    "زمان", "زمانی", "زمانش",
     "هفته", "هفته‌ای",
     "زده", "کرده", "کرد",
 })
@@ -660,8 +662,8 @@ def _tokens_in_allowlist(q: str, allow: frozenset) -> bool:
 
 
 def _is_bare_summary_ask(q: str) -> bool:
-    """A short, noun-free summary ask equivalent to «خلاصه‌اش کن»."""
-    if "خلاصه" not in q:
+    """A short, noun-free summary ask equivalent to «خلاصه‌اش کن» / «توضیح بده» / «بیشتر بگو»."""
+    if not any(w in q for w in ("خلاصه", "توضیح", "توضیحات", "توضیحش", "شرح", "بیشتر")):
         return False
     if len(q.split()) > 5:
         return False
@@ -675,13 +677,10 @@ def _is_bare_summary_ask(q: str) -> bool:
 
 
 def _is_bare_time_ask(q: str) -> bool:
-    """A short, noun-free time ask equivalent to «ساعت ثبتش؟».
-
-    Covers time-of-day («چه ساعتی/چه ساعتیه/ساعتش چنده») and date
-    («چه تاریخی/تاریخش/تاریخ ثبتش») equivalents with bounded clitics.
-    «کی زده؟» alone (no time stem) stays ambiguous and must clarify.
-    """
-    if "ساعت" not in q and "روز" not in q and "تاریخ" not in q:
+    """A short, noun-free time ask equivalent to «ساعت ثبتش؟» / «چه زمانی بوده» / «کی ثبت شده»."""
+    if not any(w in q for w in ("ساعت", "روز", "تاریخ", "زمان", "کی")):
+        return False
+    if "کی" in q and not any(w in q for w in ("ثبت", "ایجاد", "شده", "بود", "بوده", "زد", "زده", "تاریخ", "ساعت", "زمان")):
         return False
     if len(q.split()) > 5:
         return False
@@ -707,13 +706,28 @@ def _date_intent(q: str) -> str:
 
 _TICKET_ORDINAL_MAP = (
     ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
-    ("اولی", 1), ("دومی", 2), ("سومی", 3),
-    ("اولین", 1), ("دومین", 2), ("سومین", 3),
-    ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
-    ("چهارمش", 4), ("پنجمش", 5),
-    ("آخریش", -1), ("آخرینش", -1),
+    ("اولی", 1), ("دومی", 2), ("سومی", 3), ("چهارمی", 4), ("پنجمی", 5),
+    ("اولین", 1), ("دومین", 2), ("سومین", 3), ("چهارمین", 4), ("پنجمین", 5),
+    ("اولش", 1), ("اولینش", 1), ("اولیش", 1),
+    ("دومش", 2), ("دومیش", 2), ("دومینش", 2),
+    ("سومش", 3), ("سومیش", 3), ("سومینش", 3),
+    ("چهارمش", 4), ("چهارمیش", 4), ("چهارمینش", 4),
+    ("پنجمش", 5), ("پنجمیش", 5), ("پنجمینش", 5),
+    ("آخری", -1), ("آخرین", -1), ("اخری", -1), ("اخرین", -1),
+    ("آخریش", -1), ("آخرینش", -1), ("اخریش", -1), ("اخرینش", -1),
 )
 _TICKET_NOUNS = ("تیکت", "کیس", "case", "مورد", "رکورد")
+
+_BARE_ORDINAL_MAP = (
+    ("اولیش", 1), ("اولینش", 1), ("اولش", 1), ("اولین", 1), ("اولی", 1),
+    ("دومیش", 2), ("دومینش", 2), ("دومش", 2), ("دومین", 2), ("دومی", 2),
+    ("سومیش", 3), ("سومینش", 3), ("سومش", 3), ("سومین", 3), ("سومی", 3),
+    ("چهارمیش", 4), ("چهارمینش", 4), ("چهارمش", 4), ("چهارمین", 4), ("چهارمی", 4),
+    ("پنجمیش", 5), ("پنجمینش", 5), ("پنجمش", 5), ("پنجمین", 5), ("پنجمی", 5),
+    ("آخریش", -1), ("آخرینش", -1), ("آخری", -1), ("آخرین", -1),
+    ("اخریش", -1), ("اخرینش", -1), ("اخری", -1), ("اخرین", -1),
+    ("همین را", 1), ("همین رو", 1), ("همین یکی", 1), ("این یکی", 1), ("همین", 1),
+)
 
 
 def _ticket_ordinal_index(q: str) -> int | None:
@@ -732,20 +746,75 @@ def _ticket_ordinal_index(q: str) -> int | None:
 
 
 def _bare_ordinal_index(q: str) -> int | None:
-    """Bare pronominal ordinal («اولی», «همان اولی», «اولش», «دومیش») with no noun attached."""
+    """Bare pronominal ordinal («اولی», «همان اولی», «اولش», «دومیش», «اولی را») with no noun attached."""
     if any(_contains_word(q, w) for w in _TICKET_NOUNS):
         return None
     if _contains_word(q, "مشتری") or _contains_word(q, "شرکت"):
         return None
-    for word, index in (
-        ("اولی", 1), ("دومی", 2), ("سومی", 3),
-        ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
-        ("چهارمش", 4), ("پنجمش", 5),
-        ("آخریش", -1), ("آخرینش", -1),
-    ):
-        if _contains_word(q, word):
+    q_clean = re.sub(r"\s+(?:را|رو)$", "", q.strip())
+    q_clean = re.sub(r"\s*(?:را|رو)?\s*(?:خلاصه\s*کن|خلاصه|توضیح\s*بده|توضیح|شرح\s*بده|شرح|بگو|بده|نمایش|نشان)\s*$", "", q_clean).strip()
+    for word, index in _BARE_ORDINAL_MAP:
+        if _contains_word(q, word) or _contains_word(q_clean, word):
             return index
     return None
+
+
+def _extract_compound_domain_ordinal(question: str, q: str) -> dict | None:
+    """Extract compound pattern [domain] + [ordinal] + [entity] + [operation].
+
+    e.g. «فرصت اول نیرو فراب را خلاصه کن» -> {domain: 'opportunity', ordinal: 1, entity: 'نیرو فراب', operation: 'summary'}
+    «فرصت اول شرکت الف را خلاصه کن» -> {domain: 'opportunity', ordinal: 1, entity: 'شرکت الف', operation: 'summary'}
+    """
+    domain = None
+    if re.search(r"\b(?:فرصت|فرصتهای|فرصت‌های)\b", q):
+        domain = "opportunity"
+    elif re.search(r"\b(?:سرنخ|سرنخهای|سرنخ‌های|لید|لیدهای)\b", q):
+        domain = "lead"
+    if not domain:
+        return None
+
+    ord_map = {
+        "اول": 1, "اولی": 1, "اولین": 1, "اولش": 1, "اولینش": 1, "اولیش": 1,
+        "دوم": 2, "دومی": 2, "دومین": 2, "دومش": 2, "دومینش": 2, "دومیش": 2,
+        "سوم": 3, "سومی": 3, "سومین": 3, "سومش": 3, "سومینش": 3, "سومیش": 3,
+        "چهارم": 4, "چهارمی": 4, "چهارمین": 4, "چهارمش": 4, "چهارمیش": 4,
+        "پنجم": 5, "پنجمی": 5, "پنجمین": 5, "پنجمش": 5, "پنجمیش": 5,
+        "آخر": -1, "اخری": -1, "آخرین": -1, "اخر": -1, "آخری": -1, "اخرین": -1,
+        "آخریش": -1, "اخریش": -1, "آخرینش": -1, "اخرینش": -1,
+    }
+    ord_pattern = r"\b(" + "|".join(ord_map.keys()) + r")\b"
+    m_ord = re.search(ord_pattern, q)
+    if not m_ord:
+        return None
+    ordinal = ord_map[m_ord.group(1)]
+
+    has_op = any(w in q for w in (
+        "خلاصه", "توضیح", "شرح", "بگو", "بگید", "بده", "بدید",
+        "نمایش", "نشان", "ببینم", "میخوام", "می‌خوام",
+        "وضعیت", "استاتوس", "تاریخ", "زمان", "ساعت", "کی",
+        "مالک", "مسئول", "را", "رو",
+    ))
+    if not has_op:
+        return None
+
+    op = "summary"
+    if any(w in q for w in ("وضعیت", "استاتوس")):
+        op = "status"
+    elif any(w in q for w in ("تاریخ", "زمان", "ساعت", "کی")):
+        op = "date"
+    elif any(w in q for w in ("مالک", "مسئول")):
+        op = "owner"
+
+    cleaned = re.sub(r"\b(?:فرصت|فرصتهای|فرصت‌های|سرنخ|سرنخهای|سرنخ‌های|لید|لیدهای)\b", " ", q)
+    cleaned = re.sub(ord_pattern, " ", cleaned)
+    cleaned = re.sub(r"\b(?:را|رو)?\s*(?:خلاصه\s*کن|خلاصه\s*کنید|خلاصه|توضیح\s*بده|توضیح|شرح\s*بده|شرح|بگو|بگید|بده|بدید|نمایش\s*بده|نشان\s*بده|ببینم|میخوام|می‌خوام)\b", " ", cleaned)
+    cleaned = re.sub(r"\b(?:وضعیت(?:ش)?|چیه|چیست|است|هست|تاریخ(?:ش)?|زمان(?:ش)?|ساعت(?:ش)?|مالک|مسئول)\b", " ", cleaned)
+    cleaned = " ".join(cleaned.split()).strip("؟!،. ")
+    from app.services.incident_sql import _validate_candidate
+    cand = _validate_candidate(cleaned)
+    if not cand:
+        return None
+    return {"domain": domain, "ordinal": ordinal, "entity": cand, "operation": op}
 
 
 def _detect_domain_ordinal(question: str, q: str) -> dict | None:
@@ -768,7 +837,7 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
     # names: blank them before the entity guard so the ordinal still binds.
     # Ordinal words («پنجم») are likewise never names on their own.
     _entity_probe = re.sub(
-        r"(?:مالک|مسئول|مسعول|مسئوول|اونر|owner|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین|اولش|اولینش|دومیش|سومیش|چهارمش|پنجمش|آخریش|آخرینش)",
+        r"(?:مالک|مسئول|مسعول|مسئوول|اونر|owner|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین|اولش|اولینش|اولیش|دومیش|سومیش|چهارمش|چهارمیش|پنجمش|پنجمیش|آخریش|آخرینش|اخریش|اخرینش|آخری|اخری)",
         " ",
         question or "", flags=re.IGNORECASE,
     )
@@ -795,8 +864,11 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
             ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
             ("اولی", 1), ("دومی", 2), ("سومی", 3),
             ("اولین", 1), ("دومین", 2), ("سومین", 3),
-            ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
-            ("چهارمش", 4), ("پنجمش", 5),
+            ("اولش", 1), ("اولینش", 1), ("اولیش", 1),
+            ("دومش", 2), ("دومیش", 2), ("دومینش", 2),
+            ("سومش", 3), ("سومیش", 3), ("سومینش", 3),
+            ("چهارمش", 4), ("چهارمیش", 4), ("چهارمینش", 4),
+            ("پنجمش", 5), ("پنجمیش", 5), ("پنجمینش", 5),
             ("آخریش", -1), ("آخرینش", -1),
         ):
             if not _contains_word(q, word):
@@ -1313,9 +1385,9 @@ class QuestionRouter:
         # record follow-up, not general chat; let the follow-up branch own it.
         if "خلاصه" in q and _has_ticket_ref(q):
             return False
-        # Equivalent bare summary/time forms («خلاصه کن», «چه ساعتی؟») are
+        # Equivalent bare summary/time/ordinal forms («خلاصه کن», «چه ساعتی؟», «همین را») are
         # deterministic record follow-ups too, never general chat.
-        if _is_bare_summary_ask(q) or _is_bare_time_ask(q):
+        if _is_bare_summary_ask(q) or _is_bare_time_ask(q) or _bare_ordinal_index(q) is not None:
             return False
         if _VERBOSE_MARKER_RE.search(q):
             return False
@@ -1701,6 +1773,20 @@ class QuestionRouter:
         # Whole-token subject gate (shared vocabulary): glued spellings such as
         # «فرصتهای» route here, while unrelated larger words can never match.
         if crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS):
+            # Compound pattern [domain] + [ordinal] + [entity] + [operation]
+            _compound = _extract_compound_domain_ordinal(question, q)
+            if _compound is not None and _compound["domain"] == "opportunity":
+                return RouteDecision(
+                    QuestionRoute.OPPORTUNITY_LIST_SQL, 0.96,
+                    "opportunity compound ordinal",
+                    {
+                        "kind": "domain_compound_ordinal",
+                        "domain": "opportunity",
+                        "name": _compound["entity"],
+                        "ordinal": _compound["ordinal"],
+                        "operation": _compound["operation"],
+                    },
+                )
             # Latest shapes first: an explicit count/latest term binds the
             # retrieval instead of becoming an entity name («اخر») or a
             # plain count («3 فرصت آخر» must list three, not count all).
@@ -1849,6 +1935,20 @@ class QuestionRouter:
         # Whole-token subject gate (shared vocabulary): glued spellings such as
         # «سرنخهای» route here without namespace collisions.
         if crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS):
+            # Compound pattern [domain] + [ordinal] + [entity] + [operation]
+            _compound_lead = _extract_compound_domain_ordinal(question, q)
+            if _compound_lead is not None and _compound_lead["domain"] == "lead":
+                return RouteDecision(
+                    QuestionRoute.LEAD_LIST_SQL, 0.96,
+                    "lead compound ordinal",
+                    {
+                        "kind": "domain_compound_ordinal",
+                        "domain": "lead",
+                        "name": _compound_lead["entity"],
+                        "ordinal": _compound_lead["ordinal"],
+                        "operation": _compound_lead["operation"],
+                    },
+                )
             _lead_latest = IncidentSqlService.extract_domain_latest(question, "lead")
             if _lead_latest is not None:
                 _k, _n, _lim, _req, _reason, _op = _lead_latest

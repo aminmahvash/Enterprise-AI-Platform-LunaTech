@@ -1886,7 +1886,7 @@ class ChatService:
             ):
                 _orig_decision = get_question_router().classify(question, history=history)
                 _orig_params = _orig_decision.params or {}
-                if not _orig_params.get("unknown_status"):
+                if not _orig_params.get("unknown_status") and _orig_params.get("kind") != "domain_compound_ordinal":
                     _pre = _coverage_guard(
                         question=question, route=_orig_decision.route.value,
                         name_param=_orig_params.get("name"),
@@ -1943,6 +1943,12 @@ class ChatService:
                     meta={"query_executed": False, "reason": "unrecognized_input"},
                 )
             if route is QuestionRoute.GENERAL:
+                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده"))
+                if _is_explain:
+                    _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
+                    _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
+                    if _fp_res is not None and _fp_res.kind != "clarification":
+                        return _fp_res
                 # Terminal for retrieval purposes: answered by general chat below
                 # with no SQL/RAG context at all.
                 is_chat_only = True
@@ -3238,6 +3244,55 @@ class ChatService:
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
             elif decision.route is QuestionRoute.OPPORTUNITY_LIST_SQL:
                 params = decision.params or {}
+                if params.get("kind") == "domain_compound_ordinal":
+                    _c_name = str(params.get("name") or "").strip()
+                    _c_ordinal = int(params.get("ordinal", 1))
+                    _c_op = str(params.get("operation") or "summary")
+                    _rk, _rn, _rnote = service.resolve_entity(_c_name)
+                    _target_name = _rn if _rk != "none" and _rn else _c_name
+                    rows, meta = service.list_opportunities_of(_target_name, limit=50)
+                    if not rows:
+                        return ChatResult(
+                            answer=f"فرصتی برای مشتری «{_target_name}» پیدا نشد.\nمنبع: SQL Server / opportunity",
+                            kind="incident_sql", sources=[],
+                            table={"columns": [], "rows": []},
+                            meta={**meta, "source_type": "opportunity_sql", "route": decision.route.value},
+                            session_id=session_id,
+                        )
+                    _idx = (len(rows) - 1) if _c_ordinal == -1 else (_c_ordinal - 1)
+                    if not (0 <= _idx < len(rows)):
+                        return self._followup_clarification(
+                            f"شماره {_c_ordinal} در فهرست فرصت‌های «{_target_name}» ({len(rows)} مورد) وجود ندارد.",
+                            "domain_ordinal_out_of_range", session_id, rid,
+                        )
+                    _sel_row = rows[_idx]
+                    _sel_id = str(_sel_row.get("opportunity_id") or "")
+                    from app.services.incident_sql import format_opportunity_detail_answer as _format_opp_detail
+                    answer = _format_opp_detail(_sel_row, _c_op)
+                    _ver = turn_version if turn_version is not None else self._sessions.current_version(session_id)
+                    ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
+                    ctx["active_domain"] = "opportunity"
+                    if _sel_id:
+                        ctx["opp_last_record"] = {"id": _sel_id}
+                    ctx["opp_last_set"] = {
+                        "ids": [str(r.get("opportunity_id")) for r in rows if r.get("opportunity_id")],
+                        "count": len(rows),
+                        "version": int(_ver),
+                        "operation": "list",
+                        "customer": _target_name,
+                        "outcome": "ok",
+                    }
+                    _push_recent_customer(ctx, _target_name)
+                    self._sessions.commit_context(session_id, ctx, _ver)
+                    return ChatResult(
+                        answer=answer,
+                        kind="incident_sql",
+                        sources=[],
+                        table={"columns": list(_sel_row.keys()), "rows": [_sel_row]},
+                        meta={**meta, "source_type": "opportunity_sql", "route": decision.route.value,
+                              "context_customer": _target_name, "selected_id": _sel_id},
+                        session_id=session_id,
+                    )
                 unknown_status = params.get("unknown_status")
                 if unknown_status:
                     # Unknown status word - honest clarification (fail-closed:
@@ -5673,14 +5728,16 @@ class ChatService:
 
         if ordinal is not None:
             if scope != "domain_ordinal":
-                # Bare ordinals bind the domain set only as the single fresh
-                # referent; a fresh incident referent alongside clarifies.
-                if _incident_fresh() and _set_version(set_key) == ver - 1:
+                # Bare ordinals bind the domain set as long as this domain is active
+                # or the set is fresh, and no fresh competing incident exists.
+                _active = str(ctx.get("active_domain") or "")
+                _domain_active = (_active == domain and bool(dom_ids))
+                if _incident_fresh() and not _domain_active:
                     return _clarify(
                         "منظورتان تیکت است یا %s؟ لطفاً مشخص کنید." % noun,
                         "ambiguous_bare_ordinal",
                     )
-                if _set_version(set_key) != ver - 1:
+                if _set_version(set_key) != ver - 1 and not _domain_active:
                     return None
             # Resolve special ordinal -1 (آخریش / آخرینش) to the last item.
             if ordinal == -1 and dom_ids:
@@ -7510,7 +7567,7 @@ class ChatService:
             ):
                 _orig_decision = get_question_router().classify(question, history=history)
                 _orig_params = _orig_decision.params or {}
-                if not _orig_params.get("unknown_status"):
+                if not _orig_params.get("unknown_status") and _orig_params.get("kind") != "domain_compound_ordinal":
                     _pre = _coverage_guard(
                         question=question, route=_orig_decision.route.value,
                         name_param=_orig_params.get("name"),
@@ -7563,6 +7620,20 @@ class ChatService:
                 yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
             if route is QuestionRoute.GENERAL:
+                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده"))
+                if _is_explain:
+                    _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
+                    _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
+                    if _fp_res is not None and _fp_res.kind != "clarification":
+                        yield {"type": "meta", "provider": "", "model": "",
+                               "kind": _fp_res.kind, "sources": _fp_res.sources or [],
+                               "session_id": session_id, "table": _fp_res.table,
+                               "meta": _fp_res.meta}
+                        if _fp_res.answer:
+                            yield {"type": "chunk", "content": _fp_res.answer}
+                        yield {"type": "done", "usage": _fp_res.usage, "cancelled": False,
+                               "generation": None}
+                        return
                 simple_chat = True
         logger.info(
             "[STREAM] intent_detection_completed request_id=%s elapsed_ms=%d intent=%s",

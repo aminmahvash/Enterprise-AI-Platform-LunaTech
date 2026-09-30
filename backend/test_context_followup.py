@@ -142,7 +142,21 @@ OPP_NF_3 = {
     "close_by": "2026-11-01",
     "owner": "علی شیخی",
 }
-ALL_OPPORTUNITIES = [OPP_NF_1, OPP_NF_2, OPP_NF_3]
+GUID_OPP_ALF_1 = "22222222-0000-0000-0000-000000000001"
+OPP_ALF_1 = {
+    "opportunity_id": GUID_OPP_ALF_1,
+    "name": "فرصت ارتقای سیستم شرکت الف",
+    "customer": "شرکت الف",
+    "customer_id": "شرکت الف",
+    "status": 1,
+    "status_code": 1,
+    "estimated_value": 3000000,
+    "created": "2026-09-08T14:30:00",
+    "close_by": "2026-11-15",
+    "owner": "علی شیخی",
+    "description": "پروژه ارتقای تجهیزات شبکه شرکت الف",
+}
+ALL_OPPORTUNITIES = [OPP_NF_1, OPP_NF_2, OPP_NF_3, OPP_ALF_1]
 
 MAPPING_INC = (
     "incident",
@@ -189,7 +203,7 @@ def synthetic_stubs(extra_owners: list[str] | None = None):
     if extra_owners:
         owners_list.extend(extra_owners)
 
-    customers_list = ["نیرو فراب", "ساتین"]
+    customers_list = ["نیرو فراب", "ساتین", "شرکت الف"]
 
     def _mapping_func(self, table=None):
         if table == "opportunity":
@@ -468,6 +482,106 @@ def test_ask_stream_parity():
         check_true("Stream answer contains owner", "زهرا خراسانی" in stream_answer, stream_answer)
 
 
+def test_standalone_ordinals_opportunity():
+    """Test Standalone Ordinals & Domain Stickiness in Opportunity domain:
+    Turn 1: Get list of opportunities.
+    Turn 2: «اولیش» -> First record summary + ID, domain preserved.
+    Turn 3: «دومی را» -> Second record.
+    Turn 4: «آخریش» -> Last record.
+    """
+    print("\n--- Test Standalone Ordinals & Domain Stickiness ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        r1 = service.ask("فرصتهای نیرو فراب", session_id=sid)
+        check("Turn 1 kind is incident_sql", r1.kind, "incident_sql")
+
+        r2 = service.ask("اولیش", session_id=sid)
+        check("Turn 2 (اولیش) kind is incident_sql", r2.kind, "incident_sql")
+        check_true("Turn 2 binds 1st opp GUID", GUID_OPP_1 in r2.answer or "فرصت پروژه اول" in r2.answer, r2.answer)
+
+        r3 = service.ask("دومی را", session_id=sid)
+        check("Turn 3 (دومی را) kind is incident_sql", r3.kind, "incident_sql")
+        check_true("Turn 3 binds 2nd opp GUID", GUID_OPP_2 in r3.answer or "فرصت پروژه دوم" in r3.answer, r3.answer)
+
+        r4 = service.ask("آخریش", session_id=sid)
+        check("Turn 4 (آخریش) kind is incident_sql", r4.kind, "incident_sql")
+        check_true("Turn 4 binds last opp GUID", GUID_OPP_3 in r4.answer or "فرصت پروژه سوم" in r4.answer, r4.answer)
+
+
+def test_explain_fast_path():
+    """Test Fast-Path Fallback for «توضیح بده» / «توضیحش بده» / «بیشتر بگو»:
+    Focus on active record, ask for explanation -> deterministic fast-path without LLM timeout.
+    """
+    print("\n--- Test Explain Fast-Path ---")
+    service = build_chat_service()
+    sid_opp = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        # Opportunity focus
+        service.ask("فرصتهای نیرو فراب", session_id=sid_opp)
+        service.ask("اولیش", session_id=sid_opp)
+        r_exp1 = service.ask("توضیح بده", session_id=sid_opp)
+        check("Opportunity explain kind", r_exp1.kind, "incident_sql")
+        check_true("Opportunity explain contains name", "فرصت پروژه اول" in r_exp1.answer, r_exp1.answer)
+
+        r_exp2 = service.ask("توضیحش بده", session_id=sid_opp)
+        check("Opportunity explain-clitic kind", r_exp2.kind, "incident_sql")
+        check_true("Opportunity explain-clitic contains name", "فرصت پروژه اول" in r_exp2.answer, r_exp2.answer)
+
+        # Ticket focus
+        sid_inc = str(uuid.uuid4())
+        service.ask("آخرین تیکت خانم خراسانی", session_id=sid_inc)
+        r_inc_exp = service.ask("بیشتر بگو", session_id=sid_inc)
+        check("Ticket explain kind", r_inc_exp.kind, "incident_sql")
+        check_true("Ticket explain contains ticket", "CAS-KH-02" in r_inc_exp.answer, r_inc_exp.answer)
+        check_true("Ticket explain contains description", "ارتقا با موفقیت انجام شد" in r_inc_exp.answer or "شرح" in r_inc_exp.answer, r_inc_exp.answer)
+
+
+def test_opportunity_temporal_attribute():
+    """Test Opportunity Temporal Attribute («چه زمانی بوده», «کی ثبت شده»):
+    Focus on opportunity, ask temporal questions -> returns valid created_on date/time.
+    """
+    print("\n--- Test Opportunity Temporal Attribute ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        service.ask("فرصتهای نیرو فراب", session_id=sid)
+        service.ask("اولیش", session_id=sid)
+
+        rt1 = service.ask("چه زمانی بوده", session_id=sid)
+        check("Temporal ask 1 kind", rt1.kind, "incident_sql")
+        check_true("Temporal ask 1 contains date", "2026-09-10" in rt1.answer, rt1.answer)
+
+        rt2 = service.ask("کی ثبت شده", session_id=sid)
+        check("Temporal ask 2 kind", rt2.kind, "incident_sql")
+        check_true("Temporal ask 2 contains date", "2026-09-10" in rt2.answer, rt2.answer)
+
+
+def test_compound_ordinal_query():
+    """Test Compound Ordinal Query («فرصت اول شرکت الف را خلاصه کن»):
+    Extracts domain, ordinal, entity, operation without degrading to whole-system count.
+    """
+    print("\n--- Test Compound Ordinal Query ---")
+    service = build_chat_service()
+
+    with synthetic_stubs():
+        sid1 = str(uuid.uuid4())
+        r1 = service.ask("فرصت اول شرکت الف را خلاصه کن", session_id=sid1)
+        check("Compound kind is incident_sql", r1.kind, "incident_sql")
+        check_true("Contains customer شرکت الف", "شرکت الف" in r1.answer, r1.answer)
+        check_true("Contains opp name", "فرصت ارتقای سیستم" in r1.answer, r1.answer)
+        check_true("Does not return total_count message", "در کل" not in r1.answer and "total_count" not in (r1.table or {}).get("columns", []), r1.answer)
+
+        sid2 = str(uuid.uuid4())
+        r2 = service.ask("فرصت اول نیرو فراب را خلاصه کن", session_id=sid2)
+        check("Compound NF kind", r2.kind, "incident_sql")
+        check_true("Contains first NF opp", "فرصت پروژه اول نیرو فراب" in r2.answer, r2.answer)
+        check_true("Does not return total_count", "در کل" not in r2.answer, r2.answer)
+
+
 def run_all():
     test_scenario_a()
     test_scenario_b()
@@ -476,6 +590,10 @@ def run_all():
     test_ordinals_and_references()
     test_scope_preservation_and_isolation()
     test_ask_stream_parity()
+    test_standalone_ordinals_opportunity()
+    test_explain_fast_path()
+    test_opportunity_temporal_attribute()
+    test_compound_ordinal_query()
 
     print("\n==================================================")
     if FAILURES:

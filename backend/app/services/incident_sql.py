@@ -3412,11 +3412,17 @@ def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
     """
     ref = str(row.get("opportunity_id") or row.get("name") or "؟")
     status = row.get("status_label") or (_code_text(row.get("status_code")) or "نامشخص")
-    created = str(row.get("created_on") or "")[:10] if row.get("created_on") else "تاریخ نامشخص"
+    raw_created = row.get("created_on") or row.get("created")
+    created = str(raw_created).replace("T", " ساعت ") if raw_created else "تاریخ نامشخص"
     if intent == "status":
         return f"وضعیت فرصت «{ref}»: {status}.\nمنبع: SQL Server / opportunity"
     if intent == "date":
-        return f"تاریخ ثبت فرصت «{ref}»: {created}.\nمنبع: SQL Server / opportunity"
+        ans = f"تاریخ ثبت فرصت «{ref}»: {created}."
+        close_by = row.get("close_by") or row.get("estimated_closedate")
+        if close_by:
+            ans += f"\nتاریخ پیش‌بینی سررسید: {str(close_by)[:10]}."
+        ans += "\nمنبع: SQL Server / opportunity"
+        return ans
     if intent == "owner":
         owner = str(row.get("owner") or "").strip()
         if not owner:
@@ -3426,11 +3432,14 @@ def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
             )
         return f"مالک/مسئول ثبت‌شده فرصت «{ref}»: {owner}.\nمنبع: SQL Server / opportunity"
     if intent == "date_status":
-        return (
+        ans = (
             f"تاریخ ثبت فرصت «{ref}»: {created}.\n"
-            f"وضعیت فرصت «{ref}»: {status}.\n"
-            "منبع: SQL Server / opportunity"
+            f"وضعیت فرصت «{ref}»: {status}."
         )
+        if close_by:
+            ans += f"\nتاریخ پیش‌بینی سررسید: {str(close_by)[:10]}."
+        ans += "\nمنبع: SQL Server / opportunity"
+        return ans
     name = row.get("name") or "بدون نام"
     customer = row.get("customer_id") or "نامشخص"
     value = row.get("estimated_value_display") or "بدون مبلغ"
@@ -3444,6 +3453,9 @@ def format_opportunity_detail_answer(row: dict[str, Any], intent: str) -> str:
     ]
     if str(row.get("owner") or "").strip():
         lines.append(f"مالک: {str(row['owner']).strip()}")
+    desc = str(row.get("description") or "").strip()
+    if desc:
+        lines.append(f"شرح: {desc}")
     lines.append("منبع: SQL Server / opportunity")
     return "\n".join(lines)
 
