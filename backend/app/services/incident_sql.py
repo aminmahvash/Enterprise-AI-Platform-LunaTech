@@ -3629,7 +3629,7 @@ _HONORIFIC_RE = re.compile(
 # (OPPORTUNITY_NOISE_ALT / LEAD_NOISE_ALT); the remaining functional words
 # stay here. Behavior is unchanged (verified by router + golden suites).
 _FUNCTIONAL_ENTITY_RE = re.compile(
-    r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
+    r"\b(?:اول|دوم|سوم|برتر|اخرین|آخرین|اولش|اولینش|دومیش|سومیش|چهارمش|پنجمش|آخریش|آخرینش|از|نظر|رتبه|تعداد|مال|کیه|چی|چیست|"
     r"شده|شد|شدند|ثبت|است|هست|بود|دارد|داره|دارم|داریم|دارن|دارید|دارند|"
     r"هستم|هستیم|هستید|هستند|کنم|کنیم|کنند|کیست|چیه|"
     r"چند|چندتا|چندتاست|چندتاس|چنداست|چنده|چقدر|چقدره|کدومه|کدوم|کدامه|"
@@ -3789,6 +3789,7 @@ _NON_NAME_TOKENS = frozenset({
     "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
     "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی",
     "برنده", "برده", "موفق",
+    "اولش", "اولینش", "دومیش", "سومیش", "چهارمش", "پنجمش", "آخریش", "آخرینش",
 })
 
 
@@ -3960,17 +3961,68 @@ def _find_entity_match(candidate: str, values: list | None) -> str | None:
     return _find_entity_matches(candidate, values)[0]
 
 
-def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str]:
+def resolve_person_matches(candidate: str, distinct_owners: list | None) -> tuple[str, str | None, list[str]]:
+    """Resolve a person/owner candidate against distinct owners with 0/1/multiple distinction.
+
+    Returns (status, canonical_name, matches):
+      - status == "unique": exactly one canonical match; canonical_name is that DB name.
+      - status == "ambiguous": multiple valid matches; clarification required (no auto-pick!).
+      - status == "none": zero matches found.
+    """
+    clean_candidate = normalize_person_name(candidate)
+    c = _normalize_for_match(clean_candidate)
+    if not c:
+        return "none", None, []
+
+    c_compact = c.replace(" ", "")
+    exact_matches: list[str] = []
+    token_matches: list[str] = []
+
+    c_tokens = [t for t in c.split() if t]
+
+    for v in (distinct_owners or []):
+        nv = _normalize_for_match(str(v))
+        if not nv:
+            continue
+        nv_compact = nv.replace(" ", "")
+        if c == nv or (c_compact and c_compact == nv_compact):
+            exact_matches.append(str(v))
+            continue
+        nv_tokens = [t for t in nv.split() if t]
+        if len(c_tokens) == 1:
+            if c_tokens[0] in nv_tokens:
+                token_matches.append(str(v))
+        else:
+            if all(t in nv_tokens for t in c_tokens):
+                token_matches.append(str(v))
+
+    if exact_matches:
+        if len(exact_matches) == 1:
+            return "unique", exact_matches[0], exact_matches
+        return "ambiguous", None, exact_matches
+
+    if token_matches:
+        if len(token_matches) == 1:
+            return "unique", token_matches[0], token_matches
+        return "ambiguous", None, token_matches
+
+    return "none", None, []
+
+
+def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str | list[str]]:
     """Resolve a bare candidate against the DB DISTINCT name lists.
 
     Returns ``(kind, matched_name, resolution_note)`` where ``kind`` is one of
-    ``"customer"`` / ``"owner"`` / ``"none"``. The third value is ``False``
-    for an exact/unambiguous match, otherwise a nearest-match disclosure string.
-    Resolution never blocks: shorter/more-frequent wins and the alternative is
-    named in the response.
+    ``"customer"`` / ``"owner"`` / ``"owner_ambiguous"`` / ``"none"``.
+    Distinguishes 0, 1, and multiple valid person matches without auto-picking.
     """
-    owner_match, owner_alt = _find_entity_matches(candidate, distinct_owners)
+    owner_st, matched_owner, owner_cands = resolve_person_matches(candidate, distinct_owners)
+    if owner_st == "ambiguous":
+        return "owner_ambiguous", candidate, owner_cands
+
     customer_match, customer_alt = _find_entity_matches(candidate, distinct_customers)
+    owner_match = matched_owner if owner_st == "unique" else None
+
     if customer_match and owner_match:
         return "customer", customer_match, (
             f"نزدیک‌ترین: {customer_match} — اگر منظور {owner_match} بود بگویید"
@@ -3979,21 +4031,23 @@ def disambiguate_entity(candidate: str, distinct_owners: list, distinct_customer
         note = f"نزدیک‌ترین: {customer_match} — اگر منظور {customer_alt} بود بگویید" if customer_alt else False
         return "customer", customer_match, note
     if owner_match:
-        note = f"نزدیک‌ترین: {owner_match} — اگر منظور {owner_alt} بود بگویید" if owner_alt else False
-        return "owner", owner_match, note
+        return "owner", owner_match, False
     return "none", None, False
 
 
-def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str]:
+def _resolve_with_lists(hint: str | None, candidate: str, distinct_owners: list, distinct_customers: list) -> tuple[str, str | None, bool | str | list[str]]:
     """Resolve an extracted (hint, candidate) pair against the DB name lists."""
     if hint == "customer":
         matched, alternative = _find_entity_matches(candidate, distinct_customers)
         note = f"نزدیک‌ترین: {matched} — اگر منظور {alternative} بود بگویید" if matched and alternative else False
         return ("customer", matched or candidate, note) if matched else ("none", None, False)
     if hint == "owner":
-        matched, alternative = _find_entity_matches(candidate, distinct_owners)
-        note = f"نزدیک‌ترین: {matched} — اگر منظور {alternative} بود بگویید" if matched and alternative else False
-        return ("owner", matched or candidate, note) if matched else ("none", None, False)
+        st, matched, matches = resolve_person_matches(candidate, distinct_owners)
+        if st == "unique":
+            return ("owner", matched, False)
+        if st == "ambiguous":
+            return ("owner_ambiguous", candidate, matches)
+        return ("none", None, False)
     return disambiguate_entity(candidate, distinct_owners, distinct_customers)
 
 

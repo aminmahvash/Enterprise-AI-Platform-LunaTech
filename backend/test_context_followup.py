@@ -1,0 +1,492 @@
+"""Integration and acceptance tests for Context and Follow-up reliability.
+
+Covers the three real conversation scenarios:
+  A: «تعداد تیکتهای خانم خراسانی» -> «آخرین تیکتش»
+  B: «آخرین تیکت خانم خراسانی»
+  C: «فرصتهای نیرو فراب» -> «خلاصه کن» -> «فرصت اولش»
+
+Additional regression and contract requirements:
+  - Shared surname disambiguation (clarification on multiple matches, no silent auto-pick)
+  - Ordinal reference resolution («اولش», «اولینش», «دومیش», «سومیش», «آخریش»)
+  - Out of range and missing context guards
+  - Domain isolation and scope preservation (owner vs customer non-destructive)
+  - Session isolation and unauthorized record rejection
+  - Full parity between ask and stream_ask
+
+Run from repository root:
+    python backend/test_context_followup.py
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+import uuid
+from contextlib import contextmanager
+from datetime import date
+from typing import Any
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+sys.path.insert(0, "backend")
+
+# 1. Activate fail-fast offline isolation guard before any app imports
+from test_offline_guard import install_early_offline_guards
+install_early_offline_guards()
+
+from app.core.config import get_settings
+from app.services.company_360 import Company360Service
+from app.services.incident_sql import (
+    IncidentSqlService as _S,
+    clear_optionset_cache,
+)
+from app.sql_agent import catalog
+from test_golden import build_chat_service
+
+FAILURES: list[str] = []
+
+
+def check(label: str, actual: Any, expected: Any) -> None:
+    if actual == expected:
+        print(f"  ok   {label}")
+    else:
+        print(f"  FAIL {label}: got {actual!r}, expected {expected!r}")
+        FAILURES.append(label)
+
+
+def check_true(label: str, cond: bool, detail: str = "") -> None:
+    if cond:
+        print(f"  ok   {label}")
+    else:
+        print(f"  FAIL {label} {str(detail)[:240]}")
+        FAILURES.append(label)
+
+
+# -----------------------------------------------------------------------------
+# Synthetic Data Fixtures (purely synthetic, offline)
+# -----------------------------------------------------------------------------
+GUID_OPP_1 = "11111111-0000-0000-0000-000000000001"
+GUID_OPP_2 = "11111111-0000-0000-0000-000000000002"
+GUID_OPP_3 = "11111111-0000-0000-0000-000000000003"
+
+INC_KH_1 = {
+    "ticket": "CAS-KH-01",
+    "title": "درخواست تغییر دسترسی سامانه",
+    "description": "دسترسی کاربر در پرتال تغییر کند.",
+    "created": "2026-08-01T10:00:00",
+    "owner": "زهرا خراسانی",
+    "customer": "نیرو فراب",
+    "status": 1,
+    "state": 0,
+}
+INC_KH_2 = {
+    "ticket": "CAS-KH-02",
+    "title": "پیگیری ارتقای سرور داده",
+    "description": "ارتقا با موفقیت انجام شد.",
+    "created": "2026-09-15T12:00:00",
+    "owner": "زهرا خراسانی",
+    "customer": "نیرو فراب",
+    "status": 2,
+    "state": 1,
+}
+INC_SATIN_1 = {
+    "ticket": "CAS-ST-01",
+    "title": "پشتیبانی شبکه ساتین",
+    "description": "بررسی اتصال پورت شبکه ساتین.",
+    "created": "2026-09-02T11:00:00",
+    "owner": "علی شیخی",
+    "customer": "ساتین",
+    "status": 1,
+    "state": 0,
+}
+ALL_INCIDENTS = [INC_KH_1, INC_KH_2, INC_SATIN_1]
+
+OPP_NF_1 = {
+    "opportunity_id": GUID_OPP_1,
+    "name": "فرصت پروژه اول نیرو فراب",
+    "customer": "نیرو فراب",
+    "customer_id": "نیرو فراب",
+    "status": 1,
+    "status_code": 1,
+    "estimated_value": 1000000,
+    "created": "2026-09-10T08:00:00",
+    "close_by": "2026-10-01",
+    "owner": "علی شیخی",
+}
+OPP_NF_2 = {
+    "opportunity_id": GUID_OPP_2,
+    "name": "فرصت پروژه دوم نیرو فراب",
+    "customer": "نیرو فراب",
+    "customer_id": "نیرو فراب",
+    "status": 3,
+    "status_code": 3,
+    "estimated_value": 2500000,
+    "created": "2026-09-05T09:00:00",
+    "close_by": "2026-10-15",
+    "owner": "علی شیخی",
+}
+OPP_NF_3 = {
+    "opportunity_id": GUID_OPP_3,
+    "name": "فرصت پروژه سوم نیرو فراب",
+    "customer": "نیرو فراب",
+    "customer_id": "نیرو فراب",
+    "status": 2,
+    "status_code": 2,
+    "estimated_value": 500000,
+    "created": "2026-09-01T10:00:00",
+    "close_by": "2026-11-01",
+    "owner": "علی شیخی",
+}
+ALL_OPPORTUNITIES = [OPP_NF_1, OPP_NF_2, OPP_NF_3]
+
+MAPPING_INC = (
+    "incident",
+    "[dbo].[Incident]",
+    {
+        "ticket": "TicketNumber",
+        "title": "Title",
+        "description": "Description",
+        "created": "CreatedOn",
+        "owner": "OwnerIdName",
+        "customer": "CustomerIdName",
+        "status": "StatusCode",
+        "state": "StateCode",
+    },
+)
+MAPPING_OPP = (
+    "opportunity",
+    "[dbo].[OpportunityBase]",
+    {
+        "opportunity_id": "OpportunityId",
+        "name": "Name",
+        "customer": "CustomerIdName",
+        "status": "StatusCode",
+        "estimated_value": "EstimatedValue",
+        "created": "CreatedOn",
+        "close_by": "CloseBy",
+        "owner": "OwnerIdName",
+    },
+)
+
+
+class FakeSqlClient:
+    def resolve_table(self, spec, database=None):
+        return "StringMap"
+
+    def qualified_table(self, table, database=None):
+        return f"[dbo].[{table}]"
+
+
+@contextmanager
+def synthetic_stubs(extra_owners: list[str] | None = None):
+    """Context manager setting up deterministic stubs for incident and opportunity queries."""
+    owners_list = ["زهرا خراسانی", "علی شیخی"]
+    if extra_owners:
+        owners_list.extend(extra_owners)
+
+    customers_list = ["نیرو فراب", "ساتین"]
+
+    def _mapping_func(self, table=None):
+        if table == "opportunity":
+            return MAPPING_OPP
+        return MAPPING_INC
+
+    def _execute_func(self, sql, params, table, max_rows):
+        meta = {"source_type": "stub", "table": table, "query_executed": True}
+        s = sql.upper()
+
+        # StringMap status resolution
+        if table == "StringMap" or "STRINGMAP" in s:
+            codes = [str(p) for p in (params or [])[2:] if str(p).isdigit()]
+            return ([{"code": c, "label": "باز" if c == "1" else "بسته" if c == "2" else "برنده"}
+                     for c in (codes or ["1", "2", "3"])], meta)
+
+        # Distinct entities
+        if "AS [V]" in s:
+            if "OWNERIDNAME" in s:
+                return ([{"v": o} for o in owners_list], meta)
+            return ([{"v": c} for c in customers_list], meta)
+
+        # Incident queries
+        if table == "Incident" or "INCIDENT" in s:
+            # By TicketNumber
+            if "TICKETNUMBER" in s and re.search(r"\[TICKETNUMBER\]\s*=\s*\?", s) and "LIKE" not in s:
+                target = str((params or [""])[0] or "").strip()
+                matches = [dict(r) for r in ALL_INCIDENTS if r["ticket"] == target]
+                return (matches, meta)
+
+            # COUNT(*)
+            if "COUNT(*)" in s:
+                p_text = " ".join(str(p) for p in (params or []))
+                for o in owners_list:
+                    if o in p_text:
+                        matched = [r for r in ALL_INCIDENTS if r["owner"] == o]
+                        return ([{"total_count": len(matched)}], meta)
+                for c in customers_list:
+                    if c in p_text:
+                        matched = [r for r in ALL_INCIDENTS if r["customer"] == c]
+                        return ([{"total_count": len(matched)}], meta)
+                return ([{"total_count": len(ALL_INCIDENTS)}], meta)
+
+            # TOP 1 latest
+            if "TOP 1" in s:
+                p_text = " ".join(str(p) for p in (params or []))
+                matches = list(ALL_INCIDENTS)
+                for o in owners_list:
+                    if o in p_text:
+                        matches = [r for r in matches if r["owner"] == o]
+                        break
+                for c in customers_list:
+                    if c in p_text:
+                        matches = [r for r in matches if r["customer"] == c]
+                        break
+                matches.sort(key=lambda r: (r["created"], r["ticket"]), reverse=True)
+                return ([dict(matches[0])] if matches else [], meta)
+
+            # TOP N list
+            m = re.search(r"TOP (\d+)", s)
+            limit = int(m.group(1)) if m else 50
+            matches = list(ALL_INCIDENTS)
+            matches.sort(key=lambda r: (r["created"], r["ticket"]), reverse=True)
+            return ([dict(r) for r in matches[:limit]], meta)
+
+        # Opportunity queries
+        if table == "Opportunity" or "OPPORTUNITY" in s:
+            if "OPPORTUNITYID" in s and ("= ?" in s or "IN (" in s):
+                targets = {str(p).strip() for p in (params or []) if str(p).strip()}
+                found = [dict(r) for r in ALL_OPPORTUNITIES if r["opportunity_id"] in targets]
+                return (found, meta)
+
+            p_text = " ".join(str(p) for p in (params or []))
+            matches = list(ALL_OPPORTUNITIES)
+            for c in customers_list:
+                if c in p_text:
+                    matches = [r for r in matches if r["customer"] == c]
+                    break
+
+            if "COUNT(*)" in s:
+                return ([{"total_count": len(matches)}], meta)
+
+            m = re.search(r"TOP (\d+)", s)
+            limit = int(m.group(1)) if m else 50
+            matches.sort(key=lambda r: (r["created"], r["opportunity_id"]), reverse=True)
+            return ([dict(r) for r in matches[:limit]], meta)
+
+        return ([], meta)
+
+    clear_optionset_cache()
+    from app.services.incident_sql import _ENTITY_LIST_CACHE
+    _ENTITY_LIST_CACHE.clear()
+
+    from unittest.mock import patch
+    with patch.object(_S, "_mapping", _mapping_func), \
+         patch.object(_S, "_execute", _execute_func), \
+         patch.object(_S, "_sql", lambda self: FakeSqlClient()):
+        try:
+            yield
+        finally:
+            clear_optionset_cache()
+            _ENTITY_LIST_CACHE.clear()
+
+
+# -----------------------------------------------------------------------------
+# Test Cases
+# -----------------------------------------------------------------------------
+def test_scenario_a():
+    """Scenario A:
+    «تعداد تیکتهای خانم خراسانی» -> «آخرین تیکتش»
+    """
+    print("\n--- Test Scenario A ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        # Turn 1
+        res1 = service.ask("تعداد تیکتهای خانم خراسانی", session_id=sid)
+        check("Turn 1 kind", res1.kind, "incident_sql")
+        check("Turn 1 route", res1.meta.get("route"), "INCIDENT_OWNER_SQL")
+        check_true("Turn 1 count is 2", "2" in res1.answer, res1.answer)
+        check_true("Turn 1 mentions owner", "زهرا خراسانی" in res1.answer or "خراسانی" in res1.answer, res1.answer)
+
+        # Context after turn 1 should preserve owner scope
+        ctx1 = service._sessions.get_conversation_context(sid) or {}
+        check("Turn 1 context owner preserved", (ctx1.get("owner") or {}).get("name"), "زهرا خراسانی")
+
+        # Turn 2: Follow-up possessive latest
+        res2 = service.ask("آخرین تیکتش", session_id=sid)
+        check("Turn 2 kind", res2.kind, "incident_sql")
+        check_true("Turn 2 answers with latest ticket", "CAS-KH-02" in res2.answer, res2.answer)
+        check_true("Turn 2 mentions owner name", "زهرا خراسانی" in res2.answer, res2.answer)
+
+
+def test_scenario_b():
+    """Scenario B:
+    «آخرین تیکت خانم خراسانی»
+    """
+    print("\n--- Test Scenario B ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        res = service.ask("آخرین تیکت خانم خراسانی", session_id=sid)
+        check("Scenario B kind", res.kind, "incident_sql")
+        check_true("Scenario B answers with latest ticket", "CAS-KH-02" in res.answer, res.answer)
+        check_true("Scenario B mentions owner name", "زهرا خراسانی" in res.answer, res.answer)
+
+
+def test_scenario_c():
+    """Scenario C:
+    «فرصتهای نیرو فراب» -> «خلاصه کن» -> «فرصت اولش»
+    """
+    print("\n--- Test Scenario C ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        # Turn 1: List opportunities
+        res1 = service.ask("فرصتهای نیرو فراب", session_id=sid)
+        check("Turn 1 kind", res1.kind, "incident_sql")
+        check_true("Turn 1 has rows", "فرصت پروژه اول نیرو فراب" in res1.answer, res1.answer)
+
+        # Turn 2: Clarification or summary request
+        res2 = service.ask("خلاصه کن", session_id=sid)
+        # Should ask which one or summarize while preserving the set
+        check("Turn 2 kind", res2.kind in ("clarification", "incident_sql"), True)
+
+        # Turn 3: «فرصت اولش» refers to first item of previous list
+        res3 = service.ask("فرصت اولش", session_id=sid)
+        check("Turn 3 kind", res3.kind, "incident_sql")
+        check_true("Turn 3 binds GUID of first opportunity", GUID_OPP_1 in res3.answer or "پروژه اول" in res3.answer, res3.answer)
+
+
+def test_shared_surname_ambiguity():
+    """When multiple owners share a surname (e.g. زهرا خراسانی and مریم خراسانی):
+    The system must ask for clarification and NEVER silently auto-pick.
+    """
+    print("\n--- Test Shared Surname Ambiguity ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    # Add a second owner with the same surname
+    with synthetic_stubs(extra_owners=["مریم خراسانی"]):
+        # 1. Count question with ambiguous surname
+        res1 = service.ask("تعداد تیکتهای خانم خراسانی", session_id=sid)
+        check("Ambiguous count kind", res1.kind, "clarification")
+        check_true("Mentions both names or asks for clarification",
+                   "زهرا خراسانی" in res1.answer and "مریم خراسانی" in res1.answer, res1.answer)
+
+        # 2. Latest question with ambiguous surname
+        sid2 = str(uuid.uuid4())
+        res2 = service.ask("آخرین تیکت خانم خراسانی", session_id=sid2)
+        check("Ambiguous latest kind", res2.kind, "clarification")
+        check_true("Clarification mentions candidates",
+                   "زهرا خراسانی" in res2.answer and "مریم خراسانی" in res2.answer, res2.answer)
+
+
+def test_ordinals_and_references():
+    """Test references: «اولش», «دومیش», «سومیش», «آخریش»."""
+    print("\n--- Test Ordinals and References ---")
+    service = build_chat_service()
+    sid = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        # List 3 opportunities
+        service.ask("فرصتهای نیرو فراب", session_id=sid)
+
+        # «فرصت دومیش» -> 2nd opp
+        r2 = service.ask("فرصت دومیش", session_id=sid)
+        check("دومیش kind", r2.kind, "incident_sql")
+        check_true("دومیش binds 2nd opp", GUID_OPP_2 in r2.answer or "پروژه دوم" in r2.answer, r2.answer)
+
+        # «فرصت آخریش» -> 3rd opp (last)
+        r3 = service.ask("فرصت آخریش", session_id=sid)
+        check("آخریش kind", r3.kind, "incident_sql")
+        check_true("آخریش binds 3rd opp (last)", GUID_OPP_3 in r3.answer or "پروژه سوم" in r3.answer, r3.answer)
+
+        # Out of bounds: «فرصت چهارمش» (only 3 in list)
+        r4 = service.ask("فرصت چهارمش", session_id=sid)
+        check("Out of bounds kind", r4.kind, "clarification")
+
+        # In a fresh session without a list, «فرصت اولش» must clarify, not guess!
+        fresh_sid = str(uuid.uuid4())
+        r_fresh = service.ask("فرصت اولش", session_id=fresh_sid)
+        check("Fresh session ordinal kind", r_fresh.kind, "clarification")
+
+
+def test_scope_preservation_and_isolation():
+    """Test that:
+    1. Owner and customer scope do not wipe each other out.
+    2. Fresh session cannot access another session's scope.
+    """
+    print("\n--- Test Scope Preservation & Session Isolation ---")
+    service = build_chat_service()
+    sid1 = str(uuid.uuid4())
+    sid2 = str(uuid.uuid4())
+
+    with synthetic_stubs():
+        # Session 1 sets customer focus via deterministic route
+        # (INCIDENT_OWNER_SQL -> disambiguate_entity -> customer)
+        service.ask("تعداد تیکتهای نیرو فراب", session_id=sid1)
+        ctx1 = service._sessions.get_conversation_context(sid1) or {}
+        check("Customer set in sid1", (ctx1.get("customer") or {}).get("name"), "نیرو فراب")
+
+        # Session 1 then sets owner focus
+        service.ask("تعداد تیکتهای خانم خراسانی", session_id=sid1)
+        ctx1_after = service._sessions.get_conversation_context(sid1) or {}
+        check("Owner set in sid1", (ctx1_after.get("owner") or {}).get("name"), "زهرا خراسانی")
+        check("Customer NOT wiped out in sid1", (ctx1_after.get("customer") or {}).get("name"), "نیرو فراب")
+
+        # Session 2 has no scope; asking «آخرین تیکتش» must clarify
+        r_s2 = service.ask("آخرین تیکتش", session_id=sid2)
+        check("Session 2 has no scope -> clarify", r_s2.kind, "clarification")
+
+
+def test_ask_stream_parity():
+    """Test that stream_ask produces identical semantic resolution and results as ask."""
+    print("\n--- Test Ask vs Stream Parity ---")
+    service = build_chat_service()
+
+    with synthetic_stubs():
+        # Scenario B via ask
+        sid_ask = str(uuid.uuid4())
+        res_ask = service.ask("آخرین تیکت خانم خراسانی", session_id=sid_ask)
+
+        # Scenario B via stream
+        sid_stream = str(uuid.uuid4())
+        events = list(service.stream_ask("آخرین تیکت خانم خراسانی", session_id=sid_stream))
+        meta_event = next((e for e in events if e.get("type") == "meta"), {})
+        chunks = [e.get("content", "") for e in events if e.get("type") == "chunk"]
+        stream_answer = "".join(chunks)
+
+        check("Stream kind parity", meta_event.get("kind"), res_ask.kind)
+        check_true("Stream answer contains ticket", "CAS-KH-02" in stream_answer, stream_answer)
+        check_true("Stream answer contains owner", "زهرا خراسانی" in stream_answer, stream_answer)
+
+
+def run_all():
+    test_scenario_a()
+    test_scenario_b()
+    test_scenario_c()
+    test_shared_surname_ambiguity()
+    test_ordinals_and_references()
+    test_scope_preservation_and_isolation()
+    test_ask_stream_parity()
+
+    print("\n==================================================")
+    if FAILURES:
+        print(f"FAILED ({len(FAILURES)} failures):")
+        for f in FAILURES:
+            print(f"  - {f}")
+        sys.exit(1)
+    else:
+        print("ALL TESTS PASSED SUCCESSFULLY!")
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    run_all()

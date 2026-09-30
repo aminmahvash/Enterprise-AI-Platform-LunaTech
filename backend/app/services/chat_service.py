@@ -1089,6 +1089,8 @@ def _new_conversation_context() -> dict:
     return {
         "customer": None,
         "recent_customers": [],
+        "owner": None,
+        "recent_owners": [],
         "last_record": None,
         "last_result_set": None,
         "comparison": None,
@@ -1122,6 +1124,23 @@ def _push_recent_customer(context: dict, name: str | None, limit: int = 5) -> No
     recent.insert(0, {"name": name})
     context["recent_customers"] = recent[:limit]
     context["customer"] = {"name": name}
+
+
+def _push_recent_owner(context: dict, name: str | None, limit: int = 5) -> None:
+    """Record a successfully resolved owner (most-recent-first, distinct)."""
+    name = (name or "").strip()
+    if not name:
+        return
+    recent = [o for o in (context.get("recent_owners") or []) if (o.get("name") or "") != name]
+    recent.insert(0, {"name": name})
+    context["recent_owners"] = recent[:limit]
+    context["owner"] = {"name": name}
+
+
+def _session_owner_name(ctx: dict | None) -> str:
+    """Current owner focus of the session (see _push_recent_owner)."""
+    current = ((ctx or {}).get("owner") or {})
+    return str(current.get("name") or "").strip()
 
 
 def _snapshot_scope_compatible(set_scope: str | None, current_scope: str | None) -> bool:
@@ -2770,11 +2789,34 @@ class ChatService:
                 if not name:
                     return None
                 answer_note = ""
-                if kind == "candidate":
+                if kind == "owner":
+                    owners, _customers = service.distinct_entity_lists()
+                    from app.services.incident_sql import resolve_person_matches
+                    st, resolved, matches = resolve_person_matches(name, owners)
+                    if st == "ambiguous":
+                        cands_str = "، ".join(matches[:5])
+                        answer = f"چند مالک با نام «{name}» پیدا شد: {cands_str}. لطفاً نام کامل را مشخص کنید."
+                        return self._followup_clarification(answer, "ambiguous_owner_name", session_id, rid)
+                    if st == "none":
+                        meta = {"source_type": "incident_sql", "query_executed": False,
+                                "topic_change": {"outcome": "owner_not_found", "attempted": name}}
+                        return ChatResult(
+                            answer=format_latest_entity_answer("owner", name, None),
+                            kind="incident_sql", sources=[],
+                            table={"columns": [], "rows": []}, meta=meta,
+                            session_id=session_id,
+                        )
+                    name = resolved or name
+                elif kind == "candidate":
                     # Bare name: decide owner/customer against the DB name lists,
                     # not by wording. Neither match -> «پیدا نشد» (no fallback).
                     owners, customers = service.distinct_entity_lists()
                     kind, resolved, ambiguous = disambiguate_entity(name, owners, customers)
+                    if kind == "owner_ambiguous":
+                        cands = ambiguous if isinstance(ambiguous, list) else []
+                        cands_str = "، ".join(cands[:5])
+                        answer = f"چند مالک با نام «{name}» پیدا شد: {cands_str}. لطفاً نام کامل را مشخص کنید."
+                        return self._followup_clarification(answer, "ambiguous_owner_name", session_id, rid)
                     if kind == "none":
                         meta = {"source_type": "incident_sql", "query_executed": False,
                                 "topic_change": {"outcome": "customer_not_found", "attempted": name}}
@@ -2794,7 +2836,7 @@ class ChatService:
                             range_start, range_end,
                         )
                     name = resolved or name
-                    answer_note = _resolution_note(ambiguous)
+                    answer_note = _resolution_note(ambiguous) if not isinstance(ambiguous, list) else ""
                 field_key = "customer" if kind == "customer" else "owner"
                 row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
                 # Parity with lists/follow-ups: the latest record's status
@@ -2812,7 +2854,10 @@ class ChatService:
                     answer += answer_note
                 table = {"columns": list(row.keys()), "rows": [row]} if row else {"columns": [], "rows": []}
                 if row:
-                    meta = {**meta, "context_customer": row.get("customer") or name,
+                    _ctx_cust = row.get("customer") or (name if kind == "customer" else None)
+                    _ctx_own = row.get("owner") or (name if kind == "owner" else None)
+                    meta = {**meta, "context_customer": _ctx_cust,
+                            "context_owner": _ctx_own,
                             "context_record": _record_to_context_row(row),
                             "requested_count": 1,
                             "retrieval_range": {"start": range_start, "end": range_end}}
@@ -3052,6 +3097,19 @@ class ChatService:
                         return None
                     answer = format_latest_entity_answer("none", name, None)
                     table = {"columns": ["total_count"], "rows": [{"total_count": 0}]}
+                elif kind == "owner_ambiguous":
+                    # Multiple owners share the surname — clarify, never auto-pick.
+                    cands = resolution if isinstance(resolution, list) else []
+                    cands_str = "، ".join(str(c) for c in cands[:5])
+                    answer = f"چند مالک با نام «{name}» پیدا شد: {cands_str}. لطفاً نام کامل را مشخص کنید."
+                    return ChatResult(
+                        answer=answer, kind="clarification", sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "incident_sql", "query_executed": False,
+                              "reason": "ambiguous_owner_name",
+                              "route": decision.route.value},
+                        session_id=session_id,
+                    )
                 elif kind == "customer":
                     count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
                     answer = format_customer_count_answer(name, count) + _resolution_note(resolution)
@@ -3065,6 +3123,9 @@ class ChatService:
                     count, _field, used_modified_by, meta = service.count_by_owner(name, answered=answered, start_date=range_start, end_date=range_end)
                     answer = format_owner_count_answer(name, count, used_modified_by) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                    # Owner scope travels in meta so session focus follows
+                    # this turn for possessive follow-ups («آخرین تیکتش»).
+                    meta = {**meta, "context_owner": name}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_SQL:
                 rows, meta = service.top_owners(service.extract_limit(question, default=10), range_start, range_end)
                 answer = format_top_owners_answer(rows)
@@ -5621,6 +5682,9 @@ class ChatService:
                     )
                 if _set_version(set_key) != ver - 1:
                     return None
+            # Resolve special ordinal -1 (آخریش / آخرینش) to the last item.
+            if ordinal == -1 and dom_ids:
+                ordinal = len(dom_ids)
             if not dom_ids or not 1 <= ordinal <= len(dom_ids):
                 return _clarify(
                     f"شماره {ordinal} در فهرست نمایش‌داده‌شده نیست. "
@@ -5874,6 +5938,121 @@ class ChatService:
             session_id=session_id,
         )
 
+    def _answer_owner_focus_latest(
+        self, question: str, owner_name: str,
+        session_id: str, request_id: str, turn_version: int,
+    ) -> ChatResult:
+        """Latest incident for a live owner focus (possessive latest).
+
+        Activated when the session has an owner scope (from a prior
+        owner-count turn) but no account_focus.  Uses the deterministic
+        incident SQL service to fetch the latest ticket filtered by owner.
+        """
+        rid = request_id or ""
+        try:
+            service = self._incident_sql()
+            row, meta = service.latest_incident_by_entity(
+                "owner", owner_name, start_date=None, end_date=None)
+        except Exception:  # noqa: BLE001
+            logger.warning("[OWNER_FOCUS_LATEST] failed request_id=%s", rid)
+            return self._unavailable_result(session_id, rid)
+        if not row:
+            self._sessions.append(session_id, "user", question)
+            answer = (
+                f"برای مالک «{owner_name}» تیکتی پیدا نشد.\n"
+                "منبع: SQL Server / incident"
+            )
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="incident_sql", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "incident_followup", "request_id": rid,
+                      "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                      "sql_calls": 1, "focused_owner": owner_name},
+                session_id=session_id,
+            )
+        from app.services.incident_sql import format_latest_entity_answer
+
+        label = ""
+        _code = row.get("status_code") if row.get("status_code") is not None else row.get("status")
+        if _code is not None and _code_text(_code) != "":
+            labels = service.incident_status_labels({_code})
+            label = labels.get(_code_text(_code), "")
+        answer = format_latest_entity_answer("owner", owner_name, row, label or None)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        stored["last_record"] = _record_to_context_row(row)
+        stored["record_superseded_by_focus"] = False
+        self._sessions.commit_context(session_id, stored, turn_version)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": list(row.keys()), "rows": [row]},
+            meta={**meta, "source_type": "incident_followup", "request_id": rid,
+                  "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                  "sql_calls": 1, "focused_owner": owner_name,
+                  "context_owner": owner_name},
+            session_id=session_id,
+        )
+
+    def _answer_customer_focus_latest(
+        self, question: str, customer_name: str,
+        session_id: str, request_id: str, turn_version: int,
+    ) -> ChatResult:
+        """Latest incident for a live customer focus (possessive latest).
+
+        Activated when the session has a customer scope but no account_focus.
+        Uses the deterministic incident SQL service to fetch the latest ticket
+        filtered by customer name.
+        """
+        rid = request_id or ""
+        try:
+            service = self._incident_sql()
+            row, meta = service.latest_incident_by_entity(
+                "customer", customer_name, start_date=None, end_date=None)
+        except Exception:  # noqa: BLE001
+            logger.warning("[CUSTOMER_FOCUS_LATEST] failed request_id=%s", rid)
+            return self._unavailable_result(session_id, rid)
+        if not row:
+            self._sessions.append(session_id, "user", question)
+            answer = (
+                f"برای مشتری «{customer_name}» تیکتی پیدا نشد.\n"
+                "منبع: SQL Server / incident"
+            )
+            self._sessions.append(session_id, "assistant", answer)
+            return ChatResult(
+                answer=answer, kind="incident_sql", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "incident_followup", "request_id": rid,
+                      "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                      "sql_calls": 1, "focused_customer": customer_name},
+                session_id=session_id,
+            )
+        from app.services.incident_sql import format_latest_entity_answer
+
+        label = ""
+        _code = row.get("status_code") if row.get("status_code") is not None else row.get("status")
+        if _code is not None and _code_text(_code) != "":
+            labels = service.incident_status_labels({_code})
+            label = labels.get(_code_text(_code), "")
+        answer = format_latest_entity_answer("customer", customer_name, row, label or None)
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+        stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        stored["last_record"] = _record_to_context_row(row)
+        stored["record_superseded_by_focus"] = False
+        _push_recent_customer(stored, customer_name)
+        self._sessions.commit_context(session_id, stored, turn_version)
+        return ChatResult(
+            answer=answer, kind="incident_sql", sources=[],
+            table={"columns": list(row.keys()), "rows": [row]},
+            meta={**meta, "source_type": "incident_followup", "request_id": rid,
+                  "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
+                  "sql_calls": 1, "focused_customer": customer_name,
+                  "context_customer": customer_name},
+            session_id=session_id,
+        )
+
     def _answer_incident_followup(self, question: str, decision, session_id: str, request_id: str, turn_version: int) -> ChatResult:
         """Deterministic incident follow-up against structured session context.
 
@@ -5915,13 +6094,21 @@ class ChatService:
             labels = service.incident_status_labels({code})
             return labels.get(_code_text(code)) or None, 1
 
-        # ---- possessive/customer-referent latest (360 customer focus) --------
-        # «آخرین تیکتش» resolves the focus to its canonical Account and runs
-        # the approved latest-Incident operation inside that scope (account-
-        # and contact-owned tickets, like the profile). Without a live focus
-        # it clarifies; it never falls back to global latest or another
-        # customer. The independent «آخرین تیکت» keeps its global policy.
+        # ---- possessive/customer-referent latest (owner or 360 focus) --------
+        # «آخرین تیکتش» resolves first against a live owner scope (set by a
+        # prior owner-count/latest turn), then against the canonical Account
+        # focus (360 profile).  Without either it clarifies.  The independent
+        # «آخرین تیکت» keeps its global policy.
         if intent == "latest_scoped":
+            ctx_snap = self._sessions.get_conversation_context(session_id) or {}
+            _owner_name = _session_owner_name(ctx_snap)
+            if _owner_name:
+                return self._answer_owner_focus_latest(
+                    question, _owner_name, session_id, rid, turn_version)
+            _cust_name = _session_customer_name(ctx_snap)
+            if _cust_name:
+                return self._answer_customer_focus_latest(
+                    question, _cust_name, session_id, rid, turn_version)
             return self._answer_account_focus_latest(
                 question, session_id, rid, turn_version)
 
@@ -6725,6 +6912,14 @@ class ChatService:
             if customer and _session_customer_name(ctx) != customer:
                 _push_recent_customer(ctx, customer)
                 dirty = True
+        # Owner-focus tracking: persist the resolved owner name so possessive
+        # follow-ups («آخرین تیکتش» after «تیکتهای خانم خراسانی») can resolve
+        # against it.  Mirrors customer tracking above.
+        owner = meta.get("context_owner")
+        owner = owner.strip() if isinstance(owner, str) else ""
+        if owner and _session_owner_name(ctx) != owner:
+            _push_recent_owner(ctx, owner)
+            dirty = True
         if not dirty:
             return "unchanged"
         ok = self._sessions.commit_context(session_id, ctx, expected_version)

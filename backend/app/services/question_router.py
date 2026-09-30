@@ -709,6 +709,9 @@ _TICKET_ORDINAL_MAP = (
     ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
     ("اولی", 1), ("دومی", 2), ("سومی", 3),
     ("اولین", 1), ("دومین", 2), ("سومین", 3),
+    ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
+    ("چهارمش", 4), ("پنجمش", 5),
+    ("آخریش", -1), ("آخرینش", -1),
 )
 _TICKET_NOUNS = ("تیکت", "کیس", "case", "مورد", "رکورد")
 
@@ -729,12 +732,17 @@ def _ticket_ordinal_index(q: str) -> int | None:
 
 
 def _bare_ordinal_index(q: str) -> int | None:
-    """Bare pronominal ordinal («اولی», «همان اولی») with no noun attached."""
+    """Bare pronominal ordinal («اولی», «همان اولی», «اولش», «دومیش») with no noun attached."""
     if any(_contains_word(q, w) for w in _TICKET_NOUNS):
         return None
     if _contains_word(q, "مشتری") or _contains_word(q, "شرکت"):
         return None
-    for word, index in (("اولی", 1), ("دومی", 2), ("سومی", 3)):
+    for word, index in (
+        ("اولی", 1), ("دومی", 2), ("سومی", 3),
+        ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
+        ("چهارمش", 4), ("پنجمش", 5),
+        ("آخریش", -1), ("آخرینش", -1),
+    ):
         if _contains_word(q, word):
             return index
     return None
@@ -760,7 +768,7 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
     # names: blank them before the entity guard so the ordinal still binds.
     # Ordinal words («پنجم») are likewise never names on their own.
     _entity_probe = re.sub(
-        r"(?:مالک|مسئول|مسعول|مسئوول|اونر|owner|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین)",
+        r"(?:مالک|مسئول|مسعول|مسئوول|اونر|owner|اول|دوم|سوم|چهارم|پنجم|اولی|دومی|سومی|اولین|دومین|سومین|اولش|اولینش|دومیش|سومیش|چهارمش|پنجمش|آخریش|آخرینش)",
         " ",
         question or "", flags=re.IGNORECASE,
     )
@@ -787,6 +795,9 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
             ("اول", 1), ("دوم", 2), ("سوم", 3), ("چهارم", 4), ("پنجم", 5),
             ("اولی", 1), ("دومی", 2), ("سومی", 3),
             ("اولین", 1), ("دومین", 2), ("سومین", 3),
+            ("اولش", 1), ("اولینش", 1), ("دومیش", 2), ("سومیش", 3),
+            ("چهارمش", 4), ("پنجمش", 5),
+            ("آخریش", -1), ("آخرینش", -1),
         ):
             if not _contains_word(q, word):
                 continue
