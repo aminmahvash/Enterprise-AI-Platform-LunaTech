@@ -1428,6 +1428,30 @@ class IncidentSqlService:
         )
         return rows, year, meta
 
+    def get_ticket_annotations(self, ticket_no: str) -> tuple[list[str], dict]:
+        """Fetches notes/resolutions for a ticket from AnnotationBase."""
+        if not ticket_no:
+            return [], {}
+
+        sql = '''
+            SELECT a.NoteText, a.CreatedOn
+            FROM AnnotationBase a
+            JOIN IncidentBase i ON a.ObjectId = i.IncidentId
+            WHERE i.TicketNumber = %s AND a.NoteText IS NOT NULL
+            ORDER BY a.CreatedOn DESC
+        '''
+        rows, meta = self._execute(sql, [ticket_no], "AnnotationBase", 50)
+        if not rows:
+            return [], {}
+
+        notes = []
+        for r in rows:
+            note = str(r.get('NoteText') or '').strip()
+            if note:
+                notes.append(note)
+
+        return notes, {"annotation_count": len(notes)}
+
     def search_incidents(self, terms: list[str], limit: int = 8, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         """Keyword search over title/description for semantic-ish questions.
 
@@ -4118,3 +4142,5 @@ def _validate_candidate(candidate: str) -> str | None:
 
 def _clean_question_value(value: str) -> str:
     return re.sub(r"[؟?،,!.]", " ", value or "").strip()
+
+

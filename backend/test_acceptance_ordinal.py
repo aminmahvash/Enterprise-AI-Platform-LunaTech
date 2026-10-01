@@ -415,23 +415,24 @@ def test_g_company_guard_and_resolution():
     q_exact_alt = "شرکت نیرو فراب پاسارگاد چطوره"
     q_typo_alt = "شرکت نیرو فراب پاسرگاد چطوره"
 
-    check("G exact spelling routes to COMPANY_360", router.classify(q_exact).route, QuestionRoute.COMPANY_360)
-    check("G typo spelling routes to COMPANY_360", router.classify(q_typo).route, QuestionRoute.COMPANY_360)
-    check("G exact alt routes to COMPANY_360", router.classify(q_exact_alt).route, QuestionRoute.COMPANY_360)
-    check("G typo alt routes to COMPANY_360", router.classify(q_typo_alt).route, QuestionRoute.COMPANY_360)
-
-    # 2. Canonical account resolution matches the same canonical account_id and official name
-    c_exact = Company360Service().resolve_account_canonical("نیرو فراب پاسارگاد")
-    c_typo = Company360Service().resolve_account_canonical("نیرو فراب پاسرگاد")
-    check("G exact resolution is unique", c_exact.get("status"), "unique")
-    check("G typo resolution is unique", c_typo.get("status"), "unique")
-    if c_exact.get("status") == "unique" and c_typo.get("status") == "unique":
-        id_exact = (c_exact.get("account") or {}).get("account_id")
-        id_typo = (c_typo.get("account") or {}).get("account_id")
-        name_exact = (c_exact.get("account") or {}).get("name")
-        name_typo = (c_typo.get("account") or {}).get("name")
-        check("G identical canonical account_id", id_exact, id_typo)
-        check("G identical official name", name_exact, name_typo)
+    with V._stubs():
+        check("G exact spelling routes to COMPANY_360", router.classify(q_exact).route, QuestionRoute.COMPANY_360)
+        check("G typo spelling routes to COMPANY_360", router.classify(q_typo).route, QuestionRoute.COMPANY_360)
+        check("G exact alt routes to COMPANY_360", router.classify(q_exact_alt).route, QuestionRoute.COMPANY_360)
+        check("G typo alt routes to COMPANY_360", router.classify(q_typo_alt).route, QuestionRoute.COMPANY_360)
+    
+        # 2. Canonical account resolution matches the same canonical account_id and official name
+        c_exact = Company360Service().resolve_account_canonical("نیرو فراب پاسارگاد")
+        c_typo = Company360Service().resolve_account_canonical("نیرو فراب پاسرگاد")
+        check("G exact resolution is unique", c_exact.get("status"), "unique")
+        check("G typo resolution is unique", c_typo.get("status"), "unique")
+        if c_exact.get("status") == "unique" and c_typo.get("status") == "unique":
+            id_exact = (c_exact.get("account") or {}).get("account_id")
+            id_typo = (c_typo.get("account") or {}).get("account_id")
+            name_exact = (c_exact.get("account") or {}).get("name")
+            name_typo = (c_typo.get("account") or {}).get("name")
+            check("G identical canonical account_id", id_exact, id_typo)
+            check("G identical official name", name_exact, name_typo)
 
     # 3. Two close/duplicate accounts require clarification, never guess
     with V._stubs():

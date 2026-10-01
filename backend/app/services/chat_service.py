@@ -1949,9 +1949,16 @@ class ChatService:
                     _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
                     if _fp_res is not None and _fp_res.kind != "clarification":
                         return _fp_res
-                # Terminal for retrieval purposes: answered by general chat below
-                # with no SQL/RAG context at all.
-                is_chat_only = True
+                ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
+                self._sessions.append(session_id, "user", question)
+                self._sessions.append(session_id, "assistant", ans)
+                return ChatResult(
+                    answer=ans,
+                    kind="general",
+                    sources=[],
+                    meta={"source_type": "general", "query_executed": False},
+                    session_id=session_id,
+                )
             elif route is QuestionRoute.SQL_AGENT:
                 if self._cancel_requested(cancel_event):
                     return self._cancelled_result(session_id, rid)
@@ -2455,6 +2462,73 @@ class ChatService:
             session_id=session_id,
         )
 
+    def _answer_incident_topic_search(
+        self,
+        question: str,
+        decision,
+        history: list[dict[str, str]],
+        session_id: str,
+        max_tokens: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        request_id: str = "",
+        effective_range=None,
+    ) -> ChatResult:
+        rid = request_id or ""
+        params = decision.params or {}
+        keyword = str(params.get("keyword") or "").strip()
+        
+        try:
+            service = self._incident_sql()
+            rows, meta = service.search_incidents(
+                [keyword], limit=5,
+                start_date=effective_range.start_iso if effective_range else None,
+                end_date=effective_range.end_iso if effective_range else None,
+            )
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[INCIDENT_TOPIC_SEARCH] failed request_id=%s %s", rid or "-", exc)
+            return self._unavailable_result(session_id, rid)
+
+        if not rows:
+            answer = f"هیچ تیکتی با موضوع یا حاوی کلمه «{keyword}» پیدا نشد."
+            if effective_range and effective_range.start:
+                answer = self._range_result(answer, effective_range, empty=True)
+            return ChatResult(
+                answer=answer, kind="incident_topic_search", sources=[],
+                table={"columns": [], "rows": []},
+                meta={"source_type": "incident_topic_search", "query_executed": True, "keyword": keyword, "route": "INCIDENT_TOPIC_SEARCH_SQL", "context_tickets": []},
+                session_id=session_id,
+            )
+
+        lines = [f"تیکت‌های مرتبط با موضوع «{keyword}»:"]
+        for row in rows:
+            ticket = row.get("ticket") or "?"
+            title = row.get("title") or "بدون عنوان"
+            customer = row.get("customer") or "نامشخص"
+            created = str(row.get("created") or "")[:10]
+            desc = str(row.get("description") or "").replace("\n", " ")[:150]
+            lines.append(f" - {ticket} | {title} (مشتری: {customer}، تاریخ: {created})\n   خلاصه: {desc}...")
+        
+        lines.append("\nمنبع: SQL Server / incident")
+        answer = "\n".join(lines)
+        if effective_range and effective_range.start:
+            answer = self._range_result(answer, effective_range, empty=False)
+
+        self._sessions.append(session_id, "user", question)
+        self._sessions.append(session_id, "assistant", answer)
+
+        return ChatResult(
+            answer=answer, kind="incident_topic_search", sources=[],
+            table={"columns": list(rows[0].keys()) if rows else [], "rows": rows},
+            meta={
+                "source_type": "incident_topic_search", "query_executed": True,
+                "keyword": keyword, "route": "INCIDENT_TOPIC_SEARCH_SQL",
+                "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]
+            },
+            session_id=session_id,
+        )
+
     def _answer_incident_semantic(
         self,
         question: str,
@@ -2659,9 +2733,16 @@ class ChatService:
             QuestionRoute.COMPANY_COMPARE_SQL,
             QuestionRoute.SCHEMA_OVERVIEW,
             QuestionRoute.INCIDENT_FOLLOWUP_SQL,
+            QuestionRoute.INCIDENT_TOPIC_SEARCH_SQL,
             QuestionRoute.INCIDENT_N_LATEST_SQL,
             QuestionRoute.CUSTOMER_COMPARE_SQL,
         }
+        if decision.route is QuestionRoute.INCIDENT_TOPIC_SEARCH_SQL:
+            return self._answer_incident_topic_search(
+                question, decision, history, session_id, max_tokens=max_tokens,
+                provider_mode=provider_mode, model_override=model_override,
+                request_id=request_id, effective_range=effective_range,
+            )
         # Bug C: semantic ticket-content questions get their own handler that
         # combines a deterministic keyword search with RAG evidence.
         if decision.route is QuestionRoute.INCIDENT_SEMANTIC_SQL:
@@ -4140,7 +4221,7 @@ class ChatService:
 
     def _continue_ticket_choice(
         self, session_id: str, ticket_id: str, operation: dict,
-        turn_version: int, request_id: str,
+        turn_version: int, request_id: str, question: str = "",
     ) -> ChatResult:
         """Bind a validated ticket ID and continue the pending operation.
 
@@ -4191,7 +4272,25 @@ class ChatService:
             else:
                 labels = service.incident_status_labels(
                     {fresh.get("status")} if fresh.get("status") is not None else set())
-                answer = format_ticket_summary_answer(fresh, labels.get(str(fresh.get("status")), ""))
+                label = labels.get(str(fresh.get("status")), "")
+                is_problem_ask = any(w in question for w in ["مشکل", "علت", "خطا"]) if question else False
+                if is_problem_ask:
+                    try:
+                        desc_text = str(fresh.get("description") or "").strip()
+                        ticket_no = str(fresh.get("ticket") or "")
+                        notes, _ = service.get_ticket_annotations(ticket_no)
+                        ans_lines = [f"شرح مشکل / جزئیات تیکت {ticket_no}:", f"شرح: {desc_text}" if desc_text else "شرح: ندارد"]
+                        if notes:
+                            ans_lines.append("یادداشت‌ها/راه‌حل‌ها:")
+                            for n in notes:
+                                ans_lines.append(f"- {n}")
+                        ans_lines.append("منبع: SQL Server / incident + annotation")
+                        answer = "\n".join(ans_lines)
+                    except Exception as exc:
+                        print("EXC:", exc)
+                        answer = format_ticket_summary_answer(fresh, label)
+                else:
+                    answer = format_ticket_summary_answer(fresh, label)
         except Exception:  # noqa: BLE001
             logger.warning("[PENDING] answer failed request_id=%s", rid or "-")
             return self._unavailable_result(session_id, rid)
@@ -4309,7 +4408,7 @@ class ChatService:
                     operation = {"intent": override}
                 if ticket_id:
                     return self._continue_ticket_choice(
-                        session_id, str(ticket_id), operation, turn_version, rid)
+                        session_id, str(ticket_id), operation, turn_version, rid, question=question)
             # Out-of-range: retain (refine) the pending clarification.
             refined = _refine_current()
             return refined if refined is not None else self._followup_clarification(
@@ -4324,7 +4423,7 @@ class ChatService:
                 if override:
                     operation = {"intent": override}
                 return self._continue_ticket_choice(
-                    session_id, str(choices[0]["ticket"]), operation, turn_version, rid)
+                    session_id, str(choices[0]["ticket"]), operation, turn_version, rid, question=question)
             refined = _refine_current()
             return refined if refined is not None else self._followup_clarification(
                 "منظورتان کدام تیکت است؟", "ambiguous_ticket_reference", session_id, rid)
@@ -4468,7 +4567,7 @@ class ChatService:
                 "confirm_without_record", session_id, rid,
             )
         return self._continue_ticket_choice(
-            session_id, ticket_id, operation, turn_version, rid)
+            session_id, ticket_id, operation, turn_version, rid, question=question)
 
     def _answer_count_fragment(
         self, frag: int, session_id: str, turn_version: int, request_id: str,
@@ -6325,7 +6424,7 @@ class ChatService:
                 operation = {"intent": intent if intent in (
                     "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
-                    session_id, str(tickets_o[index]), operation, turn_version, rid)
+                    session_id, str(tickets_o[index]), operation, turn_version, rid, question=question)
             record_o = ctx_o.get("last_record") if isinstance(ctx_o.get("last_record"), dict) else None
             if record_o and record_o.get("ticket") and index == 0:
                 # Same guard for the selected-record fallback: it carries its
@@ -6341,7 +6440,7 @@ class ChatService:
                 operation = {"intent": intent if intent in (
                     "date", "status", "owner", "summary", "title", "date_status") else "summary"}
                 return self._continue_ticket_choice(
-                    session_id, str(record_o["ticket"]), operation, turn_version, rid)
+                    session_id, str(record_o["ticket"]), operation, turn_version, rid, question=question)
             return self._followup_clarification(
                 "منظورتان کدام تیکت است؟",
                 "ambiguous_ticket_reference", session_id, rid,
@@ -7620,21 +7719,21 @@ class ChatService:
                 yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
             if route is QuestionRoute.GENERAL:
-                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده"))
-                if _is_explain:
-                    _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
-                    _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
-                    if _fp_res is not None and _fp_res.kind != "clarification":
-                        yield {"type": "meta", "provider": "", "model": "",
-                               "kind": _fp_res.kind, "sources": _fp_res.sources or [],
-                               "session_id": session_id, "table": _fp_res.table,
-                               "meta": _fp_res.meta}
-                        if _fp_res.answer:
-                            yield {"type": "chunk", "content": _fp_res.answer}
-                        yield {"type": "done", "usage": _fp_res.usage, "cancelled": False,
-                               "generation": None}
-                        return
-                simple_chat = True
+                ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
+                self._sessions.append(session_id, "user", question)
+                self._sessions.append(session_id, "assistant", ans)
+                yield self._chunk(ans, "message")
+                yield self._chunk(
+                    {
+                        "source_type": "general",
+                        "query_executed": False,
+                    },
+                    "meta",
+                )
+                yield self._chunk("general", "kind")
+                yield self._chunk("done", "progress")
+                return
+
         logger.info(
             "[STREAM] intent_detection_completed request_id=%s elapsed_ms=%d intent=%s",
             rid or "-", int((time.perf_counter() - request_started) * 1000),
