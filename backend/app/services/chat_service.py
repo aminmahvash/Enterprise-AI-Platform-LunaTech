@@ -3328,7 +3328,7 @@ class ChatService:
                 if params.get("kind") == "domain_compound_ordinal":
                     _c_name = str(params.get("name") or "").strip()
                     _c_ordinal = int(params.get("ordinal", 1))
-                    _c_op = str(params.get("operation") or "summary")
+                    _c_op = str(params.get("field") or params.get("operation") or "summary")
                     _rk, _rn, _rnote = service.resolve_entity(_c_name)
                     _target_name = _rn if _rk != "none" and _rn else _c_name
                     rows, meta = service.list_opportunities_of(_target_name, limit=50)
@@ -4560,6 +4560,7 @@ class ChatService:
         record = pending.get("record") or {}
         ticket_id = str(record.get("ticket") or "").strip()
         operation = dict(pending.get("operation") or {"intent": "owner"})
+        question = pending.get("question") or pending.get("raw_question") or ""
         if not ticket_id:
             self._store_pending(session_id, None, None, turn_version)
             return self._followup_clarification(

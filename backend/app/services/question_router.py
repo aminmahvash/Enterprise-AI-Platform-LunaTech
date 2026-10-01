@@ -651,6 +651,13 @@ _BARE_TIME_ALLOW = frozenset({
 })
 
 
+# Bare explain forms the chat layer answers through its own explain
+# fast-path. Kept in sync with ChatService.ask()'s ``_is_explain`` list: the
+# router sends them to GENERAL and the handler re-binds them to the active
+# record, so route and answer always agree.
+_BARE_EXPLAIN_FORMS = ("توضیح بده", "توضیحش بده", "شرح بده", "بیشتر بگو")
+
+
 def _tokens_in_allowlist(q: str, allow: frozenset) -> bool:
     """True when every token of ``q`` belongs to a closed follow-up vocabulary."""
     tokens = [
@@ -677,11 +684,22 @@ def _is_bare_summary_ask(q: str) -> bool:
     return _tokens_in_allowlist(q, _BARE_SUMMARY_ALLOW)
 
 
+def _is_bare_explain_ask(q: str) -> bool:
+    """A bare EXPLAIN ask («توضیح بده» / «توضیحش بده» / «شرح بده» / «بیشتر بگو»).
+
+    Unlike «خلاصه کن» it names no record, so the chat layer's explain
+    fast-path (the GENERAL route) owns it and answers from the active record.
+    """
+    return any(w in q for w in _BARE_EXPLAIN_FORMS)
+
+
 def _is_bare_time_ask(q: str) -> bool:
     """A short, noun-free time ask equivalent to «ساعت ثبتش؟» / «چه زمانی بوده» / «کی ثبت شده»."""
     if not any(w in q for w in ("ساعت", "روز", "تاریخ", "زمان", "کی")):
         return False
-    if "کی" in q and not any(w in q for w in ("ثبت", "ایجاد", "شده", "بود", "بوده", "زد", "زده", "تاریخ", "ساعت", "زمان")):
+    if "کی" in q and not any(w in q for w in ("ثبت", "ایجاد", "شده", "بود", "بوده", "تاریخ", "ساعت", "زمان")):
+        # «کی زده؟» alone stays ambiguous (creator vs time) and must clarify;
+        # the acting verb alone is never a time stem («چه ساعتی زده؟» is).
         return False
     if len(q.split()) > 5:
         return False
@@ -1047,6 +1065,15 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         return {"intent": "customer", "scope": "ordinal" if ordinal else "current",
                 "ordinal": ordinal}
     if not ticket_ref:
+        # Temporal record references («تیکت اخیر», «آخرین مورد») bind inside
+        # the active scope: the newest in-scope ticket, or the last displayed
+        # item. They are positional references, never an ordinal into the
+        # displayed set («آخرین مورد» must reach the LAST item, never the
+        # newest one, and «آخرین تیکت» keeps its whole-system latest route).
+        if _contains_word(q, "تیکت اخیر"):
+            return {"intent": "temporal", "scope": "recent", "ordinal": None}
+        if _contains_word(q, "آخرین مورد") or _contains_word(q, "اخرین مورد"):
+            return {"intent": "temporal", "scope": "last_item", "ordinal": None}
         # Explicit ticket ordinals («تیکت اول», «مورد دوم», «اولین تیکت»)
         # bind the displayed ticket set in the handler. Never a customer.
         # Skipped inside date frames («از اول شهریور») to protect date routes.
@@ -1076,14 +1103,6 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
                       if is_date else "title" if is_title
                       else "summary" if is_summary else "unknown")
             return {"intent": op, "scope": "bare_ordinal", "ordinal": _bare_ord}
-        # Temporal record references («تیکت اخیر», «آخرین مورد») bind inside
-        # the active scope: the newest in-scope ticket, or the last displayed
-        # item. Bare «آخرین تیکت»/«جدیدترین تیکت» keep their whole-system
-        # latest routes (pinned behavior); only these scoped forms are new.
-        if _contains_word(q, "تیکت اخیر"):
-            return {"intent": "temporal", "scope": "recent", "ordinal": None}
-        if _contains_word(q, "آخرین مورد") or _contains_word(q, "اخرین مورد"):
-            return {"intent": "temporal", "scope": "last_item", "ordinal": None}
         # Comparison-context follow-ups: answerable only from an ACTIVE
         # two-customer comparison (the handler clarifies without one).
         # Explicit entities are already excluded above, so these shapes
@@ -1122,7 +1141,11 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
         # Equivalent closed-vocabulary forms converge on the same operation:
         # «خلاصه کن» / «یه خلاصه بگو» behave like «خلاصه‌اش کن», and
         # «چه ساعتی؟» / «ساعتش چنده؟» behave like «ساعت ثبتش؟».
-        if is_summary and _is_bare_summary_ask(q):
+        # A bare EXPLAIN ask («توضیح بده», «شرح بده», «بیشتر بگو») with no
+        # record referent belongs to the general explain fast-path, never the
+        # deterministic record follow-up: the chat layer owns it and answers
+        # from the active record.
+        if is_summary and _is_bare_summary_ask(q) and not _is_bare_explain_ask(q):
             return {"intent": "summary", "scope": "bare", "ordinal": None}
         if _is_bare_time_ask(q):
             return {"intent": _date_intent(q), "scope": "bare", "ordinal": None}
@@ -1777,16 +1800,26 @@ class QuestionRouter:
             # Compound pattern [domain] + [ordinal] + [entity] + [operation]
             _compound = _extract_compound_domain_ordinal(question, q)
             if _compound is not None and _compound["domain"] == "opportunity":
+                # «مالک/وضعیت/تاریخ آخرین فرصت B» is a latest-one projection:
+                # the projected field lives in ``field`` and the retrieval
+                # operation is always ``latest_one`` (never a field-named list
+                # scan), matching the ``extract_domain_latest`` contract.
+                _c_field = _compound["operation"]
+                _is_field_op = _c_field in ("owner", "status", "date")
+                _c_params = {
+                    "kind": "domain_compound_ordinal",
+                    "domain": "opportunity",
+                    "name": _compound["entity"],
+                    "ordinal": _compound["ordinal"],
+                    "operation": "latest_one" if _is_field_op else _c_field,
+                }
+                if _is_field_op:
+                    _c_params["field"] = _c_field
+                    _c_params["op"] = "latest_one"
                 return RouteDecision(
                     QuestionRoute.OPPORTUNITY_LIST_SQL, 0.96,
                     "opportunity compound ordinal",
-                    {
-                        "kind": "domain_compound_ordinal",
-                        "domain": "opportunity",
-                        "name": _compound["entity"],
-                        "ordinal": _compound["ordinal"],
-                        "operation": _compound["operation"],
-                    },
+                    _c_params,
                 )
             # Latest shapes first: an explicit count/latest term binds the
             # retrieval instead of becoming an entity name («اخر») or a
@@ -2072,7 +2105,17 @@ class QuestionRouter:
                 clean_tokens.append(t)
             topic_keyword = " ".join(clean_tokens).strip()
             
-            if topic_keyword and not any(t in q for t in _CUSTOMER_TERMS):
+            # A ticket-CONTENT question («مشکلات مربوط به ... چه بوده؟») is a
+            # semantic ask, never a keyword table scan: the shared semantic
+            # signals below are evaluated here too so the topic branch can
+            # never shadow the Bug-C semantic route.
+            _topic_is_semantic = (
+                _SEMANTIC_TOPIC_RE.search(q)
+                and any(t in q for t in _SEMANTIC_SUBJECT_TERMS)
+                and not any(t in q for t in _SEMANTIC_METRIC_BLOCKERS)
+                and not any(t in q for t in _SEMANTIC_CATALOG_SUBJECT_BLOCKERS)
+            )
+            if topic_keyword and not any(t in q for t in _CUSTOMER_TERMS) and not _topic_is_semantic:
                 return RouteDecision(
                     QuestionRoute.INCIDENT_TOPIC_SEARCH_SQL,
                     0.95,
@@ -2470,8 +2513,21 @@ class QuestionRouter:
 
         
         # ---- General Knowledge Fallback -------------------------------------
+        # Only a genuine definition/what-is ask reaches general chat. A CRM
+        # domain subject («وضعیت پروژه چیست؟», «گزارش جامع سیستم چیست؟») is a
+        # data ask owned by the SQL routes, and a short verbose fragment
+        # («به صورت کامل توضیح بده») is a re-render/slot-fill request -- never
+        # a fresh general-knowledge answer.
         crm_words = ["تیکت", "فرصت", "سرنخ", "مشتری", "فاکتور", "تماس", "لید", "اینسیدنت", "رکورد", "جدول", "case"]
-        if not any(w in q for w in crm_words) and any(w in q for w in ("چیست", "توضیح بده", "تعریف کن", "چیه")):
+        domain_words = ("پروژه", "سیستم", "گزارش", "اپلیکیشن", "نرم افزار", "پایگاه داده", "داشبورد")
+        _short_verbose = bool(_VERBOSE_MARKER_RE.search(q)) and len(q.split()) <= _FOLLOWUP_MAX_WORDS
+        if (
+            not any(w in q for w in crm_words)
+            and not any(w in q for w in domain_words)
+            and not self.is_slot_fragment(question)
+            and not _short_verbose
+            and any(w in q for w in ("چیست", "تعریف کن", "چیه", *_BARE_EXPLAIN_FORMS))
+        ):
             return RouteDecision(QuestionRoute.GENERAL, 0.95, "general knowledge")
 
         # 0) Analytical incident questions (no deterministic tool matched) go

@@ -40,6 +40,20 @@ _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _HTML_ENTITY_RE = re.compile(r"&(?:nbsp|#160|#x00a0);", re.IGNORECASE)
 
 
+def _shares_token(sole: str, want: str) -> bool:
+    """True when two normalized names share at least one meaningful token.
+
+    Used to tell a lone *related* candidate (typo/substring discovery hit)
+    apart from a lone *irrelevant* one: «خخخخخ» must never resolve the only
+    row the probe happened to return.
+    """
+    ta = [t for t in (sole or "").split() if len(t) >= 3]
+    tb = [t for t in (want or "").split() if len(t) >= 3]
+    if not ta or not tb:
+        return False
+    return any(t in want for t in ta) or any(t in sole for t in tb)
+
+
 def strip_html(value: Any) -> str:
     """Remove simple HTML tags/entities from a CRM free-text cell.
 
@@ -201,6 +215,18 @@ class Company360Service:
         if best_name and not alt_name and not overflow:
             matched = [c for c in candidates if str(c.get("name") or "") == best_name]
             if len(matched) == 1:
+                _sole = _normalize_for_match(best_name)
+                # Prefix-only overlap («آل» vs «آلفا») is not identity: an
+                # approved exact name or spaceless alias is required, so the
+                # single prefix candidate clarifies instead of resolving.
+                if (
+                    _sole
+                    and _sole != want
+                    and not (want_compact and _sole.replace(" ", "") == want_compact)
+                    and (_sole.startswith(want) or want.startswith(_sole))
+                ):
+                    return {"status": "ambiguous", "account": None,
+                            "alternatives": [best_name]}
                 return {"status": "unique", "account": matched[0], "alternatives": []}
         if best_name and alt_name:
             return {"status": "ambiguous", "account": None,
@@ -213,6 +239,11 @@ class Company360Service:
                 if sole.startswith(want) or want.startswith(sole):
                     return {"status": "ambiguous", "account": None,
                             "alternatives": [str(candidates[0].get("name") or "")]}
+                # No match was proven above and the two strings share no
+                # token: a lone candidate can never be assumed to be the
+                # queried entity (never a silent TOP-1 pick).
+                if not _shares_token(sole, want):
+                    return {"status": "none", "account": None, "alternatives": []}
             return {"status": "unique", "account": candidates[0], "alternatives": []}
         return {"status": "ambiguous", "account": None,
                 "alternatives": [str(c.get("name") or "") for c in candidates if c.get("name")]}
