@@ -27,6 +27,16 @@ _CONTROL_WORDS = frozenset({
     "نه", "نخیر", "خیر", "بله", "باشه", "آره", "اره", "اوکی",
 })
 
+_STOPWORDS = {"????", "?", "??", "???", "????", "????", "?????", "???", "????", "??? ???", "???? ?????", "????", "????"}
+
+def _extract_safe_entity(question: str) -> tuple[str | None, str | None] | None:
+    candidate = IncidentSqlService.extract_entity_candidate(question)
+    if candidate is not None and candidate[1]:
+        if candidate[1].strip() in _STOPWORDS:
+            return None
+    return candidate
+
+
 
 def _resolve_account_canonical(name: str) -> tuple[str, str | None]:
     """Canonical Account resolution for 360 routing gates.
@@ -64,7 +74,7 @@ def _entity_params(question: str) -> dict | None:
     decision must carry the name it was routed on. Returns ``None`` when no
     high-confidence name is present (whole-system intent, unchanged).
     """
-    candidate = IncidentSqlService.extract_entity_candidate(question)
+    candidate = _extract_safe_entity(question)
     if candidate is not None and candidate[1] and is_plausible_entity_name(candidate[1]):
         return {"name": candidate[1]}
     return None
@@ -834,7 +844,7 @@ def _extract_compound_domain_ordinal(question: str, q: str) -> dict | None:
     cleaned = " ".join(cleaned.split()).strip("؟!،. ")
     from app.services.incident_sql import _validate_candidate
     cand = _validate_candidate(cleaned)
-    if not cand:
+    if not cand or cand in _STOPWORDS:
         return None
     return {"domain": domain, "ordinal": ordinal, "entity": cand, "operation": op}
 
@@ -863,7 +873,7 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
         " ",
         question or "", flags=re.IGNORECASE,
     )
-    _entity = IncidentSqlService.extract_entity_candidate(_entity_probe)
+    _entity = _extract_safe_entity(_entity_probe)
     _reference_text = ""
     if _entity is not None and _entity[1]:
         _residue = re.sub(
@@ -1016,7 +1026,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
     # their tokens are all verbs/determiners/referents naming no
     # ticket/customer/owner noun, so possessive forms («ساعتش») can never be
     # misread as an entity name here.
-    _entity = IncidentSqlService.extract_entity_candidate(question)
+    _entity = _extract_safe_entity(question)
     if _entity is not None and _entity[1]:
         _residue = re.sub(
             r"(?:هایشان|هاشان|شان|شان|های|ها|هاي|هایی)\b", " ",
@@ -1598,7 +1608,7 @@ class QuestionRouter:
             r")",
             q,
         ):
-            candidate = IncidentSqlService.extract_entity_candidate(question)
+            candidate = _extract_safe_entity(question)
             if (
                 candidate is not None
                 and candidate[1]
@@ -1667,7 +1677,7 @@ class QuestionRouter:
         if any(t in q for t in ("اطلاعات", "وضعیت", "۳۶۰", "360", "چطوره", "چطور", "در مورد")) and not (
             _has_explicit_domain_request and (_has_domain_operation or _has_domain_field)
         ):
-            candidate = IncidentSqlService.extract_entity_candidate(question)
+            candidate = _extract_safe_entity(question)
             # Complete standalone 360 form without an explicit «شرکت» marker:
             # «نیرو فراب پاسرگاد چطوره».
             if candidate is None:
@@ -1863,7 +1873,7 @@ class QuestionRouter:
                      "limit": _lim, "requested_count": None if _opp_bare == "latest_list" else 1,
                      "count_reason": "ok", "statuses": None, "status_canonicals": []},
                 )
-            candidate = IncidentSqlService.extract_entity_candidate(question)
+            candidate = _extract_safe_entity(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
             # H6: the shared greedy-overlap resolver -- the same resolution
@@ -2018,7 +2028,7 @@ class QuestionRouter:
                      "limit": _lim, "requested_count": None if _lead_bare == "latest_list" else 1,
                      "count_reason": "ok", "statuses": None, "status_canonicals": []},
                 )
-            candidate = IncidentSqlService.extract_entity_candidate(question)
+            candidate = _extract_safe_entity(question)
             statuses: list[int] | None = None
             status_canonicals: list[str] = []
             # H6: shared resolver over the exact historical router variants.
@@ -2258,7 +2268,7 @@ class QuestionRouter:
             and not any(t in q for t in _CUSTOMER_TERMS)
             and not any(t in q for t in _OWNER_TERMS)
         ):
-            entity = IncidentSqlService.extract_entity_candidate(question)
+            entity = _extract_safe_entity(question)
             if entity is not None and entity[1] and is_plausible_entity_name(entity[1]):
                 return RouteDecision(
                     QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.9, "bare entity list request",
@@ -2299,7 +2309,7 @@ class QuestionRouter:
                 q,
             )
             if named_count:
-                probe = IncidentSqlService.extract_entity_candidate(question)
+                probe = _extract_safe_entity(question)
                 if probe is not None and probe[1] and is_plausible_entity_name(probe[1]):
                     owner_count_intent = True
                 elif set(named_count.group(1).split()) - _SCOPE_PREFIX_TOKENS:
@@ -2333,7 +2343,7 @@ class QuestionRouter:
         # Colloquial count «X چندتاست/چنده» (glued copula) -> owner count only when
         # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
         if re.search(r"\b(?:چندتاست|چندتاس|چنداست|چنده)\b", q):
-            colloquial_entity = IncidentSqlService.extract_entity_candidate(question)
+            colloquial_entity = _extract_safe_entity(question)
             if (
                 colloquial_entity is not None
                 and colloquial_entity[1]
@@ -2441,7 +2451,7 @@ class QuestionRouter:
         # A bare entity in a count sentence («تعداد تیکت های شیخی») must never
         # silently drop the name and report the whole-system total. Route it to
         # the entity-count tool (which disambiguates owner/customer via the DB).
-        count_entity = IncidentSqlService.extract_entity_candidate(question)
+        count_entity = _extract_safe_entity(question)
         if (
             count_phrasing
             and has_subject

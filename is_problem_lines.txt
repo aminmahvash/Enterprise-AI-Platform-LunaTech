@@ -1,0 +1,2 @@
+6563: is_problem_ask = any(w in question for w in ["مشکل", "علت", "خطا"])
+6564: if intent == "summary" and is_problem_ask:

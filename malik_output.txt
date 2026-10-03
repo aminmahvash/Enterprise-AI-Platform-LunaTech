@@ -1,0 +1,3 @@
+مالک pattern: ('owner', 'صبا شیخی')
+مالک pattern 2: ('owner', 'حسین نظری')
+Honorific pattern: ('owner', 'سراج')

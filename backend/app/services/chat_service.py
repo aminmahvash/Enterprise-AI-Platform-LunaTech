@@ -1268,6 +1268,7 @@ def _coverage_guard(
     status_canonicals=None,
     effective_range=None,
     session_id: str = "",
+    is_inherited_context: bool = False,
 ):
     """Filter-coverage gate for the deterministic count/list handlers (P2.2).
 
@@ -1287,6 +1288,8 @@ def _coverage_guard(
     )
 
     extracted = extract_question_conditions(question, route=route)
+    if is_inherited_context:
+        name_param = None
     applied = conditions_from_query_plan(
         route=route,
         name_param=name_param,
@@ -1949,7 +1952,7 @@ class ChatService:
             # domain/scope/date boundaries/status. Never recomputes “today”
             # across midnight: the stored interval is reused verbatim.
             if _is_count_to_list_fragment(question):
-                _cont = self._continue_count_to_list(session_id, turn_version, rid)
+                _cont = self._continue_count_to_list(session_id, turn_version, rid, decision)
                 if _cont is not None:
                     return _cont
             if route is QuestionRoute.CLARIFY:
@@ -2738,7 +2741,8 @@ class ChatService:
             if _has_possessive or _bare_ordinal:
                 if not decision.params:
                     decision.params = {}
-                decision.params["name"] = _active_customer
+                decision.params['name'] = _active_customer
+                decision.params['is_inherited_context'] = True
                 if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
                     decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
                 elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
@@ -2901,7 +2905,7 @@ class ChatService:
                     meta = {**meta, "context_customer": row.get("customer"),
                             "context_record": _record_to_context_row(row)}
             elif decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
-                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id, is_inherited_context=(decision.params or {}).get("is_inherited_context", False))
                 if _coverage is not None:
                     return _coverage
                 count, meta = service.count_incidents(range_start, range_end)
@@ -3190,7 +3194,7 @@ class ChatService:
                     ],
                 }
             elif decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL:
-                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id, is_inherited_context=(decision.params or {}).get("is_inherited_context", False))
                 if _coverage is not None:
                     return _coverage
                 if range_start and range_end:
@@ -3919,7 +3923,7 @@ class ChatService:
                 answer = format_year_count_answer(resolved_year, count)
                 table = {"columns": ["total_count", "year"], "rows": [{"total_count": count, "year": resolved_year}]}
             else:
-                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id)
+                _coverage = _coverage_guard(question=question, route=decision.route.value, effective_range=effective_range, session_id=session_id, is_inherited_context=(decision.params or {}).get("is_inherited_context", False))
                 if _coverage is not None:
                     return _coverage
                 if range_start and range_end:
@@ -7147,7 +7151,7 @@ class ChatService:
         ok = self._sessions.commit_context(session_id, ctx, expected_version)
         return "committed" if ok else "rejected_stale"
 
-    def _continue_count_to_list(self, session_id: str, turn_version: int, request_id: str) -> ChatResult | None:
+    def _continue_count_to_list(self, session_id: str, turn_version: int, request_id: str, decision=None) -> ChatResult | None:
         """Bounded count-to-list continuation («نمایش بده» after a count).
 
         Preserves domain, authorized scope, resolved date boundaries and
@@ -7168,6 +7172,17 @@ class ChatService:
             except (TypeError, ValueError):
                 return None
             if spec_ver != ver - 1:
+                return None
+            _route = spec.get("route")
+            if _route in ("OPPORTUNITY_COUNT_SQL", "LEAD_COUNT_SQL") and decision is not None:
+                from app.services.question_router import QuestionRoute
+                decision.route = QuestionRoute.OPPORTUNITY_LIST_SQL if _route == "OPPORTUNITY_COUNT_SQL" else QuestionRoute.LEAD_LIST_SQL
+                if decision.params is None:
+                    decision.params = {}
+                decision.params["name"] = spec.get("customer")
+                decision.params["statuses"] = spec.get("statuses")
+                decision.params["status_canonicals"] = spec.get("status_canonicals")
+                decision.params["is_inherited_context"] = True
                 return None
             rs = spec.get("range_start")
             re_ = spec.get("range_end")
@@ -7768,7 +7783,7 @@ class ChatService:
                     session_id, {"route": route.value, "raw_question": question}, turn_version)
             intent = route.value
             if _is_count_to_list_fragment(question):
-                _cont = self._continue_count_to_list(session_id, turn_version, rid)
+                _cont = self._continue_count_to_list(session_id, turn_version, rid, decision)
                 if _cont is not None:
                     yield {"type": "meta", "provider": "", "model": "",
                            "kind": _cont.kind, "sources": _cont.sources or [],

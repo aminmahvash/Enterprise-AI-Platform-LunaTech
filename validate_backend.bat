@@ -1,18 +1,6 @@
 @echo off
 setlocal EnableExtensions
 
-REM ============================================================
-REM validate_backend.bat - offline backend regression gate
-REM
-REM Properties:
-REM   - Can be executed from any working directory.
-REM   - Uses backend\.venv\Scripts\python.exe only.
-REM   - Does not start the backend.
-REM   - Does not install packages.
-REM   - Does not modify application data.
-REM   - Checks both staged and unstaged diffs.
-REM ============================================================
-
 cd /d "%~dp0"
 
 set "PYEXE=%~dp0backend\.venv\Scripts\python.exe"
@@ -101,6 +89,26 @@ echo.
 echo === test_phase3_resources ===
 "%PYEXE%" backend\test_phase3_resources.py
 call :RECORD_RESULT "test_phase3_resources" %ERRORLEVEL%
+
+echo.
+echo === test_offline_guard ===
+"%PYEXE%" -m pytest -s backend\test_offline_guard.py
+call :RECORD_RESULT "test_offline_guard" %ERRORLEVEL%
+
+echo.
+echo === test_phase3_package4_qa ===
+"%PYEXE%" -m pytest -s backend\test_phase3_package4_qa.py
+call :RECORD_RESULT "test_phase3_package4_qa" %ERRORLEVEL%
+
+echo.
+echo === test_context_followup ===
+"%PYEXE%" -m pytest -s backend\test_context_followup.py
+call :RECORD_RESULT "test_context_followup" %ERRORLEVEL%
+
+echo.
+echo === test_acceptance_ordinal ===
+"%PYEXE%" -m pytest -s backend\test_acceptance_ordinal.py
+call :RECORD_RESULT "test_acceptance_ordinal" %ERRORLEVEL%
 
 echo.
 echo === git diff --check ===

@@ -1,0 +1,17 @@
+            if route is QuestionRoute.GENERAL:
+                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده"))
+                if _is_explain:
+                    _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
+                    _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
+                    if _fp_res is not None and _fp_res.kind != "clarification":
+                        yield {"type": "meta", "provider": "", "model": "",
+                               "kind": _fp_res.kind, "sources": _fp_res.sources or [],
+                               "session_id": session_id, "table": _fp_res.table,
+                               "meta": _fp_res.meta}
+                        if _fp_res.answer:
+                            yield {"type": "chunk", "content": _fp_res.answer}
+                        yield {"type": "done", "usage": _fp_res.usage, "cancelled": False,
+                               "generation": None}
+                        return
+                simple_chat = True
+        logger.info(
