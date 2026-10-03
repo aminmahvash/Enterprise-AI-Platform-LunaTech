@@ -1742,11 +1742,27 @@ class ChatService:
     def _trim_history(self, history: list[dict[str, str]], limit: int = 8) -> list[dict[str, str]]:
         return history[-limit:]
 
+    # -- Organisation-level identity preamble (Phase 3 §1) --
+    _SYSTEM_IDENTITY = (
+        "شما دستیار تخصصی پاسخ به سؤالات کاری با زبان طبیعی "
+        "در Microsoft Dynamics 365 CRM سازمان لوناتک هستید.\n"
+        "قواعد بنیادین:\n"
+        "۱. این محصول یک چت‌بات عمومی، دستیار سرگرمی "
+        "یا ابزار فهم خودکار هر دیتابیس نیست.\n"
+        "۲. به سؤالات خارج از حوزهٔ کاری (مانند لطیفه، آب‌وهوا، شعر، متفرقه) "
+        "مطلقاً پاسخ ندهید و فقط بگویید: "
+        "\"من دستیار تخصصی CRM لوناتک هستم و تنها می‌توانم به سؤالات "
+        "مرتبط با داده‌ها و فرآیندهای داینامیکس ۳۶۵ پاسخ دهم.\"\n"
+        "۳. دسترسی شما به داده‌ها فقط از طریق داده‌های مستند ارسالی "
+        "در کانتکست است. از هرگونه حدس، اضافه کردن فرضیات و توهم بپرهیزید. "
+        "لحن شما رسمی، اداری و موجز است."
+    )
+
     def _general_system_prompt(self, question: str, is_local: bool) -> str:
         # Length-aware: "خلاصه" -> short, "کامل/جامع/با جزئیات" -> full,
         # cloud default -> short & direct, local default -> natural (never
         # pushed to truncate).
-        return system_prompt(question, is_local)
+        return self._SYSTEM_IDENTITY + "\n\n" + system_prompt(question, is_local)
 
     def _file_system_prompt(self, question: str) -> str:
         return "دقیق و مستند به فایل پاسخ بده. " + system_prompt(question, is_local=False)
@@ -1943,7 +1959,7 @@ class ChatService:
                     meta={"query_executed": False, "reason": "unrecognized_input"},
                 )
             if route is QuestionRoute.GENERAL:
-                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده"))
+                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده", "خلاصش کن", "خلاصه کن"))
                 if _is_explain:
                     _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
                     _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
@@ -2704,6 +2720,54 @@ class ChatService:
         from app.services.question_router import QuestionRoute, get_question_router
 
         decision = get_question_router().classify(question, history=history)
+
+        # -- Phase 3 §2.1 & 2.3: Implicit Scope Inheritance & Domain Stickiness --
+        _ctx = self._sessions.get_conversation_context(session_id) or {}
+        _active_customer = (_ctx.get("customer") or {}).get("name")
+        if _active_customer and not (decision.params and decision.params.get("name")):
+            _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
+            from app.services import crm_vocabulary
+            _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
+            _has_subject = (
+                crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
+                crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
+                any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
+            )
+            _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
+            
+            if _has_possessive or _bare_ordinal:
+                if not decision.params:
+                    decision.params = {}
+                decision.params["name"] = _active_customer
+                if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
+                    decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+                elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
+                    decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+                    decision.params["kind"] = "customer"
+
+        _active_domain = _ctx.get("active_domain")
+        if _active_domain in ("opportunity", "lead"):
+            from app.services import crm_vocabulary
+            _incident_subjects = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
+            if not any(crm_vocabulary.contains_word(question, s) for s in _incident_subjects):
+                _is_list = any(w in question for w in ("لیست", "نمایش", "نشان", "همه", "بازها", "بسته‌ها"))
+                _is_count = any(w in question for w in ("تعداد", "چندتا", "چقدر"))
+                if decision.route in (
+                    QuestionRoute.INCIDENT_LATEST_SQL, QuestionRoute.INCIDENT_N_LATEST_SQL,
+                    QuestionRoute.INCIDENT_DATE_LIST_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL,
+                    QuestionRoute.INCIDENT_COUNT_SQL
+                ) or (_is_list or _is_count):
+                    # Rewrite to the active domain's list/count route
+                    if _active_domain == "opportunity":
+                        if decision.route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
+                            decision.route = QuestionRoute.OPPORTUNITY_COUNT_SQL
+                        else:
+                            decision.route = QuestionRoute.OPPORTUNITY_LIST_SQL
+                    elif _active_domain == "lead":
+                        if decision.route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
+                            decision.route = QuestionRoute.LEAD_COUNT_SQL
+                        else:
+                            decision.route = QuestionRoute.LEAD_LIST_SQL
         deterministic_routes = {
             QuestionRoute.INCIDENT_TICKET_SQL,
             QuestionRoute.INCIDENT_COUNT_SQL,
@@ -4194,7 +4258,8 @@ class ChatService:
         if any(
             crm_vocabulary.contains_word(qn, w)
             for w in ("فرصت", "سرنخ", "لید", "جدول", "جداول", "تعداد", "چند",
-                      "لیست", "نمایش", "نشان", "آخرین", "اخرین", "جدیدترین")
+                      "لیست", "نمایش", "نشان", "آخرین", "اخرین", "جدیدترین",
+                      "مقایسه", "بین", "کارشناس", "نیرو")
         ):
             return True
         return False
@@ -7720,6 +7785,16 @@ class ChatService:
                 yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
             if route is QuestionRoute.GENERAL:
+                _is_explain = any(w in question for w in ("توضیح بده", "توضیحش بده", "بیشتر بگو", "شرح بده", "خلاصش کن", "خلاصه کن"))
+                if _is_explain:
+                    _fp_dec = self._SimpleDecision({"intent": "summary", "scope": "bare", "ordinal": None})
+                    _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
+                    if _fp_res is not None and _fp_res.kind != "clarification":
+                        yield {"type": "meta", "provider": "", "model": "", "kind": _fp_res.kind, "sources": _fp_res.sources or [], "session_id": session_id, "table": _fp_res.table, "meta": _fp_res.meta}
+                        if _fp_res.answer:
+                            yield {"type": "chunk", "content": _fp_res.answer}
+                        yield {"type": "done", "usage": _fp_res.usage, "cancelled": False, "generation": None}
+                        return
                 ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
                 self._sessions.append(session_id, "user", question)
                 self._sessions.append(session_id, "assistant", ans)

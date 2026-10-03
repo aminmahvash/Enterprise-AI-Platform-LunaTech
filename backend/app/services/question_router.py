@@ -165,7 +165,10 @@ _JOKE_RE = re.compile(
 # Chit-chat / opinion / creative asks that carry no CRM data intent at all.
 _SMALLTALK_RE = re.compile(
     r"(?:حالت\s*چطوره|حال\s*شما|اسمت\s*چیه|نامت\s*چیست|چند\s*سالته"
-    r"|یک\s*شعر\s*بگو|یک\s*داستان\s*بگو|هوش\s*مصنوعی\s*هستی)",
+    r"|یک\s*شعر\s*بگو|یک\s*داستان\s*بگو|هوش\s*مصنوعی\s*هستی"
+    r"|هوا\s*(?:چطور|چطوره|چجوریه|چجوره|امروز)|آب\s*و?\s*هوا"
+    r"|یک?\s*(?:دستور\s*غذا|فیلم|آهنگ|بازی|ترانه)\s*(?:بگو|پیشنهاد)"
+    r"|فوتبال|ورزش\s*(?:چی|چطور)|نتیجه\s*بازی)",
     re.IGNORECASE,
 )
 _DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)", re.IGNORECASE)
@@ -621,7 +624,7 @@ def _has_bare_ref(q: str) -> bool:
 # ticket/customer/owner/company noun) is that operation; anything richer
 # («خلاصه گزارش ماه») keeps its existing route.
 _BARE_SUMMARY_ALLOW = frozenset({
-    "خلاصه", "اش", "شان", "کن", "کنید", "بکن", "بکنید",
+    "خلاصه", "خلاصش", "اش", "شان", "کن", "کنید", "بکن", "بکنید",
     "بگو", "بگید", "بده", "بدید", "ببین", "بنویس", "بفرست",
     "یه", "یک", "لطفا", "لطفاً", "تو", "را", "رو", "و", "هم",
     "کمی", "برام", "برایم", "من", "ما", "از", "در", "به", "که",
@@ -671,7 +674,7 @@ def _tokens_in_allowlist(q: str, allow: frozenset) -> bool:
 
 def _is_bare_summary_ask(q: str) -> bool:
     """A short, noun-free summary ask equivalent to «خلاصه‌اش کن» / «توضیح بده» / «بیشتر بگو»."""
-    if not any(w in q for w in ("خلاصه", "توضیح", "توضیحات", "توضیحش", "شرح", "بیشتر")):
+    if not any(w in q for w in ("خلاصه", "خلاصش", "توضیح", "توضیحات", "توضیحش", "شرح", "بیشتر")):
         return False
     if len(q.split()) > 5:
         return False
@@ -1693,7 +1696,7 @@ class QuestionRouter:
                     "جدول", "جداول", "رکورد", "قرارداد", "سند",
                 )
             ):
-                info = re.match(r"^(?:اطلاعات|کامل|جزییات|جزئیات)\s+(.+)$", q)
+                info = re.match(r"^(?:اطلاعات|کامل|جزییات|جزئیات|شرکت)\s+(.+)$", q)
                 if info:
                     info_name = re.sub(
                         r"\s+(?:را\s+)?(?:بده|بگو|بنویس|نشان\s*بده|نمایش\s*بده|"
