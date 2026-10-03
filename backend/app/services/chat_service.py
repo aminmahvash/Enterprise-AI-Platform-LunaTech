@@ -1899,11 +1899,39 @@ class ChatService:
             # Phase 2.5 (context-safe coverage): the CURRENT turn's explicit
             # filters are validated BEFORE any inherited context can discard
             # one of them, and an explicit «در کل» never inherits a customer.
+            decision = get_question_router().classify(question, history=history)
+
+            _ctx = self._sessions.get_conversation_context(session_id) or {}
+            _active_customer = (_ctx.get("customer") or {}).get("name")
+            if _active_customer and not (decision.params and decision.params.get("name")):
+                _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
+                from app.services import crm_vocabulary
+                _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
+                _has_subject = (
+                    crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
+                    crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
+                    any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
+                )
+                _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
+                
+                if _has_possessive or _bare_ordinal:
+                    if not decision.params:
+                        decision.params = {}
+                    decision.params['name'] = _active_customer
+                    decision.params['is_inherited_context'] = True
+                    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
+                        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+                    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
+                        decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+                        decision.params["kind"] = "customer"
+
+            route = decision.route
+
             if route in (
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
             ):
-                _orig_decision = get_question_router().classify(question, history=history)
+                _orig_decision = decision
                 _orig_params = _orig_decision.params or {}
                 if not _orig_params.get("unknown_status") and _orig_params.get("kind") != "domain_compound_ordinal":
                     _pre = _coverage_guard(
@@ -1912,6 +1940,7 @@ class ChatService:
                         statuses=_orig_params.get("statuses"),
                         status_canonicals=_orig_params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=_orig_params.get("is_inherited_context", False)
                     )
                     if _pre is not None:
                         _pre.progress = stage_label("done")
@@ -7736,6 +7765,35 @@ class ChatService:
                     yield {"type": "chunk", "content": "لطفاً سؤال را کامل‌تر مطرح کنید."}
                     yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                     return
+
+            decision = get_question_router().classify(question, history=history)
+
+            _ctx = self._sessions.get_conversation_context(session_id) or {}
+            _active_customer = (_ctx.get("customer") or {}).get("name")
+            if _active_customer and not (decision.params and decision.params.get("name")):
+                _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
+                from app.services import crm_vocabulary
+                _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
+                _has_subject = (
+                    crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
+                    crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
+                    any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
+                )
+                _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
+                
+                if _has_possessive or _bare_ordinal:
+                    if not decision.params:
+                        decision.params = {}
+                    decision.params['name'] = _active_customer
+                    decision.params['is_inherited_context'] = True
+                    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
+                        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+                    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
+                        decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+                        decision.params["kind"] = "customer"
+
+            route = decision.route
+
             # Table-aware ellipsis: an opportunity/lead follow-up keeps the
             # previous company; a missing template leaves the direct answer.
             # Phase 3 parity with ask(): the CURRENT turn's explicit filters
@@ -7745,7 +7803,7 @@ class ChatService:
                 QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL,
                 QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL,
             ):
-                _orig_decision = get_question_router().classify(question, history=history)
+                _orig_decision = decision
                 _orig_params = _orig_decision.params or {}
                 if not _orig_params.get("unknown_status") and _orig_params.get("kind") != "domain_compound_ordinal":
                     _pre = _coverage_guard(
@@ -7754,6 +7812,7 @@ class ChatService:
                         statuses=_orig_params.get("statuses"),
                         status_canonicals=_orig_params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=_orig_params.get("is_inherited_context", False)
                     )
                     if _pre is not None:
                         yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": _pre.meta}
