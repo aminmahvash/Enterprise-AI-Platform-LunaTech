@@ -1143,6 +1143,90 @@ def _session_owner_name(ctx: dict | None) -> str:
     return str(current.get("name") or "").strip()
 
 
+# -- Implicit-scope inheritance helpers (Phase 3 §2.1) ----------------------
+# All patterns are written as clean UTF-8 literals in this file; never patch
+# them through an ASCII-only pipeline (that is what produced mojibake before).
+# A bare «ش»/«شان» must follow a Persian/Arabic letter (so «شما» never
+# matches) and must co-occur with a table subject (so «گزارش»/«نمایش» never
+# inherit a customer). Multi-character clitics («هایش»، «هاش») are always
+# attached suffixes and need no subject gate. Demonstratives («این»، «آن»)
+# only count when they stand next to a customer/company noun phrase.
+_POSSESSIVE_ATTACHED_RE = re.compile(
+    r"(?:هایش|هاشان|هایشان|های(?=\s*ش)|هاش|شان(?=\s*(?:تیکت|کیس|درخواست|فرصت|سرنخ|مشتری|شرکت|کمپانی)))"
+)
+_POSSESSIVE_BARE_RE = re.compile(r"(?<=[ء-ي])ش(?:ان)?(?:[؟?!.…]|ِ|ً)*$")
+_POSSESSIVE_DEMO_RE = re.compile(
+    r"(?:همان|همین|این|آن|اون)\s*(?:مشتری|مشتریان|شرکت|کمپانی|حساب|سازمان|کلاینت)"
+)
+_BARE_ORDINAL_WORDS = ("اول", "دوم", "سوم", "آخر", "دومی", "سومی")
+_INCIDENT_SUBJECT_WORDS = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
+
+
+def _has_possessive_ref(question: str, has_subject: bool) -> bool:
+    """True when ``question`` carries a possessive/demonstrative reference
+    that should inherit the active session customer («تیکت هایش»، «آخرینش»،
+    «این مشتری»). Clean UTF-8 patterns — no mojibake-tolerant hacks."""
+    text = question or ""
+    if _POSSESSIVE_ATTACHED_RE.search(text):
+        return True
+    if has_subject and _POSSESSIVE_BARE_RE.search(text):
+        return True
+    return bool(_POSSESSIVE_DEMO_RE.search(text))
+
+
+def _has_table_subject(question: str) -> bool:
+    """True when the question names an opportunity/lead/incident subject.
+
+    Incident subjects use substring matching («تیکتش»، «کیسش») because a
+    word-boundary match cannot see a subject glued to a possessive clitic
+    (Persian letters are not ``\\w`` in the ``re`` module)."""
+    text = question or ""
+    return (
+        crm_vocabulary.is_table_subject(text, crm_vocabulary.OPPORTUNITY_SUBJECTS)
+        or crm_vocabulary.is_table_subject(text, crm_vocabulary.LEAD_SUBJECTS)
+        or any(s in text for s in _INCIDENT_SUBJECT_WORDS)
+    )
+
+
+def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) -> None:
+    """Phase 3 §2.1: bind the session's active customer to a pronoun/ordinal
+    follow-up («تعداد تیکت هایش چندتاست؟») and mark the params as inherited.
+
+    ``is_inherited_context=True`` tells ``_coverage_guard`` that the customer
+    filter derives from the session, not from the question text, so the guard
+    must not demand the customer's name in the user's wording. The count ->
+    customer route rewrite preserves the count intent so the handler can
+    answer with a count, not a list.
+    """
+    from app.services.question_router import QuestionRoute
+
+    active_customer = ((ctx or {}).get("customer") or {}).get("name")
+    if not active_customer:
+        return
+    if decision.params and decision.params.get("name"):
+        return
+    has_subject = _has_table_subject(question)
+    bare_ordinal = (
+        not has_subject
+        and any(w in question for w in _BARE_ORDINAL_WORDS)
+    )
+    if not (_has_possessive_ref(question, has_subject) or bare_ordinal):
+        return
+    if not decision.params:
+        decision.params = {}
+    decision.params["name"] = active_customer
+    decision.params["is_inherited_context"] = True
+    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
+        decision.params["inherited_count_intent"] = True
+        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
+        decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+        decision.params["kind"] = "customer"
+
+
+
+
+
 def _snapshot_scope_compatible(set_scope: str | None, current_scope: str | None) -> bool:
     """Ordinal snapshot scope check: bind only in a compatible context.
 
@@ -1902,28 +1986,7 @@ class ChatService:
             decision = get_question_router().classify(question, history=history)
 
             _ctx = self._sessions.get_conversation_context(session_id) or {}
-            _active_customer = (_ctx.get("customer") or {}).get("name")
-            if _active_customer and not (decision.params and decision.params.get("name")):
-                _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
-                from app.services import crm_vocabulary
-                _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
-                _has_subject = (
-                    crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
-                    crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
-                    any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
-                )
-                _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
-                
-                if _has_possessive or _bare_ordinal:
-                    if not decision.params:
-                        decision.params = {}
-                    decision.params['name'] = _active_customer
-                    decision.params['is_inherited_context'] = True
-                    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
-                        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
-                    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
-                        decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
-                        decision.params["kind"] = "customer"
+            _apply_context_scope_inheritance(question, decision, _ctx)
 
             route = decision.route
 
@@ -2755,28 +2818,7 @@ class ChatService:
 
         # -- Phase 3 §2.1 & 2.3: Implicit Scope Inheritance & Domain Stickiness --
         _ctx = self._sessions.get_conversation_context(session_id) or {}
-        _active_customer = (_ctx.get("customer") or {}).get("name")
-        if _active_customer and not (decision.params and decision.params.get("name")):
-            _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
-            from app.services import crm_vocabulary
-            _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
-            _has_subject = (
-                crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
-                crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
-                any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
-            )
-            _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
-            
-            if _has_possessive or _bare_ordinal:
-                if not decision.params:
-                    decision.params = {}
-                decision.params['name'] = _active_customer
-                decision.params['is_inherited_context'] = True
-                if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
-                    decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
-                elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
-                    decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
-                    decision.params["kind"] = "customer"
+        _apply_context_scope_inheritance(question, decision, _ctx)
 
         _active_domain = _ctx.get("active_domain")
         if _active_domain in ("opportunity", "lead"):
@@ -3246,6 +3288,7 @@ class ChatService:
                     question=question, route=decision.route.value,
                     name_param=(decision.params or {}).get("name"),
                     effective_range=effective_range, session_id=session_id,
+                    is_inherited_context=(decision.params or {}).get("is_inherited_context", False),
                 )
                 if _coverage is not None:
                     return _coverage
@@ -3315,20 +3358,37 @@ class ChatService:
                 answer = format_top_owners_answer(rows)
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
+                _params = decision.params or {}
                 _coverage = _coverage_guard(
                     question=question, route=decision.route.value,
-                    name_param=(decision.params or {}).get("name"),
+                    name_param=_params.get("name"),
                     effective_range=effective_range, session_id=session_id,
+                    is_inherited_context=_params.get("is_inherited_context", False),
                 )
                 if _coverage is not None:
                     return _coverage
-                kind, name, resolution = service.resolve_entity(question)
+                if _params.get("is_inherited_context"):
+                    # Session-derived customer: the question carries only a
+                    # pronoun («تعداد تیکت هایش»), so re-resolving from its
+                    # text would miss the name. The inherited name is the plan.
+                    kind = "customer"
+                    name = str(_params.get("name") or "").strip()
+                    resolution = False
+                else:
+                    kind, name, resolution = service.resolve_entity(question)
                 if kind == "none" or not name:
                     answer = format_customer_answer(name or "؟", [])
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "incident_sql", "query_executed": False,
                             "topic_change": {"outcome": "customer_not_found",
                                              "attempted": name or ""}}
+                elif _params.get("inherited_count_intent"):
+                    # A count follow-up routed here by inheritance («چندتاست؟»)
+                    # answers with a count, not a list, scoped to the customer.
+                    count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
+                    answer = format_customer_count_answer(name, count)
+                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                    meta = {**meta, "context_customer": name}
                 else:
                     rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
                     answer = format_customer_answer(name, rows) + _resolution_note(resolution)
@@ -7769,28 +7829,7 @@ class ChatService:
             decision = get_question_router().classify(question, history=history)
 
             _ctx = self._sessions.get_conversation_context(session_id) or {}
-            _active_customer = (_ctx.get("customer") or {}).get("name")
-            if _active_customer and not (decision.params and decision.params.get("name")):
-                _has_possessive = re.search(r"(?:ش|هاش|هایش|شان|هاشان|هایشان)\b", question)
-                from app.services import crm_vocabulary
-                _incident_subs = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
-                _has_subject = (
-                    crm_vocabulary.is_table_subject(question, crm_vocabulary.OPPORTUNITY_SUBJECTS) or
-                    crm_vocabulary.is_table_subject(question, crm_vocabulary.LEAD_SUBJECTS) or
-                    any(crm_vocabulary.contains_word(question, s) for s in _incident_subs)
-                )
-                _bare_ordinal = not _has_subject and any(w in question for w in ("اول", "دوم", "سوم", "آخر", "دومی", "سومی"))
-                
-                if _has_possessive or _bare_ordinal:
-                    if not decision.params:
-                        decision.params = {}
-                    decision.params['name'] = _active_customer
-                    decision.params['is_inherited_context'] = True
-                    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
-                        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
-                    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
-                        decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
-                        decision.params["kind"] = "customer"
+            _apply_context_scope_inheritance(question, decision, _ctx)
 
             route = decision.route
 

@@ -106,6 +106,16 @@ INC_SATIN_1 = {
 }
 ALL_INCIDENTS = [INC_KH_1, INC_KH_2, INC_SATIN_1]
 
+# Synthetic 360 card for the possessive follow-up acceptance scenario:
+# Turn 1 «اطلاعات شرکت ساتین» -> Turn 2 «تعداد تیکت هایش چندتاست؟».
+CARD_SATIN = {
+    "account": {"account_id": "A-SATIN", "name": "ساتین"},
+    "tickets": [INC_SATIN_1],
+    "contacts": [],
+    "opportunities": [],
+    "activities": [],
+}
+
 OPP_NF_1 = {
     "opportunity_id": GUID_OPP_1,
     "name": "فرصت پروژه اول نیرو فراب",
@@ -306,6 +316,33 @@ def synthetic_stubs(extra_owners: list[str] | None = None):
         finally:
             clear_optionset_cache()
             _ENTITY_LIST_CACHE.clear()
+
+
+@contextmanager
+def satin_360_stubs():
+    """Offline Company360Service stub for the synthetic «ساتین» account."""
+
+    def _card(name):
+        return CARD_SATIN if "ساتین" in str(name or "") else None
+
+    from unittest.mock import patch
+
+    with patch.object(Company360Service, "resolve_account_canonical",
+                      lambda self, name: {"status": "unique",
+                                          "account": dict(CARD_SATIN["account"]),
+                                          "alternatives": []}
+                      if _card(name) else
+                      {"status": "none", "account": None, "alternatives": []}), \
+         patch.object(Company360Service, "build", lambda self, name: _card(name)), \
+         patch.object(Company360Service, "build_by_id", lambda self, acc_id: CARD_SATIN), \
+         patch.object(Company360Service, "latest_tickets",
+                      lambda self, acc_id, limit=5: [dict(t) for t in CARD_SATIN["tickets"]]), \
+         patch.object(Company360Service, "opportunity_count", lambda self, acc: 0), \
+         patch.object(Company360Service, "latest_opportunities",
+                      lambda self, acc, limit=1: []), \
+         patch.object(Company360Service, "latest_activities",
+                      lambda self, acc, limit=1: []):
+        yield
 
 
 # -----------------------------------------------------------------------------
@@ -582,6 +619,58 @@ def test_compound_ordinal_query():
         check_true("Does not return total_count", "در کل" not in r2.answer, r2.answer)
 
 
+def test_possessive_count_followup_after_360():
+    """Acceptance: «اطلاعات شرکت ساتین» -> «تعداد تیکت هایش چندتاست؟».
+
+    The customer filter derives from the session (inherited context), so the
+    coverage guard must NOT demand «ساتین» in turn 2's wording and must never
+    emit the «سؤال شما شرطی دارد ...» clarification. Both ask() and
+    stream_ask() must answer with the customer's ticket count.
+    """
+    print("\n--- Test Possessive Count Follow-up after 360 ---")
+    blocked = "در این مسیر اجرا نمی‌شود"
+    for runner in ("ask", "stream"):
+        service = build_chat_service()
+        sid = str(uuid.uuid4())
+        with synthetic_stubs(), satin_360_stubs():
+            # Turn 1: 360 view of ساتین (establishes the session customer).
+            if runner == "ask":
+                r1 = service.ask("اطلاعات شرکت ساتین", session_id=sid)
+                k1, m1, a1 = r1.kind, r1.meta or {}, r1.answer
+            else:
+                ev1 = list(service.stream_ask("اطلاعات شرکت ساتین", session_id=sid))
+                m1 = next((e.get("meta") or {} for e in ev1 if e.get("type") == "meta"), {})
+                k1 = next((e.get("kind") for e in ev1
+                           if e.get("type") == "meta" and e.get("kind")), m1.get("kind"))
+                a1 = "".join(e.get("content", "") for e in ev1 if e.get("type") == "chunk")
+            ctx = service._sessions.get_conversation_context(sid) or {}
+            check(f"[{runner}] T1 360 kind", k1, "company_360")
+            check(f"[{runner}] T1 session customer set",
+                  (ctx.get("customer") or {}).get("name"), "ساتین")
+
+            # Turn 2: exact possessive count follow-up.
+            if runner == "ask":
+                r2 = service.ask("تعداد تیکت هایش چندتاست؟", session_id=sid)
+                k2, m2, a2 = r2.kind, r2.meta or {}, r2.answer
+            else:
+                ev2 = list(service.stream_ask("تعداد تیکت هایش چندتاست؟", session_id=sid))
+                m2 = next((e.get("meta") or {} for e in ev2 if e.get("type") == "meta"), {})
+                k2 = next((e.get("kind") for e in ev2
+                           if e.get("type") == "meta" and e.get("kind")), m2.get("kind"))
+                a2 = "".join(e.get("content", "") for e in ev2 if e.get("type") == "chunk")
+
+        check_true(f"[{runner}] T2 not coverage-blocked", k2 != "clarification", k2)
+        check_true(f"[{runner}] T2 reason not filter_coverage",
+                   (m2 or {}).get("reason") != "filter_coverage",
+                   str((m2 or {}).get("reason")))
+        check_true(f"[{runner}] T2 no blocked message",
+                   blocked not in (a2 or ""), (a2 or "")[:200])
+        check(f"[{runner}] T2 route", (m2 or {}).get("route"), "INCIDENT_CUSTOMER_SQL")
+        check_true(f"[{runner}] T2 names customer", "ساتین" in (a2 or ""), (a2 or "")[:200])
+        check_true(f"[{runner}] T2 contains the ticket count",
+                   "1" in (a2 or ""), (a2 or "")[:200])
+
+
 def run_all():
     test_scenario_a()
     test_scenario_b()
@@ -594,6 +683,7 @@ def run_all():
     test_explain_fast_path()
     test_opportunity_temporal_attribute()
     test_compound_ordinal_query()
+    test_possessive_count_followup_after_360()
 
     print("\n==================================================")
     if FAILURES:
