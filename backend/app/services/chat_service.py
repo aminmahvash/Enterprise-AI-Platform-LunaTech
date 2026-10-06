@@ -1216,10 +1216,19 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
         decision.params = {}
     decision.params["name"] = active_customer
     decision.params["is_inherited_context"] = True
-    if decision.route == QuestionRoute.INCIDENT_COUNT_SQL:
+    if decision.route in (
+        QuestionRoute.INCIDENT_COUNT_SQL,
+        QuestionRoute.INCIDENT_DATE_COUNT_SQL,
+        QuestionRoute.INCIDENT_YEAR_COUNT_SQL,
+    ):
         decision.params["inherited_count_intent"] = True
         decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
-    elif decision.route == QuestionRoute.INCIDENT_LATEST_SQL:
+    elif decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL:
+        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+    elif decision.route in (
+        QuestionRoute.INCIDENT_LATEST_SQL,
+        QuestionRoute.INCIDENT_N_LATEST_SQL,
+    ):
         decision.route = QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
         decision.params["kind"] = "customer"
 
@@ -2912,6 +2921,47 @@ class ChatService:
                 meta={"source_type": "definition", "query_executed": False},
                 session_id=session_id,
             )
+        # Required customer scope gate (Phase 3 required-scope):
+        # If the question is bound to a customer scope (e.g. inherited context from anaphoric
+        # follow-up or explicit required scope), fail closed if the route's query builder
+        # cannot guarantee customer scope. Never fall back to whole-organization count or unscoped SQL.
+        has_required_customer_scope = bool(
+            (decision.params or {}).get("is_inherited_context")
+            or (decision.params or {}).get("required_customer_scope")
+        )
+        if has_required_customer_scope:
+            _allowed_customer_routes = {
+                QuestionRoute.INCIDENT_CUSTOMER_SQL,
+                QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL,
+                QuestionRoute.INCIDENT_LATEST_ENTITY_SQL,
+                QuestionRoute.COMPANY_360,
+                QuestionRoute.CUSTOMER_COMPARE_SQL,
+                QuestionRoute.INCIDENT_FOLLOWUP_SQL,
+                QuestionRoute.OPPORTUNITY_COUNT_SQL,
+                QuestionRoute.OPPORTUNITY_LIST_SQL,
+                QuestionRoute.LEAD_COUNT_SQL,
+                QuestionRoute.LEAD_LIST_SQL,
+            }
+            if decision.route not in _allowed_customer_routes:
+                logger.warning(
+                    "[REQUIRED_SCOPE_GUARD] Execution blocked: route=%s request_id=%s reason=scope_not_guaranteed",
+                    decision.route.value,
+                    rid or "-",
+                )
+                return ChatResult(
+                    answer="امکان اجرای ایمن این درخواست با محدوده مشتری در این مسیر وجود ندارد. لطفاً سؤال را دقیق‌تر مطرح کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={
+                        "source_type": "incident_sql",
+                        "query_executed": False,
+                        "reason": "scope_not_guaranteed",
+                        "route": decision.route.value,
+                    },
+                    session_id=session_id,
+                )
+
         if decision.route not in deterministic_routes:
             return self._maybe_answer_global_sql(
                 question, history, session_id, max_tokens=max_tokens,

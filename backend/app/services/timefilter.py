@@ -136,9 +136,14 @@ _JALALI_MONTH_RE = re.compile(r"\b(?:" + "|".join(re.escape(_canon_month(m)) for
 _JALALI_MONTH_ALT = "|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS)
 
 
+_MONTH_COMPOUND_RE = re.compile(
+    r"\b(" + "|".join(re.escape(_canon_month(m)) for m in JALALI_MONTHS) + r")ماه\b"
+)
+
+
 def _month_norm(text: str) -> str:
     """Normalize for month-name matching (digits, ZWNJ, ي/ك, leading آ)."""
-    return (
+    t = (
         (text or "")
         .translate(_TRANSLATE)
         .lower()
@@ -147,6 +152,7 @@ def _month_norm(text: str) -> str:
         .replace("ك", "ک")
         .replace("آ", "ا")
     )
+    return _MONTH_COMPOUND_RE.sub(r"\1 ماه", t)
 
 
 def _next_month(year: int, month: int) -> tuple[int, int]:
@@ -217,10 +223,17 @@ def jalali_month_range(question: str, today: date | None = None) -> EffectiveRan
         start = month_start(to_year(mi), mi)
         return EffectiveRange(start, tomorrow, f"{_JALALI_MONTH_DISPLAY[mi]} تا امروز", explicit=True)
 
-    # "در ماه X".
-    in_month = re.search(r"در[\s\u200c]*ماه[\s\u200c]*(" + _JALALI_MONTH_ALT + ")", q)
+    # Explicit month structures:
+    # 1) "در [ماه] X" (excluding entity prefixes "در شرکت X", "در گروه X", "در سازمان X")
+    # 2) "X ماه" / "X‌ماه" / "Xماه"
+    in_month = re.search(
+        r"(?:(?<!شرکت )(?<!گروه )(?<!سازمان )\bدر\s*(?:ماه\s*)?(" + _JALALI_MONTH_ALT + r")\b)"
+        r"|(?:\b(" + _JALALI_MONTH_ALT + r")\s*ماه\b)",
+        q,
+    )
     if in_month:
-        mi = _JALALI_MONTH_INDEX[in_month.group(1)]
+        raw_m = in_month.group(1) or in_month.group(2)
+        mi = _JALALI_MONTH_INDEX[raw_m]
         start = month_start(to_year(mi), mi)
         ny, nm = _next_month(to_year(mi), mi)
         end = month_start(ny, nm)
