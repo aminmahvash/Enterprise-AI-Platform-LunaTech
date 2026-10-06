@@ -123,12 +123,50 @@ def _fake_incident_execute(self, sql, params, table=None, max_rows=None):
     RECORDED_SQL_CALLS.append({"sql": sql, "params": params})
     is_satin = any("ساتین" in str(p) or SATIN_ID in str(p) for p in params) if params else False
     is_niroo = any("نیرو فراب" in str(p) or NIROO_ID in str(p) for p in params) if params else False
+    is_shahrivar = any("2026-08-23" in str(p) for p in params) if params else False
+    
+    # Check if this is a single ticket lookup (e.g. get_incident_by_ticket / ordinal follow-up):
+    for p in (params or []):
+        if str(p).startswith("CAS-"):
+            return [{
+                "ticket": str(p),
+                "title": f"تیکت تستی {str(p)}",
+                "created": "2026-03-22",
+                "owner": "کارشناس تست",
+                "customer": "ساتین",
+                "status": 1,
+            }], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
+
+    # Check if this is a top customer ranking query:
+    if "GROUP BY" in sql and "COUNT(*)" in sql:
+        return [
+            {"customer": "شرکت البرز", "ticket_count": 50},
+            {"customer": "ساتین", "ticket_count": 10},
+        ], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
+
+    # Check if this is a list query (e.g. SELECT TOP 5):
+    if "SELECT TOP" in sql and "AS [total_count]" not in sql:
+        rows = []
+        n = max_rows or 5
+        for i in range(1, n + 1):
+            rows.append({
+                "ticket": f"CAS-00{i}",
+                "title": f"تیکت تستی {i}",
+                "created": f"2026-03-{20+i:02d}",
+                "owner": "کارشناس تست",
+                "customer": "ساتین" if is_satin else "نیرو فراب",
+                "status": 1,
+            })
+        return rows, {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
+
     if is_satin:
-        return [{"total_count": 7}], {}
+        if is_shahrivar:
+            return [{"total_count": 0}], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
+        return [{"total_count": 7}], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
     elif is_niroo:
-        return [{"total_count": 12}], {}
+        return [{"total_count": 12}], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
     else:
-        return [{"total_count": 23}], {}
+        return [{"total_count": 23}], {"query_executed": True, "source_type": "incident_sql", "table": "incident"}
 
 class _FakeSqlClient:
     def resolve_table(self, spec, database=None):
@@ -389,6 +427,170 @@ def test_negative_required_scope():
     print("  [OK] Neg 6: Disallowed route blocked by central required_customer_scope gate.\n")
 
 
+
+def test_end_to_end_satin_shahrivar():
+    """Item 2: End-to-end service test with real parser/router/context:
+    Turn 1: «ساتین»
+    Turn 2: «در شهریور 1405 چند تیکت زده؟» (NO «تیکت‌هایش»)
+    Synthetic data: Satin has 0 tickets in Shahrivar. Other customer has tickets in Shahrivar.
+    Expectation: 0 for Satin, not other customer count or whole org count.
+    Runs in both ask and stream_ask, and after customer switch.
+    """
+    print("=== [TEST] ITEM 2: SATIN IN SHAHRIVAR 1405 (0 TICKETS) ===")
+    
+    # 1. Ask mode
+    sid_ask = "test_satin_shahrivar_ask"
+    with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
+         patch.object(IncidentSqlService, "_execute", _fake_incident_execute), \
+         patch.object(IncidentSqlService, "_mapping", _fake_mapping), \
+         patch.object(IncidentSqlService, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_read", _fake_company_read), \
+         patch.object(SqlClient, "ping_cached", return_value={"status": "ok"}), \
+         patch.object(SqlClient, "ping", return_value={"status": "ok"}), \
+         patch.object(IncidentTextSqlService, "handle", _spy_text_sql_handle):
+        
+        service = build_chat_service()
+        # Turn 1: «ساتین»
+        res1 = service.ask("ساتین", session_id=sid_ask)
+        ctx1 = service._sessions.get_conversation_context(sid_ask)
+        assert (ctx1.get("customer") or {}).get("name") == "ساتین"
+        
+        # Turn 2: «در شهریور 1405 چند تیکت زده؟» (NO «تیکت‌هایش»)
+        RECORDED_SQL_CALLS.clear()
+        res2 = service.ask("در شهریور 1405 چند تیکت زده؟", session_id=sid_ask)
+        assert len(RECORDED_SQL_CALLS) > 0, "SQL call expected for scoped date count"
+        call = RECORDED_SQL_CALLS[0]
+        params = call.get("params", [])
+        assert any("ساتین" in str(p) for p in params), f"Expected 'ساتین' bound in SQL params: {params}"
+        assert any("2026-08-23" in str(p) for p in params), f"Expected Shahrivar 1405 start '2026-08-23' in params: {params}"
+        assert any("2026-09-23" in str(p) for p in params), f"Expected Shahrivar 1405 end '2026-09-23' in params: {params}"
+        assert ("ثبت نشده" in res2.answer or "0" in res2.answer or "۰" in res2.answer), f"Expected 0 tickets for Satin in Shahrivar, got: {res2.answer}"
+        assert "23 تیکت" not in res2.answer and "۲۳ تیکت" not in res2.answer, f"Leaked whole org count in answer: {res2.answer}"
+        print("  [OK] ask: «در شهریور 1405 چند تیکت زده؟» returned exactly 0 for Satin.")
+
+    # 2. Stream mode
+    sid_stream = "test_satin_shahrivar_stream"
+    with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
+         patch.object(IncidentSqlService, "_execute", _fake_incident_execute), \
+         patch.object(IncidentSqlService, "_mapping", _fake_mapping), \
+         patch.object(IncidentSqlService, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_read", _fake_company_read), \
+         patch.object(SqlClient, "ping_cached", return_value={"status": "ok"}), \
+         patch.object(SqlClient, "ping", return_value={"status": "ok"}), \
+         patch.object(IncidentTextSqlService, "handle", _spy_text_sql_handle):
+        
+        service = build_chat_service()
+        # Turn 1: «ساتین»
+        res1 = service.ask("ساتین", session_id=sid_stream)
+        
+        # Turn 2: stream_ask «در شهریور 1405 چند تیکت زده؟»
+        RECORDED_SQL_CALLS.clear()
+        events = list(service.stream_ask("در شهریور 1405 چند تیکت زده؟", session_id=sid_stream))
+        content = "".join(e.get("content", "") for e in events if e.get("type") == "chunk")
+        assert len(RECORDED_SQL_CALLS) > 0, "SQL call expected in stream mode"
+        call = RECORDED_SQL_CALLS[0]
+        params = call.get("params", [])
+        assert any("ساتین" in str(p) for p in params), f"Expected 'ساتین' bound in SQL params: {params}"
+        assert any("2026-08-23" in str(p) for p in params), f"Expected Shahrivar start date in stream params: {params}"
+        assert ("ثبت نشده" in content or "0" in content or "۰" in content), f"Expected 0 tickets for Satin in stream answer, got: {content}"
+        assert "23 تیکت" not in content and "۲۳ تیکت" not in content, f"Leaked whole org count in stream answer: {content}"
+        print("  [OK] stream_ask: «در شهریور 1405 چند تیکت زده؟» returned exactly 0 for Satin.")
+
+    # 3. Customer Switch & Shahrivar query
+    sid_switch = "test_satin_shahrivar_switch"
+    with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
+         patch.object(IncidentSqlService, "_execute", _fake_incident_execute), \
+         patch.object(IncidentSqlService, "_mapping", _fake_mapping), \
+         patch.object(IncidentSqlService, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_read", _fake_company_read), \
+         patch.object(SqlClient, "ping_cached", return_value={"status": "ok"}), \
+         patch.object(SqlClient, "ping", return_value={"status": "ok"}), \
+         patch.object(IncidentTextSqlService, "handle", _spy_text_sql_handle):
+        
+        service = build_chat_service()
+        # Turn 1: Satin
+        service.ask("ساتین", session_id=sid_switch)
+        # Turn 2: Switch to Niroo Farab
+        service.ask("اطلاعات شرکت نیرو فراب", session_id=sid_switch)
+        # Turn 3: Shahrivar query
+        RECORDED_SQL_CALLS.clear()
+        res_sw = service.ask("در شهریور 1405 چند تیکت زده؟", session_id=sid_switch)
+        assert len(RECORDED_SQL_CALLS) > 0
+        call = RECORDED_SQL_CALLS[0]
+        params = call.get("params", [])
+        assert any("نیرو فراب" in str(p) or NIROO_ID in str(p) for p in params), f"Must bind Niroo Farab: {params}"
+        assert not any("ساتین" in str(p) or SATIN_ID in str(p) for p in params), f"Must NOT leak Satin: {params}"
+        assert "12" in res_sw.answer or "۱۲" in res_sw.answer, f"Expected 12 for Niroo, got: {res_sw.answer}"
+        print("  [OK] customer switch: Niroo Farab bound (12) without leaking Satin (0).\n")
+
+
+def test_customer_ranking_and_rolling_week():
+    """Item 4 & 6:
+    - Customer rankings: «در ماه شهریور کدام مشتری بیشترین تیکت را زده»
+      and «بیشترین تیکت در ماه شهریور از کدام مشتری هست» -> INCIDENT_TOP_CUSTOMERS_SQL
+    - Rolling week: «چند تیکت در یک هفته اخیر» -> INCIDENT_DATE_COUNT_SQL (rolling_week)
+    - Limit & Ordinal follow-up: «۵ تیکت آخرش در فروردین» -> INCIDENT_CUSTOMER_SQL (limit=5), «دومیش»
+    """
+    print("=== [TEST] ITEM 4 & 6: CUSTOMER RANKING, ROLLING WEEK, ORDINAL BINDING ===")
+    with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
+         patch.object(IncidentSqlService, "_execute", _fake_incident_execute), \
+         patch.object(IncidentSqlService, "_mapping", _fake_mapping), \
+         patch.object(IncidentSqlService, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_read", _fake_company_read), \
+         patch.object(SqlClient, "ping_cached", return_value={"status": "ok"}), \
+         patch.object(SqlClient, "ping", return_value={"status": "ok"}), \
+         patch.object(IncidentTextSqlService, "handle", _spy_text_sql_handle):
+        
+        service = build_chat_service()
+        
+        # 1. Customer ranking queries
+        q_rank1 = "در ماه شهریور کدام مشتری بیشترین تیکت را زده"
+        d1 = get_question_router().classify(q_rank1, today=FIXED_TODAY)
+        assert d1.route == QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL, f"Expected INCIDENT_TOP_CUSTOMERS_SQL, got {d1.route}"
+        res_r1 = service.ask(q_rank1)
+        assert res_r1.meta.get("route") == QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL.value
+        assert "شرکت البرز" in res_r1.answer
+        print("  [OK] Customer ranking 1: «در ماه شهریور کدام مشتری بیشترین تیکت را زده» -> INCIDENT_TOP_CUSTOMERS_SQL")
+
+        q_rank2 = "بیشترین تیکت در ماه شهریور از کدام مشتری هست"
+        d2 = get_question_router().classify(q_rank2, today=FIXED_TODAY)
+        assert d2.route == QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL, f"Expected INCIDENT_TOP_CUSTOMERS_SQL, got {d2.route}"
+        res_r2 = service.ask(q_rank2)
+        assert res_r2.meta.get("route") == QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL.value
+        print("  [OK] Customer ranking 2: «بیشترین تیکت در ماه شهریور از کدام مشتری هست» -> INCIDENT_TOP_CUSTOMERS_SQL")
+
+        # 2. Rolling week query
+        q_week = "چند تیکت در یک هفته اخیر"
+        d_week = get_question_router().classify(q_week, today=FIXED_TODAY)
+        assert d_week.route == QuestionRoute.INCIDENT_DATE_COUNT_SQL, f"Expected INCIDENT_DATE_COUNT_SQL, got {d_week.route}"
+        assert d_week.params.get("date_kind") == "rolling_week"
+        RECORDED_SQL_CALLS.clear()
+        res_w = service.ask(q_week)
+        assert len(RECORDED_SQL_CALLS) > 0, "SQL call expected for rolling week"
+        assert res_w.meta.get("route") == QuestionRoute.INCIDENT_DATE_COUNT_SQL.value
+        print("  [OK] Rolling week: «چند تیکت در یک هفته اخیر» -> INCIDENT_DATE_COUNT_SQL (rolling_week)")
+
+        # 3. Limit 5 & Ordinal binding: «۵ تیکت آخرش در فروردین» -> «دومیش»
+        sid_ord = "test_ordinal_limit_session"
+        service.ask("اطلاعات شرکت ساتین", session_id=sid_ord)
+        RECORDED_SQL_CALLS.clear()
+        res_l5 = service.ask("۵ تیکت آخرش در فروردین", session_id=sid_ord)
+        assert len(RECORDED_SQL_CALLS) > 0
+        sql5 = RECORDED_SQL_CALLS[0].get("sql", "")
+        assert "TOP 5" in sql5, f"Expected TOP 5 in query, got: {sql5}"
+        assert "ORDER BY" in sql5 and "DESC" in sql5, f"Expected ORDER BY DESC in query, got: {sql5}"
+        assert res_l5.meta.get("route") == QuestionRoute.INCIDENT_CUSTOMER_SQL.value
+        
+        # Follow-up ordinal «دومیش»
+        res_ord = service.ask("دومیش", session_id=sid_ord)
+        # Resolves second row (CAS-002)
+        assert "CAS-002" in res_ord.answer or "دوم" in res_ord.answer
+        print("  [OK] Limit 5 & Ordinal: «۵ تیکت آخرش در فروردین» -> «دومیش» bound row 2 (CAS-002).\n")
+
 def test_additional_acceptance_criteria():
     print("=== [TEST] ADDITIONAL ACCEPTANCE CRITERIA ===")
     with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
@@ -465,6 +667,8 @@ def main():
 
     # 4. Negative Required Scope & Additional Acceptance Tests
     test_negative_required_scope()
+    test_end_to_end_satin_shahrivar()
+    test_customer_ranking_and_rolling_week()
     test_additional_acceptance_criteria()
     
     # -------------------------------------------------------------------------

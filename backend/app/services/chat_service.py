@@ -1152,11 +1152,14 @@ def _session_owner_name(ctx: dict | None) -> str:
 # attached suffixes and need no subject gate. Demonstratives («این»، «آن»)
 # only count when they stand next to a customer/company noun phrase.
 _POSSESSIVE_ATTACHED_RE = re.compile(
-    r"(?:هایش|هاشان|هایشان|های(?=\s*ش)|هاش|شان(?=\s*(?:تیکت|کیس|درخواست|فرصت|سرنخ|مشتری|شرکت|کمپانی)))"
+    r"(?:هایش|هاشان|هایشان|های(?=\s*ش)|هاش|آخرش|اخرش|آخرینش|اخرینش|شان(?=\s*(?:تیکت|کیس|درخواست|فرصت|سرنخ|مشتری|شرکت|کمپانی)))"
 )
 _POSSESSIVE_BARE_RE = re.compile(r"(?<=[ء-ي])ش(?:ان)?(?:[؟?!.…]|ِ|ً)*$")
 _POSSESSIVE_DEMO_RE = re.compile(
     r"(?:همان|همین|این|آن|اون)\s*(?:مشتری|مشتریان|شرکت|کمپانی|حساب|سازمان|کلاینت)"
+)
+_ACTIVE_VERB_RE = re.compile(
+    r"(?:^|[^\wء-ي])(?:زده(?:‌| )(?:است|اند)?|ثبت\s*کرده(?:‌| )(?:است|اند)?|باز\s*کرده(?:‌| )(?:است|اند)?|ایجاد\s*کرده(?:‌| )(?:است|اند)?|ارسال\s*کرده(?:‌| )(?:است|اند)?|داشته(?:‌| )(?:است|اند)?|داره|داشت|زده)(?:$|[^\wء-ي])"
 )
 _BARE_ORDINAL_WORDS = ("اول", "دوم", "سوم", "آخر", "دومی", "سومی")
 _INCIDENT_SUBJECT_WORDS = ("تیکت", "کیس", "درخواست", "ticket", "case", "incident")
@@ -1170,6 +1173,8 @@ def _has_possessive_ref(question: str, has_subject: bool) -> bool:
     if _POSSESSIVE_ATTACHED_RE.search(text):
         return True
     if has_subject and _POSSESSIVE_BARE_RE.search(text):
+        return True
+    if has_subject and _ACTIVE_VERB_RE.search(text):
         return True
     return bool(_POSSESSIVE_DEMO_RE.search(text))
 

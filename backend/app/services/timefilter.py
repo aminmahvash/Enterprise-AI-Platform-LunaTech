@@ -209,10 +209,15 @@ def jalali_month_range(question: str, today: date | None = None) -> EffectiveRan
     if not ordered:
         return None
 
+    explicit_year_match = re.search(r"\b(1[34]\d{2})\b", q)
+    explicit_year = int(explicit_year_match.group(1)) if explicit_year_match else None
+
     def month_start(year: int, mi: int) -> date:
         return _jalali_to_gregorian(year, mi, 1)
 
     def to_year(mi: int) -> int:
+        if explicit_year is not None:
+            return explicit_year
         # A month that has not happened yet in the current Jalali year must be
         # last year's (e.g. «از اول دی تا امروز» in شهریور).
         return jy if mi <= jm else jy - 1

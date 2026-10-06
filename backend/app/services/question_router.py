@@ -476,8 +476,10 @@ _RELATIVE_DATE_RE = re.compile(
     r"(?P<today>امروز)|(?P<yesterday>دیروز)|"
     r"(?P<this_week>این[\s‌]*هفته|هفته[\s‌]*(?:جاری|کنونی))|"
     r"(?P<last_week>هفته[\s‌]*(?:گذشته|قبل|پیش))|"
+    r"(?P<rolling_week>(?:یک|1|یه)[\s‌]*هفته[\s‌]*(?:اخیر|گذشته|پیش)?|هفته[\s‌]*اخیر)|"
     r"(?P<this_month>این[\s‌]*ماه|ماه[\s‌]*(?:جاری|کنونی))|"
     r"(?P<last_month>ماه[\s‌]*(?:گذشته|قبل|پیش))|"
+    r"(?P<rolling_month>(?:یک|1|یه)[\s‌]*ماه[\s‌]*(?:اخیر|گذشته|پیش)?|ماه[\s‌]*اخیر)|"
     r"(?P<recent_days>\d+\s*روز[\s‌]*(?:اخیر|گذشته|پیش))"
 )
 _RECENT_DAYS_RE = re.compile(r"(?P<days>\d+)\s*روز[\s‌]*(?:اخیر|گذشته|پیش)")
@@ -1356,6 +1358,10 @@ class QuestionRouter:
                 start = _jalali_to_gregorian(previous_jy, previous_jm, 1)
             else:
                 start, end = current_start, today + timedelta(days=1)
+        elif kind == "rolling_week":
+            start, end = today - timedelta(days=7), today + timedelta(days=1)
+        elif kind == "rolling_month":
+            start, end = today - timedelta(days=30), today + timedelta(days=1)
         else:
             days_match = _RECENT_DAYS_RE.search(q)
             days = max(1, min(int(days_match.group("days")), 366)) if days_match else 1
@@ -2208,8 +2214,23 @@ class QuestionRouter:
             )
 
         if relative_range and has_subject:
-            # "تیکت‌های امروز را لیست کن" wants the rows, not only a count.
-            wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو")) and not any(
+            # Customer or owner ranking with date range
+            if any(t in q for t in _CUSTOMER_TERMS) and any(t in q for t in ("بیشترین", "بیش ترین", "کمترین", "کم ترین", "برتر", "برترین", "پرتیکت")):
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL,
+                    0.95,
+                    f"customer ranking with date range: {relative_range['date_kind']}",
+                    relative_range,
+                )
+            if any(t in q for t in _OWNER_TERMS) and any(t in q for t in ("بیشترین", "بیش ترین", "کمترین", "کم ترین", "برتر", "برترین")):
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_TOP_OWNERS_SQL,
+                    0.95,
+                    f"owner ranking with date range: {relative_range['date_kind']}",
+                    relative_range,
+                )
+            # "تیکت‌های امروز را لیست کن" or "۵ تیکت آخرش در فروردین" wants the rows, not only a count.
+            wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین")) and not any(
                 t in q for t in _COUNT_TERMS
             )
             if wants_list:
