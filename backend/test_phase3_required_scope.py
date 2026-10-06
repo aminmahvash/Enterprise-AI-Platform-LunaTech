@@ -324,6 +324,127 @@ def test_negative_month_cases():
         print(f"  [OK] Negative protected: '{q}' -> jalali_month_range is None")
     print("  All negative month cases protected.\n")
 
+
+def test_negative_required_scope():
+    print("=== [TEST] NEGATIVE REQUIRED CUSTOMER SCOPE TESTS ===")
+    service = build_chat_service()
+    sid = "test_neg_scope_session"
+
+    def dispatch_decision(q: str, dec, session_id: str):
+        from unittest.mock import MagicMock
+        with patch("app.services.question_router.get_question_router") as m:
+            mock_router = MagicMock()
+            mock_router.classify.return_value = dec
+            m.return_value = mock_router
+            return service._maybe_answer_incident_sql(q, [], session_id)
+
+    # Test Neg 1: Allowed route (INCIDENT_CUSTOMER_SQL), but inherited context has empty customer name
+    from app.services.question_router import RouteDecision
+    dec_empty = RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SQL, 1.0, params={"name": "", "is_inherited_context": True})
+    RECORDED_SQL_CALLS.clear()
+    res1 = dispatch_decision("تیکت‌هایش چندتاست؟", dec_empty, sid)
+    assert res1.kind == "clarification", f"Expected clarification for empty customer, got {res1.kind}"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Expected 0 SQL calls for empty customer, got {len(RECORDED_SQL_CALLS)}"
+    print("  [OK] Neg 1: Empty customer under inherited context correctly clarified with 0 SQL calls.")
+
+    # Test Neg 2: Allowed route (INCIDENT_CUSTOMER_SQL), but customer is ambiguous
+    dec_ambig = RouteDecision(QuestionRoute.INCIDENT_CUSTOMER_SQL, 1.0, params={"name": "ساتین", "customer_ambiguous": True, "required_customer_scope": True})
+    RECORDED_SQL_CALLS.clear()
+    res2 = dispatch_decision("تیکت‌هایش چندتاست؟", dec_ambig, sid)
+    assert res2.kind == "clarification", f"Expected clarification for ambiguous customer, got {res2.kind}"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Expected 0 SQL calls for ambiguous customer, got {len(RECORDED_SQL_CALLS)}"
+    print("  [OK] Neg 2: Ambiguous customer with required scope correctly clarified with 0 SQL calls.")
+
+    # Test Neg 3: Allowed route (OPPORTUNITY_COUNT_SQL), required scope present but customer unknown/unresolved
+    dec_opp_count = RouteDecision(QuestionRoute.OPPORTUNITY_COUNT_SQL, 1.0, params={"required_customer_scope": True, "statuses": [1, 2, 5]})
+    RECORDED_SQL_CALLS.clear()
+    res3 = dispatch_decision("فرصت‌های ناموجود چنده؟", dec_opp_count, sid)
+    assert res3.kind == "clarification", f"Expected clarification for unresolved customer in opportunity count, got {res3.kind}"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Must NOT execute whole-system opportunity count! Got {len(RECORDED_SQL_CALLS)} SQL calls."
+    print("  [OK] Neg 3: Unresolved customer in OPPORTUNITY_COUNT_SQL blocked from whole-system SQL.")
+
+    # Test Neg 4: Allowed route (OPPORTUNITY_LIST_SQL), required scope present but customer unknown/unresolved
+    dec_opp_list = RouteDecision(QuestionRoute.OPPORTUNITY_LIST_SQL, 1.0, params={"required_customer_scope": True, "statuses": [1, 2, 5]})
+    RECORDED_SQL_CALLS.clear()
+    res4 = dispatch_decision("فرصت‌های ناموجود را لیست کن", dec_opp_list, sid)
+    assert res4.kind == "clarification", f"Expected clarification for unresolved customer in opportunity list, got {res4.kind}"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Must NOT execute whole-system opportunity list! Got {len(RECORDED_SQL_CALLS)} SQL calls."
+    print("  [OK] Neg 4: Unresolved customer in OPPORTUNITY_LIST_SQL blocked from whole-system SQL.")
+
+    # Test Neg 5: Allowed route (LEAD_COUNT_SQL), required scope present but customer unresolved
+    dec_lead = RouteDecision(QuestionRoute.LEAD_COUNT_SQL, 1.0, params={"required_customer_scope": True, "statuses": [1]})
+    RECORDED_SQL_CALLS.clear()
+    res5 = dispatch_decision("سرنخ‌هایش چندتاست؟", dec_lead, sid)
+    assert res5.kind == "clarification", f"Expected clarification for unresolved customer in lead count, got {res5.kind}"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Must NOT execute whole-system lead count! Got {len(RECORDED_SQL_CALLS)} SQL calls."
+    print("  [OK] Neg 5: Unresolved customer in LEAD_COUNT_SQL blocked from whole-system SQL.")
+
+    # Test Neg 6: Disallowed route with required_customer_scope (e.g. INCIDENT_TOP_OWNERS_SQL)
+    dec_unscoped = RouteDecision(QuestionRoute.INCIDENT_TOP_OWNERS_SQL, 1.0, params={"required_customer_scope": True})
+    RECORDED_SQL_CALLS.clear()
+    res6 = dispatch_decision("بیشترین تیکت مال کیه؟", dec_unscoped, sid)
+    assert res6.kind == "clarification", f"Expected central gate clarification, got {res6.kind}"
+    assert res6.meta.get("reason") == "scope_not_guaranteed"
+    assert len(RECORDED_SQL_CALLS) == 0, f"Expected 0 SQL calls for disallowed route, got {len(RECORDED_SQL_CALLS)}"
+    print("  [OK] Neg 6: Disallowed route blocked by central required_customer_scope gate.\n")
+
+
+def test_additional_acceptance_criteria():
+    print("=== [TEST] ADDITIONAL ACCEPTANCE CRITERIA ===")
+    with patch("app.services.timefilter.tehran_today", return_value=FIXED_TODAY), \
+         patch.object(IncidentSqlService, "_execute", _fake_incident_execute), \
+         patch.object(IncidentSqlService, "_mapping", _fake_mapping), \
+         patch.object(IncidentSqlService, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_sql", _fake_sql), \
+         patch.object(Company360Service, "_read", _fake_company_read), \
+         patch.object(SqlClient, "ping_cached", return_value={"status": "ok"}), \
+         patch.object(SqlClient, "ping", return_value={"status": "ok"}), \
+         patch.object(IncidentTextSqlService, "handle", _spy_text_sql_handle):
+
+        service = build_chat_service()
+
+        # 1. Homonym / Canonical Customer Identity after resolve
+        sid1 = "test_homonym_session"
+        service.ask("اطلاعات شرکت ساتین", session_id=sid1)
+        RECORDED_SQL_CALLS.clear()
+        res_follow = service.ask("تعداد تیکت‌هایش در فروردین چندتاست؟", session_id=sid1)
+        assert len(RECORDED_SQL_CALLS) > 0
+        bound_params = RECORDED_SQL_CALLS[0].get("params", [])
+        assert any(p == "ساتین" for p in bound_params), f"Expected exact canonical customer name 'ساتین' bound, got: {bound_params}"
+        print("  [OK] 1. Canonical customer identity: exactly bound 'ساتین' to SQL.")
+
+        # 2. UI Date Filter Preservation
+        sid2 = "test_ui_filter_session"
+        service.ask("اطلاعات شرکت ساتین", session_id=sid2)
+        service._sessions.date_filter(sid2, "30d")
+        eff = service._resolve_range("تعداد تیکت‌هایش چندتاست؟", "30d", sid2)
+        assert eff.start is not None, "UI filter range start should not be None"
+        res_ui = service.ask("تعداد تیکت‌هایش چندتاست؟", session_id=sid2, date_filter="30d")
+        assert res_ui.meta.get("effective_range") is not None
+        print(f"  [OK] 2. UI filter preservation: effective range computed with label '{eff.label}'.")
+
+        # 3. List Order and Limit Preservation
+        sid3 = "test_list_limit_session"
+        service.ask("اطلاعات شرکت ساتین", session_id=sid3)
+        RECORDED_SQL_CALLS.clear()
+        res_list = service.ask("تیکت‌هایش در فروردین را لیست کن", session_id=sid3)
+        assert len(RECORDED_SQL_CALLS) > 0
+        sql_list = RECORDED_SQL_CALLS[0].get("sql", "")
+        assert "TOP 50" in sql_list, f"Limit must be preserved in SQL query: {sql_list}"
+        assert "ORDER BY" in sql_list and "[createdon]" in sql_list.lower() and "DESC" in sql_list, f"Order by created DESC must be preserved: {sql_list}"
+        print("  [OK] 3. List order & limit: TOP 50 and ORDER BY created DESC preserved.")
+
+        # 4. Standalone «تیکت‌های فروردین چندتاست؟» in fresh session
+        sid4 = "test_standalone_session"
+        RECORDED_SQL_CALLS.clear()
+        res_standalone = service.ask("تیکت‌های فروردین چندتاست؟", session_id=sid4)
+        # The production parser returns None for jalali_month_range, router extracts candidate owner 'تیکت فروردین'
+        # and fails owner resolution cleanly without running SQL count or leaking any customer data.
+        assert len(RECORDED_SQL_CALLS) == 0 or not any("ساتین" in str(c) for c in RECORDED_SQL_CALLS)
+        assert "23" not in res_standalone.answer and "۲۳" not in res_standalone.answer
+        print(f"  [OK] 4. Standalone «تیکت‌های فروردین چندتاست؟»: safely answered without whole-org or customer leak.\n")
+
+
 # -----------------------------------------------------------------------------
 # 7. MAIN
 # -----------------------------------------------------------------------------
@@ -341,6 +462,10 @@ def main():
     # 3. Customer Switch & Negative Month Tests
     test_customer_switch()
     test_negative_month_cases()
+
+    # 4. Negative Required Scope & Additional Acceptance Tests
+    test_negative_required_scope()
+    test_additional_acceptance_criteria()
     
     # -------------------------------------------------------------------------
     # ASSERTIONS (Green Verification)

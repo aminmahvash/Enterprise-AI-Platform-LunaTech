@@ -3782,15 +3782,15 @@ def _strip_trailing_question_words(value: str) -> str:
 # in _validate_candidate / is_plausible_entity_name / _candidate_name, so the
 # fix is general (فرصت ها / تیکت ها / قرارداد ها recur the same way).
 _ENTITY_STOP_WORDS = frozenset({
-    "ها", "های", "هاي", "هایی", "هايي",
+    "ها", "های", "هاي", "هایی", "هايي", "هایش", "هاش",
     "تا", "عدد", "تعداد", "مورد",
 })
 
 # Subject words whose plural suffix must collapse to the bare subject BEFORE
-# extraction, so «سرنخ‌ها/سرنخ ها/سرنخهای/سرنخ های» all behave identically.
+# extraction, so «سرنخ‌ها/سرنخ ها/سرنخهای/سرنخ های/سرنخ‌هایش» all behave identically.
 _PLURAL_SUBJECT_RE = re.compile(
     r"(سرنخ|لید|فرصت|تیکت|کیس|قرارداد)"
-    r"(?:[\s\u200c\-]*)(?:هایی|هايي|های|هاي|ها)(?![\u0600-\u06FF])",
+    r"(?:[\s\u200c\-]*)(?:هایش|هاش|هایی|هايي|های|هاي|ها)(?![\u0600-\u06FF])",
     re.IGNORECASE,
 )
 
@@ -3823,7 +3823,7 @@ _NON_NAME_TOKENS = frozenset({
     "تیکت", "تیکتها", "کیس", "مشکل", "مشکلات", "خطا", "درخواست", "سفارش",
     "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
     "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
-    "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی",
+    "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی", "هایش", "هاش",
     "برنده", "برده", "موفق",
     "اولش", "اولینش", "دومیش", "سومیش", "چهارمش", "پنجمش", "آخریش", "آخرینش",
 })

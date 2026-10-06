@@ -2925,6 +2925,7 @@ class ChatService:
         # If the question is bound to a customer scope (e.g. inherited context from anaphoric
         # follow-up or explicit required scope), fail closed if the route's query builder
         # cannot guarantee customer scope. Never fall back to whole-organization count or unscoped SQL.
+        rid = request_id or ""
         has_required_customer_scope = bool(
             (decision.params or {}).get("is_inherited_context")
             or (decision.params or {}).get("required_customer_scope")
@@ -2957,6 +2958,51 @@ class ChatService:
                         "source_type": "incident_sql",
                         "query_executed": False,
                         "reason": "scope_not_guaranteed",
+                        "route": decision.route.value,
+                    },
+                    session_id=session_id,
+                )
+
+            # Check if customer scope is explicitly missing or marked ambiguous in params:
+            _req_name = str((decision.params or {}).get("name") or "").strip()
+            _is_ambiguous = bool(
+                (decision.params or {}).get("customer_ambiguous")
+                or (decision.params or {}).get("ambiguous")
+            )
+            if (decision.params or {}).get("is_inherited_context") and not _req_name:
+                logger.warning(
+                    "[REQUIRED_SCOPE_GUARD] Execution blocked: route=%s request_id=%s reason=missing_customer_identity",
+                    decision.route.value,
+                    rid or "-",
+                )
+                return ChatResult(
+                    answer="مشتری مشخصی برای این درخواست در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={
+                        "source_type": "incident_sql",
+                        "query_executed": False,
+                        "reason": "missing_customer_identity",
+                        "route": decision.route.value,
+                    },
+                    session_id=session_id,
+                )
+            if _is_ambiguous:
+                logger.warning(
+                    "[REQUIRED_SCOPE_GUARD] Execution blocked: route=%s request_id=%s reason=customer_ambiguous",
+                    decision.route.value,
+                    rid or "-",
+                )
+                return ChatResult(
+                    answer="نام مشتری در این درخواست مشخص یا یکتا نیست. لطفاً نام دقیق شرکت را ذکر کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={
+                        "source_type": "incident_sql",
+                        "query_executed": False,
+                        "reason": "customer_ambiguous",
                         "route": decision.route.value,
                     },
                     session_id=session_id,
@@ -3426,7 +3472,14 @@ class ChatService:
                     resolution = False
                 else:
                     kind, name, resolution = service.resolve_entity(question)
-                if kind == "none" or not name:
+                if has_required_customer_scope and (kind != "customer" or not name or resolution == "ambiguous"):
+                    answer = "مشتری مشخصی برای این درخواست یافت نشد یا نام مشتری مبهم است. لطفاً نام دقیق مشتری را مشخص کنید."
+                    table = {"columns": [], "rows": []}
+                    meta = {"source_type": "incident_sql", "query_executed": False,
+                            "reason": "customer_unresolved_or_ambiguous",
+                            "topic_change": {"outcome": "customer_not_found", "attempted": name or ""}}
+                    return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
+                elif kind == "none" or not name:
                     answer = format_customer_answer(name or "؟", [])
                     table = {"columns": [], "rows": []}
                     meta = {"source_type": "incident_sql", "query_executed": False,
@@ -3502,6 +3555,15 @@ class ChatService:
                             extracted = service.extract_entity_candidate(question)
                             name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
                         if not name:
+                            if has_required_customer_scope:
+                                return ChatResult(
+                                    answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام مشتری را مشخص کنید.",
+                                    kind="clarification",
+                                    sources=[],
+                                    table={"columns": [], "rows": []},
+                                    meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                    session_id=session_id,
+                                )
                             # Whole-system count with status filter
                             count, meta = service.count_opportunities(statuses, range_start, range_end)
                             meta = {**meta, **_table_status_meta(params)}
@@ -3683,6 +3745,15 @@ class ChatService:
                     statuses = params.get("statuses")
                     _list_limit = _dom_limit if _dom_action == "latest" else service.extract_limit(question, default=10)
                     if kind == "none" or not name:
+                        if has_required_customer_scope:
+                            return ChatResult(
+                                answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام مشتری را مشخص کنید.",
+                                kind="clarification",
+                                sources=[],
+                                table={"columns": [], "rows": []},
+                                meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                session_id=session_id,
+                            )
                         # Whole-system list with status filter
                         rows, meta = service.list_opportunities(statuses, _list_limit, range_start, range_end)
                         meta = {**meta, **_table_status_meta(params)}
@@ -3822,6 +3893,15 @@ class ChatService:
                         name = _ref_forced_lead
                     statuses = params.get("statuses")
                     if not name:
+                        if has_required_customer_scope:
+                            return ChatResult(
+                                answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام مشتری را مشخص کنید.",
+                                kind="clarification",
+                                sources=[],
+                                table={"columns": [], "rows": []},
+                                meta={"source_type": "lead_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                session_id=session_id,
+                            )
                         # Whole-system count with status filter
                         count, meta = service.count_leads(statuses, range_start, range_end)
                         meta = {**meta, **_table_status_meta(params)}
@@ -3964,6 +4044,15 @@ class ChatService:
                                         "domain_operation": params.get("operation"),
                                         "retrieval_range": {"start": range_start, "end": range_end}}
                     if not name:
+                        if has_required_customer_scope:
+                            return ChatResult(
+                                answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام مشتری را مشخص کنید.",
+                                kind="clarification",
+                                sources=[],
+                                table={"columns": [], "rows": []},
+                                meta={"source_type": "lead_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                session_id=session_id,
+                            )
                         # Whole-system list with status filter
                         rows, meta = service.list_leads(statuses, _list_limit, range_start, range_end)
                         meta = {**meta, **_table_status_meta(params), **_domain_meta}
