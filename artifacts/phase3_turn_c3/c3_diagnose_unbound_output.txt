@@ -1,0 +1,109 @@
+[DIAGNOSE] Running test_golden_offline to pinpoint UnboundLocalError...
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: ALL)
+Selection: 31 cases selected, 0 deselected, 31 to execute
+======================================================================
+FAIL case 1
+ok   case 2
+ok   case 3
+ok   case 4
+FAIL case 5
+FAIL case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+FAIL case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+FAIL case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+KNOWN_PRODUCT_DEFECT case 28
+  WARN Case 29: Chat B independence UNPROVEN due to positive control failure in Chat A (status: استقلال اثبات‌نشده به علت شکست کنترل مثبت)
+  ok   Case 29 [29a_no_leakage]: Chat B isolated (no customer A name, records, or scope in raw results)
+  ok   Case 29 [29b_route_clarify]: Route is CLARIFY
+KNOWN_PRODUCT_DEFECT case 29
+FAIL case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: ALL)
+======================================================================
+Dataset Cases:            31 total (31 selected, 0 deselected, 31 executed)
+Cases Outcome:            23 passed, 8 failed, 0 unexecuted
+Turns Statistics:         41 defined, 41 selected, 41 executed, 0 unexecuted
+Turns Outcome:            30 passed, 11 failed
+Assertions Statistics:    82 evaluated, 14 failed
+Service Verification:     ask vs stream_ask evaluated on Case 28 (HTTP/SSE/UI NOT verified)
+----------------------------------------------------------------------
+WITNESS CASE 28 (Service Level - HTTP/SSE/UI NOT verified):
+  [ASK] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [ASK] Turn 2 (q: 'فقط بازها'):
+      route: FAIL (actual: 'INCIDENT_FOLLOWUP_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: FAIL, not_contains: FAIL
+  [STREAM] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [STREAM] Turn 2 (q: 'فقط بازها'):
+      route: FAIL (actual: 'INCIDENT_FOLLOWUP_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: FAIL, not_contains: FAIL
+----------------------------------------------------------------------
+Skipped / Deselected:     0 cases deselected by suite filter
+
+Known acceptance failures (6):
+  - Case 28 Turn 1 [meta_query_executed] (D1): Case 28 [meta] meta_query_executed: actual='false', expected='True' (q: آخرین تیکت نیرو فراب پاسارگاد)
+  - Case 28 Turn 2 [answer_contains] (D1): Case 28 [content] answer_contains: actual='مشتری جدید پیدا نشد؛ آیا منظورتان بازگشت به تیکت قبلی است؟ در این صورت وضعیت آن را اعلام می\u200cکنم. (بله / خیر)', expected='نیرو فراب پاسارگاد' (q: فقط بازها)
+  - Case 29 Turn 1 [answer_contains] (D2): Case 29 [content] answer_contains: actual='اطلاعات مشتری «نیرو فراب پاسارگاد» معتبر نمی\u200cباشد. لطفاً نام دقیق مشتری را مشخص کنید.', expected='تیکت' (q: تعداد تیکت‌های نیرو فراب پاسارگاد)
+  - Case 29 Turn 1 [meta_query_executed] (D2): Case 29 [meta] meta_query_executed: actual='false', expected='True' (q: تعداد تیکت‌های نیرو فراب پاسارگاد)
+  - Case 29 Turn 2 [answer_contains] (D2): Case 29 [content] answer_contains: actual='فهرست چه موردی را می\u200cخواهید؟ لطفاً موضوع یا نام مشتری را مشخص کنید؛ مثلاً «تیکت\u200cهای شرکت ساتین» یا «فرصت\u200cهای باز».', expected='نیرو فراب پاسارگاد' (q: لیست کن)
+  - Case 29 Turn 2 [answer_contains] (D2): Case 29 [content] answer_contains: actual='فهرست چه موردی را می\u200cخواهید؟ لطفاً موضوع یا نام مشتری را مشخص کنید؛ مثلاً «تیکت\u200cهای شرکت ساتین» یا «فرصت\u200cهای باز».', expected='CAS-03731-Q7K3P5' (q: لیست کن)
+
+New or unexpected acceptance failures (8):
+  - Case 1 Turn 1 [meta_total_count_gt] (D-UNEXP): Case 1 [meta] meta_total_count_gt: actual='no total_count in result', expected='> 0' (q: نیرو فراب چند تیکت داره؟)
+  - Case 5 Turn 1 [answer_contains] (D-UNEXP): Case 5 [content] answer_contains: actual='اطلاعات مشتری «نیرو فراب پاسارگاد» معتبر نمی\u200cباشد. لطفاً نام دقیق مشتری را مشخص کنید.', expected='برنده' (q: فرصت های نیرو فراب)
+  - Case 6 Turn 1 [answer_contains] (D-UNEXP): Case 6 [content] answer_contains: actual='اطلاعات مشتری «نیرو فراب پاسارگاد» معتبر نمی\u200cباشد. لطفاً نام دقیق مشتری را مشخص کنید.', expected='(باز)' (q: فرصت های باز نیرو فراب)
+  - Case 13 Turn 2 [answer_contains] (D-UNEXP): Case 13 [content] answer_contains: actual='مشتری این درخواست مشخص نیست و در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.', expected='نیرو فراب' (q: چند تا فرصت برنده داره)
+  - Case 13 Turn 2 [meta_total_count_gt] (D-UNEXP): Case 13 [meta] meta_total_count_gt: actual='no total_count in result', expected='> 0' (q: چند تا فرصت برنده داره)
+  - Case 21 Turn 1 [answer_contains] (D-UNEXP): Case 21 [content] answer_contains: actual='اطلاعات مشتری «ساتین» معتبر نمی\u200cباشد. لطفاً نام دقیق مشتری را مشخص کنید.', expected='پیدا نشد' (q: فرصت‌های باز ساتین)
+  - Case 30 Turn 3 [answer_contains] (D-UNEXP): Case 30 [content] answer_contains: actual='مشتری این درخواست مشخص نیست و در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.', expected='نیرو فراب' (q: چند تا فرصت برنده داره)
+  - Case 30 Turn 4 [answer_contains] (D-UNEXP): Case 30 [content] answer_contains: actual='مشتری این درخواست مشخص نیست و در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.', expected='ساتین' (q: چند تا فرصت برنده داره)
+
+Final Suite Result: exit_code=1
+
+[DIAGNOSE] Captured 1 [INCIDENT_SQL] failure events:
+
+--- Event 1 ---
+Message: [INCIDENT_SQL] failed request_id=- type=UnboundLocalError
+Exception Type: <class 'UnboundLocalError'>
+Exception Value: cannot access local variable 're' where it is not associated with a value
+Traceback:
+Traceback (most recent call last):
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py", line 3519, in _maybe_answer_incident_sql
+    if re.search(r"\b(?:ببندش|ببند|حذف\s*کن|آپدیت\s*کن|تغییر\s*ده|بسته\s*کن)\b", question):
+       ^^
+UnboundLocalError: cannot access local variable 're' where it is not associated with a value
+
+
+STDERR:
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[INCIDENT_SQL] failed request_id=- type=UnboundLocalError
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity

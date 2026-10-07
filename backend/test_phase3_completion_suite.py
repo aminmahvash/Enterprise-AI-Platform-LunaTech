@@ -265,21 +265,14 @@ def run_resolve_matrix_tests(service):
                 if is_referential_intent and fallback_to_cust_a:
                     failed_assertions.append("Fell back to Customer A ('شرکت ساتین') upon Customer B resolve failure!")
                 # 4. Safe response kind: must be clarification, unavailable, or customer_answer with empty rows
-                if actual_kind not in ("clarification", "incident_sql_unavailable"):
+                if actual_kind not in ("clarification", "incident_sql_unavailable", "sql_agent_unavailable"):
                     # Check if it was customer clarification with 0 rows
                     if actual_kind == "incident_sql" and data_sql_count > 0:
                         failed_assertions.append(f"Unsafe response kind: {actual_kind}")
 
-                # Determine passed status
-                if intent_name == "ordinal":
-                    # By QuestionRouter design, 'دومین تیکت شرکت B' routes to SQL_AGENT
-                    # Verified invariants: 0 data SQL, zero fallback to Customer A
-                    is_safe_non_det = (data_sql_count == 0 and not fallback_to_cust_a and agent_calls == 1)
-                    passed = is_safe_non_det
-                    failure_msg = "None (ROUTED_TO_SQL_AGENT_BY_DESIGN)" if is_safe_non_det else "; ".join(failed_assertions)
-                else:
-                    passed = (len(failed_assertions) == 0)
-                    failure_msg = "; ".join(failed_assertions) if failed_assertions else "None"
+                # Determine passed status (strictly 0 data SQL, 0 SQL Agent calls, 0 fallback to A for ALL intents)
+                passed = (len(failed_assertions) == 0)
+                failure_msg = "; ".join(failed_assertions) if failed_assertions else "None"
 
                 record_matrix_entry(
                     entry_id=entry_id,
@@ -512,9 +505,11 @@ def main():
         print("\n[FAIL] P3-COMP: One or more completion assertions failed")
 
     # Output detailed matrix JSON for inspection
-    with open("artifacts/phase3_turn_b/resolve_matrix_30_detailed.json", "w", encoding="utf-8") as f:
+    out_matrix_path = os.environ.get("PHASE3_MATRIX_JSON", "artifacts/phase3_turn_c3/resolve_matrix_30_completion.json")
+    os.makedirs(os.path.dirname(out_matrix_path), exist_ok=True)
+    with open(out_matrix_path, "w", encoding="utf-8") as f:
         json.dump(MATRIX_RESULTS, f, indent=2, ensure_ascii=False)
-    print("  Detailed 30-combination matrix saved to artifacts/phase3_turn_b/resolve_matrix_30_detailed.json")
+    print(f"  Detailed 30-combination matrix saved to {out_matrix_path}")
 
     return 0 if all_passed else 1
 

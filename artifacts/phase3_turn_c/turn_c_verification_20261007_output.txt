@@ -1,0 +1,79 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 TURN C COMPREHENSIVE VERIFICATION SUITE
+================================================================================
+
+================================================================================
+TURN C TEST EXECUTION REPORT
+================================================================================
+
+[PASS] C1-NONE: حل‌نشدن مشتری (status=none): مسدودسازی قطعی، ۰ کوئری داده، ۰ SQL Agent و بدون fallback نام
+       Input:            تعداد تیکت‌ها | لیست تیکت‌ها | آخرین تیکت شرکت موهوم ناشناخته
+       Context:          Resolver returns status='none'
+       Expectation:      kind='clarification', query_executed=False, data_sql=0, sql_agent=0
+       Actual:           kinds=['clarification', 'clarification', 'clarification'], data_sql=0, agent=0
+       Failed Assertion: None
+       Details:          No LIKE fallback executed; complete fail-closed behavior.
+
+[PASS] C2-EXCEPTION: خطای سیستمی در resolve مشتری: خروج امن fail-closed با ۰ کوئری داده و ۰ SQL Agent
+       Input:            تعداد تیکت‌ها | لیست تیکت‌های شرکت ساتین (با بروز خطای CRM)
+       Context:          Resolver throws RuntimeError('CRM Gateway Connection Timeout')
+       Expectation:      kind in (incident_sql_unavailable, clarification), data_sql=0, agent=0
+       Actual:           kinds=['incident_sql_unavailable', 'incident_sql_unavailable'], data_sql=0, agent=0
+       Failed Assertion: None
+       Details:          Verified system gracefully aborts without leaking data or attempting fallback.
+
+[PASS] C3-MALFORMED: شناسه مشتری ناقص/خالی (empty account_id): رد ساختاری و عدم اجرای SQL
+       Input:            تعداد تیکت‌های شرکت ساتین چندتاست؟ (با بازگشت account_id='')
+       Context:          Resolver status='unique' but account_id is empty string
+       Expectation:      kind='clarification', data_sql=0
+       Actual:           kind=clarification, data_sql=0
+       Failed Assertion: None
+       Details:          Strict validation correctly detected missing identifier and rejected query.
+
+[PASS] C4-SQL-AGENT-GUARD: گارد ساختاری SQL Agent: جلوگیری از انتقال درخواست مشتری حل‌نشده به SQL Agent
+       Input:            لیست تیکت‌های شرکت موهوم با اولویت بالا و وضعیت باز را استخراج کن
+       Context:          Customer 'شرکت موهوم' fails canonical resolution (status='none')
+       Expectation:      Blocked with clarification BEFORE SQL Agent dispatch; sql_agent_calls=0
+       Actual:           res_kind=clarification, sql_agent_calls=0, data_sql=0
+       Failed Assertion: None
+       Details:          Zero LLM / Text-to-SQL invocations on unresolved customer request.
+
+[PASS] C5-CONTEXT-ISOLATION: ایزولاسیون کانتکست سشن: شکست مشتری B نباید به مشتری A فالبک داده یا داده نشت دهد
+       Input:            Turn 1: ساتین -> Turn 2: شرکت موهوم -> Turn 3: آخرین تیکتش
+       Context:          Seeded Customer A, followed by failing Customer B
+       Expectation:      Turn 2 blocked fail-closed; Turn 3 does not conflate B with A; 0 data SQL in Turn 2
+       Actual:           T1_kind=incident_sql, T2_kind=clarification, T2_sql=0, T3_safe=True
+       Failed Assertion: None
+       Details:          Verified strict conversational boundary and zero cross-contamination.
+
+[PASS] C6-DEEP-DEFENSE: دفاع در عمق لایه SQL: پرتاب خطای صریح ValueError در صورت فراخوانی بدون شناسه مشتری
+       Input:            Direct calls to IncidentSqlService methods with customer_id=None
+       Context:          SQL service mapping contains 'customer_id' column
+       Expectation:      All 5 methods throw ValueError('customer_id is required...') instead of generating name LIKE SQL
+       Actual:           Caught 5/5 expected ValueError exceptions
+       Failed Assertion: None
+       Details:          Verified IncidentSqlService will never execute name LIKE fallback when customer_id is missing.
+
+[PASS] C7-POSITIVE-CANONICAL: کنترل مثبت: اجرای صحیح و پارامتری با شناسه کانونیکال (CustomerId GUID) برای مشتری معتبر
+       Input:            تعداد تیکت‌های شرکت ساتین چندتاست؟
+       Context:          Valid customer 'شرکت ساتین' resolves to SATIN_ID
+       Expectation:      kind='incident_sql', data_sql=1, CustomerId parameter bound to SATIN_ID
+       Actual:           kind=incident_sql, data_sql=1, bound_guid=True
+       Failed Assertion: None
+       Details:          Executed SQL: SELECT COUNT(*) AS [total_count] FROM incident WHERE [CustomerId] = ? AND [CustomerIdType] = ?; params: ['11111111-2222-3333-4444-555555555555', 1]
+
+--------------------------------------------------------------------------------
+Total Turn C Cases:       7
+Total Passed:             7
+Total Failed:             0
+Total Errors:             0
+Offline Suite Violations: 0
+--------------------------------------------------------------------------------
+
+SUITE RESULT: ALL TURN C VERIFICATION CASES PASSED GREEN.
+
+STDERR:
+Canonical resolution failed for 'ساتین': CRM Gateway Connection Timeout
+Canonical resolution failed for 'ساتین': CRM Gateway Connection Timeout
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity

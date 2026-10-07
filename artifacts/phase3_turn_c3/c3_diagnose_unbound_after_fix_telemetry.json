@@ -1,0 +1,68 @@
+{
+  "execution_id": "c3_diagnose_unbound_after_fix",
+  "timing": {
+    "start_utc": "2026-10-07T11:37:29.309943+00:00",
+    "end_utc": "2026-10-07T11:37:34.240493+00:00"
+  },
+  "environment": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "python_version": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+    "python_executable": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+    "cwd": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "argv": [
+      "backend\\run_phase3_audit_wrapper.py",
+      "--target-script",
+      "backend\\test_diagnose_unbound.py",
+      "--target-cwd",
+      "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "--artifacts-dir",
+      "artifacts\\phase3_turn_c3",
+      "--output-prefix",
+      "c3_diagnose_unbound_after_fix"
+    ],
+    "cmd": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "backend\\test_diagnose_unbound.py"
+    ]
+  },
+  "git_before": {
+    "head": "537e3c5cc8e6bea1c8b2225791cc44250823a222",
+    "branch": "fix/phase3-required-scope",
+    "status": "M backend/app/services/chat_service.py\n M backend/app/services/incident_sql.py\n M backend/test_phase3_completion_suite.py\n?? artifacts/phase3_turn_c/\n?? artifacts/phase3_turn_c2/\n?? artifacts/phase3_turn_c3/\n?? artifacts/sales_demo_stats.json\n?? artifacts/sales_demo_stats.md\n?? artifacts/snapshot_pre_c2/\n?? artifacts/snapshot_pre_c3_20261007_1505/\n?? backend/test_diagnose_unbound.py\n?? backend/test_phase3_turn_c.py\n?? backend/test_phase3_turn_c2.py\n?? chat_service.py\n?? incident_sql.py\n?? scripts/sales_demo_stats.py\n?? temp_today.txt\n?? test_golden_offline.py\n?? test_phase3_completion_suite.py\n?? test_phase3_turn_c2.py"
+  },
+  "git_after": {
+    "head": "537e3c5cc8e6bea1c8b2225791cc44250823a222",
+    "branch": "fix/phase3-required-scope",
+    "status": "M backend/app/services/chat_service.py\n M backend/app/services/incident_sql.py\n M backend/test_phase3_completion_suite.py\n?? artifacts/phase3_turn_c/\n?? artifacts/phase3_turn_c2/\n?? artifacts/phase3_turn_c3/\n?? artifacts/sales_demo_stats.json\n?? artifacts/sales_demo_stats.md\n?? artifacts/snapshot_pre_c2/\n?? artifacts/snapshot_pre_c3_20261007_1505/\n?? backend/test_diagnose_unbound.py\n?? backend/test_phase3_turn_c.py\n?? backend/test_phase3_turn_c2.py\n?? chat_service.py\n?? incident_sql.py\n?? scripts/sales_demo_stats.py\n?? temp_today.txt\n?? test_golden_offline.py\n?? test_phase3_completion_suite.py\n?? test_phase3_turn_c2.py"
+  },
+  "file_hashes": {
+    "target_script": {
+      "path": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_diagnose_unbound.py",
+      "sha256": "3a4b2fce71303301995689f3f1d5e8d7bf4deccc2255e13bfbee1b5ea1f393ab"
+    },
+    "reproduce_harness": {
+      "path": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_phase3_step1_reproduce.py",
+      "sha256": "8509a4d3a21bee01a32de3d954964a6aa7122c85d206bc998fd6a8046f6a0172"
+    },
+    "test_golden": {
+      "path": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_golden.py",
+      "sha256": "ca14a96cfca5cf934fc1efa5dd30e0b06592bdca546b5b8a2e67c0fcd5c45558"
+    },
+    "test_golden_offline": {
+      "path": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_golden_offline.py",
+      "sha256": "572cde08ce821b58d0a504a59a27affffe0663f011a9cfc1d0f5fdecd8b7aefc"
+    }
+  },
+  "process": {
+    "exit_code": 0,
+    "chat_service_file": "UNKNOWN"
+  },
+  "summary": {
+    "passes": 0,
+    "fails": 0,
+    "errors": 0,
+    "blocked": 0,
+    "offline_violations": 0,
+    "passed_clean": true
+  }
+}

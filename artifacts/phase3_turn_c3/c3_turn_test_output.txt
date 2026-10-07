@@ -1,0 +1,45 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 TURN C3 AUDIT & REGRESSION SUITE
+================================================================================
+
+--- Test 1: Canonical GUID Identity Normalization Contract ---
+  [PASS] uuid.UUID object: input=UUID('11111111-2222-3333-4444-555555555555') -> norm='11111111-2222-3333-4444-555555555555', valid=True
+  [PASS] Lowercase 36-char string: input='11111111-2222-3333-4444-555555555555' -> norm='11111111-2222-3333-4444-555555555555', valid=True
+  [PASS] Uppercase 36-char string: input='11111111-2222-3333-4444-555555555555' -> norm='11111111-2222-3333-4444-555555555555', valid=True
+  [PASS] Braced 38-char string: input='{11111111-2222-3333-4444-555555555555}' -> norm='11111111-2222-3333-4444-555555555555', valid=True
+  [PASS] 32-char hex string: input='11111111222233334444555555555555' -> norm='11111111-2222-3333-4444-555555555555', valid=True
+  [PASS] Legacy prefix ACC-* rejected: input='ACC-NIROO' -> norm=None, valid=False
+  [PASS] Legacy prefix ACC-SATIN rejected: input='ACC-SATIN' -> norm=None, valid=False
+  [PASS] Empty string rejected: input='' -> norm=None, valid=False
+  [PASS] None rejected: input=None -> norm=None, valid=False
+  [PASS] Malformed string rejected: input='invalid-guid-not-hex-at-all!!' -> norm=None, valid=False
+  [PASS] Integer rejected: input=12345678 -> norm=None, valid=False
+
+--- Test 2: Multi-turn Session Scope Isolation & No-Leak Contract ---
+  [Turn 1] Session c3_multi_turn_None_856c33: q='تیکت‌های ساتین را لیست کن' -> kind=incident_sql, passed=True
+  [Turn 2] Session c3_multi_turn_None_856c33 (Fault: None): q='آخرین تیکت شرکت موهوم ناشناخته' -> kind=clarification, data_sql=0, agent_calls=0, leak_A=False, passed=True
+  [Turn 3] Session c3_multi_turn_None_856c33: q='تیکت‌های ساتین را نمایش بده' -> kind=incident_sql, has_satin=True, passed=True
+  [Turn 1] Session c3_multi_turn_ambiguous_578fc0: q='تیکت‌های ساتین را لیست کن' -> kind=incident_sql, passed=True
+  [Turn 2] Session c3_multi_turn_ambiguous_578fc0 (Fault: ambiguous): q='آخرین تیکت شرکت البرز' -> kind=clarification, data_sql=0, agent_calls=0, leak_A=False, passed=True
+  [Turn 3] Session c3_multi_turn_ambiguous_578fc0: q='تیکت‌های ساتین را نمایش بده' -> kind=incident_sql, has_satin=True, passed=True
+  [Turn 1] Session c3_multi_turn_exception_5f9a88: q='تیکت‌های ساتین را لیست کن' -> kind=incident_sql, passed=True
+  [Turn 2] Session c3_multi_turn_exception_5f9a88 (Fault: exception): q='آخرین تیکت شرکت الف ارور' -> kind=incident_sql_unavailable, data_sql=0, agent_calls=0, leak_A=False, passed=True
+  [Turn 3] Session c3_multi_turn_exception_5f9a88: q='تیکت‌های ساتین را نمایش بده' -> kind=incident_sql, has_satin=True, passed=True
+
+--- Test 3: Positive Controls for latest, ordinal, and deterministic tie-breaking ---
+  [Latest] q='آخرین تیکت شرکت ساتین': has_sql=True, used_guid=True, passed=True
+  [Ordinal] q='تیکت دوم' (after seed): kind=incident_sql, passed=True
+
+--- Test 4: General Questions Pre-Dispatch Guard Non-Blocking ---
+  [PASS] GREETING / GENERAL greeting: q='سلام، وقت بخیر' -> kind=clarification, falsely_blocked=False
+  [PASS] CAPABILITY general inquiry: q='چه کارهایی می‌توانی انجام بدهی؟' -> kind=general, falsely_blocked=False
+  [PASS] SYSTEM overview: q='سامانه چه امکاناتی دارد؟' -> kind=clarification, falsely_blocked=False
+
+================================================================================
+C3 SUITE TOTAL: 19 PASSED / 0 FAILED (Total: 19)
+================================================================================
+Detailed C3 results saved to: c:\Lunatech\Enterprise-AI-Platform-LunaTech\artifacts\phase3_turn_c3\c3_turn_test_results.json
+
+STDERR:
+Canonical resolution failed for 'الف ارور': Simulated CRM timeout for الف ارور

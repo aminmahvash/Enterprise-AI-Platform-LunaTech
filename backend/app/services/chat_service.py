@@ -1124,9 +1124,12 @@ def _push_recent_customer(context: dict, name: str | None, limit: int = 5, custo
     name = (name or "").strip()
     if not name:
         return
+    from app.services.incident_sql import normalize_canonical_guid
+    if customer_id:
+        customer_id = normalize_canonical_guid(customer_id)
     existing_cust = (context.get("customer") or {}) if isinstance(context.get("customer"), dict) else {}
     if not customer_id and existing_cust.get("name") == name and existing_cust.get("id"):
-        customer_id = existing_cust.get("id")
+        customer_id = normalize_canonical_guid(existing_cust.get("id"))
     if customer_type is None and existing_cust.get("name") == name and "type" in existing_cust:
         customer_type = existing_cust.get("type")
     recent = [c for c in (context.get("recent_customers") or []) if (c.get("name") or "") != name]
@@ -1337,7 +1340,10 @@ def _session_customer_id(ctx: dict | None) -> str | None:
     """Current customer ID focus of the session (see _push_recent_customer)."""
     current = ((ctx or {}).get("customer") or {})
     cid = current.get("id")
-    return str(cid).strip() if cid else None
+    if not cid:
+        return None
+    from app.services.incident_sql import normalize_canonical_guid
+    return normalize_canonical_guid(cid)
 
 
 def _session_customer_type(ctx: dict | None) -> int | None:
@@ -2240,6 +2246,9 @@ class ChatService:
             elif route is QuestionRoute.SQL_AGENT:
                 if self._cancel_requested(cancel_event):
                     return self._cancelled_result(session_id, rid)
+                guard_result = self._guard_sql_agent_dispatch(question, session_id, rid)
+                if guard_result is not None:
+                    return guard_result
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
@@ -2613,6 +2622,239 @@ class ChatService:
         "empty_sql",
     })
 
+    def _resolve_customer_canonical_strict(
+        self,
+        name: str,
+        session_id: str = "",
+        route_val: str = "",
+        source_type: str = "incident_sql",
+    ) -> tuple[bool, str | None, str | None, int | None, ChatResult | None]:
+        """Strict canonical customer resolver allowlist.
+
+        Returns (is_valid, customer_id, canonical_name, customer_type, terminal_result).
+        Accepts ONLY outcome['status'] == 'unique' with a non-empty string GUID.
+        All other outcomes (ambiguous, none, malformed, exception) fail closed immediately
+        with zero data SQL execution.
+        """
+        cand_name = (name or "").strip()
+        if not cand_name:
+            res = ChatResult(
+                answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام دقیق مشتری را مشخص کنید.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": source_type,
+                    "query_executed": False,
+                    "reason": "customer_not_found",
+                    "route": route_val,
+                    "topic_change": {"outcome": "customer_not_found", "attempted": ""},
+                },
+                session_id=session_id,
+            )
+            return False, None, None, None, res
+
+        try:
+            from app.services.company_360 import Company360Service
+            outcome = Company360Service(self._settings).resolve_account_canonical(cand_name)
+        except Exception as exc:
+            logger.warning("Canonical resolution failed for %r: %s", cand_name, exc)
+            res = ChatResult(
+                answer=f"امکان دسترسی به اطلاعات مشتری «{cand_name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
+                kind="incident_sql_unavailable",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": source_type,
+                    "query_executed": False,
+                    "reason": "customer_resolve_error",
+                    "route": route_val,
+                    "topic_change": {"outcome": "customer_resolve_error", "attempted": cand_name},
+                },
+                session_id=session_id,
+            )
+            return False, None, None, None, res
+
+        if not isinstance(outcome, dict):
+            res = ChatResult(
+                answer=f"اطلاعات مشتری «{cand_name}» معتبر نمی‌باشد. لطفاً نام دقیق مشتری را مشخص کنید.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": source_type,
+                    "query_executed": False,
+                    "reason": "customer_resolve_malformed",
+                    "route": route_val,
+                    "topic_change": {"outcome": "customer_not_found", "attempted": cand_name},
+                },
+                session_id=session_id,
+            )
+            return False, None, None, None, res
+
+        status = outcome.get("status")
+        if status == "ambiguous":
+            res = ChatResult(
+                answer=f"چند حساب کاربری با نام «{cand_name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": source_type,
+                    "query_executed": False,
+                    "reason": "customer_ambiguous",
+                    "route": route_val,
+                    "topic_change": {"outcome": "customer_ambiguous", "attempted": cand_name},
+                },
+                session_id=session_id,
+            )
+            return False, None, None, None, res
+
+        if status == "none":
+            res = ChatResult(
+                answer=f"حساب کاربری یا مشتری با نام «{cand_name}» یافت نشد. لطفاً نام دقیق مشتری را بررسی کنید.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": source_type,
+                    "query_executed": False,
+                    "reason": "customer_not_found",
+                    "route": route_val,
+                    "topic_change": {"outcome": "customer_not_found", "attempted": cand_name},
+                },
+                session_id=session_id,
+            )
+            return False, None, None, None, res
+
+        if status == "unique":
+            acct = outcome.get("account")
+            if isinstance(acct, dict):
+                cust_id = acct.get("account_id") or acct.get("id")
+                from app.services.incident_sql import normalize_canonical_guid
+                norm_id = normalize_canonical_guid(cust_id)
+                if norm_id:
+                    canonical_name = str(acct.get("name") or cand_name).strip()
+                    # Customer type 1 = Account according to Company360Service contract
+                    # (Dynamics CRM Account entity type code 1).
+                    return True, norm_id, canonical_name, 1, None
+
+        # Any malformed or unrecognized status is rejected fail-closed
+        res = ChatResult(
+            answer=f"اطلاعات مشتری «{cand_name}» معتبر نمی‌باشد. لطفاً نام دقیق مشتری را مشخص کنید.",
+            kind="clarification",
+            sources=[],
+            table={"columns": [], "rows": []},
+            meta={
+                "source_type": source_type,
+                "query_executed": False,
+                "reason": "customer_unrecognized_status",
+                "route": route_val,
+                "topic_change": {"outcome": "customer_not_found", "attempted": cand_name},
+            },
+            session_id=session_id,
+        )
+        return False, None, None, None, res
+
+    def _guard_sql_agent_dispatch(
+        self,
+        question: str,
+        session_id: str = "",
+        rid: str = "",
+    ) -> ChatResult | None:
+        """Pre-dispatch guard for SQL_AGENT before calling _maybe_answer_sql_agent.
+
+        Enforces:
+        1. Explicit customer entity in question -> strict canonical resolution allowlist.
+           On failure (exception, none, ambiguous, invalid GUID) -> fail closed immediately
+           with terminal clarification / unavailable and zero SQL Agent calls.
+        2. Ordinal or follow-up request:
+           - If bound to a customer -> strictly validated by customer resolver.
+           - If bare / referential without customer -> check session context (last_result_set / last_record).
+             If session is empty or context missing -> terminal clarification.
+             If ordinal index out of bounds -> terminal clarification.
+        3. Returns None if allowed to proceed to SQL Agent dispatch.
+        """
+        from app.services.incident_sql import (
+            IncidentSqlService,
+            normalize_customer_name,
+            _validate_candidate,
+        )
+
+        # 1. Customer scope check
+        cand_cust = None
+        extracted = IncidentSqlService.extract_entity_candidate(question)
+        if extracted is not None and extracted[0] == "customer" and extracted[1]:
+            cand_cust = extracted[1]
+        if not cand_cust:
+            m = re.search(r"(?:مشتری|شرکت)\s+([^؟?]+)", question, re.IGNORECASE)
+            if m:
+                c = _validate_candidate(normalize_customer_name(m.group(1)))
+                if c:
+                    cand_cust = c
+
+        if cand_cust:
+            ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent"
+            )
+            if not ok:
+                if terminal is not None:
+                    terminal.meta = {**(terminal.meta or {}), "request_id": rid}
+                    if terminal.kind == "incident_sql_unavailable":
+                        terminal.kind = "sql_agent_unavailable"
+                return terminal
+
+        # 2. Ordinal and referential follow-up check (CRM entity/ticket scoped)
+        from app.services.question_router import _ticket_ordinal_index, _bare_ordinal_index
+        ord_idx = _ticket_ordinal_index(question) or _bare_ordinal_index(question)
+        is_ordinal = ord_idx is not None
+
+        referential_words = (
+            "این مورد", "همین تیکت", "این تیکت", "مورد قبلی", "تیکت قبلی",
+            "همان تیکت", "همین یکی", "این درخواست", "همین پرونده", "تیکت بعدی", "مورد بعدی",
+        )
+        is_referential = any(rw in question for rw in referential_words)
+
+        # If it's an ordinal or referential query WITHOUT an explicit customer name:
+        if (is_ordinal or is_referential) and not cand_cust:
+            ctx = self._sessions.get_conversation_context(session_id) or {}
+            result_set = ctx.get("last_result_set") if isinstance(ctx.get("last_result_set"), dict) else None
+            record = ctx.get("last_record") if isinstance(ctx.get("last_record"), dict) else None
+            tickets = [t for t in (result_set.get("tickets") or []) if t] if result_set else []
+
+            if not tickets and not record:
+                return ChatResult(
+                    answer="زمینه‌ای برای ارجاع ترتیبی یا پیگیری در این گفتگو یافت نشد. لطفاً نام مشتری یا شماره تیکت مورد نظر را مشخص کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={
+                        "source_type": "sql_agent",
+                        "query_executed": False,
+                        "reason": "ordinal_no_context" if is_ordinal else "followup_no_context",
+                        "route": "SQL_AGENT",
+                        "request_id": rid,
+                    },
+                    session_id=session_id,
+                )
+            if is_ordinal and ord_idx is not None and ord_idx > 0 and tickets and ord_idx > len(tickets):
+                return ChatResult(
+                    answer=f"مورد شماره {ord_idx} در فهرست تیکت‌های قبلی موجود نیست (تعداد موارد: {len(tickets)}).",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={
+                        "source_type": "sql_agent",
+                        "query_executed": False,
+                        "reason": "ordinal_out_of_bounds",
+                        "route": "SQL_AGENT",
+                        "request_id": rid,
+                    },
+                    session_id=session_id,
+                )
+
+        return None
+
     def _maybe_answer_sql_agent(
         self,
         question: str,
@@ -2649,6 +2891,31 @@ class ChatService:
                       "query_executed": False, "status": "cancelled"},
                 session_id=session_id,
             )
+
+        # Scope Guard: do not dispatch to SQL Agent if the question references an unresolved customer entity
+        cand_cust = None
+        from app.services.incident_sql import IncidentSqlService
+        extracted = IncidentSqlService.extract_entity_candidate(question)
+        if extracted is not None and extracted[0] == "customer" and extracted[1]:
+            cand_cust = extracted[1]
+        elif not extracted:
+            from app.services.incident_sql import normalize_customer_name, _validate_candidate
+            m = re.search(r"(?:مشتری|شرکت)\s+([^؟?]+)", question, re.IGNORECASE)
+            if m:
+                c = _validate_candidate(normalize_customer_name(m.group(1)))
+                if c:
+                    cand_cust = c
+
+        if cand_cust:
+            ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent"
+            )
+            if not ok:
+                if terminal is not None:
+                    terminal.meta = {**(terminal.meta or {}), "request_id": rid}
+                    if terminal.kind == "incident_sql_unavailable":
+                        terminal.kind = "sql_agent_unavailable"
+                return terminal
         try:
             payload = self._sql_agent().answer(
                 question,
@@ -3354,8 +3621,27 @@ class ChatService:
                         )
                     name = resolved or name
                     answer_note = _resolution_note(ambiguous) if not isinstance(ambiguous, list) else ""
+
+                cust_id = None
+                cust_type = 1
+                if kind == "customer":
+                    cust_id = entity.get("customer_id")
+                    cust_type = entity.get("customer_type") or 1
+                    if not cust_id:
+                        ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                            name, session_id=session_id, route_val=decision.route.value
+                        )
+                        if not ok:
+                            return terminal
+                        cust_id = cid
+                        name = cname
+                        cust_type = ctype or 1
+
                 field_key = "customer" if kind == "customer" else "owner"
-                row, meta = service.latest_incident_by_entity(field_key, name, start_date=range_start, end_date=range_end)
+                row, meta = service.latest_incident_by_entity(
+                    field_key, name, start_date=range_start, end_date=range_end,
+                    customer_id=cust_id, customer_type=cust_type,
+                )
                 # Parity with lists/follow-ups: the latest record's status
                 # goes through the same shared StringMap resolver.
                 _latest_label = ""
@@ -3374,21 +3660,16 @@ class ChatService:
                     _ctx_cust = row.get("customer") or (name if kind == "customer" else None)
                     _ctx_own = row.get("owner") or (name if kind == "owner" else None)
                     meta = {**meta, "context_customer": _ctx_cust,
+                            "context_customer_id": cust_id,
+                            "context_customer_type": cust_type,
                             "context_owner": _ctx_own,
                             "context_record": _record_to_context_row(row),
                             "requested_count": 1,
                             "retrieval_range": {"start": range_start, "end": range_end}}
                 elif name and (str(entity.get("kind") or "") == "candidate"
                                or (kind == "customer" and self._verified_customer_name(service, name))):
-                    # Verified customer with zero tickets: switch scope to the
-                    # new customer (invalidating stale pointers) without
-                    # inventing a record. No failed-topic marker: the customer
-                    # itself is valid. (The candidate path is verified by its
-                    # own disambiguation above; marker names are re-checked.
-                    # A candidate-resolved owner lands here only via
-                    # context_clear_record below, never as a customer scope.)
                     if kind == "customer":
-                        meta = {**meta, "context_customer": name}
+                        meta = {**meta, "context_customer": name, "context_customer_id": cust_id, "context_customer_type": cust_type}
                     else:
                         meta = {**meta, "context_clear_record": True}
                 elif name:
@@ -3518,15 +3799,39 @@ class ChatService:
                     "rows": [{"average_per_customer": average, "total_count": total, "customer_count": customers}],
                 }
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SUMMARY_SQL:
-                kind, name, resolution = service.resolve_entity(question)
-                if kind == "none" or not name:
-                    answer = format_customer_summary_answer(name or "؟", 0, None)
-                    table = {"columns": [], "rows": []}
-                else:
-                    count, latest, meta = service.customer_summary(name, range_start, range_end)
-                    answer = format_customer_summary_answer(name, count, latest) + _resolution_note(resolution)
-                    row = {"customer": name, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
-                    table = {"columns": list(row.keys()), "rows": [row]}
+                cand = None
+                from app.services.incident_sql import normalize_customer_name, _validate_candidate
+                extracted = service.extract_entity_candidate(question)
+                if extracted and extracted[0] == "customer" and extracted[1]:
+                    cand = extracted[1]
+                if not cand:
+                    m = re.search(r"(?:مشتری|شرکت)\s+([^؟?]+)", question, re.IGNORECASE)
+                    if m:
+                        cand = _validate_candidate(normalize_customer_name(m.group(1)))
+                if not cand:
+                    k, cand, _ = service.resolve_entity(question)
+                    if k == "none":
+                        cand = None
+                if not cand:
+                    return ChatResult(
+                        answer="مشتری مشخصی برای این درخواست یافت نشد. لطفاً نام دقیق مشتری را مشخص کنید.",
+                        kind="clarification",
+                        sources=[],
+                        table={"columns": [], "rows": []},
+                        meta={"source_type": "incident_sql", "query_executed": False, "reason": "customer_not_found"},
+                        session_id=session_id,
+                    )
+                ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                    cand, session_id=session_id, route_val=decision.route.value
+                )
+                if not ok:
+                    return terminal
+                count, latest, meta = service.customer_summary(
+                    cname, range_start, range_end, customer_id=cid, customer_type=ctype
+                )
+                answer = format_customer_summary_answer(cname, count, latest)
+                row = {"customer": cname, "total_count": count, **({"latest_ticket": latest.get("ticket")} if latest else {})}
+                table = {"columns": list(row.keys()), "rows": [row]}
             elif decision.route is QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL:
                 params = decision.params or {}
                 year = params.get("year") or service.extract_year(question)
@@ -3632,30 +3937,14 @@ class ChatService:
                     cust_id = (decision.params or {}).get("customer_id")
                     cust_type = (decision.params or {}).get("customer_type") or 1
                     if not cust_id:
-                        try:
-                            from app.services.company_360 import Company360Service
-                            outcome = Company360Service(self._settings).resolve_account_canonical(name)
-                            status = outcome.get("status")
-                            if status == "ambiguous":
-                                answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
-                                table = {"columns": [], "rows": []}
-                                meta = {"source_type": "incident_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
-                                return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
-                            elif status == "unique" and outcome.get("account"):
-                                acct = outcome["account"]
-                                cust_id = acct.get("account_id")
-                                name = acct.get("name") or name
-                                cust_type = 1
-                        except Exception as exc:
-                            logger.warning("Failed to canonically resolve customer %r: %s", name, exc)
-                            return ChatResult(
-                                answer=f"امکان دسترسی به اطلاعات مشتری «{name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
-                                kind="incident_sql_unavailable",
-                                sources=[],
-                                table={"columns": [], "rows": []},
-                                meta={"source_type": "incident_sql", "query_executed": False, "reason": "customer_resolve_error", "route": decision.route.value},
-                                session_id=session_id,
-                            )
+                        ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                            name, session_id=session_id, route_val=decision.route.value
+                        )
+                        if not ok:
+                            return terminal
+                        cust_id = cid
+                        name = cname
+                        cust_type = ctype or 1
                     count, meta = service.count_by_customer(name, customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
                     answer = format_customer_count_answer(name, count) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
@@ -3717,30 +4006,14 @@ class ChatService:
                     cust_id = _params.get("customer_id")
                     cust_type = _params.get("customer_type") or 1
                     if not cust_id:
-                        try:
-                            from app.services.company_360 import Company360Service
-                            outcome = Company360Service(self._settings).resolve_account_canonical(name)
-                            status = outcome.get("status")
-                            if status == "ambiguous":
-                                answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
-                                table = {"columns": [], "rows": []}
-                                meta = {"source_type": "incident_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
-                                return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
-                            elif status == "unique" and outcome.get("account"):
-                                acct = outcome["account"]
-                                cust_id = acct.get("account_id")
-                                name = acct.get("name") or name
-                                cust_type = 1
-                        except Exception as exc:
-                            logger.warning("Failed to canonically resolve customer %r: %s", name, exc)
-                            return ChatResult(
-                                answer=f"امکان دسترسی به اطلاعات مشتری «{name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
-                                kind="incident_sql_unavailable",
-                                sources=[],
-                                table={"columns": [], "rows": []},
-                                meta={"source_type": "incident_sql", "query_executed": False, "reason": "customer_resolve_error", "route": decision.route.value},
-                                session_id=session_id,
-                            )
+                        ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                            name, session_id=session_id, route_val=decision.route.value
+                        )
+                        if not ok:
+                            return terminal
+                        cust_id = cid
+                        name = cname
+                        cust_type = ctype or 1
                     if _params.get("inherited_count_intent"):
                         # A count follow-up routed here by inheritance («چندتاست؟»)
                         # answers with a count, not a list, scoped to the customer.
@@ -3846,30 +4119,14 @@ class ChatService:
                         _opp_cust_id = params.get("customer_id")
                         _opp_cust_type = params.get("customer_type") or 1
                         if not _opp_cust_id and name:
-                            try:
-                                from app.services.company_360 import Company360Service
-                                outcome = Company360Service(self._settings).resolve_account_canonical(name)
-                                status = outcome.get("status")
-                                if status == "ambiguous":
-                                    answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
-                                    table = {"columns": [], "rows": []}
-                                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
-                                    return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
-                                elif status == "unique" and outcome.get("account"):
-                                    acct = outcome["account"]
-                                    _opp_cust_id = acct.get("account_id")
-                                    name = acct.get("name") or name
-                                    _opp_cust_type = 1
-                            except Exception as exc:
-                                logger.warning("Failed to canonically resolve customer for opportunity count %r: %s", name, exc)
-                                return ChatResult(
-                                    answer=f"امکان دسترسی به اطلاعات مشتری «{name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
-                                    kind="incident_sql_unavailable",
-                                    sources=[],
-                                    table={"columns": [], "rows": []},
-                                    meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "customer_resolve_error", "route": decision.route.value},
-                                    session_id=session_id,
-                                )
+                            ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                                name, session_id=session_id, route_val=decision.route.value, source_type="opportunity_sql"
+                            )
+                            if not ok:
+                                return terminal
+                            _opp_cust_id = cid
+                            name = cname
+                            _opp_cust_type = ctype or 1
                         count, meta = service.count_opportunities_of(name, statuses, range_start, range_end, customer_id=_opp_cust_id, customer_type=_opp_cust_type)
                         meta = {**meta, **_table_status_meta(params), "context_customer": name, "context_customer_id": _opp_cust_id, "context_customer_type": _opp_cust_type}
                         answer = format_opportunity_count_answer(
@@ -4098,30 +4355,14 @@ class ChatService:
                         _opp_cust_id = params.get("customer_id")
                         _opp_cust_type = params.get("customer_type") or 1
                         if not _opp_cust_id and name:
-                            try:
-                                from app.services.company_360 import Company360Service
-                                outcome = Company360Service(self._settings).resolve_account_canonical(name)
-                                status = outcome.get("status")
-                                if status == "ambiguous":
-                                    answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
-                                    table = {"columns": [], "rows": []}
-                                    meta = {"source_type": "opportunity_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
-                                    return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
-                                elif status == "unique" and outcome.get("account"):
-                                    acct = outcome["account"]
-                                    _opp_cust_id = acct.get("account_id")
-                                    name = acct.get("name") or name
-                                    _opp_cust_type = 1
-                            except Exception as exc:
-                                logger.warning("Failed to canonically resolve customer for opportunity list %r: %s", name, exc)
-                                return ChatResult(
-                                    answer=f"امکان دسترسی به اطلاعات مشتری «{name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
-                                    kind="incident_sql_unavailable",
-                                    sources=[],
-                                    table={"columns": [], "rows": []},
-                                    meta={"source_type": "opportunity_sql", "query_executed": False, "reason": "customer_resolve_error", "route": decision.route.value},
-                                    session_id=session_id,
-                                )
+                            ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                                name, session_id=session_id, route_val=decision.route.value, source_type="opportunity_sql"
+                            )
+                            if not ok:
+                                return terminal
+                            _opp_cust_id = cid
+                            name = cname
+                            _opp_cust_type = ctype or 1
                         rows, meta = service.list_opportunities_of(name, statuses, _list_limit, range_start, range_end, customer_id=_opp_cust_id, customer_type=_opp_cust_type)
                         meta = {**meta, **_table_status_meta(params), "context_customer": name, "context_customer_id": _opp_cust_id, "context_customer_type": _opp_cust_type}
                         if _dom_action == "latest":
@@ -6780,8 +7021,22 @@ class ChatService:
         rid = request_id or ""
         try:
             service = self._incident_sql()
+            ctx = self._sessions.get_conversation_context(session_id) or {}
+            cust_id = _session_customer_id(ctx)
+            cust_type = _session_customer_type(ctx) or 1
+            if not cust_id and customer_name:
+                ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
+                    customer_name, session_id=session_id, route_val="INCIDENT_FOLLOWUP_SQL"
+                )
+                if not ok:
+                    return terminal or self._unavailable_result(session_id, rid)
+                cust_id = cid
+                customer_name = cname or customer_name
+                cust_type = ctype or 1
             row, meta = service.latest_incident_by_entity(
-                "customer", customer_name, start_date=None, end_date=None)
+                "customer", customer_name, start_date=None, end_date=None,
+                customer_id=cust_id, customer_type=cust_type,
+            )
         except Exception:  # noqa: BLE001
             logger.warning("[CUSTOMER_FOCUS_LATEST] failed request_id=%s", rid)
             return self._unavailable_result(session_id, rid)
@@ -6813,7 +7068,7 @@ class ChatService:
         stored = _snapshot_context(self._sessions.get_conversation_context(session_id))
         stored["last_record"] = _record_to_context_row(row)
         stored["record_superseded_by_focus"] = False
-        _push_recent_customer(stored, customer_name)
+        _push_recent_customer(stored, customer_name, customer_id=cust_id, customer_type=cust_type)
         self._sessions.commit_context(session_id, stored, turn_version)
         return ChatResult(
             answer=answer, kind="incident_sql", sources=[],
@@ -6821,7 +7076,9 @@ class ChatService:
             meta={**meta, "source_type": "incident_followup", "request_id": rid,
                   "query_executed": True, "route": "INCIDENT_FOLLOWUP_SQL",
                   "sql_calls": 1, "focused_customer": customer_name,
-                  "context_customer": customer_name},
+                  "context_customer": customer_name,
+                  "context_customer_id": cust_id,
+                  "context_customer_type": cust_type},
             session_id=session_id,
         )
 
@@ -8473,12 +8730,16 @@ class ChatService:
                 yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
                 return
             if route is QuestionRoute.SQL_AGENT:
-                direct_result = self._maybe_answer_sql_agent(
-                    question, history, session_id, max_tokens=budget,
-                    provider_mode=provider_mode, model_override=model_override,
-                    request_id=rid, effective_range=effective_range,
-                    cancel_event=cancel_event,
-                )
+                guard_result = self._guard_sql_agent_dispatch(question, session_id, rid)
+                if guard_result is not None:
+                    direct_result = guard_result
+                else:
+                    direct_result = self._maybe_answer_sql_agent(
+                        question, history, session_id, max_tokens=budget,
+                        provider_mode=provider_mode, model_override=model_override,
+                        request_id=rid, effective_range=effective_range,
+                        cancel_event=cancel_event,
+                    )
             else:
                 try:
                     direct_result = self._maybe_answer_incident_sql(

@@ -54,6 +54,45 @@ def _strip_leading_statuses(rest: str, strip_re: re.Pattern) -> str:
 _TICKET_RE = re.compile(r"\b(CAS-\d{5}(?:-[A-Z0-9]{6})?)\b", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"\b(\d{1,2})\b")
 
+import uuid
+
+_GUID_REGEX = re.compile(r"^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{32})$")
+
+
+def normalize_canonical_guid(val: Any) -> str | None:
+    """Normalize input to standard lowercase 36-char GUID string (8-4-4-4-12) or None if invalid.
+
+    Accepts:
+    - uuid.UUID instances
+    - 36-char hyphenated strings (case-insensitive)
+    - 36-char hyphenated strings enclosed in braces {...}
+    - 32-char hex strings (without hyphens)
+
+    Rejects:
+    - None or empty string
+    - Legacy prefixes like 'ACC-*'
+    - Non-hex strings or invalid lengths
+    """
+    if val is None:
+        return None
+    if isinstance(val, uuid.UUID):
+        return str(val).lower()
+    if isinstance(val, str):
+        s = val.strip().strip("{}")
+        if not s:
+            return None
+        try:
+            parsed = uuid.UUID(s)
+            return str(parsed).lower()
+        except (ValueError, AttributeError):
+            return None
+    return None
+
+
+def is_valid_guid(val: Any) -> bool:
+    """Validate standard UUID/GUID representation."""
+    return normalize_canonical_guid(val) is not None
+
 # Persian/Arabic-Indic digits -> ASCII, so every extractor below sees one form.
 _DIGIT_TRANSLATE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
@@ -969,8 +1008,8 @@ class IncidentSqlService:
         row, meta = self._execute_one(sql, params, table)
         return row, resolved, meta
 
-    def latest_incident_by_entity(self, field_key: str, name: str, start_date=None, end_date=None) -> tuple[dict[str, Any] | None, dict]:
-        """Latest incident filtered by an owner/customer name (parameterized LIKE).
+    def latest_incident_by_entity(self, field_key: str, name: str, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[dict[str, Any] | None, dict]:
+        """Latest incident filtered by an owner/customer name (parameterized equality or LIKE).
 
         ``field_key`` is ``"owner"`` or ``"customer"``. Returns the single latest
         matching row, or ``None`` when no entity matches. The caller must render
@@ -980,7 +1019,7 @@ class IncidentSqlService:
         _t, _q, columns = self._mapping()
         if field_key not in columns:
             raise ValueError("ستون مالک یا مشتری در schema جدول incident پیدا نشد.")
-        return self.latest_by("incident", field_key, name, start_date, end_date)
+        return self.latest_by("incident", field_key, name, start_date, end_date, customer_id=customer_id, customer_type=customer_type)
 
     def distinct_entity_lists(self) -> tuple[list[str], list[str]]:
         """Return ``(distinct_owners, distinct_customers)``, cached with a TTL.
@@ -1038,6 +1077,8 @@ class IncidentSqlService:
         """Count rows in ``table`` where ``filter_col`` equals the normalized value (parameterized exact match)."""
         t, qualified, columns = self._mapping(table)
         field_key = IncidentSqlService.resolve_domain_column(filter_col)
+        if field_key == "customer":
+            raise ValueError(f"شمارش مشتری‌محور در جدول {table} مستلزم استفاده از شناسه کانونیکال (count_by_customer) است و جستجوی نامی مجاز نمی‌باشد.")
         if field_key not in columns:
             raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
         normalized = self._normalize_entity_value(field_key, value)
@@ -1049,7 +1090,7 @@ class IncidentSqlService:
         rows, meta = self._execute(sql, [_exact_like_param(normalized), *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
-    def latest_by(self, table, filter_col, value, start_date=None, end_date=None) -> tuple[dict[str, Any] | None, dict]:
+    def latest_by(self, table, filter_col, value, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[dict[str, Any] | None, dict]:
         """Latest row in ``table`` with exact normalized scope match (parameterized)."""
         t, qualified, columns = self._mapping(table)
         field_key = IncidentSqlService.resolve_domain_column(filter_col)
@@ -1057,16 +1098,39 @@ class IncidentSqlService:
             raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
         if "created" not in columns:
             raise ValueError("ستون تاریخ ثبت در schema جدول پیدا نشد.")
-        normalized = self._normalize_entity_value(field_key, value)
-        if not normalized:
-            raise ValueError("نام فیلتر قابل تشخیص نیست.")
-        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
+        selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "customer_id", "status", "state") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
-        expression = self._normalized_sql_expression(columns[field_key])
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         order = f" ORDER BY {self._qi(columns['created'])} DESC"
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
+        elif "opportunity_id" in columns:
+            order += f", {self._qi(columns['opportunity_id'])} DESC"
+        elif "incident_id" in columns:
+            order += f", {self._qi(columns['incident_id'])} DESC"
+
+        if field_key == "customer":
+            if "customer_id" not in columns:
+                raise ValueError(f"ستون شناسه مشتری (customer_id) در schema جدول {table} پیدا نشد.")
+            norm_cid = normalize_canonical_guid(customer_id)
+            if not norm_cid:
+                raise ValueError(f"شناسه یکتای معتبر مشتری (customer_id GUID) برای بازیابی آخرین رکورد {table} الزامی است.")
+            id_col = self._qi(columns["customer_id"])
+            where_parts = [f"{id_col} = ?"]
+            params: list[Any] = [norm_cid]
+            if customer_type is not None and "customer_type" in columns:
+                type_col = self._qi(columns["customer_type"])
+                where_parts.append(f"{type_col} = ?")
+                params.append(customer_type)
+            params.extend(date_params)
+            sql = f"SELECT TOP 1 {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
+            row, meta = self._execute_one(sql, params, t)
+            return row, meta
+
+        normalized = self._normalize_entity_value(field_key, value)
+        if not normalized:
+            raise ValueError("نام فیلتر قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns[field_key])
         sql = (
             f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
         )
@@ -1080,7 +1144,7 @@ class IncidentSqlService:
             row = kept[0] if kept else None
         return row, meta
 
-    def latest_incidents_by_entity(self, field_key: str, name: str, limit: int = 5, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+    def latest_incidents_by_entity(self, field_key: str, name: str, limit: int = 5, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[list[dict], dict]:
         """N latest rows for one owner/customer, newest first (bounded).
 
         Parameterized ``TOP N ... ORDER BY CreatedOn DESC`` with ``1 <= N <= 50``.
@@ -1090,6 +1154,13 @@ class IncidentSqlService:
         """
         t, qualified, columns = self._mapping("incident")
         resolved_key = IncidentSqlService.resolve_domain_column(field_key)
+        if resolved_key == "customer":
+            if "customer_id" not in columns:
+                raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
+            norm_cid = normalize_canonical_guid(customer_id)
+            if not norm_cid:
+                raise ValueError("شناسه یکتای معتبر مشتری (customer_id GUID) برای بازیابی تیکت‌ها الزامی است.")
+            return self.list_by_customer(name, limit=limit, customer_id=norm_cid, customer_type=customer_type, start_date=start_date, end_date=end_date)
         if resolved_key not in columns:
             raise ValueError("ستون فیلتر در schema جدول پیدا نشد.")
         if "created" not in columns:
@@ -1266,7 +1337,7 @@ class IncidentSqlService:
                 labels.setdefault(_code_text(r.get("code")), r.get("label") or "")
             return labels
 
-    def tickets_by_status_counts(self, customer_name: str) -> tuple[list[tuple[str, int]], dict]:
+    def tickets_by_status_counts(self, customer_name: str, customer_id: str | None = None, customer_type: int | None = None) -> tuple[list[tuple[str, int]], dict]:
         """Per-status ticket counts for one customer (parameterized GROUP BY).
 
         Returns ``[([fa]label or code, count)]`` ordered by count descending,
@@ -1275,21 +1346,27 @@ class IncidentSqlService:
         when the projection lacks the needed columns.
         """
         t, qualified, columns = self._mapping("incident")
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای تفکیک وضعیت تیکت‌ها الزامی است.")
         if "status" not in columns:
             raise ValueError("ستون وضعیت در schema جدول incident پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns["customer"])
+        id_col = self._qi(columns["customer_id"])
+        where_parts = [f"{id_col} = ?"]
+        params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            params.append(customer_type)
         status_col = self._qi(columns["status"])
         sql = (
             f"SELECT {status_col} AS [code], COUNT(*) AS [n] FROM {qualified} "
-            f"WHERE {expression} LIKE ? ESCAPE N'\\' "
+            f"WHERE {' AND '.join(where_parts)} "
             f"GROUP BY {status_col} ORDER BY COUNT(*) DESC, {status_col} ASC"
         )
-        rows, meta = self._execute(sql, [_exact_like_param(normalized)], t, max_rows=50)
+        rows, meta = self._execute(sql, params, t, max_rows=50)
         codes = {str(r.get("code")) for r in rows if r.get("code") is not None}
         labels = self.incident_status_labels(codes)
         breakdown = [
@@ -1378,35 +1455,39 @@ class IncidentSqlService:
         average = round(total / customers, 2) if customers else 0.0
         return average, total, customers, meta
 
-    def customer_summary(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict | None, dict]:
+    def customer_summary(self, customer_name: str, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[int, dict | None, dict]:
         """Ticket count + the single latest ticket for one customer (multi-intent)."""
         table, qualified, columns = self._mapping()
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns["customer"])
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای خلاصه وضعیت مشتری الزامی است.")
+        id_col = self._qi(columns["customer_id"])
+        where_parts = [f"{id_col} = ?"]
+        base_params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            base_params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}"
-        base_params = [_exact_like_param(normalized), *date_params]
-        rows, meta = self._execute(count_sql, base_params, table, max_rows=1)
+        all_params = [*base_params, *date_params]
+        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        rows, meta = self._execute(count_sql, all_params, table, max_rows=1)
         count = int((rows[0] if rows else {}).get("total_count") or 0)
         latest: dict | None = None
         if count and "created" in columns:
-            selected = [key for key in ("ticket", "title", "created", "owner", "customer") if key in columns]
+            selected = [key for key in ("ticket", "title", "created", "owner", "customer", "customer_id") if key in columns]
             select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
-            latest_order = f"ORDER BY {self._qi(columns['created'])} DESC"
+            order = f"ORDER BY {self._qi(columns['created'])} DESC"
             if "ticket" in columns:
-                latest_order += f", {self._qi(columns['ticket'])} DESC"
+                order += f", {self._qi(columns['ticket'])} DESC"
+            elif "incident_id" in columns:
+                order += f", {self._qi(columns['incident_id'])} DESC"
             latest_sql = (
-                f"SELECT TOP 1 {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause} "
-                f"{latest_order}"
+                f"SELECT TOP 1 {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause} {order}"
             )
-            latest, _latest_meta = self._execute_one(latest_sql, base_params, table)
-            if latest is not None:
-                kept = _filter_scope_rows([latest], "customer", normalized)
-                latest = kept[0] if kept else None
+            latest, _latest_meta = self._execute_one(latest_sql, all_params, table)
         return count, latest, meta
 
     def top_owners_in_year(self, year: int, limit: int = 10) -> tuple[list[dict], int, dict]:
@@ -1496,20 +1577,23 @@ class IncidentSqlService:
     def count_by_customer(self, customer_name: str, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
         """Count tickets for one customer by customer_id/type equality or normalized parameterized exact match."""
         table, qualified, columns = self._mapping()
-        if customer_id and "customer_id" in columns:
-            id_col = self._qi(columns["customer_id"])
-            where_parts = [f"{id_col} = ?"]
-            params: list[Any] = [customer_id]
-            if customer_type is not None and "customer_type" in columns:
-                type_col = self._qi(columns["customer_type"])
-                where_parts.append(f"{type_col} = ?")
-                params.append(customer_type)
-            date_clause, date_params = self._date_clause(columns, start_date, end_date)
-            params.extend(date_params)
-            sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
-            rows, meta = self._execute(sql, params, table, max_rows=1)
-            return int((rows[0] if rows else {}).get("total_count") or 0), meta
-        return self.count_by("incident", "customer", customer_name, start_date, end_date)
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای شمارش تیکت‌ها الزامی است.")
+        id_col = self._qi(columns["customer_id"])
+        where_parts = [f"{id_col} = ?"]
+        params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            params.append(customer_type)
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        params.extend(date_params)
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        rows, meta = self._execute(sql, params, table, max_rows=1)
+        return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         if "owner" not in self._mapping()[2]:
@@ -1518,38 +1602,33 @@ class IncidentSqlService:
 
     def list_by_customer(self, customer_name: str, limit: int = 50, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای فهرست تیکت‌ها الزامی است.")
         limit = max(1, min(int(limit), 50))
         # Customer lists are intentionally compact. Do not return the full
         # Description field just to enumerate a customer's tickets.
-        selected = [key for key in ("ticket", "title", "created", "owner") if key in columns]
+        selected = [key for key in ("ticket", "title", "created", "owner", "customer_id") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
-        if "incident_id" in columns:
+        elif "incident_id" in columns:
             order += f", {self._qi(columns['incident_id'])} DESC"
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
 
-        if customer_id and "customer_id" in columns:
-            id_col = self._qi(columns["customer_id"])
-            where_parts = [f"{id_col} = ?"]
-            params: list[Any] = [customer_id]
-            if customer_type is not None and "customer_type" in columns:
-                type_col = self._qi(columns["customer_type"])
-                where_parts.append(f"{type_col} = ?")
-                params.append(customer_type)
-            params.extend(date_params)
-            sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
-            return self._execute(sql, params, table, max_rows=limit)
-
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns["customer"])
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
-        return self._execute(sql, [_exact_like_param(normalized), *date_params], table, max_rows=limit)
+        id_col = self._qi(columns["customer_id"])
+        where_parts = [f"{id_col} = ?"]
+        params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            params.append(customer_type)
+        params.extend(date_params)
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
+        return self._execute(sql, params, table, max_rows=limit)
 
     def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[int, dict]:
         """Count opportunities for one customer by customer_id/type equality or normalized parameterized exact match.
@@ -1557,26 +1636,20 @@ class IncidentSqlService:
         ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won).
         """
         t, qualified, columns = self._mapping("opportunity")
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول opportunity پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای فرصت‌ها الزامی است.")
         status_col = columns.get("status", "StatusCode")
         where_parts: list[str] = []
-        params: list[Any] = []
-        if customer_id and "customer_id" in columns:
-            id_col = self._qi(columns["customer_id"])
-            where_parts.append(f"{id_col} = ?")
-            params.append(customer_id)
-            if customer_type is not None and "customer_type" in columns:
-                type_col = self._qi(columns["customer_type"])
-                where_parts.append(f"{type_col} = ?")
-                params.append(customer_type)
-        else:
-            if "customer" not in columns:
-                raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
-            normalized = normalize_customer_name(customer_name)
-            if not normalized:
-                raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-            expression = self._normalized_sql_expression(columns["customer"])
-            where_parts.append(f"{expression} LIKE ? ESCAPE N'\\'")
-            params.append(_exact_like_param(normalized))
+        id_col = self._qi(columns["customer_id"])
+        where_parts.append(f"{id_col} = ?")
+        params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            params.append(customer_type)
 
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
@@ -1617,6 +1690,11 @@ class IncidentSqlService:
         EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
         """
         t, qualified, columns = self._mapping("opportunity")
+        if "customer_id" not in columns:
+            raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول opportunity پیدا نشد.")
+        norm_cid = normalize_canonical_guid(customer_id)
+        if not norm_cid:
+            raise ValueError("شناسه یکتای معتبر مشتری (customer_id با فرمت معتبر GUID) برای فهرست فرصت‌ها الزامی است.")
         limit = max(1, min(int(limit), 50))
         # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
         select_parts = []
@@ -1639,24 +1717,13 @@ class IncidentSqlService:
         select = ", ".join(select_parts)
 
         where_parts: list[str] = []
-        params: list[Any] = []
-        if customer_id and "customer_id" in columns:
-            id_col = self._qi(columns["customer_id"])
-            where_parts.append(f"{id_col} = ?")
-            params.append(customer_id)
-            if customer_type is not None and "customer_type" in columns:
-                type_col = self._qi(columns["customer_type"])
-                where_parts.append(f"{type_col} = ?")
-                params.append(customer_type)
-        else:
-            if "customer" not in columns:
-                raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
-            normalized = normalize_customer_name(customer_name)
-            if not normalized:
-                raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-            expression = self._normalized_sql_expression(columns["customer"])
-            where_parts.append(f"{expression} LIKE ? ESCAPE N'\\'")
-            params.append(_exact_like_param(normalized))
+        id_col = self._qi(columns["customer_id"])
+        where_parts.append(f"{id_col} = ?")
+        params: list[Any] = [norm_cid]
+        if customer_type is not None and "customer_type" in columns:
+            type_col = self._qi(columns["customer_type"])
+            where_parts.append(f"{type_col} = ?")
+            params.append(customer_type)
 
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
@@ -1680,8 +1747,6 @@ class IncidentSqlService:
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
-        if not customer_id and customer_name:
-            rows = _filter_scope_rows(rows, "customer_id", customer_name)
         return rows, meta
 
     def get_opportunity_by_id(self, opportunity_id: str) -> tuple[dict[str, Any] | None, dict]:

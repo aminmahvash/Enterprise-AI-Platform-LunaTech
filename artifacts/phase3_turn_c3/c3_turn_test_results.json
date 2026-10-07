@@ -1,0 +1,198 @@
+{
+  "suite": "phase3_turn_c3",
+  "timestamp_utc": "2026-10-07T12:12:44.220416+00:00",
+  "sections": {
+    "guid_normalization": [
+      {
+        "test": "guid_normalization",
+        "description": "uuid.UUID object",
+        "input": "11111111-2222-3333-4444-555555555555",
+        "expected_norm": "11111111-2222-3333-4444-555555555555",
+        "actual_norm": "11111111-2222-3333-4444-555555555555",
+        "expected_valid": true,
+        "actual_valid": true,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Lowercase 36-char string",
+        "input": "11111111-2222-3333-4444-555555555555",
+        "expected_norm": "11111111-2222-3333-4444-555555555555",
+        "actual_norm": "11111111-2222-3333-4444-555555555555",
+        "expected_valid": true,
+        "actual_valid": true,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Uppercase 36-char string",
+        "input": "11111111-2222-3333-4444-555555555555",
+        "expected_norm": "11111111-2222-3333-4444-555555555555",
+        "actual_norm": "11111111-2222-3333-4444-555555555555",
+        "expected_valid": true,
+        "actual_valid": true,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Braced 38-char string",
+        "input": "{11111111-2222-3333-4444-555555555555}",
+        "expected_norm": "11111111-2222-3333-4444-555555555555",
+        "actual_norm": "11111111-2222-3333-4444-555555555555",
+        "expected_valid": true,
+        "actual_valid": true,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "32-char hex string",
+        "input": "11111111222233334444555555555555",
+        "expected_norm": "11111111-2222-3333-4444-555555555555",
+        "actual_norm": "11111111-2222-3333-4444-555555555555",
+        "expected_valid": true,
+        "actual_valid": true,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Legacy prefix ACC-* rejected",
+        "input": "ACC-NIROO",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Legacy prefix ACC-SATIN rejected",
+        "input": "ACC-SATIN",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Empty string rejected",
+        "input": "",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "None rejected",
+        "input": "None",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Malformed string rejected",
+        "input": "invalid-guid-not-hex-at-all!!",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      },
+      {
+        "test": "guid_normalization",
+        "description": "Integer rejected",
+        "input": "12345678",
+        "expected_norm": null,
+        "actual_norm": null,
+        "expected_valid": false,
+        "actual_valid": false,
+        "passed": true
+      }
+    ],
+    "multi_turn_isolation": [
+      {
+        "test": "multi_turn_isolation",
+        "fault_type": "None",
+        "cust_b_name": "شرکت موهوم ناشناخته",
+        "session_id": "c3_multi_turn_None_856c33",
+        "turn1_passed": true,
+        "turn2_passed": true,
+        "turn3_passed": true,
+        "leak_to_a_prevented": true,
+        "data_sql_zero_on_fault": true,
+        "agent_calls_zero_on_fault": true,
+        "passed": true
+      },
+      {
+        "test": "multi_turn_isolation",
+        "fault_type": "ambiguous",
+        "cust_b_name": "شرکت البرز",
+        "session_id": "c3_multi_turn_ambiguous_578fc0",
+        "turn1_passed": true,
+        "turn2_passed": true,
+        "turn3_passed": true,
+        "leak_to_a_prevented": true,
+        "data_sql_zero_on_fault": true,
+        "agent_calls_zero_on_fault": true,
+        "passed": true
+      },
+      {
+        "test": "multi_turn_isolation",
+        "fault_type": "exception",
+        "cust_b_name": "شرکت الف ارور",
+        "session_id": "c3_multi_turn_exception_5f9a88",
+        "turn1_passed": true,
+        "turn2_passed": true,
+        "turn3_passed": true,
+        "leak_to_a_prevented": true,
+        "data_sql_zero_on_fault": true,
+        "agent_calls_zero_on_fault": true,
+        "passed": true
+      }
+    ],
+    "positive_controls": [
+      {
+        "test": "positive_control_latest",
+        "passed": true,
+        "has_sql": true,
+        "used_guid": true
+      },
+      {
+        "test": "positive_control_ordinal",
+        "passed": true,
+        "kind": "incident_sql"
+      }
+    ],
+    "general_non_blocking": [
+      {
+        "test": "general_non_blocking",
+        "question": "سلام، وقت بخیر",
+        "description": "GREETING / GENERAL greeting",
+        "falsely_blocked": false,
+        "kind": "clarification",
+        "passed": true
+      },
+      {
+        "test": "general_non_blocking",
+        "question": "چه کارهایی می‌توانی انجام بدهی؟",
+        "description": "CAPABILITY general inquiry",
+        "falsely_blocked": false,
+        "kind": "general",
+        "passed": true
+      },
+      {
+        "test": "general_non_blocking",
+        "question": "سامانه چه امکاناتی دارد؟",
+        "description": "SYSTEM overview",
+        "falsely_blocked": false,
+        "kind": "clarification",
+        "passed": true
+      }
+    ]
+  }
+}

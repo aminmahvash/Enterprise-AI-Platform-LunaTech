@@ -1,0 +1,131 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 TURN C2 VERIFICATION SUITE
+================================================================================
+
+================================================================================
+RUNNING 30-COMBINATION RESOLVE MATRIX (Turn C2 - Zero Agent & Zero Data SQL)
+================================================================================
+[PASS] EXC-COUN-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-COUN-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-LIST-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-LIST-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-DATE-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-DATE-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-DETA-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-DETA-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=incident_sql_unavailable
+[PASS] EXC-ORDI-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=sql_agent_unavailable
+[PASS] EXC-ORDI-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=sql_agent_unavailable
+[PASS] NON-COUN-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-COUN-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-LIST-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-LIST-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-DATE-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-DATE-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-DETA-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-DETA-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-ORDI-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] NON-ORDI-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-COUN-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-COUN-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-LIST-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-LIST-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-DATE-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-DATE-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-DETA-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-DETA-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-ORDI-ASK       | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+[PASS] AMB-ORDI-STREAM    | Resolver=1 | DataSQL=0 | Agent=0 | Kind=clarification
+
+  Detailed Turn C2 30-combination matrix saved to c:\Lunatech\Enterprise-AI-Platform-LunaTech\artifacts\phase3_turn_c2\resolve_matrix_30_detailed.json
+
+================================================================================
+TURN C2 UNIT & SCOPE TEST REPORT
+================================================================================
+
+[PASS] C2-01-GUID-VALIDATION: اعتبارسنجی ساختاری فرمت GUID (استاندارد RFC 4122)
+       Input:            Valid=['11111111-1111-1111-1111-111111111111', 'E5D7A942-88F4-4BC3-9C14-22DFB309A293']... | Invalid=['ACC-NIROO', 'ACC-SATIN', '']...
+       Context:          Regex test on valid and invalid identifiers
+       Expectation:      Valid GUIDs return True; non-GUID identifiers (e.g. 'ACC-NIROO') return False
+       Actual:           Valid passes=True, Invalid rejections=True
+       Failed Assertion: None
+       Details:          Non-GUID identifiers rejected fail-closed before any SQL construction.
+
+[PASS] C2-02-RESOLVER-FAIL-CLOSED: شکست‌های resolver (none, ambiguous, exception, non-GUID) خروج امن fail-closed با ۰ SQL و ۰ Agent
+       Input:            تعداد تیکت‌های شرکت فرضی چندتاست؟
+       Context:          Resolver failures including non-GUID string 'ACC-NIROO'
+       Expectation:      0 data SQL, 0 SQL Agent, clarification/unavailable response
+       Actual:           none: kind=clarification, data_sql=0, agent=0; ambiguous: kind=clarification, data_sql=0, agent=0; exception: kind=incident_sql_unavailable, data_sql=0, agent=0; non_guid: kind=clarification, data_sql=0, agent=0
+       Failed Assertion: None
+       Details:          Verified complete defense against unauthenticated/malformed customer entities.
+
+[PASS] C2-03-MISSING-MAPPING-COLUMN: نبود ستون customer_id در Mapping: پرتاب صریح ValueError و حذف قطعی fallback نامی
+       Input:            Direct method calls with valid GUID but mapping lacking 'customer_id' column
+       Context:          Mapping without 'customer_id' projection
+       Expectation:      All 6 retrieval methods raise ValueError; ZERO LIKE name queries generated
+       Actual:           Caught 6/6 expected ValueError exceptions
+       Failed Assertion: None
+       Details:          Verified no silent fallback to CustomerIdName LIKE ? occurs when mapping lacks ID.
+
+[PASS] C2-04-MISSING-OR-INVALID-GUID-ARG: شناسه غایب یا غیر GUID در ورودی: پرتاب صریح ValueError و توقف کامل کوئری
+       Input:            Direct calls with customer_id=None or invalid non-GUID ('ACC-NIROO', 'NOT-A-GUID')
+       Context:          Mapping has customer_id column
+       Expectation:      All 7 method invocations raise ValueError; ZERO database queries executed
+       Actual:           Caught 7/7 expected ValueError exceptions
+       Failed Assertion: None
+       Details:          Strict structural gate prevents malformed or unverified ID propagation.
+
+[FAIL] C2-05-PRE-DISPATCH-SQL-AGENT-GUARD: گارد پیش از دیسپچ SQL Agent
+       Input:            q1, q2
+       Context:          Unresolved customer
+       Expectation:      agent_calls=0, data_sql=0
+       Actual:           agent_calls=0, data_sql=0, resolver_calls=1
+       Failed Assertion: SQL Agent spy was invoked or resolver was bypassed
+       Details:          
+
+[PASS] C2-06-ORDINAL-CONTEXT-GUARD: کنترل ترتیبی بدون زمینه یا خارج از محدوده: شفاف‌سازی قطعی با ۰ فراخوانی Agent و ۰ Data SQL
+       Input:            سشن خالی: 'دومیش' | سشن ۲ تیکتی: 'پنجمیش را خلاصه کن'
+       Context:          Empty context vs out-of-bounds index (5 > 2)
+       Expectation:      kind='clarification', agent_calls=0, data_sql=0
+       Actual:           empty_kind=clarification, bounds_kind=clarification, agent_calls=0
+       Failed Assertion: None
+       Details:          Strict contextual guard prevents arbitrary SQL generation on missing/invalid ordinals.
+
+[PASS] C2-07-POSITIVE-CONTROLS: کنترل‌های مثبت: بازیابی آخرین تیکت، فهرست، و ارجاع ترتیبی با شناسه GUID و ORDER BY قطعی
+       Input:            آخرین تیکت شرکت ساتین -> لیست تیکت‌های شرکت ساتین -> دومیش
+       Context:          Valid customer 'شرکت ساتین' resolves to SATIN_ID
+       Expectation:      kind='incident_sql', canonical CustomerId bound in SQL, ORDER BY with tie-breaker
+       Actual:           kinds=[incident_sql, incident_sql, incident_sql], data_sql=4, guid_bound=True
+       Failed Assertion: None
+       Details:          Executed SQL sample: select top 1 [ticketnumber] as [ticket], [title] as [title], [createdon] as [created], [owneridname] as [owner], [custom...
+
+[PASS] C2-08-MULTITURN-ISOLATION-NO-LEAK: ایزولاسیون کامل چندنوبتی: عدم فالبک به مشتری قبلی A در شکست مشتری B و عدم انتساب غلط در پیگیری
+       Input:            T1: تیکت‌های ساتین -> T2: دومین تیکت شرکت موهوم -> T3: آخرین تیکتش
+       Context:          Seeded Customer A, then Customer B resolve failure
+       Expectation:      T2: 0 data SQL, 0 Agent, no mention of A; T3 does not attribute A to B
+       Actual:           T2_kind=clarification, T2_sql=0, T2_agent=0, T2_safe=True
+       Failed Assertion: None
+       Details:          Complete conversational isolation verified; zero cross-scope data leakage.
+
+--------------------------------------------------------------------------------
+Total Unit/Scope Cases:   8 (Passed: 7, Failed: 1, Errors: 0)
+Total Matrix Cases:       30 (Passed: 30, Failed: 0)
+Offline Suite Violations: 0
+--------------------------------------------------------------------------------
+
+SUITE RESULT: NON-ZERO FAILURES OR ERRORS ENCOUNTERED.
+
+STDERR:
+Canonical resolution failed for 'فرضی': CRM API Timeout
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
+Canonical resolution failed for 'ازمایشی الف': CRM Resolve Service Timeout for شرکت آزمایشی الف
