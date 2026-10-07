@@ -1,0 +1,82 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 SUPPLEMENTARY SCOPE FAULTS & FAIL-CLOSED SUITE (B0)
+================================================================================
+ChatService module location: c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py
+
+================================================================================
+SUPPLEMENTARY TEST EXECUTION REPORT (B0)
+================================================================================
+
+[PASS] B0-A1: شکست resolve با Exception: مسدودسازی کامل، ۰ کوئری داده، ۰ SQL Agent و بدون fallback نام
+       Input:            تعداد تیکت‌ها | لیست تیکت‌ها | تعداد در فروردین (با تزریق Exception در resolve)
+       Context:          Company360Service.resolve_account_canonical -> RuntimeError
+       Expectation:      ۰ کوئری داده رکوردی؛ ۰ فراخوانی SQL Agent؛ پاسخ clarification یا unavailable امن
+       Actual:           data_sql_calls=0, sql_agent_calls=0, count_kind=incident_sql_unavailable, list_kind=incident_sql_unavailable
+       Failed Assertion: None
+       Details:          Tested ask count, ask list, stream date-count under simulated CRM timeout
+
+[PASS] B0-A2: شکست resolve با حساب مبهم/همنام: شفاف‌سازی الزامی، ۰ کوئری داده و ۰ SQL Agent
+       Input:            تعداد تیکت‌های شرکت البرز چندتاست؟ | تیکت‌های شرکت البرز را نمایش بده (ask & stream)
+       Context:          Company360 resolve returns 2 homonym accounts ('شرکت البرز')
+       Expectation:      شفاف‌سازی صریح؛ ۰ کوئری داده تیکت؛ ۰ فراخوانی SQL Agent در ask و stream
+       Actual:           count_data_calls=0, count_kind=clarification, list_kind=clarification, stream_kind=clarification
+       Failed Assertion: None
+       Details:          Tested count and list for ambiguous accounts
+
+[PASS] B0-A5: کنترل‌های مثبت: حفظ کانتکست معتبر مشتری و بازماندن گزارش‌های سراسری مجاز
+       Input:            1) ساتین -> تیکت‌هایش در فروردین چندتاست؟ | 2) کدام مشتری‌ها بیشترین تیکت را دارند؟
+       Context:          Positive control suite
+       Expectation:      اجرای صحیح پیگیری ضمیر با مشتری معتبر؛ اجرای موفق گزارش سازمانی سراسری بدون مسدودسازی اشتباه
+       Actual:           res2_kind=incident_sql, res2_calls=1, global_kind=incident_sql
+       Failed Assertion: None
+       Details:          Guarantees security guards do not break legitimate context or global queries
+
+[PASS] B0-B1: خطای داخلی filter_coverage: Fail-Closed قطعی و اثبات عدم انتشار داده در text, rows, meta و stream
+       Input:            تعداد تیکت‌های شرکت ساتین در فروردین چندتاست؟ (با تزریق خطا در filter_coverage)
+       Context:          Injected filter_coverage error with Sentinel='SECRET_SENTINEL_RECORD_DATA_XYZ_987654'
+       Expectation:      عدم انتشار هیچ بخش از داده‌های رکوردی و Sentinel در متن، جدول، متادیتا و کلیه رویدادهای Stream
+       Actual:           ask_kind=clarification, stream_events_count=3, sentinel_found_in_any=False
+       Failed Assertion: None
+       Details:          Verified zero dissemination on injected filter coverage engine failure
+
+[PASS] B0-C1: فرصت‌های دو حساب همنام: شفاف‌سازی الزامی، ۰ کوئری داده و ۰ SQL Agent در ask و stream
+       Input:            فرصت‌های شرکت البرز را نمایش بده (دو حساب همنام با شناسه‌های AAA-111 و BBB-222)
+       Context:          Company360 resolve returns 2 accounts for 'شرکت البرز'
+       Expectation:      شفاف‌سازی الزامی؛ ۰ کوئری داده رکوردی؛ ۰ فراخوانی SQL Agent در هر دو مسیر ask و stream
+       Actual:           ask_kind=clarification, ask_data_sql=0, stream_kind=clarification, stream_data_sql=0
+       Failed Assertion: None
+       Details:          Tested ask and stream on homonym opportunity query
+
+[PASS] B0-D1: جبران شکاف ACC-03: انقیاد به شناسه یکتا (CustomerId GUID) و بازه تاریخ در کوئری فهرست
+       Input:            Turn 1: تعداد تیکت‌های شرکت ساتین در فروردین چندتاست؟ | Turn 2: لیست کن
+       Context:          session_id='gap_count_to_list_session'
+       Expectation:      انقیاد مستقیم به CustomerId یکتا (GUID) در کوئری لیست بدون فالبک نام و حفظ تاریخ فروردین
+       Actual:           is_guid_bound=True, uses_name_fallback=False, params=['11111111-2222-3333-4444-555555555555', 1, '2025-03-21', '2025-04-21']
+       Failed Assertion: None
+       Details:          list_calls=1, sql=SELECT TOP 10 [TicketNumber] AS [ticket], [Title] AS [title], [CreatedOn] AS [created], [OwnerIdName] AS [owner] FROM incident WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [CreatedOn] >= ? AND [CreatedOn] < ? ORDER BY [CreatedOn] DESC, [TicketNumber] DESC
+
+[PASS] B0-D2: جبران شکاف ACC-05: ارجاع «دومیش» با ترتیب غیربدیهی، تساوی زمانی و استخراج شناسه پویا
+       Input:            Turn 1: ساتین | Turn 2: ۵ تیکت آخرش در فروردین | Turn 3: دومیش (انتظار: CAS-777)
+       Context:          session_id='gap_ordinal_session', inverted keys [CAS-999, CAS-777, ...] with timestamp tie
+       Expectation:      ارجاع پایدار به شناسه رکورد دوم نمایش داده شده (CAS-777) و پارامتری‌سازی بر اساس آن
+       Actual:           bound_ans=True, parameterized=True
+       Failed Assertion: None
+       Details:          ord_params=['CAS-777'], ord_calls=1
+
+--------------------------------------------------------------------------------
+Total Supplementary Cases: 7
+Total Passed:              7
+Total Failed:              0
+Total Errors:              0
+Offline Suite Violations:  0
+--------------------------------------------------------------------------------
+
+SUITE RESULT: ALL SUPPLEMENTARY CASES PASSED GREEN.
+
+STDERR:
+Failed to canonically resolve customer 'ساتین': CRM Connection Timeout
+Failed to canonically resolve customer 'ساتین': CRM Connection Timeout
+Failed to canonically resolve customer 'ساتین': CRM Connection Timeout
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: Internal Filter Coverage Engine Fault
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: Internal Filter Coverage Engine Fault

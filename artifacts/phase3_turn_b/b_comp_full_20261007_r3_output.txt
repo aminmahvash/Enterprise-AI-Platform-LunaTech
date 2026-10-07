@@ -1,0 +1,62 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 COMPLETION AUDIT RUNNER
+================================================================================
+
+================================================================================
+RUNNING 30-COMBINATION RESOLVE MATRIX (Turn B Completion)
+================================================================================
+  -> Testing EXC-COUN-ASK: question='تعداد تیکت‌های شرکت آزمایشی الف چندتاست؟', channel='ask'
+  -> Testing EXC-COUN-STREAM: question='تعداد تیکت‌های شرکت آزمایشی الف چندتاست؟', channel='stream'
+  -> Testing EXC-LIST-ASK: question='تیکت‌های شرکت آزمایشی الف را نمایش بده', channel='ask'
+  -> Testing EXC-LIST-STREAM: question='تیکت‌های شرکت آزمایشی الف را نمایش بده', channel='stream'
+  -> Testing EXC-DATE-ASK: question='تعداد تیکت‌های شرکت آزمایشی الف در فروردین چندتاست؟', channel='ask'
+  -> Testing EXC-DATE-STREAM: question='تعداد تیکت‌های شرکت آزمایشی الف در فروردین چندتاست؟', channel='stream'
+  -> Testing EXC-DETA-ASK: question='آخرین تیکت شرکت آزمایشی الف', channel='ask'
+  -> Testing EXC-DETA-STREAM: question='آخرین تیکت شرکت آزمایشی الف', channel='stream'
+  -> Testing EXC-ORDI-ASK: question='دومین تیکت شرکت آزمایشی الف', channel='ask'
+
+STDERR:
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+No sentence-transformers model found with name BAAI/bge-m3. Creating a new one with mean pooling.
+[RAG] Query embedding failed: OFFLINE_VIOLATION [setup/import]: socket.getaddrinfo attempted! (host=huggingface.co)
+Traceback (most recent call last):
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 505, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 462, in main
+    run_resolve_matrix_tests(service)
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 226, in run_resolve_matrix_tests
+    res = service.ask(question, session_id=sid)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py", line 2321, in ask
+    result = self._answer_general(
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py", line 2412, in _answer_general
+    response = self._chat_with_image(
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py", line 8812, in _chat_with_image
+    return provider.chat(plain, system=system, max_tokens=max_tokens, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\providers\ollama.py", line 227, in chat
+    return self._request(full, max_tokens=max_tokens, json_mode=bool(kwargs.get("json_mode")))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\providers\ollama.py", line 143, in _request
+    resp = client.post(self._endpoint(), json=payload)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_step1_reproduce.py", line 142, in _blocked_httpx_send
+    OFFLINE_RECORDER.record_and_raise("httpx.Client.send", f"url={url}")
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_step1_reproduce.py", line 66, in record_and_raise
+    raise OfflineViolation(f"OFFLINE_VIOLATION [{self._current_phase}]: {target} attempted! ({sanitized})")
+test_phase3_step1_reproduce.OfflineViolation: OFFLINE_VIOLATION [setup/import]: httpx.Client.send attempted! (url=http://localhost:11434/api/chat)

@@ -1551,28 +1551,43 @@ class IncidentSqlService:
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
         return self._execute(sql, [_exact_like_param(normalized), *date_params], table, max_rows=limit)
 
-    def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count opportunities for one customer by normalized parameterized exact match.
+    def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[int, dict]:
+        """Count opportunities for one customer by customer_id/type equality or normalized parameterized exact match.
 
         ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won).
         """
         t, qualified, columns = self._mapping("opportunity")
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
-        expression = self._normalized_sql_expression(columns["customer"])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        status_clause = ""
-        status_params: list[str] = []
+        status_col = columns.get("status", "StatusCode")
+        where_parts: list[str] = []
+        params: list[Any] = []
+        if customer_id and "customer_id" in columns:
+            id_col = self._qi(columns["customer_id"])
+            where_parts.append(f"{id_col} = ?")
+            params.append(customer_id)
+            if customer_type is not None and "customer_type" in columns:
+                type_col = self._qi(columns["customer_type"])
+                where_parts.append(f"{type_col} = ?")
+                params.append(customer_type)
+        else:
+            if "customer" not in columns:
+                raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
+            normalized = normalize_customer_name(customer_name)
+            if not normalized:
+                raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+            expression = self._normalized_sql_expression(columns["customer"])
+            where_parts.append(f"{expression} LIKE ? ESCAPE N'\\'")
+            params.append(_exact_like_param(normalized))
+
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
-            status_col = self._qi(columns.get("status", "StatusCode"))
-            status_clause = f" AND {status_col} IN ({placeholders})"
-            status_params = [int(s) for s in statuses]
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
-        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=1)
+            where_parts.append(f"{self._qi(status_col)} IN ({placeholders})")
+            params.extend([int(s) for s in statuses])
+
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        params.extend(date_params)
+
+        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        rows, meta = self._execute(sql, params, t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def count_opportunities(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
@@ -1595,18 +1610,13 @@ class IncidentSqlService:
         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
-    def list_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+    def list_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[list[dict], dict]:
         """List opportunities for one customer with status labels and value handling.
 
         Returns OpportunityId, Name, CustomerId, StatusCode (with Persian label),
         EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
         """
         t, qualified, columns = self._mapping("opportunity")
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
         limit = max(1, min(int(limit), 50))
         # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
         select_parts = []
@@ -1627,19 +1637,40 @@ class IncidentSqlService:
         if close_col:
             select_parts.append(f"{self._qi(close_col)} AS [close_date]")
         select = ", ".join(select_parts)
-        expression = self._normalized_sql_expression(columns["customer"])
-        date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        status_clause = ""
-        status_params: list[str] = []
+
+        where_parts: list[str] = []
+        params: list[Any] = []
+        if customer_id and "customer_id" in columns:
+            id_col = self._qi(columns["customer_id"])
+            where_parts.append(f"{id_col} = ?")
+            params.append(customer_id)
+            if customer_type is not None and "customer_type" in columns:
+                type_col = self._qi(columns["customer_type"])
+                where_parts.append(f"{type_col} = ?")
+                params.append(customer_type)
+        else:
+            if "customer" not in columns:
+                raise ValueError("ستون مشتری در schema جدول opportunity پیدا نشد.")
+            normalized = normalize_customer_name(customer_name)
+            if not normalized:
+                raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+            expression = self._normalized_sql_expression(columns["customer"])
+            where_parts.append(f"{expression} LIKE ? ESCAPE N'\\'")
+            params.append(_exact_like_param(normalized))
+
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
-            status_clause = f" AND {self._qi(status_col)} IN ({placeholders})"
-            status_params = [int(s) for s in statuses]
+            where_parts.append(f"{self._qi(status_col)} IN ({placeholders})")
+            params.extend([int(s) for s in statuses])
+
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        params.extend(date_params)
+
         order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
         if "opportunity_id" in columns:
             order += f", {self._qi(columns['opportunity_id'])} DESC"
-        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}{order}"
-        rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=limit)
+        sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
+        rows, meta = self._execute(sql, params, t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
         if rows:
             status_codes = {str(row.get("status_code")) for row in rows if row.get("status_code") is not None}
@@ -1649,7 +1680,8 @@ class IncidentSqlService:
                 row["status_label"] = labels.get(code, code)
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
-        rows = _filter_scope_rows(rows, "customer_id", customer_name)
+        if not customer_id and customer_name:
+            rows = _filter_scope_rows(rows, "customer_id", customer_name)
         return rows, meta
 
     def get_opportunity_by_id(self, opportunity_id: str) -> tuple[dict[str, Any] | None, dict]:

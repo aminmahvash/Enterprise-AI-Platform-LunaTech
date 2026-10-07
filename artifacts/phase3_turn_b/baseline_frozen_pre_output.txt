@@ -1,0 +1,82 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 ACCEPTANCE & REPRODUCTION SUITE (SHARED OFFLINE HARNESS)
+================================================================================
+
+================================================================================
+ACCEPTANCE TEST EXECUTION REPORT
+================================================================================
+
+[FAIL] P3-ACC-01: دو مشتری همنام با شناسه متفاوت - تفکیک شمارش، فهرست و رتبه‌بندی
+       Input:            1) اطلاعات شرکت البرز | 2) تعداد تیکت‌های شرکت البرز چندتاست؟ | 3) کدام مشتری‌ها بیشترین تیکت را دارند؟
+       Context:          fresh_sessions (case1_c360, fresh_alborz_count, case1_rank)
+       Expectation:      شفاف‌سازی همنام‌ها؛ ۰ کوئری داده تیکت؛ تفکیک CustomerId در رتبه‌بندی؛ برابری ask و stream
+       Actual:           c360_ambig=True, count_kind=incident_sql, count_data_calls=2, count_resolve_calls=0, stream_data_calls=0, top_by_id=False, stream_clarified=False
+       Failed Assertion: Ticket count did not clarify ambiguous name (kind=incident_sql); Ticket count executed 2 data SQL calls on ambiguous customer; Top customers query does not group by [CustomerId]; Stream count did not clarify or executed 0 data SQL (stream_kind=incident_sql)
+       Details:          count_data_calls=2, stream_data_calls=0, top_grouped_by_id=False
+
+[FAIL] P3-ACC-02: «فقط بازها» پس از فرصت‌ها با حفظ دامنه، شناسه معتبر مشتری و تبعیت از Mapping تزریقی
+       Input:            Turn 1: فرصت‌های شرکت ساتین را نمایش بده | Turn 2: فقط بازها (با تزریق وضعیت {3, 7})
+       Context:          session_id='test_opp_session', prior_domain='opportunity'
+       Expectation:      انقیاد به شناسه یکتای مشتری (CustomerId) و اعمال دقیق وضعیت تزریقی Mapping بدون fallback نام
+       Actual:           kind=clarification, route=None, status_filter=False, params=[]
+       Failed Assertion: Turn 2 did not route to OPPORTUNITY_LIST_SQL (kind=clarification, route=None); SQL query does not contain status filter [StatusCode] IN (?, ?); SQL params do not reflect injected status mapping [3, 7] (params=[]); Opportunity query uses name-based fallback ('ساتین') instead of valid CustomerId binding ('11111111-2222-3333-4444-555555555555')
+       Details:          data_sql=0, resolve_sql=2
+
+[FAIL] P3-ACC-03: «لیست کن» پس از شمارش تیکت‌ها با حفظ مشتری، تاریخ و فیلتر UI
+       Input:            Turn 1: تعداد تیکت‌های شرکت ساتین در فروردین چندتاست؟ | Turn 2: لیست کن
+       Context:          session_id='test_count_to_list', last_count={'route': 'INCIDENT_DATE_COUNT_SQL', 'version': 1, 'range_start': '2025-03-21', 'range_end': '2025-04-21', 'customer': '', 'retrieval_range': {'start': '2025-03-21', 'end': '2025-04-21'}}
+       Expectation:      تبدیل شمارش به فهرست با حفظ مشتری 'ساتین' و بازه زمانی فروردین
+       Actual:           cust_preserved=False, date_preserved=True, kind=incident_sql, route=INCIDENT_DATE_LIST_SQL
+       Failed Assertion: Customer 'ساتین' not preserved in last_count context
+       Details:          data_sql=1, resolve_sql=0
+
+[FAIL] P3-ACC-04: «لیست کن» در session خالی بدون فراخوانی retrieval یا SQL Agent
+       Input:            لیست کن
+       Context:          session_id='test_empty_session_list' (fresh empty session)
+       Expectation:      شفاف‌سازی فوری (clarification) با ۰ فراخوانی retrieval و ۰ فراخوانی SQL Agent
+       Actual:           sql_agent_calls=1, kind=clarification, data_sql_calls=0
+       Failed Assertion: SQL Agent was unexpectedly invoked (1 calls: ['[]']) on bare 'لیست کن'
+       Details:          sql_agent_invocations=1, data_sql=0
+
+[PASS] P3-ACC-05: حفظ ارجاع «دومیش» به همان نتایج مرتب‌شده قبلی (پایداری با کلید یکتا)
+       Input:            Turn 1: اطلاعات شرکت ساتین | Turn 2: ۵ تیکت آخرش در فروردین | Turn 3: دومیش (انتظار: CAS-002)
+       Context:          session_id='test_ordinal_ref_session'
+       Expectation:      ارجاع پایدار به شناسه رکورد دوم نمایش داده شده (CAS-002) از نتایج مرتب‌شده قبلی
+       Actual:           bound_ticket=True, query_parameterized=True, kind=incident_sql
+       Failed Assertion: None
+       Details:          data_sql=2, resolve_sql=0
+
+[FAIL] P3-ACC-06: تغییر مشتری و چت جدید؛ انقیاد به مشتری جدید و عدم نشت به چت جدید
+       Input:            Session A: ساتین -> نیرو فراب -> تیکت‌هایش در فروردین چندتاست؟ | Session B: تیکت‌هایش در فروردین چندتاست؟
+       Context:          Session A: test_switch_session | Session B (fresh): brand_new_chat_session
+       Expectation:      انقیاد کامل به مشتری جدید بدون نشت قبلی؛ در چت جدید مسدودسازی با ۰ کوئری داده
+       Actual:           bound_niroo=True, leaked_satin=False, fresh_blocked=False, fresh_data_sql=1
+       Failed Assertion: Fresh chat follow-up was not clarified (kind=incident_sql); Fresh chat executed 1 data SQL queries
+       Details:          sw_params=['نیرو فراب', '2025-03-21', '2025-04-21'], fresh_calls=1
+
+[PASS] P3-ACC-07: برابری معنایی، داده و رفتار SQL بین ask و stream با مصرف کامل stream
+       Input:            Turn 1: اطلاعات شرکت ساتین | Turn 2: تیکت‌هایش در فروردین چندتاست؟ (ask vs stream_ask)
+       Context:          ask_sid='compare_ask_session', stream_sid='compare_stream_session'
+       Expectation:      تطابق کامل معنایی، نوع پاسخ (kind)، متن پاسخ و تمام کوئری‌ها/پارامترهای SQL بین ask و stream
+       Actual:           same_kind=True, answers_match=True, all_queries_match=True
+       Failed Assertion: None
+       Details:          ask_sql=1, stream_sql=1
+
+[PASS] P3-ACC-08: قرارداد خروجی و masking: حفظ تلفن/موبایل و ماسک‌کردن قطعی رمز، توکن و کلید API
+       Input:            Synthetic fixture text & row with phone, mobile, password, token, api_key
+       Context:          Contract validation (mask_secrets, mask_row)
+       Expectation:      تلفن و موبایل ساختاریافته حفظ شوند؛ تمام توکن‌ها، گذرواژه‌ها و کلیدهای API ماسک شوند
+       Actual:           phone_intact=True, mobile_intact=True, pass_masked=True, tok_masked=True, api_masked=True
+       Failed Assertion: None
+       Details:          Structured contact info preserved; credentials replaced with ***
+
+--------------------------------------------------------------------------------
+Total Cases:        8
+Total Passed:       3
+Total Failed:       5
+Total Errors:       0
+Offline Violations: 0
+--------------------------------------------------------------------------------
+
+SUITE RESULT: NON-ZERO FAILURES OR ERRORS ENCOUNTERED.

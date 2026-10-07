@@ -1,0 +1,29 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 COMPLETION AUDIT RUNNER
+================================================================================
+
+================================================================================
+RUNNING 30-COMBINATION RESOLVE MATRIX (Turn B Completion)
+================================================================================
+
+STDERR:
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Failed to canonically resolve customer 'ازمایشی الف': CRM Connection Timeout for ازمایشی الف
+Traceback (most recent call last):
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 504, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 461, in main
+    run_resolve_matrix_tests(service)
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_phase3_completion_suite.py", line 225, in run_resolve_matrix_tests
+    res = service.ask(question, session_id=sid)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\services\chat_service.py", line 2243, in ask
+    direct_result = self._maybe_answer_sql_agent(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: _spy_sql_agent() takes 2 positional arguments but 3 were given
