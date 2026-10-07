@@ -1,0 +1,29 @@
+{
+  "environment": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "python_version": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+    "python_executable": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe"
+  },
+  "baseline": {
+    "path": "C:\\Lunatech\\lt-baseline",
+    "head_commit": "3fcf097329cd239851e9f12bd385772844a83683",
+    "harness_file": "C:\\Lunatech\\lt-baseline\\backend\\test_phase3_step1_reproduce.py",
+    "harness_sha256": "8509a4d3a21bee01a32de3d954964a6aa7122c85d206bc998fd6a8046f6a0172",
+    "test_golden_sha256": "ca14a96cfca5cf934fc1efa5dd30e0b06592bdca546b5b8a2e67c0fcd5c45558",
+    "test_golden_offline_sha256": "572cde08ce821b58d0a504a59a27affffe0663f011a9cfc1d0f5fdecd8b7aefc"
+  },
+  "wip": {
+    "path": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "branch": "fix/phase3-required-scope",
+    "head_commit": "d7f460becf8b176e1376b8e1b8bb3d12c3251ba4",
+    "harness_file": "c:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_phase3_step1_reproduce.py",
+    "harness_sha256": "8509a4d3a21bee01a32de3d954964a6aa7122c85d206bc998fd6a8046f6a0172",
+    "test_golden_sha256": "ca14a96cfca5cf934fc1efa5dd30e0b06592bdca546b5b8a2e67c0fcd5c45558",
+    "test_golden_offline_sha256": "572cde08ce821b58d0a504a59a27affffe0663f011a9cfc1d0f5fdecd8b7aefc"
+  },
+  "artifacts": {
+    "baseline_run_sha256": "1732a41edbbd0e6c068fba70938ad16b1c489e6f28de641fdf3b1517440d9089",
+    "wip_run_sha256": "909089ac60912c30ccaffc27b3fc7aeab79d920a71d6c9f7da50e6fca10d3c6e"
+  },
+  "harness_hash_parity": true
+}

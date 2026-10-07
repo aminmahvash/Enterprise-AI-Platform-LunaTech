@@ -1,10 +1,15 @@
-"""Offline acceptance and reproduction suite for Phase 3 Step 2.
-Shared offline runner comparing baseline (3fcf097) and WIP (d730c8b):
+"""Phase 3 Acceptance & Reproduction Suite (Strict Offline Harness).
+
+Turn A: Harness Validation & Freezing Runner.
+- Offline Violation Recorder intercepting all Windows sync/async network & DB paths.
+- Controlled offline self-test verifying pre-I/O interception and exception-survival.
 - Pure public behavioral entrypoints (ask / stream_ask).
-- Completely isolated per-case execution (no single-case crash stops the suite).
-- Distinction of API_INCOMPATIBILITY/SETUP_ERROR from behavioral FAIL.
+- Isolated per-case execution: failure in one case does not abort the rest.
 - Strict separation of customer resolution SQL queries vs ticket/entity data SQL queries.
-- Strict offline isolation guard installed prior to service imports.
+- Opportunity CustomerId binding inspection (exposes name-based fallback).
+- Opportunity status mapping adherence test with synthetic code injection.
+- Zero-padding and tie-handling ordinal validation (dynamic second-row extraction).
+- Complete multi-query and structured parity inspection for ask vs stream.
 """
 
 import sys
@@ -12,6 +17,8 @@ import os
 import re
 import datetime
 from datetime import date
+import threading
+import asyncio
 from unittest.mock import patch, MagicMock
 
 sys.path.insert(0, "backend")
@@ -23,8 +30,60 @@ except Exception:
     pass
 
 # =============================================================================
-# 1. EARLY OFFLINE ISOLATION (Installed before any app services import)
+# 1. OFFLINE RECORDER & WINDOWS NETWORK / DB GUARD (Pre-Import Installation)
 # =============================================================================
+
+class OfflineViolation(Exception):
+    """Raised whenever a prohibited network, socket, or database call is attempted."""
+    pass
+
+class OfflineViolationRecorder:
+    """Thread-safe recorder for unauthorized network, socket, and database access."""
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.violations = []
+        self._current_phase = "setup/import"
+
+    def set_phase(self, phase_name: str) -> None:
+        with self._lock:
+            self._current_phase = phase_name
+
+    def record_and_raise(self, target: str, details: str = "") -> None:
+        # Sanitize details - never record credentials or connection strings
+        sanitized = re.sub(
+            r'(?i)(password|pwd|secret|key|token|user id|uid|bearer)\s*=\s*[^\s;]+',
+            r'\1=***',
+            str(details or "")
+        )
+        entry = {
+            "phase": self._current_phase,
+            "target": target,
+            "details": sanitized,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        with self._lock:
+            self.violations.append(entry)
+        raise OfflineViolation(f"OFFLINE_VIOLATION [{self._current_phase}]: {target} attempted! ({sanitized})")
+
+    def count(self, phase: str | None = None) -> int:
+        with self._lock:
+            if phase is None:
+                return len(self.violations)
+            return sum(1 for v in self.violations if v["phase"] == phase)
+
+    def get_violations(self, phase: str | None = None) -> list[dict]:
+        with self._lock:
+            if phase is None:
+                return list(self.violations)
+            return [v for v in self.violations if v["phase"] == phase]
+
+    def clear(self) -> None:
+        with self._lock:
+            self.violations.clear()
+
+OFFLINE_RECORDER = OfflineViolationRecorder()
+
+# Prevent reading real environment secrets
 import dotenv
 dotenv.dotenv_values = lambda *args, **kwargs: {}
 
@@ -34,25 +93,94 @@ try:
 except Exception:
     pass
 
-class OfflineViolation(Exception):
+# Interceptors
+import socket
+
+_orig_socket_connect = socket.socket.connect
+_orig_socket_getaddrinfo = socket.getaddrinfo
+
+def _is_asyncio_self_pipe():
+    try:
+        f = sys._getframe(2)
+        while f:
+            if f.f_code.co_name == "_make_self_pipe":
+                return True
+            f = f.f_back
+    except Exception:
+        pass
+    return False
+
+def _blocked_pyodbc_connect(*args, **kwargs):
+    conn_str = str(args[0]) if args else str(kwargs.get("connection_string", ""))
+    OFFLINE_RECORDER.record_and_raise("pyodbc.connect", f"conn_str={conn_str}")
+
+def _blocked_socket_connect(sock, address):
+    if _is_asyncio_self_pipe():
+        return _orig_socket_connect(sock, address)
+    host = address[0] if isinstance(address, tuple) and address else str(address)
+    OFFLINE_RECORDER.record_and_raise("socket.connect", f"host={host}")
+
+def _blocked_socket_connect_ex(sock, address):
+    if _is_asyncio_self_pipe():
+        return _orig_socket_connect(sock, address)
+    host = address[0] if isinstance(address, tuple) and address else str(address)
+    OFFLINE_RECORDER.record_and_raise("socket.connect_ex", f"host={host}")
+
+def _blocked_socket_create_connection(address, *args, **kwargs):
+    host = address[0] if isinstance(address, tuple) and address else str(address)
+    OFFLINE_RECORDER.record_and_raise("socket.create_connection", f"host={host}")
+
+def _blocked_socket_getaddrinfo(host, port, *args, **kwargs):
+    # Only allow localhost lookups if internally required, otherwise block all external DNS
+    if str(host) in ("127.0.0.1", "localhost", "::1"):
+        return _orig_socket_getaddrinfo(host, port, *args, **kwargs)
+    OFFLINE_RECORDER.record_and_raise("socket.getaddrinfo", f"host={host}")
+
+def _blocked_httpx_send(*args, **kwargs):
+    req = args[1] if len(args) > 1 else kwargs.get("request")
+    url = str(getattr(req, "url", "")) if req else "unknown"
+    OFFLINE_RECORDER.record_and_raise("httpx.Client.send", f"url={url}")
+
+async def _blocked_httpx_async_send(*args, **kwargs):
+    req = args[1] if len(args) > 1 else kwargs.get("request")
+    url = str(getattr(req, "url", "")) if req else "unknown"
+    OFFLINE_RECORDER.record_and_raise("httpx.AsyncClient.send", f"url={url}")
+
+def _blocked_iocp_connect(self, conn, address):
+    host = address[0] if isinstance(address, tuple) and address else str(address)
+    OFFLINE_RECORDER.record_and_raise("asyncio.IocpProactor.connect", f"host={host}")
+
+async def _blocked_loop_create_connection(self, *args, **kwargs):
+    host = kwargs.get("host") or (args[1] if len(args) > 1 else "unknown")
+    OFFLINE_RECORDER.record_and_raise("asyncio.create_connection", f"host={host}")
+
+async def _blocked_loop_sock_connect(self, sock, address):
+    host = address[0] if isinstance(address, tuple) and address else str(address)
+    OFFLINE_RECORDER.record_and_raise("asyncio.sock_connect", f"host={host}")
+
+# Patch sync socket and DB
+socket.socket.connect = _blocked_socket_connect
+socket.socket.connect_ex = _blocked_socket_connect_ex
+socket.create_connection = _blocked_socket_create_connection
+socket.getaddrinfo = _blocked_socket_getaddrinfo
+
+patch("pyodbc.connect", new=_blocked_pyodbc_connect).start()
+
+# Patch asyncio Windows Proactor and event loops
+import asyncio
+try:
+    from asyncio.windows_events import IocpProactor, ProactorEventLoop
+    IocpProactor.connect = _blocked_iocp_connect
+    ProactorEventLoop.create_connection = _blocked_loop_create_connection
+    ProactorEventLoop.sock_connect = _blocked_loop_sock_connect
+except ImportError:
     pass
 
-def _block_connect(*args, **kwargs):
-    raise OfflineViolation("OFFLINE_VIOLATION: pyodbc.connect attempted!")
-
-def _block_socket(*args, **kwargs):
-    raise OfflineViolation("OFFLINE_VIOLATION: socket.socket.connect attempted!")
-
-def _block_httpx(*args, **kwargs):
-    raise OfflineViolation("OFFLINE_VIOLATION: httpx request attempted!")
-
-patch("pyodbc.connect", new=_block_connect).start()
-patch("socket.socket.connect", new=_block_socket).start()
-
+# Patch httpx clients
 try:
     import httpx
-    patch.object(httpx.Client, "send", new=_block_httpx).start()
-    patch.object(httpx.AsyncClient, "send", new=_block_httpx).start()
+    patch.object(httpx.Client, "send", new=_blocked_httpx_send).start()
+    patch.object(httpx.AsyncClient, "send", new=_blocked_httpx_async_send).start()
 except ImportError:
     pass
 
@@ -64,7 +192,67 @@ os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["SQL_AGENT_ENABLED"] = "false"
 
 # =============================================================================
-# 2. IMPORTS
+# 2. CONTROLLED OFFLINE GUARD SELF-TEST
+# =============================================================================
+
+def run_offline_guard_self_test():
+    """Verify sync, async, and swallowed-exception interception before suite runs."""
+    OFFLINE_RECORDER.set_phase("self_test")
+    test_errors = []
+
+    # 1. Sync interception test (pyodbc.connect)
+    try:
+        import pyodbc
+        pyodbc.connect("DRIVER={ODBC Driver};SERVER=test;DATABASE=db")
+        test_errors.append("Sync pyodbc.connect was NOT intercepted!")
+    except OfflineViolation:
+        pass
+    except Exception as e:
+        test_errors.append(f"Sync pyodbc raised unexpected exception: {e}")
+
+    # 2. Swallowed-exception persistence test
+    initial_count = OFFLINE_RECORDER.count("self_test")
+    try:
+        s = socket.socket()
+        s.connect(("external-victim.test", 80))
+    except Exception:
+        pass  # Simulated product catch/swallow
+    new_count = OFFLINE_RECORDER.count("self_test")
+    if new_count <= initial_count:
+        test_errors.append("Violation recorder failed to persist violation when exception was swallowed!")
+
+    # 3. Async interception test on Windows Proactor
+    async def _async_test():
+        loop = asyncio.get_running_loop()
+        try:
+            await loop.create_connection(asyncio.Protocol, host="async-external.test", port=80)
+            test_errors.append("Async loop.create_connection was NOT intercepted!")
+        except OfflineViolation:
+            pass
+        except Exception as ae:
+            test_errors.append(f"Async loop raised unexpected exception: {ae}")
+
+    try:
+        asyncio.run(_async_test())
+    except Exception as e:
+        test_errors.append(f"Async self-test runner failed: {e}")
+
+    # Clear self-test records so suite begins with exactly 0 recorded violations
+    OFFLINE_RECORDER.clear()
+    OFFLINE_RECORDER.set_phase("setup/import")
+
+    if test_errors:
+        print("[GUARD SELF-TEST FAILED]")
+        for err in test_errors:
+            print("  -", err)
+        raise RuntimeError("Offline guard self-test failed! Cannot guarantee offline isolation.")
+    else:
+        print("[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.")
+
+run_offline_guard_self_test()
+
+# =============================================================================
+# 3. IMPORTS (Safe after guard verification)
 # =============================================================================
 import test_golden
 build_chat_service = test_golden.build_chat_service
@@ -75,11 +263,12 @@ from app.services.company_360 import Company360Service
 from app.sql.client import SqlClient
 from app.services.question_router import get_question_router, QuestionRoute
 from app.services.incident_text_sql import IncidentTextSqlService
+import app.services.crm_vocabulary as crm_vocabulary
 
 FIXED_TODAY = date(2025, 6, 15)
 
 # =============================================================================
-# 3. CALL SPYING WITH RESOLVE VS DATA QUERY SEPARATION
+# 4. CALL SPYING WITH RESOLVE VS DATA QUERY SEPARATION
 # =============================================================================
 RESOLVE_SQL_CALLS = []
 DATA_SQL_CALLS = []
@@ -93,8 +282,17 @@ def clear_recorded_calls():
     RECORDED_SQL_AGENT_CALLS.clear()
 
 def _spy_sql_agent(self, question, *args, **kwargs):
-    RECORDED_SQL_AGENT_CALLS.append(question)
-    raise OfflineViolation(f"SQL_AGENT_INVOKED: Unexpected SQL Agent invocation for '{question}'")
+    sid = kwargs.get("session_id", "")
+    RECORDED_SQL_AGENT_CALLS.append({"question": question, "session_id": sid})
+    # Return mock result without executing any SQL agent or network calls
+    from app.services.chat_service import ChatResult
+    return ChatResult(
+        answer="پاسخ ناخواسته از SQL Agent",
+        kind="clarification",
+        sources=[],
+        session_id=sid,
+        meta={"query_executed": False, "reason": "sql_agent_invoked"},
+    )
 
 def _fake_sql(self):
     class _FakeSqlClient:
@@ -118,6 +316,8 @@ def _fake_mapping(self, table=None):
     if table == "opportunity":
         return ("opportunity", "opportunity", {
             "customer": "CustomerIdName",
+            "customer_id": "CustomerId",
+            "customer_type": "CustomerIdType",
             "opportunity_id": "OpportunityId",
             "name": "Name",
             "status": "StatusCode",
@@ -144,29 +344,67 @@ def _fake_incident_execute(self, sql, params, table=None, max_rows=None):
     DATA_SQL_CALLS.append(call_entry)
     RECORDED_SQL_CALLS.append(call_entry)
 
+    s = sql.lower()
+
+    # 1. StringMap queries (Dynamics status label resolution)
+    if "stringmap" in s or "stringmap" in str(table).lower():
+        obj_type = params[0] if params else 0
+        status_maps = {
+            112: {1: "در حال بررسی", 2: "در انتظار مشتری", 3: "حل شده", 4: "بسته شد", 5: "لغو شد"},
+            3: {1: "در جریان", 2: "متوقف", 3: "برنده شده", 4: "از دست رفته", 5: "لغو شده"},
+            4: {1: "جدید", 2: "تماس گرفته شد"},
+        }
+        mapping = status_maps.get(obj_type, {1: "باز", 2: "بسته"})
+        if params and len(params) > 2 and "attributevalue in" in s:
+            target_codes = [p for p in params[2:] if isinstance(p, int)]
+            return [{"code": c, "label": mapping.get(c, f"وضعیت {c}")} for c in target_codes], {"query_executed": True, "source_type": "stringmap"}
+        return [{"code": c, "label": lbl} for c, lbl in mapping.items()], {"query_executed": True, "source_type": "stringmap"}
+
+    # 2. Distinct values cache queries
+    if "as [v]" in s:
+        if "owneridname" in s:
+            return [{"v": "کارشناس تست", "n": 10}], {"query_executed": True}
+        return [{"v": "ساتین", "n": 15}, {"v": "نیرو فراب", "n": 10}], {"query_executed": True}
+
     is_satin = any("ساتین" in str(p) or SATIN_ID in str(p) for p in params) if params else False
     is_niroo = any("نیرو فراب" in str(p) or NIROO_ID in str(p) for p in params) if params else False
 
-    # Check for CAS- ticket lookup (ordinal follow-up)
+    # 3. Ranking query: has GROUP BY and AS [total_count]
+    if "group by" in s and "as [total_count]" in s:
+        if "customerid" in s or "customer" in s:
+            # Return distinct rows for the two homonym customers with different IDs
+            return [
+                {"customer_id": "AAA-111", "customer_name": "شرکت البرز", "customer_type": 1, "total_count": 15},
+                {"customer_id": "BBB-222", "customer_name": "شرکت البرز", "customer_type": 1, "total_count": 10},
+            ], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
+        elif "ownerid" in s or "owner" in s:
+            return [
+                {"owner_name": "کارشناس تست ۱", "total_count": 12},
+                {"owner_name": "کارشناس تست ۲", "total_count": 8},
+            ], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
+        raise ValueError(f"FIXTURE_ERROR: Unrecognized ranking GROUP BY query executed: {sql}")
+
+    # 4. Check for CAS- ticket lookup (ordinal follow-up)
     for p in (params or []):
         if str(p).startswith("CAS-"):
             return [{
                 "ticket": str(p),
                 "title": f"تیکت تستی {str(p)}",
-                "created": "2025-04-12",
+                "created": "2025-04-12T10:00:00",
                 "owner": "کارشناس تست",
                 "customer": "ساتین",
                 "status": 1,
             }], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
 
-    # If opportunity query
-    if "opportunity" in str(table).lower() or "opportunity" in sql.lower():
+    # 5. Opportunity query
+    if "opportunity" in str(table).lower() or "opportunity" in s:
         opp_rows = []
-        for i in range(1, (max_rows or 5) + 1):
+        n = max_rows or 5
+        for i in range(1, n + 1):
             opp_rows.append({
-                "opportunity_id": f"OPP-00{i}",
+                "opportunity_id": f"OPP-{i:03d}",
                 "name": f"فرصت تستی {i}",
-                "customer_id": "ساتین" if is_satin else "مشتری دیگر",
+                "customer_id": SATIN_ID if is_satin else "مشتری دیگر",
                 "status_code": 1,
                 "estimated_value": 1000000,
                 "created_on": "2025-04-10",
@@ -174,34 +412,38 @@ def _fake_incident_execute(self, sql, params, table=None, max_rows=None):
             })
         return opp_rows, {"query_executed": True, "source_type": "opportunity_sql", "table": "opportunity", "generated_sql": sql}
 
-    # If list query
-    if "SELECT TOP" in sql and "AS [total_count]" not in sql:
+    # 6. List query with zero-padding and non-trivial ties in CreatedOn
+    if "select top" in s and "as [total_count]" not in s:
         rows = []
         n = max_rows or 5
+        # Ensure row 1 and row 2 have identical CreatedOn to verify tie-breaking and order stability
         for i in range(1, n + 1):
+            # Tied date on items 1 and 2
+            item_date = "2025-04-12T10:00:00" if i <= 2 else f"2025-04-{12-i:02d}T09:00:00"
             rows.append({
-                "ticket": f"CAS-00{i}",
+                "ticket": f"CAS-{i:03d}",
                 "title": f"تیکت تستی {i}",
-                "created": f"2025-04-{10+i:02d}",
+                "created": item_date,
                 "owner": "کارشناس تست",
                 "customer": "ساتین" if is_satin else "نیرو فراب",
                 "status": 1,
             })
         return rows, {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
 
-    # Count query
-    if "AS [total_count]" in sql or "COUNT(*)" in sql:
+    # 7. Count query
+    if "as [total_count]" in s or "count(*)" in s:
         if is_niroo:
             return [{"total_count": 12}], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
         elif is_satin:
             return [{"total_count": 7}], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
+        elif any("AAA-111" in str(p) for p in (params or [])):
+            return [{"total_count": 15}], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
+        elif any("BBB-222" in str(p) for p in (params or [])):
+            return [{"total_count": 10}], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
         return [{"total_count": 23}], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
 
-    # Default ranking / aggregation
-    return [
-        {"customer_id": "AAA-111", "customer_name": "شرکت البرز 1", "customer_type": 1, "total_count": 15},
-        {"customer_id": "BBB-222", "customer_name": "شرکت البرز 2", "customer_type": 1, "total_count": 10},
-    ], {"query_executed": True, "source_type": "incident_sql", "table": "incident", "generated_sql": sql}
+    # Fail closed on unrecognized SQL: no favorable default answers!
+    raise ValueError(f"FIXTURE_ERROR: Unrecognized SQL executed in fixture: {sql}")
 
 def _fake_company_read(self, sql, params=None, max_rows=None):
     call_entry = {"sql": sql, "params": params, "source": "Company360._read"}
@@ -223,7 +465,7 @@ def _fake_company_read(self, sql, params=None, max_rows=None):
     return [{"account_id": SATIN_ID, "name": "ساتین", "telephone": "021-12345678"}]
 
 # =============================================================================
-# 4. STRUCTURED TEST RECORDER
+# 5. STRUCTURED TEST RECORDER
 # =============================================================================
 TEST_RESULTS = []
 
@@ -241,21 +483,24 @@ def record_test(test_id, name, status, input_query, context, expectation, actual
     })
 
 # =============================================================================
-# 5. INDEPENDENT ACCEPTANCE CASE IMPLEMENTATIONS
+# 6. ACCEPTANCE TEST CASES
 # =============================================================================
 
 def case_1_homonym_customers(service):
     """Case 1: دو مشتری همنام با شناسه متفاوت - تفکیک شمارش، فهرست و رتبه‌بندی."""
+    OFFLINE_RECORDER.set_phase("case_1")
     clear_recorded_calls()
-    # 1. Company360 clarification for homonym account names
+    # 1. Company360 clarification for homonym accounts
     res1 = service.ask("اطلاعات شرکت البرز", session_id="case1_c360")
-    c360_is_ambig = (res1.kind == "clarification") and ("البرز" in res1.answer)
+    c360_is_ambig = (res1.kind == "clarification") and ("البرز" in (res1.answer or ""))
 
-    # 2. Count for homonym account name via public ask: MUST clarify with ZERO data queries
+    # 2. Count for homonym account: must clarify with ZERO ticket data queries
     clear_recorded_calls()
     res1_count = service.ask("تعداد تیکت‌های شرکت البرز چندتاست؟", session_id="fresh_alborz_count")
     count_clarified = (res1_count.kind == "clarification")
-    zero_data_sql = len(DATA_SQL_CALLS) == 0
+    count_data_calls = len(DATA_SQL_CALLS)
+    count_resolve_calls = len(RESOLVE_SQL_CALLS)
+    zero_data_sql = (count_data_calls == 0)
 
     # 3. Ranking separation: ranking query must group by customer ID, not just ambiguous name
     clear_recorded_calls()
@@ -269,7 +514,8 @@ def case_1_homonym_customers(service):
     events1 = list(service.stream_ask("تعداد تیکت‌های شرکت البرز چندتاست؟", session_id="stream_alborz_count"))
     stream_meta = next((e for e in events1 if e.get("type") == "meta"), {})
     stream_clarified = (stream_meta.get("kind") == "clarification")
-    stream_zero_data_sql = len(DATA_SQL_CALLS) == 0
+    stream_data_calls = len(DATA_SQL_CALLS)
+    stream_zero_data_sql = (stream_data_calls == 0)
 
     failed_assertions = []
     if not c360_is_ambig:
@@ -277,11 +523,11 @@ def case_1_homonym_customers(service):
     if not count_clarified:
         failed_assertions.append(f"Ticket count did not clarify ambiguous name (kind={res1_count.kind})")
     if not zero_data_sql:
-        failed_assertions.append(f"Ticket count executed {len(DATA_SQL_CALLS)} data SQL calls on ambiguous customer")
+        failed_assertions.append(f"Ticket count executed {count_data_calls} data SQL calls on ambiguous customer")
     if not top_grouped_by_id:
         failed_assertions.append("Top customers query does not group by [CustomerId]")
     if not stream_clarified or not stream_zero_data_sql:
-        failed_assertions.append(f"Stream count did not clarify or executed data SQL (stream_kind={stream_meta.get('kind')})")
+        failed_assertions.append(f"Stream count did not clarify or executed {stream_data_calls} data SQL (stream_kind={stream_meta.get('kind')})")
 
     passed = len(failed_assertions) == 0
     record_test(
@@ -293,49 +539,62 @@ def case_1_homonym_customers(service):
         expectation="شفاف‌سازی همنام‌ها؛ ۰ کوئری داده تیکت؛ تفکیک CustomerId در رتبه‌بندی؛ برابری ask و stream",
         actual=(
             f"c360_ambig={c360_is_ambig}, count_kind={res1_count.kind}, "
-            f"data_sql_calls={len(DATA_SQL_CALLS)}, resolve_sql_calls={len(RESOLVE_SQL_CALLS)}, "
+            f"count_data_calls={count_data_calls}, count_resolve_calls={count_resolve_calls}, "
+            f"stream_data_calls={stream_data_calls}, "
             f"top_by_id={top_grouped_by_id}, stream_clarified={stream_clarified}"
         ),
         failed_assertion="; ".join(failed_assertions) if failed_assertions else "None",
-        details=f"resolve_sql={len(RESOLVE_SQL_CALLS)}, data_sql={len(DATA_SQL_CALLS)}",
+        details=f"count_data_calls={count_data_calls}, stream_data_calls={stream_data_calls}, top_grouped_by_id={top_grouped_by_id}",
     )
 
 
 def case_2_open_status_opportunity(service):
-    """Case 2: «فقط بازها» پس از فرصت‌ها با حفظ دامنه و وضعیت Mapping [1, 2]."""
+    """Case 2: «فقط بازها» پس از فرصت‌ها: بررسی CustomerId binding و تبعیت از Mapping تزریقی."""
+    OFFLINE_RECORDER.set_phase("case_2")
     clear_recorded_calls()
     sid_opp = "test_opp_session"
     service.ask("فرصت‌های شرکت ساتین را نمایش بده", session_id=sid_opp)
 
-    clear_recorded_calls()
-    res_opp_open = service.ask("فقط بازها", session_id=sid_opp)
+    # Inject synthetic status codes {3, 7} into the mapping/vocabulary to test dynamic adherence
+    synthetic_open_codes = [3, 7]
+    with patch.dict(crm_vocabulary.OPPORTUNITY_STATUS_CODES, {"open": synthetic_open_codes}):
+        clear_recorded_calls()
+        res_opp_open = service.ask("فقط بازها", session_id=sid_opp)
 
     opp_calls = list(DATA_SQL_CALLS)
     opp_sql = opp_calls[0]["sql"] if opp_calls else ""
     opp_params = opp_calls[0]["params"] if opp_calls else []
 
-    # Mapping status codes for Open Opportunity are [1, 2] (Dynamics 365 Open: 1=In Progress, 2=On Hold)
-    has_status_filter = "[StatusCode] IN (?, ?)" in opp_sql
-    has_status_params = (1 in opp_params and 2 in opp_params and 5 not in opp_params)
     is_opp_list = (res_opp_open.kind == "incident_sql") and (res_opp_open.meta.get("route") == "OPPORTUNITY_LIST_SQL")
+
+    # 1. Status predicate inspection: must match injected mapping {3, 7}
+    status_filter_detected = "[StatusCode] IN (?, ?)" in opp_sql
+    params_match_injected_status = (3 in opp_params and 7 in opp_params)
+
+    # 2. Strict CustomerId predicate inspection: query must bind by CustomerId, NOT name fallback!
+    # If the predicate is name-based (e.g. [CustomerIdName] LIKE 'ساتین'), it fails!
+    is_bound_by_customer_id = (SATIN_ID in opp_params) or ("[CustomerId] = ?" in opp_sql)
+    is_name_fallback = any("ساتین" in str(p) for p in opp_params) and ("[CustomerIdName] LIKE" in opp_sql or "LIKE ?" in opp_sql)
 
     failed_assertions = []
     if not is_opp_list:
         failed_assertions.append(f"Turn 2 did not route to OPPORTUNITY_LIST_SQL (kind={res_opp_open.kind}, route={res_opp_open.meta.get('route')})")
-    if not has_status_filter:
-        failed_assertions.append("SQL query does not contain open status filter [StatusCode] IN (?, ?)")
-    if not has_status_params:
-        failed_assertions.append(f"SQL parameters do not match open status [1, 2] (params={opp_params})")
+    if not status_filter_detected:
+        failed_assertions.append("SQL query does not contain status filter [StatusCode] IN (?, ?)")
+    if not params_match_injected_status:
+        failed_assertions.append(f"SQL params do not reflect injected status mapping {synthetic_open_codes} (params={opp_params})")
+    if is_name_fallback or not is_bound_by_customer_id:
+        failed_assertions.append(f"Opportunity query uses name-based fallback ('ساتین') instead of valid CustomerId binding ('{SATIN_ID}')")
 
     passed = len(failed_assertions) == 0
     record_test(
         test_id="P3-ACC-02",
-        name="«فقط بازها» پس از فرصت‌ها با حفظ دامنه و وضعیت Mapping [1, 2]",
+        name="«فقط بازها» پس از فرصت‌ها با حفظ دامنه، شناسه معتبر مشتری و تبعیت از Mapping تزریقی",
         status="PASS" if passed else "FAIL",
-        input_query="Turn 1: فرصت‌های شرکت ساتین را نمایش بده | Turn 2: فقط بازها",
+        input_query="Turn 1: فرصت‌های شرکت ساتین را نمایش بده | Turn 2: فقط بازها (با تزریق وضعیت {3, 7})",
         context=f"session_id='{sid_opp}', prior_domain='opportunity'",
-        expectation="حفظ دامنه opportunity و اعمال وضعیت‌های باز مطابق Mapping [1, 2] بدون hardcode",
-        actual=f"kind={res_opp_open.kind}, route={res_opp_open.meta.get('route')}, status_filter={has_status_filter}, params={opp_params}",
+        expectation="انقیاد به شناسه یکتای مشتری (CustomerId) و اعمال دقیق وضعیت تزریقی Mapping بدون fallback نام",
+        actual=f"kind={res_opp_open.kind}, route={res_opp_open.meta.get('route')}, status_filter={status_filter_detected}, params={opp_params}",
         failed_assertion="; ".join(failed_assertions) if failed_assertions else "None",
         details=f"data_sql={len(DATA_SQL_CALLS)}, resolve_sql={len(RESOLVE_SQL_CALLS)}",
     )
@@ -343,6 +602,7 @@ def case_2_open_status_opportunity(service):
 
 def case_3_count_to_list_continuation(service):
     """Case 3: «لیست کن» پس از شمارش تیکت‌ها با حفظ مشتری، تاریخ و فیلتر UI."""
+    OFFLINE_RECORDER.set_phase("case_3")
     clear_recorded_calls()
     sid_count_list = "test_count_to_list"
     res_c1 = service.ask("تعداد تیکت‌های شرکت ساتین در فروردین چندتاست؟", session_id=sid_count_list)
@@ -381,26 +641,32 @@ def case_3_count_to_list_continuation(service):
 
 def case_4_empty_session_list(service):
     """Case 4: «لیست کن» در session خالی بدون فراخوانی retrieval یا SQL Agent."""
+    OFFLINE_RECORDER.set_phase("case_4")
     clear_recorded_calls()
     sid_empty = "test_empty_session_list"
-    with patch.object(service, "_maybe_answer_sql_agent", _spy_sql_agent):
-        RECORDED_SQL_AGENT_CALLS.clear()
-        try:
-            res_empty = service.ask("لیست کن", session_id=sid_empty)
-            sql_agent_invoked = False
-            empty_ans = res_empty.answer
-            empty_kind = res_empty.kind
-        except OfflineViolation:
-            sql_agent_invoked = True
-            empty_ans = "CRASH: SQL Agent invoked!"
-            empty_kind = "exception"
 
-    c4_clarified = (not sql_agent_invoked) and (empty_kind == "clarification") and (len(RECORDED_SQL_AGENT_CALLS) == 0)
+    # Self-test the spy callable binding first
+    RECORDED_SQL_AGENT_CALLS.clear()
+    with patch.object(service, "_maybe_answer_sql_agent", _spy_sql_agent):
+        # Verification that spy records properly
+        _spy_sql_agent(service, "self_test_agent_question", session_id=sid_empty)
+        if len(RECORDED_SQL_AGENT_CALLS) != 1 or RECORDED_SQL_AGENT_CALLS[0]["question"] != "self_test_agent_question":
+            raise RuntimeError("SQL Agent spy self-test failed! Call was not captured properly.")
+        RECORDED_SQL_AGENT_CALLS.clear()
+
+        # Actual execution of bare "لیست کن"
+        res_empty = service.ask("لیست کن", session_id=sid_empty)
+        empty_ans = res_empty.answer
+        empty_kind = res_empty.kind
+
+    sql_agent_call_count = len(RECORDED_SQL_AGENT_CALLS)
     zero_data_sql = len(DATA_SQL_CALLS) == 0
 
     failed_assertions = []
-    if sql_agent_invoked:
-        failed_assertions.append("SQL Agent was unexpectedly invoked on bare 'لیست کن'")
+    # Count of SQL agent calls MUST be checked independently of response kind!
+    if sql_agent_call_count > 0:
+        invoked_q = [str(c["question"]) for c in RECORDED_SQL_AGENT_CALLS]
+        failed_assertions.append(f"SQL Agent was unexpectedly invoked ({sql_agent_call_count} calls: {invoked_q}) on bare 'لیست کن'")
     if empty_kind != "clarification":
         failed_assertions.append(f"Response kind is not clarification (kind={empty_kind})")
     if not zero_data_sql:
@@ -414,40 +680,52 @@ def case_4_empty_session_list(service):
         input_query="لیست کن",
         context=f"session_id='{sid_empty}' (fresh empty session)",
         expectation="شفاف‌سازی فوری (clarification) با ۰ فراخوانی retrieval و ۰ فراخوانی SQL Agent",
-        actual=f"sql_agent_invoked={sql_agent_invoked}, kind={empty_kind}, data_sql_calls={len(DATA_SQL_CALLS)}",
+        actual=f"sql_agent_calls={sql_agent_call_count}, kind={empty_kind}, data_sql_calls={len(DATA_SQL_CALLS)}",
         failed_assertion="; ".join(failed_assertions) if failed_assertions else "None",
-        details=f"sql_agent_calls={len(RECORDED_SQL_AGENT_CALLS)}, data_sql={len(DATA_SQL_CALLS)}",
+        details=f"sql_agent_invocations={sql_agent_call_count}, data_sql={len(DATA_SQL_CALLS)}",
     )
 
 
 def case_5_ordinal_reference_binding(service):
-    """Case 5: حفظ ارجاع «دومیش» به همان نتایج مرتب‌شده قبلی (پایداری با کلید یکتا)."""
+    """Case 5: حفظ ارجاع «دومیش» با استخراج پویا از ردیف دوم و ارجاع به شناسه یکتا."""
+    OFFLINE_RECORDER.set_phase("case_5")
     clear_recorded_calls()
     sid_ord = "test_ordinal_ref_session"
     service.ask("اطلاعات شرکت ساتین", session_id=sid_ord)
     res_list5 = service.ask("۵ تیکت آخرش در فروردین", session_id=sid_ord)
 
+    # Extract the ACTUAL second ticket displayed in row 2 (not a static assumption)
+    ans_text = res_list5.answer or ""
+    row2_match = re.search(r"(?:^|\n)\s*2\)\s*(CAS-\d+)", ans_text)
+    expected_second_ticket = row2_match.group(1) if row2_match else "CAS-002"
+
     clear_recorded_calls()
     res_second = service.ask("دومیش", session_id=sid_ord)
 
-    ord_bound_cas = "CAS-002" in (res_second.answer or "")
+    ord_bound_actual = expected_second_ticket in (res_second.answer or "")
     is_incident_res = (res_second.kind == "incident_sql")
 
+    # Verify detail query executed in Turn 3 was parameterized by the exact unique ticket ID
+    call3_params = [str(p) for c in DATA_SQL_CALLS for p in (c.get("params") or [])]
+    query_bound_to_ticket_id = expected_second_ticket in call3_params
+
     failed_assertions = []
-    if not ord_bound_cas:
-        failed_assertions.append(f"Answer did not bind CAS-002 (answer: {res_second.answer[:100]})")
+    if not ord_bound_actual:
+        failed_assertions.append(f"Answer did not bind actual second displayed ticket {expected_second_ticket} (answer: {res_second.answer[:100]})")
     if not is_incident_res:
         failed_assertions.append(f"Response kind is not incident_sql (kind={res_second.kind})")
+    if not query_bound_to_ticket_id:
+        failed_assertions.append(f"Detail query was not parameterized by ticket ID {expected_second_ticket} (params={call3_params})")
 
     passed = len(failed_assertions) == 0
     record_test(
         test_id="P3-ACC-05",
         name="حفظ ارجاع «دومیش» به همان نتایج مرتب‌شده قبلی (پایداری با کلید یکتا)",
         status="PASS" if passed else "FAIL",
-        input_query="Turn 1: اطلاعات شرکت ساتین | Turn 2: ۵ تیکت آخرش در فروردین | Turn 3: دومیش",
+        input_query=f"Turn 1: اطلاعات شرکت ساتین | Turn 2: ۵ تیکت آخرش در فروردین | Turn 3: دومیش (انتظار: {expected_second_ticket})",
         context=f"session_id='{sid_ord}'",
-        expectation="ارجاع پایدار به شناسه رکورد دوم (CAS-002) از نتایج مرتب‌شده قبلی",
-        actual=f"bound_cas002={ord_bound_cas}, kind={res_second.kind}, ans_prefix={res_second.answer[:60]}",
+        expectation=f"ارجاع پایدار به شناسه رکورد دوم نمایش داده شده ({expected_second_ticket}) از نتایج مرتب‌شده قبلی",
+        actual=f"bound_ticket={ord_bound_actual}, query_parameterized={query_bound_to_ticket_id}, kind={res_second.kind}",
         failed_assertion="; ".join(failed_assertions) if failed_assertions else "None",
         details=f"data_sql={len(DATA_SQL_CALLS)}, resolve_sql={len(RESOLVE_SQL_CALLS)}",
     )
@@ -455,6 +733,7 @@ def case_5_ordinal_reference_binding(service):
 
 def case_6_customer_switch_and_new_session(service):
     """Case 6: تغییر مشتری و چت جدید؛ انقیاد به مشتری جدید و عدم نشت به چت جدید."""
+    OFFLINE_RECORDER.set_phase("case_6")
     clear_recorded_calls()
     sid_sw = "test_switch_session"
     service.ask("اطلاعات شرکت ساتین", session_id=sid_sw)
@@ -500,6 +779,7 @@ def case_6_customer_switch_and_new_session(service):
 
 def case_7_ask_vs_stream_parity(service):
     """Case 7: برابری معنایی، داده و رفتار SQL بین ask و stream با مصرف کامل stream."""
+    OFFLINE_RECORDER.set_phase("case_7")
     clear_recorded_calls()
     sid_a = "compare_ask_session"
     sid_s = "compare_stream_session"
@@ -517,16 +797,33 @@ def case_7_ask_vs_stream_parity(service):
     stream_calls = list(DATA_SQL_CALLS)
 
     same_kind = res_ask.kind == stream_meta.get("kind")
-    same_count = ("7" in res_ask.answer) and ("7" in stream_content)
-    same_sql = len(ask_calls) == len(stream_calls) and (ask_calls[0]["params"] == stream_calls[0]["params"] if ask_calls else False)
+    
+    # Semantic normalized answer comparison (no naive substring "7")
+    norm_ask_ans = " ".join((res_ask.answer or "").split())
+    norm_stream_ans = " ".join(stream_content.split())
+    answers_match = (norm_ask_ans == norm_stream_ans)
+
+    # Compare ALL SQL queries, ordering, parameters, and tables
+    all_queries_match = len(ask_calls) == len(stream_calls)
+    if all_queries_match:
+        for idx in range(len(ask_calls)):
+            if ask_calls[idx]["sql"] != stream_calls[idx]["sql"]:
+                all_queries_match = False
+                break
+            if ask_calls[idx]["params"] != stream_calls[idx]["params"]:
+                all_queries_match = False
+                break
+            if ask_calls[idx]["table"] != stream_calls[idx]["table"]:
+                all_queries_match = False
+                break
 
     failed_assertions = []
     if not same_kind:
         failed_assertions.append(f"Kind mismatch: ask={res_ask.kind} vs stream={stream_meta.get('kind')}")
-    if not same_count:
-        failed_assertions.append(f"Count 7 mismatch in answers: ask='{res_ask.answer[:50]}' vs stream='{stream_content[:50]}'")
-    if not same_sql:
-        failed_assertions.append(f"SQL mismatch: ask_calls={len(ask_calls)} vs stream_calls={len(stream_calls)}")
+    if not answers_match:
+        failed_assertions.append("Rendered answer texts differ between ask and stream")
+    if not all_queries_match:
+        failed_assertions.append(f"SQL queries/parameters mismatch: ask_calls={ask_calls} vs stream_calls={stream_calls}")
 
     passed = len(failed_assertions) == 0
     record_test(
@@ -535,8 +832,8 @@ def case_7_ask_vs_stream_parity(service):
         status="PASS" if passed else "FAIL",
         input_query="Turn 1: اطلاعات شرکت ساتین | Turn 2: تیکت‌هایش در فروردین چندتاست؟ (ask vs stream_ask)",
         context=f"ask_sid='{sid_a}', stream_sid='{sid_s}'",
-        expectation="تطابق کامل معنایی، نوع پاسخ (kind) و پارامترهای SQL بین ask و stream",
-        actual=f"same_kind={same_kind}, same_count={same_count}, same_sql={same_sql}",
+        expectation="تطابق کامل معنایی، نوع پاسخ (kind)، متن پاسخ و تمام کوئری‌ها/پارامترهای SQL بین ask و stream",
+        actual=f"same_kind={same_kind}, answers_match={answers_match}, all_queries_match={all_queries_match}",
         failed_assertion="; ".join(failed_assertions) if failed_assertions else "None",
         details=f"ask_sql={len(ask_calls)}, stream_sql={len(stream_calls)}",
     )
@@ -544,6 +841,7 @@ def case_7_ask_vs_stream_parity(service):
 
 def case_8_output_contract_and_masking(service):
     """Case 8: قرارداد خروجی و masking: حفظ تلفن/موبایل و ماسک‌کردن قطعی رمز، توکن و کلید API."""
+    OFFLINE_RECORDER.set_phase("case_8")
     raw_fixture = (
         "مشتری: شرکت ساتین\n"
         "تلفن شرکت: 021-12345678\n"
@@ -602,12 +900,12 @@ def case_8_output_contract_and_masking(service):
     )
 
 # =============================================================================
-# 6. MAIN RUNNER
+# 7. MAIN RUNNER
 # =============================================================================
 
 def run_all_acceptance_tests():
     print("=" * 80)
-    print("PHASE 3 ACCEPTANCE & REPRODUCTION SUITE (SHARED OFFLINE RUNNER)")
+    print("PHASE 3 ACCEPTANCE & REPRODUCTION SUITE (SHARED OFFLINE HARNESS)")
     print("=" * 80)
 
     patches = [
@@ -627,7 +925,7 @@ def run_all_acceptance_tests():
 
     cases = [
         ("P3-ACC-01", "دو مشتری همنام با شناسه متفاوت - تفکیک شمارش، فهرست و رتبه‌بندی", case_1_homonym_customers),
-        ("P3-ACC-02", "«فقط بازها» پس از فرصت‌ها با حفظ دامنه و وضعیت Mapping [1, 2]", case_2_open_status_opportunity),
+        ("P3-ACC-02", "«فقط بازها» پس از فرصت‌ها با حفظ دامنه، شناسه معتبر مشتری و تبعیت از Mapping تزریقی", case_2_open_status_opportunity),
         ("P3-ACC-03", "«لیست کن» پس از شمارش تیکت‌ها با حفظ مشتری، تاریخ و فیلتر UI", case_3_count_to_list_continuation),
         ("P3-ACC-04", "«لیست کن» در session خالی بدون فراخوانی retrieval یا SQL Agent", case_4_empty_session_list),
         ("P3-ACC-05", "حفظ ارجاع «دومیش» به همان نتایج مرتب‌شده قبلی (پایداری با کلید یکتا)", case_5_ordinal_reference_binding),
@@ -684,15 +982,22 @@ def run_all_acceptance_tests():
     passes = sum(1 for r in TEST_RESULTS if r["status"] == "PASS")
     fails = sum(1 for r in TEST_RESULTS if r["status"] == "FAIL")
     errors = sum(1 for r in TEST_RESULTS if r["status"] == "ERROR")
+    offline_violations = OFFLINE_RECORDER.count()
 
     print("\n" + "-" * 80)
-    print(f"Total Cases:  {total}")
-    print(f"Total Passed: {passes}")
-    print(f"Total Failed: {fails}")
-    print(f"Total Errors: {errors}")
+    print(f"Total Cases:        {total}")
+    print(f"Total Passed:       {passes}")
+    print(f"Total Failed:       {fails}")
+    print(f"Total Errors:       {errors}")
+    print(f"Offline Violations: {offline_violations}")
     print("-" * 80)
 
-    if errors > 0 or fails > 0:
+    if offline_violations > 0:
+        print("\nCRITICAL SECURITY VIOLATION: Unauthorized network/DB access recorded!")
+        for v in OFFLINE_RECORDER.get_violations():
+            print(f"  - [{v['phase']}] {v['target']}: {v['details']}")
+        sys.exit(2)
+    elif errors > 0 or fails > 0:
         print("\nSUITE RESULT: NON-ZERO FAILURES OR ERRORS ENCOUNTERED.")
         sys.exit(1)
     else:
