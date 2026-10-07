@@ -80,7 +80,7 @@ def _high_confidence_name(question: str) -> str:
     tokens = name.split()
     while tokens and tokens[0].replace("آ", "ا") in _LATEST_NAME_STOPWORDS:
         tokens.pop(0)
-    return " ".join(tokens)
+    return " ".join(tokens).replace("آ", "ا")
 
 
 # Ordering words that must never count as (part of) an entity name.
@@ -260,7 +260,7 @@ def conditions_from_query_plan(
     """
     entity: set[str] = set()
     if name_param and str(name_param).strip():
-        entity = {str(name_param).strip()}
+        entity = {str(name_param).strip().replace("آ", "ا")}
     semantic: set[str] = set(semantic_terms_applied or ())
     return FilterSet(
         entity=entity,

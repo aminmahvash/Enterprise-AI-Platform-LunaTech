@@ -560,6 +560,10 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
                 if has_subject:
                     return f"{q} {prev_entity}"
                 return None
+            # An op-less bare status fragment (e.g. «برنده‌ها») must not be silently
+            # synthesized into a synthetic count question: it must clarify.
+            if re.search(r"^(?:فقط\s+)?(?:باز(?:ها)?|بسته(?:ها)?|برنده(?:ها)?|باخته(?:ها)?)$", q):
+                return None
             status_phrase = _slot_status_phrase(q, subject) or _vocab_status_phrase(q, subject)
             if has_subject or status_phrase:
                 parts = [prev_entity, "چند", subject]
@@ -1205,10 +1209,39 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
     """
     from app.services.question_router import QuestionRoute
 
+    # Truly organizational ranking/comparative routes must never be collapsed to a single customer
+    if decision.route in (
+        QuestionRoute.INCIDENT_TOP_CUSTOMERS_SQL,
+        QuestionRoute.INCIDENT_TOP_OWNERS_SQL,
+        QuestionRoute.INCIDENT_TOP_OWNERS_YEAR_SQL,
+        QuestionRoute.GLOBAL_SQL_ANALYTICS,
+        QuestionRoute.COMPANY_LIST_SQL,
+        QuestionRoute.INCIDENT_DISTINCT_CUSTOMER_SQL,
+        QuestionRoute.INCIDENT_OWNER_COMPARE_SQL,
+        QuestionRoute.CUSTOMER_COMPARE_SQL,
+        QuestionRoute.COMPANY_COMPARE_SQL,
+    ):
+        return
+
     active_customer = ((ctx or {}).get("customer") or {}).get("name")
-    if not active_customer:
+    active_domain = (ctx or {}).get("active_domain")
+    if active_domain in ("opportunity", "lead"):
         return
     if decision.params and decision.params.get("name"):
+        return
+    if re.search(r"^(?:فقط\s+)?(?:باز(?:ها)?|بسته(?:ها)?)$", question.strip("؟?،,!. ")):
+        if not decision.params:
+            decision.params = {}
+        if not active_customer:
+            decision.params["name"] = ""
+            decision.params["is_inherited_context"] = True
+            decision.params["required_customer_scope"] = True
+            decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+            return
+        decision.params["name"] = active_customer
+        decision.params["is_inherited_context"] = True
+        decision.params["required_customer_scope"] = True
+        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
         return
     has_subject = _has_table_subject(question)
     bare_ordinal = (
@@ -1219,6 +1252,12 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
         return
     if not decision.params:
         decision.params = {}
+    if not active_customer:
+        decision.params["name"] = ""
+        decision.params["is_inherited_context"] = True
+        decision.params["required_customer_scope"] = True
+        decision.route = QuestionRoute.INCIDENT_CUSTOMER_SQL
+        return
     decision.params["name"] = active_customer
     decision.params["is_inherited_context"] = True
     if decision.route in (
@@ -1386,7 +1425,7 @@ def _coverage_guard(
     )
 
     extracted = extract_question_conditions(question, route=route)
-    if is_inherited_context:
+    if is_inherited_context and not extracted.entity:
         name_param = None
     applied = conditions_from_query_plan(
         route=route,
@@ -2029,7 +2068,8 @@ class ChatService:
                     rebuilt = fill_slots(self._sessions.get_template(session_id), question)
                     if rebuilt:
                         question = rebuilt
-                        route = get_question_router().classify(question, history=history).route
+                        decision = get_question_router().classify(question, history=history)
+                        route = decision.route
                         effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
                         start_date, end_date = self._rag_dates(effective_range)
                         logger.info("[CHAT] table slot-fill rebuilt_len=%d route=%s", len(question), route.value)
@@ -2061,6 +2101,59 @@ class ChatService:
                 _cont = self._continue_count_to_list(session_id, turn_version, rid, decision)
                 if _cont is not None:
                     return _cont
+                # If there is no continuable count/context in session, clarify without retrieval or SQL Agent
+                return ChatResult(
+                    answer="فهرست چه موردی را می‌خواهید؟ لطفاً موضوع یا نام مشتری را مشخص کنید؛ مثلاً «تیکت‌های شرکت ساتین» یا «فرصت‌های باز».",
+                    kind="clarification",
+                    sources=[],
+                    session_id=session_id,
+                    meta={"query_executed": False, "reason": "empty_context_list_ask"},
+                )
+
+            # Check for domain-sticky status refinement (e.g. «فقط بازها» after opportunity/lead turns)
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+            if _active_dom in ("opportunity", "lead") and route is QuestionRoute.CLARIFY and any(w in question for w in ("فقط", "لیست", "نمایش", "نشان", "همه", "تعداد", "چند")):
+                from app.services import crm_vocabulary
+                if _active_dom == "opportunity":
+                    _res_statuses = crm_vocabulary.resolve_statuses(
+                        question,
+                        crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+                        crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+                    )
+                    if _res_statuses:
+                        _opp_plan = crm_vocabulary.build_opportunity_status_plan(_res_statuses)
+                        if _opp_plan.status_codes:
+                            _cust = _session_customer_name(_ctx_active)
+                            decision = self._SimpleDecision({
+                                "name": _cust,
+                                "statuses": list(_opp_plan.status_codes),
+                                "status_canonicals": list(_opp_plan.canonical_statuses),
+                                "is_inherited_context": bool(_cust),
+                                "required_customer_scope": bool(_cust),
+                            })
+                            decision.route = QuestionRoute.OPPORTUNITY_LIST_SQL
+                            route = QuestionRoute.OPPORTUNITY_LIST_SQL
+                elif _active_dom == "lead":
+                    _res_statuses = crm_vocabulary.resolve_statuses(
+                        question,
+                        crm_vocabulary.LEAD_STATUS_ALIASES.items(),
+                        crm_vocabulary.LEAD_PRECEDENCE,
+                    )
+                    if _res_statuses:
+                        _lead_plan = crm_vocabulary.build_lead_status_plan(_res_statuses)
+                        if _lead_plan.status_codes:
+                            _cust = _session_customer_name(_ctx_active)
+                            decision = self._SimpleDecision({
+                                "name": _cust,
+                                "statuses": list(_lead_plan.status_codes),
+                                "status_canonicals": list(_lead_plan.canonical_statuses),
+                                "is_inherited_context": bool(_cust),
+                                "required_customer_scope": bool(_cust),
+                            })
+                            decision.route = QuestionRoute.LEAD_LIST_SQL
+                            route = QuestionRoute.LEAD_LIST_SQL
+
             if route is QuestionRoute.CLARIFY:
                 return ChatResult(
                     answer="متوجه منظورتان نشدم. لطفاً سؤال را واضح‌تر و کامل‌تر مطرح کنید.",
@@ -2105,6 +2198,7 @@ class ChatService:
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
                     turn_version=turn_version,
+                    decision=decision,
                 )
             if direct_result is not None:
                 # Record-bound follow-ups answer from a selected record or
@@ -2789,6 +2883,7 @@ class ChatService:
         request_id: str = "",
         effective_range=None,
         turn_version: int | None = None,
+        decision=None,
     ) -> ChatResult | None:
         """Answer exact Incident requests with deterministic read-only SQL.
 
@@ -2828,7 +2923,8 @@ class ChatService:
         )
         from app.services.question_router import QuestionRoute, get_question_router
 
-        decision = get_question_router().classify(question, history=history)
+        if decision is None:
+            decision = get_question_router().classify(question, history=history)
 
         # -- Phase 3 §2.1 & 2.3: Implicit Scope Inheritance & Domain Stickiness --
         _ctx = self._sessions.get_conversation_context(session_id) or {}
@@ -2841,19 +2937,47 @@ class ChatService:
             if not any(crm_vocabulary.contains_word(question, s) for s in _incident_subjects):
                 _is_list = any(w in question for w in ("لیست", "نمایش", "نشان", "همه", "بازها", "بسته‌ها"))
                 _is_count = any(w in question for w in ("تعداد", "چندتا", "چقدر"))
-                if decision.route in (
+                if _is_list or _is_count or (decision.route in (
                     QuestionRoute.INCIDENT_LATEST_SQL, QuestionRoute.INCIDENT_N_LATEST_SQL,
                     QuestionRoute.INCIDENT_DATE_LIST_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL,
-                    QuestionRoute.INCIDENT_COUNT_SQL
-                ) or (_is_list or _is_count):
-                    # Rewrite to the active domain's list/count route
+                    QuestionRoute.INCIDENT_COUNT_SQL,
+                )):
+                    _old_route = getattr(decision, "route", None)
+                    _cust = _session_customer_name(_ctx)
+                    _params = dict(decision.params or {})
+                    if _cust:
+                        _params.setdefault("name", _cust)
+                        _params["is_inherited_context"] = True
+                        _params["required_customer_scope"] = True
                     if _active_domain == "opportunity":
-                        if decision.route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
+                        _res_statuses = crm_vocabulary.resolve_statuses(
+                            question,
+                            crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+                            crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+                        )
+                        if _res_statuses:
+                            _opp_plan = crm_vocabulary.build_opportunity_status_plan(_res_statuses)
+                            if _opp_plan and _opp_plan.status_codes:
+                                _params["statuses"] = list(_opp_plan.status_codes)
+                                _params["status_canonicals"] = list(_opp_plan.canonical_statuses)
+                        decision = self._SimpleDecision(_params)
+                        if _old_route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
                             decision.route = QuestionRoute.OPPORTUNITY_COUNT_SQL
                         else:
                             decision.route = QuestionRoute.OPPORTUNITY_LIST_SQL
                     elif _active_domain == "lead":
-                        if decision.route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
+                        _res_statuses = crm_vocabulary.resolve_statuses(
+                            question,
+                            crm_vocabulary.LEAD_STATUS_ALIASES.items(),
+                            crm_vocabulary.LEAD_PRECEDENCE,
+                        )
+                        if _res_statuses:
+                            _lead_plan = crm_vocabulary.build_lead_status_plan(_res_statuses)
+                            if _lead_plan and _lead_plan.status_codes:
+                                _params["statuses"] = list(_lead_plan.status_codes)
+                                _params["status_canonicals"] = list(_lead_plan.canonical_statuses)
+                        decision = self._SimpleDecision(_params)
+                        if _old_route in (QuestionRoute.INCIDENT_COUNT_SQL, QuestionRoute.INCIDENT_CUSTOMER_SQL) or _is_count:
                             decision.route = QuestionRoute.LEAD_COUNT_SQL
                         else:
                             decision.route = QuestionRoute.LEAD_LIST_SQL
@@ -2981,7 +3105,7 @@ class ChatService:
                     rid or "-",
                 )
                 return ChatResult(
-                    answer="مشتری مشخصی برای این درخواست در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.",
+                    answer="مشتری این درخواست مشخص نیست و در زمینه گفتگو یافت نشد. لطفاً نام مشتری را ذکر کنید.",
                     kind="clarification",
                     sources=[],
                     table={"columns": [], "rows": []},
@@ -3439,7 +3563,25 @@ class ChatService:
                         session_id=session_id,
                     )
                 elif kind == "customer":
-                    count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
+                    cust_id = None
+                    cust_type = 1
+                    try:
+                        from app.services.company_360 import Company360Service
+                        outcome = Company360Service(self._settings).resolve_account_canonical(name)
+                        status = outcome.get("status")
+                        if status == "ambiguous":
+                            answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
+                            table = {"columns": [], "rows": []}
+                            meta = {"source_type": "incident_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
+                            return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
+                        elif status == "unique" and outcome.get("account"):
+                            acct = outcome["account"]
+                            cust_id = acct.get("account_id")
+                            name = acct.get("name") or name
+                            cust_type = 1
+                    except Exception:
+                        pass
+                    count, meta = service.count_by_customer(name, customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
                     answer = format_customer_count_answer(name, count) + _resolution_note(resolution)
                     table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                     # Customer scope travels in meta so session focus follows
@@ -3476,7 +3618,13 @@ class ChatService:
                     name = str(_params.get("name") or "").strip()
                     resolution = False
                 else:
-                    kind, name, resolution = service.resolve_entity(question)
+                    _pname = str(_params.get("name") or "").strip()
+                    if _pname:
+                        kind = "customer"
+                        name = _pname
+                        resolution = False
+                    else:
+                        kind, name, resolution = service.resolve_entity(question)
                 if has_required_customer_scope and (kind != "customer" or not name or resolution == "ambiguous"):
                     answer = "مشتری مشخصی برای این درخواست یافت نشد یا نام مشتری مبهم است. لطفاً نام دقیق مشتری را مشخص کنید."
                     table = {"columns": [], "rows": []}
@@ -3490,19 +3638,38 @@ class ChatService:
                     meta = {"source_type": "incident_sql", "query_executed": False,
                             "topic_change": {"outcome": "customer_not_found",
                                              "attempted": name or ""}}
-                elif _params.get("inherited_count_intent"):
-                    # A count follow-up routed here by inheritance («چندتاست؟»)
-                    # answers with a count, not a list, scoped to the customer.
-                    count, meta = service.count_by_customer(name, start_date=range_start, end_date=range_end)
-                    answer = format_customer_count_answer(name, count)
-                    table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
-                    meta = {**meta, "context_customer": name}
                 else:
-                    rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), range_start, range_end)
-                    answer = format_customer_answer(name, rows) + _resolution_note(resolution)
-                    table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
-                    meta = {**meta, "context_customer": name,
-                            "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
+                    cust_id = None
+                    cust_type = 1
+                    try:
+                        from app.services.company_360 import Company360Service
+                        outcome = Company360Service(self._settings).resolve_account_canonical(name)
+                        status = outcome.get("status")
+                        if status == "ambiguous":
+                            answer = f"چند حساب کاربری با نام «{name}» پیدا شد. لطفاً شناسه یا اطلاعات تکمیلی مشتری را مشخص کنید."
+                            table = {"columns": [], "rows": []}
+                            meta = {"source_type": "incident_sql", "query_executed": False, "reason": "customer_ambiguous", "route": decision.route.value}
+                            return ChatResult(answer=answer, kind="clarification", sources=[], table=table, meta=meta, session_id=session_id)
+                        elif status == "unique" and outcome.get("account"):
+                            acct = outcome["account"]
+                            cust_id = acct.get("account_id")
+                            name = acct.get("name") or name
+                            cust_type = 1
+                    except Exception:
+                        pass
+                    if _params.get("inherited_count_intent"):
+                        # A count follow-up routed here by inheritance («چندتاست؟»)
+                        # answers with a count, not a list, scoped to the customer.
+                        count, meta = service.count_by_customer(name, customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
+                        answer = format_customer_count_answer(name, count)
+                        table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                        meta = {**meta, "context_customer": name}
+                    else:
+                        rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
+                        answer = format_customer_answer(name, rows) + _resolution_note(resolution)
+                        table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
+                        meta = {**meta, "context_customer": name,
+                                "context_tickets": [r.get("ticket") for r in rows if r.get("ticket")]}
             elif decision.route is QuestionRoute.OPPORTUNITY_COUNT_SQL:
                 # Count opportunities for a customer (resolved via unified chain), or whole-system with status filter
                 params = decision.params or {}
@@ -3530,6 +3697,7 @@ class ChatService:
                         name_param=params.get("name"), statuses=params.get("statuses"),
                         status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=params.get("is_inherited_context", False),
                     )
                     if _coverage is not None:
                         return _coverage
@@ -3579,7 +3747,7 @@ class ChatService:
                             else:
                                 status_label = ""
                                 if statuses:
-                                    if set(statuses) == {1, 2, 5}:
+                                    if set(statuses) in ({1, 2}, {1, 2, 5}):
                                         status_label = " (باز)"
                                     elif set(statuses) == {3}:
                                         status_label = " (برنده)"
@@ -3687,6 +3855,7 @@ class ChatService:
                         name_param=params.get("name"), statuses=params.get("statuses"),
                         status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=params.get("is_inherited_context", False),
                     )
                     if _coverage is not None:
                         return _coverage
@@ -3747,6 +3916,8 @@ class ChatService:
                         kind, name, resolution = (
                             ("customer", _forced_scope, _forced_note) if _forced_scope
                             else ("none", None, False))
+                    if (kind == "none" or not name) and params.get("name"):
+                        kind, name, resolution = ("customer", str(params.get("name")).strip(), False)
                     statuses = params.get("statuses")
                     _list_limit = _dom_limit if _dom_action == "latest" else service.extract_limit(question, default=10)
                     if kind == "none" or not name:
@@ -3775,7 +3946,7 @@ class ChatService:
                             else:
                                 status_label = ""
                                 if statuses:
-                                    if set(statuses) == {1, 2, 5}:
+                                    if set(statuses) in ({1, 2}, {1, 2, 5}):
                                         status_label = " (باز)"
                                     elif set(statuses) == {3}:
                                         status_label = " (برنده)"
@@ -3788,7 +3959,7 @@ class ChatService:
                             else:
                                 status_label = ""
                                 if statuses:
-                                    if set(statuses) == {1, 2, 5}:
+                                    if set(statuses) in ({1, 2}, {1, 2, 5}):
                                         status_label = " (باز)"
                                     elif set(statuses) == {3}:
                                         status_label = " (برنده)"
@@ -3863,6 +4034,7 @@ class ChatService:
                         name_param=params.get("name"), statuses=params.get("statuses"),
                         status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=params.get("is_inherited_context", False),
                     )
                     if _coverage is not None:
                         return _coverage
@@ -3975,6 +4147,7 @@ class ChatService:
                         name_param=params.get("name"), statuses=params.get("statuses"),
                         status_canonicals=params.get("status_canonicals"),
                         effective_range=effective_range, session_id=session_id,
+                        is_inherited_context=params.get("is_inherited_context", False),
                     )
                     if _coverage is not None:
                         return _coverage
@@ -4413,8 +4586,10 @@ class ChatService:
 
     class _SimpleDecision:
         """Minimal decision stub carrying route params for internal delegation."""
-        def __init__(self, params: dict | None = None) -> None:
+        def __init__(self, params: dict | None = None, route=None, reason: str = "delegated") -> None:
             self.params = params or {}
+            self.route = route
+            self.reason = reason
 
     @staticmethod
     def _followup_clarification(answer: str, reason: str, session_id: str, request_id: str,
@@ -7148,6 +7323,15 @@ class ChatService:
         customer = customer.strip() if isinstance(customer, str) else ""
         ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
         dirty = False
+        if customer:
+            prev_cust = _session_customer_name(ctx)
+            if prev_cust and prev_cust != customer:
+                ctx["last_record"] = None
+                ctx["last_result_set"] = None
+                ctx["account_focus"] = None
+                dirty = True
+            _push_recent_customer(ctx, customer)
+            dirty = True
         # last_retrieval eligibility for short count corrections («۳ تا»):
         # only a directly returned row-bearing latest retrieval qualifies,
         # with its filters (range) pinned. Anything else leaves it untouched.
@@ -7344,6 +7528,7 @@ class ChatService:
         if route in (
             "INCIDENT_COUNT_SQL", "INCIDENT_DATE_COUNT_SQL",
             "INCIDENT_CUSTOMER_SQL", "INCIDENT_YEAR_COUNT_SQL",
+            "INCIDENT_OWNER_SQL",
         ):
             try:
                 _rr = retrieval_range or {}
@@ -7422,7 +7607,7 @@ class ChatService:
             customer = str(spec.get("customer") or "").strip()
             service = self._incident_sql()
             if customer:
-                rows, meta = service.latest_incidents_by_customer(customer, 10, start_date=rs, end_date=re_)
+                rows, meta = service.list_by_customer(customer, 10, start_date=rs, end_date=re_)
             else:
                 rows, meta = service.latest_incidents(10, start_date=rs, end_date=re_)
             from app.services.incident_sql import format_latest_answer
@@ -8009,7 +8194,8 @@ class ChatService:
                     rebuilt = fill_slots(self._sessions.get_template(session_id), question)
                     if rebuilt:
                         question = rebuilt
-                        route = get_question_router().classify(question, history=history).route
+                        decision = get_question_router().classify(question, history=history)
+                        route = decision.route
                         effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
                         start_date, end_date = self._rag_dates(effective_range)
                         logger.info("[STREAM] table slot-fill rebuilt_len=%d route=%s", len(question), route.value)
@@ -8036,6 +8222,56 @@ class ChatService:
                     yield {"type": "done", "usage": _cont.usage, "cancelled": False,
                            "generation": None}
                     return
+                # If there is no continuable count/context in session, clarify without retrieval or SQL Agent
+                yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "empty_context_list_ask"}}
+                yield {"type": "chunk", "content": "فهرست چه موردی را می‌خواهید؟ لطفاً موضوع یا نام مشتری را مشخص کنید؛ مثلاً «تیکت‌های شرکت ساتین» یا «فرصت‌های باز»."}
+                yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
+                return
+
+            # Check for domain-sticky status refinement (e.g. «فقط بازها» after opportunity/lead turns)
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+            if _active_dom in ("opportunity", "lead") and route is QuestionRoute.CLARIFY and any(w in question for w in ("فقط", "لیست", "نمایش", "نشان", "همه", "تعداد", "چند")):
+                from app.services import crm_vocabulary
+                if _active_dom == "opportunity":
+                    _res_statuses = crm_vocabulary.resolve_statuses(
+                        question,
+                        crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
+                        crm_vocabulary.OPPORTUNITY_PRECEDENCE,
+                    )
+                    if _res_statuses:
+                        _opp_plan = crm_vocabulary.build_opportunity_status_plan(_res_statuses)
+                        if _opp_plan.status_codes:
+                            _cust = _session_customer_name(_ctx_active)
+                            decision = self._SimpleDecision({
+                                "name": _cust,
+                                "statuses": list(_opp_plan.status_codes),
+                                "status_canonicals": list(_opp_plan.canonical_statuses),
+                                "is_inherited_context": bool(_cust),
+                                "required_customer_scope": bool(_cust),
+                            })
+                            decision.route = QuestionRoute.OPPORTUNITY_LIST_SQL
+                            route = QuestionRoute.OPPORTUNITY_LIST_SQL
+                elif _active_dom == "lead":
+                    _res_statuses = crm_vocabulary.resolve_statuses(
+                        question,
+                        crm_vocabulary.LEAD_STATUS_ALIASES.items(),
+                        crm_vocabulary.LEAD_PRECEDENCE,
+                    )
+                    if _res_statuses:
+                        _lead_plan = crm_vocabulary.build_lead_status_plan(_res_statuses)
+                        if _lead_plan.status_codes:
+                            _cust = _session_customer_name(_ctx_active)
+                            decision = self._SimpleDecision({
+                                "name": _cust,
+                                "statuses": list(_lead_plan.status_codes),
+                                "status_canonicals": list(_lead_plan.canonical_statuses),
+                                "is_inherited_context": bool(_cust),
+                                "required_customer_scope": bool(_cust),
+                            })
+                            decision.route = QuestionRoute.LEAD_LIST_SQL
+                            route = QuestionRoute.LEAD_LIST_SQL
+
             if route is QuestionRoute.CLARIFY:
                 yield {"type": "meta", "provider": "", "model": "", "kind": "clarification", "sources": [], "session_id": session_id, "meta": {"query_executed": False, "reason": "unrecognized_input"}}
                 yield {"type": "chunk", "content": "متوجه منظورتان نشدم. لطفاً سؤال را واضح‌تر و کامل‌تر مطرح کنید."}
@@ -8100,6 +8336,7 @@ class ChatService:
                         provider_mode=provider_mode, model_override=model_override,
                         request_id=rid, effective_range=effective_range,
                         turn_version=turn_version,
+                        decision=decision,
                     )
                 except ProviderBusy as exc:
                     # Capacity rejection keeps its own user text/code (same

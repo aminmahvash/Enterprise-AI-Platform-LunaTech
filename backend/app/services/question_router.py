@@ -1491,6 +1491,10 @@ class QuestionRouter:
         if q.strip("؟?!.،,").strip() in ("نه", "نخیر", "خیر"):
             return RouteDecision(QuestionRoute.CLARIFY, 1.0, "bare rejection (never a count or entity)")
 
+        # Bare list command without context («لیست کن») must clarify immediately
+        if q.strip("؟?!.،,").strip() in ("لیست کن", "لیستشون کن", "لیستشان کن", "لیست بده", "نمایش بده", "لیست را بگو", "لیست"):
+            return RouteDecision(QuestionRoute.CLARIFY, 0.95, "bare list command without context")
+
         # ---- Bug B: general chat / small talk never touches SQL or RAG -------
         # These must be decided BEFORE any CRM branch, and they must not require
         # an exact full-sentence match.
@@ -2229,6 +2233,28 @@ class QuestionRouter:
                     f"owner ranking with date range: {relative_range['date_kind']}",
                     relative_range,
                 )
+            # Customer-specific count or list with date range (e.g. «تعداد تیکت‌های شرکت ساتین در فروردین چندتاست؟»)
+            # Must preserve BOTH customer and date range instead of collapsing to whole-organization date count.
+            cand = _extract_safe_entity(question)
+            has_cust_signal = any(t in q for t in _CUSTOMER_TERMS) or (cand and cand[0] == "customer")
+            if cand and cand[1] and is_plausible_entity_name(cand[1]) and has_cust_signal:
+                wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین")) and not any(
+                    t in q for t in _COUNT_TERMS
+                )
+                if wants_list:
+                    return RouteDecision(
+                        QuestionRoute.INCIDENT_CUSTOMER_SQL,
+                        0.95,
+                        f"customer incident list with date range: {relative_range['date_kind']}",
+                        {"name": cand[1], "kind": "customer", "range": relative_range},
+                    )
+                return RouteDecision(
+                    QuestionRoute.INCIDENT_CUSTOMER_SQL,
+                    0.95,
+                    f"customer incident count with date range: {relative_range['date_kind']}",
+                    {"name": cand[1], "kind": "customer", "inherited_count_intent": True, "range": relative_range},
+                )
+
             # "تیکت‌های امروز را لیست کن" or "۵ تیکت آخرش در فروردین" wants the rows, not only a count.
             wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین")) and not any(
                 t in q for t in _COUNT_TERMS
@@ -2357,13 +2383,15 @@ class QuestionRouter:
             and not any(t in q for t in _LATEST_TERMS)
             and not any(t in q for t in _BREAKDOWN_TERMS)
         ):
+            params = _entity_params(question) or {}
+            params["inherited_count_intent"] = True
+            params["kind"] = "customer"
             return RouteDecision(
-                QuestionRoute.INCIDENT_OWNER_SQL, 0.92, "incident customer count request",
-                _entity_params(question),
+                QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.92, "incident customer count request",
+                params,
             )
 
-        # Colloquial count «X چندتاست/چنده» (glued copula) -> owner count only when
-        # a name-like entity precedes the quantifier (never «جدول/رکورد ... چندتاست»).
+        # Colloquial count «X چندتاست/چنده» (glued copula) -> customer count if customer terms or customer candidate, else owner count
         if re.search(r"\b(?:چندتاست|چندتاس|چنداست|چنده)\b", q):
             colloquial_entity = _extract_safe_entity(question)
             if (
@@ -2371,6 +2399,12 @@ class QuestionRouter:
                 and colloquial_entity[1]
                 and is_plausible_entity_name(colloquial_entity[1])
             ):
+                is_cust = any(t in q for t in _CUSTOMER_TERMS) or (colloquial_entity[0] == "customer")
+                if is_cust:
+                    return RouteDecision(
+                        QuestionRoute.INCIDENT_CUSTOMER_SQL, 0.9, "colloquial customer count",
+                        {"name": colloquial_entity[1], "kind": "customer", "inherited_count_intent": True},
+                    )
                 return RouteDecision(
                     QuestionRoute.INCIDENT_OWNER_SQL, 0.9, "colloquial owner count",
                     {"name": colloquial_entity[1]},

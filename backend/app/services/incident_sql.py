@@ -492,6 +492,9 @@ _COLUMN_CANDIDATES = {
         "customeridname", "CustomerIdName", "accountidname", "AccountIdName",
         "accountname", "AccountName", "customername", "CustomerName",
     ),
+    "customer_id": ("customerid", "CustomerId", "accountid", "AccountId"),
+    "customer_type": ("customeridtype", "CustomerIdType"),
+    "incident_id": ("incidentid", "IncidentId"),
     # Lead (LeadBase) roles. A lead's "company" is CompanyName; it has no
     # CustomerIdName, so these separate roles keep the lead tools working
     # without changing the incident/opportunity mappings.
@@ -1490,8 +1493,22 @@ class IncidentSqlService:
         count, meta = self.count_by("incident", field_key, owner_name, start_date, end_date)
         return count, field_key, field_key == "modified_by", meta
 
-    def count_by_customer(self, customer_name: str, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count tickets for one customer by normalized parameterized exact match."""
+    def count_by_customer(self, customer_name: str, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+        """Count tickets for one customer by customer_id/type equality or normalized parameterized exact match."""
+        table, qualified, columns = self._mapping()
+        if customer_id and "customer_id" in columns:
+            id_col = self._qi(columns["customer_id"])
+            where_parts = [f"{id_col} = ?"]
+            params: list[Any] = [customer_id]
+            if customer_type is not None and "customer_type" in columns:
+                type_col = self._qi(columns["customer_type"])
+                where_parts.append(f"{type_col} = ?")
+                params.append(customer_type)
+            date_clause, date_params = self._date_clause(columns, start_date, end_date)
+            params.extend(date_params)
+            sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+            rows, meta = self._execute(sql, params, table, max_rows=1)
+            return int((rows[0] if rows else {}).get("total_count") or 0), meta
         return self.count_by("incident", "customer", customer_name, start_date, end_date)
 
     def top_owners(self, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
@@ -1499,23 +1516,38 @@ class IncidentSqlService:
             raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
         return self.top_by("incident", "owner", "desc", limit, start_date, end_date)
 
-    def list_by_customer(self, customer_name: str, limit: int = 50, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+    def list_by_customer(self, customer_name: str, limit: int = 50, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
-        if "customer" not in columns:
-            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
-        normalized = normalize_customer_name(customer_name)
-        if not normalized:
-            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
         limit = max(1, min(int(limit), 50))
         # Customer lists are intentionally compact. Do not return the full
         # Description field just to enumerate a customer's tickets.
         selected = [key for key in ("ticket", "title", "created", "owner") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
-        expression = self._normalized_sql_expression(columns["customer"])
         order = f" ORDER BY {self._qi(columns['created'])} DESC" if "created" in columns else ""
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
+        if "incident_id" in columns:
+            order += f", {self._qi(columns['incident_id'])} DESC"
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+
+        if customer_id and "customer_id" in columns:
+            id_col = self._qi(columns["customer_id"])
+            where_parts = [f"{id_col} = ?"]
+            params: list[Any] = [customer_id]
+            if customer_type is not None and "customer_type" in columns:
+                type_col = self._qi(columns["customer_type"])
+                where_parts.append(f"{type_col} = ?")
+                params.append(customer_type)
+            params.extend(date_params)
+            sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
+            return self._execute(sql, params, table, max_rows=limit)
+
+        if "customer" not in columns:
+            raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        normalized = normalize_customer_name(customer_name)
+        if not normalized:
+            raise ValueError("نام مشتری از سؤال قابل تشخیص نیست.")
+        expression = self._normalized_sql_expression(columns["customer"])
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{date_clause}{order}"
         return self._execute(sql, [_exact_like_param(normalized), *date_params], table, max_rows=limit)
 
@@ -1917,9 +1949,30 @@ class IncidentSqlService:
         """Rank customers by incident count (deterministic, read-only).
 
         ``order`` is ``"desc"`` (most tickets) or ``"asc"`` (least tickets).
+        Differentiates homonym accounts by CustomerId / CustomerIdType when mapped.
         """
-        if "customer" not in self._mapping()[2]:
+        t, qualified, columns = self._mapping("incident")
+        if "customer" not in columns:
             raise ValueError("ستون مشتری در schema جدول incident پیدا نشد.")
+        limit = max(1, min(int(limit), 50))
+        direction = "ASC" if (order or "").strip().lower() == "asc" else "DESC"
+        customer_col = self._qi(columns["customer"])
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+
+        if "customer_id" in columns:
+            id_col = self._qi(columns["customer_id"])
+            type_col = self._qi(columns["customer_type"]) if "customer_type" in columns else None
+            group_cols = [id_col, customer_col]
+            select_cols = [f"{customer_col} AS [customer]", f"{id_col} AS [customer_id]"]
+            if type_col:
+                group_cols.append(type_col)
+                select_cols.append(f"{type_col} AS [customer_type]")
+            sql = (
+                f"SELECT TOP {limit} {', '.join(select_cols)}, COUNT(*) AS [ticket_count] "
+                f"FROM {qualified} WHERE {customer_col} IS NOT NULL AND LTRIM(RTRIM({customer_col})) <> ''{date_clause} "
+                f"GROUP BY {', '.join(group_cols)} ORDER BY COUNT(*) {direction}, {customer_col} ASC"
+            )
+            return self._execute(sql, date_params, t, max_rows=limit)
         return self.top_by("incident", "customer", order, limit, start_date, end_date)
 
     def count_distinct_customers(self, start_date=None, end_date=None) -> tuple[int, dict]:
@@ -3314,7 +3367,7 @@ def opportunity_status_label(statuses: list[int] | None) -> str:
     """
     if not statuses:
         return ""
-    if set(statuses) == {1, 2, 5}:
+    if set(statuses) in ({1, 2}, {1, 2, 5}):
         return " (باز)"
     if set(statuses) == {3}:
         return " (برنده)"
@@ -3647,6 +3700,14 @@ def normalize_customer_name(value: str) -> str:
         r"جدیدترین|مجموع|میانگین|اطلاعات|وضعیت|خلاصه|گزارش)\b.*$",
         "", value, flags=re.IGNORECASE,
     )
+    # Strip trailing date/month/time phrases so temporal modifiers like
+    # «... در فروردین چندتاست؟» leave only the pure company name behind,
+    # without destroying legitimate names like «گروه بهمن»، «مهر»، or «آذر».
+    _months_alt = "|".join(re.escape(m.replace("آ", "ا")) for m in JALALI_MONTHS) + "|فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|ابان|آذر|اذر|دی|بهمن|اسفند"
+    value = re.sub(
+        r"\s+(?:(?:(?:در|طی|طول|از)\s+)(?:ماه\s+)?(?:" + _months_alt + r")|امروز|دیروز|امسال|پارسال|\d{4})\b.*$",
+        "", value, flags=re.IGNORECASE,
+    )
     value = _strip_entity_noise(value)
     value = _strip_trailing_question_words(value)
     return " ".join(value.replace("ي", "ی").replace("ك", "ک").split()).lower()
@@ -3824,7 +3885,7 @@ _NON_NAME_TOKENS = frozenset({
     "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
     "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
     "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی", "هایش", "هاش",
-    "برنده", "برده", "موفق",
+    "برنده", "برده", "موفق", "فقط", "بازها", "بسته‌ها", "بستهها",
     "اولش", "اولینش", "دومیش", "سومیش", "چهارمش", "پنجمش", "آخریش", "آخرینش",
 })
 

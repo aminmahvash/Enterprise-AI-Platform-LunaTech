@@ -147,6 +147,7 @@ CUSTOMERS = ["آلفا", "بتا", "گاما"]
 ACCOUNTS = [
     {"account_id": "ACC-A", "name": "آلفا", "telephone": "", "city": ""},
     {"account_id": "ACC-B", "name": "بتا", "telephone": "", "city": ""},
+    {"account_id": "ACC-NF", "name": "نیرو فراب پاسارگاد", "telephone": "", "city": ""},
     {"account_id": "ACC-D1", "name": "مدیران", "telephone": "", "city": ""},
     {"account_id": "ACC-D2", "name": "مدیران", "telephone": "", "city": ""},
 ]

@@ -156,22 +156,28 @@ def resolve_statuses(
 
 # --------------------------------------------------------------------------
 # Opportunity (فرصت) statuses.
-# Tenant truth: StatusCode 1=در جریان، 2=متوقف، 3=برنده، 4=لغو، 5=پیش‌فروش.
-# There is NO "lost" value: بازنده/باخته/از دست رفته map to the honest
-# unknown-status message (router), never to a filter.
+# Dynamics standard: StateCode 0=Open (StatusCode 1=In Progress, 2=On Hold),
+# StateCode 1=Won (StatusCode 3=Won), StateCode 2=Lost (StatusCode 4=Canceled, 5=Out-Sold).
+# StatusCode 5 belongs to Lost (Out-Sold) and is strictly excluded from Open.
 # --------------------------------------------------------------------------
 
 OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
     "در جریان": "open",
-    "پیش فروش": "open",
-    "پیش‌فروش": "open",
     "باز": "open",
+    "بازها": "open",
+    "باز ها": "open",
     "برنده": "won",
+    "برنده‌ها": "won",
+    "برنده ها": "won",
     "موفق": "won",
     "برده": "won",
     "موقتا متوقف": "onhold",
     "معلق": "onhold",
+    "معلق‌ها": "onhold",
+    "معلق ها": "onhold",
     "متوقف": "onhold",
+    "متوقف‌ها": "onhold",
+    "متوقف ها": "onhold",
     "از دست رفته": "lost",
     "بازنده": "lost",
     "باخته": "lost",
@@ -189,7 +195,7 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
 }
 
 OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
-    "open": [1, 2, 5],
+    "open": [1, 2],
     "won": [3],
     "onhold": [2],
 }
