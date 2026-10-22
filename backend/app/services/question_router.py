@@ -131,6 +131,8 @@ class QuestionRoute(str, Enum):
     LEAD_LIST_SQL = "LEAD_LIST_SQL"
     # Write-intent refusal (read-only system)
     WRITE_REFUSAL = "WRITE_REFUSAL"
+    # Task / Activity route
+    TASK_SQL = "TASK_SQL"
 
 
 # Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
@@ -148,7 +150,7 @@ _TRANSLATE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567
 # patterns and can never retrieve CRM data.
 _GREETING_RE = re.compile(
     r"^(?:سلام|درود|هی|های|hello|hi|خداحافظ|بدرود|ممنون|مرسی|متشکرم|تشکر|سپاس|"
-    r"صبح\s*بخیر|عصر\s*بخیر|شب\s*بخیر|روز\s*بخیر|وقت\s*بخیر|چطوری|چطوری\?|خوبی)"
+    r"صبح\s*بخیر|عصر\s*بخیر|شب\s*بخیر|روز\s*بخیر|وقت\s*بخیر|چطوری|چطوری\?|خوبی|(?:حالت|حال\s*شما)\s*(?:چطوره|چطور\s*است))"
     r"[\s،,]*(?:خوبی|چطوری|عزیز|دوست\s*من|جان)?\s*[!؟?.،]*$",
     re.IGNORECASE,
 )
@@ -207,10 +209,41 @@ _DEFINITION_BLOCKERS = (
     "وضعیت", "ثبت", "ایجاد", "خلاصه",
 )
 
+
+def reference_question_kind(question: str) -> str | None:
+    """Recognize record anaphora; identity must come from server context."""
+    q = _norm(question)
+    possessive_reply = any(_contains_word(q, word) for word in ('جوابش','پاسخش','جوابشون','پاسخشون'))
+    pointed_record = any(_contains_word(q, prefix+' '+subject)
+        for prefix in ('این','همین','آن','اون')
+        for subject in ('تیکت','کیس','اینسیدنت','incident','رکورد','مورد')) or any(
+            _contains_word(q, subject+' قبلی') for subject in ('تیکت','کیس','اینسیدنت','incident','رکورد','مورد'))
+    if possessive_reply or (pointed_record and any(_contains_word(q,w) for w in ('جواب','پاسخ'))):
+        return 'reply'
+    # Closed existing follow-up vocabulary: a new entity/filter must never be
+    # swallowed as an explanation of the previous record.
+    record_words = frozenset(('تیکت کیس اینسیدنت incident رکورد مورد').split())
+    if _is_bare_summary_ask(q) or (pointed_record and _tokens_in_allowlist(q, _BARE_SUMMARY_ALLOW | record_words)
+            and any(_contains_word(q,w) for w in ('توضیح','شرح','خلاصه'))):
+        return 'explain'
+    followup_words = frozenset(('چه کسی کی بوده بود هست است چیست چیه چی چطوره الان اکنون فعلی بگو بده را رو لطفا لطفاً '
+        'مدیر مدیرش مسئول مسئولش مالک مالکش وضعیت وضعیتش اش این همین آن اون تیکت کیس رکورد قبلی').split())
+    if _tokens_in_allowlist(q, followup_words):
+        if _contains_word(q,'مدیرش') or (pointed_record and _contains_word(q,'مدیر')):
+            return 'manager'
+        if _contains_word(q,'وضعیتش') or (pointed_record and _contains_word(q,'وضعیت')):
+            return 'status'
+        if any(_contains_word(q,w) for w in ('مسئولش','مالکش')) or (pointed_record and any(_contains_word(q,w) for w in ('مسئول','مالک'))):
+            return 'historical_owner' if any(_contains_word(q,w) for w in ('بود','بوده')) else 'owner'
+    if pointed_record or any(_contains_word(q,w) for w in ('مدیرش','وضعیتش','مسئولش','مالکش')):
+        return 'unresolved'
+    return None
+
 # A free-form question may reach the SQL-Agent only when it contains at least
 # one meaningful question/action/domain signal. This prevents one-letter and
 # gibberish inputs from being hallucinated as DATA/count by the model.
 _MEANINGFUL_FALLBACK_TERMS = (
+    "اشخاص", "شخص", "مخاطب", "حساب", "فهرست", "فرصت", "سرنخ",
     "چی", "چیست", "چیه", "کدام", "کدوم", "چطور", "چگونه", "چرا", "کی", "کجا",
     "بگو", "بده", "نشان", "پیدا", "جستجو", "توضیح", "وضعیت", "پروژه", "سیستم",
     "تیکت", "کیس", "incident", "case", "crm", "رکورد", "مشتری", "مالک", "شرکت",
@@ -1396,7 +1429,8 @@ class QuestionRouter:
         # was captured earlier; only owner-quality ranking should reach here.
         return has_agg_signal and has_subject
 
-    def classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
+    def classify(self, question: str, today: date | None = None, history: list | None = None,
+                 *, allow_data_lookup: bool = True) -> RouteDecision:
         """Classify and log the selected route for production diagnostics.
 
         ``history`` is the recent conversation (oldest first, user/assistant
@@ -1404,7 +1438,20 @@ class QuestionRouter:
         pure anaphoric phrase is still kept away from SQL routes (it can never
         drive a fresh SQL query).
         """
-        decision = self._classify(question, today=today, history=history)
+        # A closed whole-source count form; any extra scope/filter stays on
+        # the existing classifier path rather than losing its condition.
+        if re.fullmatch(r'شمارش\s+(?:کل|همه|تمام)\s+(?:تیکت|کیس|incident|اینسیدنت)(?:\s*(?:ها|های))?[؟?!.،, ]*', _norm(question)):
+            decision = RouteDecision(QuestionRoute.INCIDENT_COUNT_SQL, 0.95, 'explicit incident total count')
+        else:
+            decision = self._classify(question, today=today, history=history, allow_data_lookup=allow_data_lookup)
+        # A bare singular domain plus an unexplained token does not express a
+        # count or prove a customer identity. Never silently turn a typo into
+        # a customer-scoped aggregate (applies to all such domain phrases).
+        q = _norm(question)
+        if (decision.route in (QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.LEAD_COUNT_SQL)
+                and (decision.params or {}).get('name')
+                and not any(crm_vocabulary.contains_word(q, w) for w in ('چند', 'تعداد', 'چندتا', 'چقدر'))):
+            decision = RouteDecision(QuestionRoute.CLARIFY, 1.0, 'ambiguous domain phrase')
         logger.info(
             "[ROUTER] classified qlen=%d route=%s matched=%s",
             len(question or ""),
@@ -1412,6 +1459,134 @@ class QuestionRouter:
             decision.reason or None,
         )
         return decision
+
+    @staticmethod
+    def incident_count_scope(question: str, decision: RouteDecision) -> dict | None:
+        """Recognize a named count's role without resolving identity or guessing.
+
+        Honorifics are not customer/owner roles. Unknown conditions never get
+        stripped from a name to fit the deliberately small customer template.
+        """
+        q = _norm(question).strip('؟?!.،, ')
+        match = re.fullmatch(
+            r'(?:تعداد|شمارش|چند|چندتا|چه\s+تعداد)\s+(?:کل\s+)?'
+            r'(?:تیکت|کیس|case|incident|اینسیدنت)(?:\s*(?:های|ها))?\s+(.+)', q)
+        if not match:
+            return None
+        tail = match[1]
+        explicit = re.match(r'^(مشتری|شرکت|مالک|مسئول)\s+(.+)$', tail)
+        if not explicit and decision.route in (QuestionRoute.INCIDENT_DATE_COUNT_SQL,
+                                               QuestionRoute.INCIDENT_YEAR_COUNT_SQL):
+            return None
+        if tail in ('مشتری','شرکت'):
+            return {'role':'customer', 'name':'', 'eligible':False}
+        if tail in ('مالک','مسئول'):
+            return {'role':'owner', 'name':'', 'eligible':False}
+        if not explicit and tail.split()[0] in ('به','با','بدون','در','از','برای','که'):
+            return None
+        if not explicit and _tokens_in_allowlist(tail, frozenset(
+                'ها های تعداد چند چندتا چندتاست تاست چقدر کل همه تمام را رو داریم دارد هست هستند است وجود ثبت شده چیست چیه لطفا لطفاً بگو بده نمایش نشان کن کنید باز بسته حل لغو'.split())):
+            return None
+        if tail == 'من':
+            return {'role':'owner', 'name':'', 'eligible':False}
+        if explicit:
+            role = 'customer' if explicit[1] in ('مشتری','شرکت') else 'owner'
+            name = explicit[2].strip()
+        else:
+            return {'role':'ambiguous', 'name':'', 'eligible':False}
+        blocked = frozenset(('که با بدون برای در تا دارای وضعیت اولویت باز بسته امروز دیروز هفته ماه سال '
+                             'پاسخ جواب اخیر این همین قبلی تفکیک من').split())
+        eligible = (bool(name) and len(name.split()) <= 4
+                    and not set(name.split()) & blocked
+                    and all(c.isalpha() or c.isspace() for c in name))
+        if any((decision.params or {}).get(k) for k in
+               ('statuses','field','is_inherited_context','required_customer_scope')):
+            eligible = False
+        return {'role':role, 'name':name, 'eligible':eligible}
+
+    def match_prepared(self, question: str, decision: RouteDecision) -> dict | None:
+        """Admit existing whole-source tools only when every word is covered.
+
+        Unknown conditions/order/aggregation stay intact on the SQL-agent path;
+        a broad classifier verdict alone never authorizes a simpler template.
+        This does not authorize the legacy customer-discovery/admin client.
+        """
+        scope = self.incident_count_scope(question, decision)
+        if scope and scope['role']=='customer' and scope['eligible']:
+            return {'template_id':'INCIDENT_CUSTOMER_COUNT_SQL', 'domain':'incident',
+                    'method':'count_customer_incidents', 'name':scope['name'], 'statuses':(), 'limit':1}
+        # Reuse the latest-entity family, but an honorific does not decide
+        # Account/Contact/owner. Execution must resolve both approved edges.
+        q = _norm(question).strip('؟?!.،, ')
+        latest = re.fullmatch(r'(.*?)(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s+(.+)', q)
+        if latest and (not latest[1].strip('،, ') or _GREETING_RE.fullmatch(latest[1].strip('،, '))):
+            name = re.sub(r'\s+(?:(?:چی|چه)\s+(?:بوده|بود|هست|است)|(?:را|رو)\s+(?:بگو|بده|نمایش بده))$', '', latest[2]).strip()
+            name = re.sub(r'^(?:مشتری|شرکت|آقای|اقای|خانم)\s+', '', name)
+            # Unknown qualifiers stay in the complete question for SQL_AGENT.
+            blocked = set(('که با از برای در تا دارای وضعیت اولویت باز بسته امروز دیروز هفته ماه سال '
+                           'مسئول مالک مدیر پاسخ جواب عنوان نام شرح تعداد چند اخیر این همین قبلی').split())
+            if (name and len(name.split()) <= 4 and not set(name.split()) & blocked
+                    and all(c.isalpha() or c.isspace() for c in name)):
+                return {'template_id':'INCIDENT_LATEST_ENTITY_SQL','domain':'incident',
+                        'method':'latest_customer_incident','name':name,'statuses':(),'limit':1}
+        routes = {
+            QuestionRoute.INCIDENT_LATEST_SQL: ('incident', 'latest_incidents'),
+            QuestionRoute.INCIDENT_N_LATEST_SQL: ('incident', 'latest_incidents'),
+            QuestionRoute.INCIDENT_COUNT_SQL: ('incident', 'count_incidents'),
+            QuestionRoute.INCIDENT_DATE_COUNT_SQL: ('incident', 'count_incidents'),
+            QuestionRoute.INCIDENT_DATE_LIST_SQL: ('incident', 'latest_incidents'),
+            QuestionRoute.OPPORTUNITY_LIST_SQL: ('opportunity', 'list_opportunities'),
+            QuestionRoute.OPPORTUNITY_COUNT_SQL: ('opportunity', 'count_opportunities'),
+            QuestionRoute.LEAD_LIST_SQL: ('lead', 'list_leads'),
+            QuestionRoute.LEAD_COUNT_SQL: ('lead', 'count_leads'),
+        }
+        if decision.route not in routes:
+            return None
+        p = decision.params or {}
+        if any(p.get(k) for k in ('name','unknown_status','field','is_inherited_context','required_customer_scope')):
+            return None
+        if p.get('operation') in ('unspecified','invalid') or p.get('count_reason', 'ok') != 'ok':
+            return None
+        domain, method = routes[decision.route]
+        from app.services.domain_registry import REGISTRY
+        subjects = REGISTRY[domain].subjects
+        allow = set('ها های هایی را رو لطفا لطفاً لیست فهرست نمایش نشان بده بگو کن کنید بدهید داریم دارد هست هستند است وجود ثبت شده چیست چیه تعداد چند چندتا چقدر کل همه در'.split())
+        allow.update(w for phrase in subjects for w in _norm(phrase).split())
+        if decision.route is QuestionRoute.INCIDENT_COUNT_SQL:
+            # Admit spelling/ending variants only here, never extra filters.
+            if not re.search(r'\b(?:تعداد|شمارش|چند|چندتا|چقدر)\b', _norm(question)):
+                return None
+            allow.update(('incident', 'اینسیدنت', 'شمارش', 'تمام', 'تاست', 'چندتاست'))
+            allow.update(noun + suffix for noun in ('تیکت', 'کیس', 'اینسیدنت')
+                         for suffix in ('ها', 'های'))
+        else:
+            allow.update(w for phrase in _BARE_LATEST_WORDS for w in phrase.split())
+        statuses = p.get('statuses') or []
+        if domain in ('opportunity', 'lead') and statuses:
+            aliases = getattr(crm_vocabulary, domain.upper()+'_STATUS_ALIASES')
+            for phrase, canonical in crm_vocabulary.resolve_statuses(
+                    _norm(question), aliases.items(), getattr(crm_vocabulary, domain.upper()+'_PRECEDENCE')):
+                if canonical not in p.get('status_canonicals', []): return None
+                allow.update(_norm(phrase).split())
+            allow.add('و')
+        q = _norm(question)
+        if decision.route in (QuestionRoute.INCIDENT_DATE_COUNT_SQL, QuestionRoute.INCIDENT_DATE_LIST_SQL):
+            # Only the already-defined textual calendar forms below are covered.
+            # Richer dates remain intact for SQL_AGENT (and its date gate).
+            for phrase in ('این هفته','این ماه','امروز','دیروز'):
+                if phrase in q:
+                    q = q.replace(phrase, ' ')
+                    break
+            else: return None
+        if method == 'latest_incidents':
+            # Numeric bounds are consumed only by the existing latest parser.
+            q = re.sub(r'(?<!\w)\d{1,2}(?!\w)', ' ', q)
+            allow.update(('تا','تای','آخر','اخر'))
+        if not _tokens_in_allowlist(q, frozenset(allow)):
+            return None
+        return {'template_id': decision.route.value, 'domain': domain, 'method': method,
+                'statuses': tuple(statuses), 'limit': p.get('limit') or (IncidentSqlService.extract_latest_limit(question)
+                    if method == 'latest_incidents' else 10)}
 
     @staticmethod
     def _is_pure_followup(q: str) -> bool:
@@ -1478,7 +1653,9 @@ class QuestionRouter:
         q_stripped = q.strip("؟?،,!.").strip()
         return bool(re.search(r"(?:چی|چطور|چطوره|چنده|چندتا)$", q_stripped))
 
-    def _classify(self, question: str, today: date | None = None, history: list | None = None) -> RouteDecision:
+    def _classify(self, question: str, today: date | None = None, history: list | None = None,
+                  *, allow_data_lookup: bool = True) -> RouteDecision:
+        resolve_account = _resolve_account_canonical if allow_data_lookup else lambda name: ('none', None)
         q = _norm(question)
         if not q:
             return RouteDecision(QuestionRoute.GENERAL, 0.0, "empty")
@@ -1499,7 +1676,8 @@ class QuestionRouter:
         # These must be decided BEFORE any CRM branch, and they must not require
         # an exact full-sentence match.
         if _GREETING_RE.match(q):
-            return RouteDecision(QuestionRoute.GENERAL, 1.0, "greeting")
+            wellbeing = any(_contains_word(q,w) for w in ('خوبی','چطوری','حالت','حال شما'))
+            return RouteDecision(QuestionRoute.GENERAL, 1.0, "wellbeing" if wellbeing else "greeting")
         if _JOKE_RE.search(q):
             return RouteDecision(QuestionRoute.GENERAL, 1.0, "joke request")
         if _CAPABILITY_RE.search(q):
@@ -1519,6 +1697,10 @@ class QuestionRouter:
                 1.0,
                 "write intent refused (read-only system)",
             )
+
+        # ---- Task / Activity domain routing --------------------------------
+        if any(w in q for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks")):
+            return RouteDecision(QuestionRoute.TASK_SQL, 0.95, "crm task / activity question")
 
         # ---- Follow-up / anaphoric questions (chat-history bug) -------------
         # With history the general-chat path answers from the previous turn
@@ -1628,7 +1810,7 @@ class QuestionRouter:
                 cand_name = candidate[1]
                 if not is_plausible_entity_name(cand_name):
                     return RouteDecision(QuestionRoute.CLARIFY, 0.95, "implausible company candidate")
-                _cstatus, _cname = _resolve_account_canonical(cand_name)
+                _cstatus, _cname = resolve_account(cand_name)
                 if _cstatus in ("unique", "ambiguous"):
                     return RouteDecision(
                         QuestionRoute.COMPANY_360, 0.9, "company 360 via explain/define",
@@ -1657,7 +1839,7 @@ class QuestionRouter:
             _profile_name = strip_grammatical_wrapper(
                 IncidentSqlService._norm_domain(_profile_name))
             if _profile_name and is_plausible_entity_name(_profile_name):
-                _pstatus, _pname = _resolve_account_canonical(_profile_name)
+                _pstatus, _pname = resolve_account(_profile_name)
                 if _pstatus in ("unique", "ambiguous"):
                     return RouteDecision(
                         QuestionRoute.COMPANY_360, 0.9, "company 360 profile form",
@@ -1700,7 +1882,7 @@ class QuestionRouter:
                     bare_name = strip_grammatical_wrapper(
                         IncidentSqlService._norm_domain(bare.group(1)))
                     if is_plausible_entity_name(bare_name):
-                        _bstatus, _bname = _resolve_account_canonical(bare_name)
+                        _bstatus, _bname = resolve_account(bare_name)
                         if _bstatus in ("unique", "ambiguous"):
                             candidate = (None, _bname or bare_name)
 
@@ -1731,7 +1913,7 @@ class QuestionRouter:
                         info_name).strip()
                     info_name = IncidentSqlService._norm_domain(info_name)
                     if info_name and is_plausible_entity_name(info_name):
-                        _istatus, _iname = _resolve_account_canonical(info_name)
+                        _istatus, _iname = resolve_account(info_name)
                         if _istatus in ("unique", "ambiguous"):
                             candidate = (None, _iname or info_name)
 
@@ -1743,7 +1925,7 @@ class QuestionRouter:
                 cand_name = candidate[1]
                 if not is_plausible_entity_name(cand_name):
                     return RouteDecision(QuestionRoute.CLARIFY, 0.95, "implausible company candidate")
-                _cstatus, _cname = _resolve_account_canonical(cand_name)
+                _cstatus, _cname = resolve_account(cand_name)
                 if _cstatus in ("unique", "ambiguous"):
                     return RouteDecision(
                         QuestionRoute.COMPANY_360, 0.9, "company 360 card",
@@ -2587,7 +2769,7 @@ class QuestionRouter:
         # data ask owned by the SQL routes, and a short verbose fragment
         # («به صورت کامل توضیح بده») is a re-render/slot-fill request -- never
         # a fresh general-knowledge answer.
-        crm_words = ["تیکت", "فرصت", "سرنخ", "مشتری", "فاکتور", "تماس", "لید", "اینسیدنت", "رکورد", "جدول", "case"]
+        crm_words = ["تیکت", "فرصت", "سرنخ", "مشتری", "فاکتور", "تماس", "لید", "اینسیدنت", "رکورد", "جدول", "case", "اشخاص", "شخص", "مخاطب", "حساب"]
         domain_words = ("پروژه", "سیستم", "گزارش", "اپلیکیشن", "نرم افزار", "پایگاه داده", "داشبورد")
         _short_verbose = bool(_VERBOSE_MARKER_RE.search(q)) and len(q.split()) <= _FOLLOWUP_MAX_WORDS
         if (
@@ -2649,7 +2831,7 @@ class QuestionRouter:
             and not any(term in q for term in _MEANINGFUL_FALLBACK_TERMS)
             and is_plausible_entity_name(q)
         ):
-            _cstatus, _cname = _resolve_account_canonical(q.strip())
+            _cstatus, _cname = resolve_account(q.strip())
             if _cstatus in ("unique", "ambiguous"):
                 return RouteDecision(
                     QuestionRoute.COMPANY_360, 0.9, "bare company name", {"name": _cname},

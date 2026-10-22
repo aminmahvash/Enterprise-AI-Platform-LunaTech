@@ -1,20 +1,23 @@
 @echo off
 setlocal
-REM ============================================
-REM  Start the Vite dev server (Development only)
-REM  Proxies /api -> http://127.0.0.1:8000
-REM  For Production the frontend is built to dist/ and
-REM  served by IIS; do NOT run this on the server.
-REM ============================================
-cd /d "%~dp0frontend"
-
-if not exist "node_modules" (
-    echo Installing frontend dependencies ...
-    call npm install
-    if errorlevel 1 ( echo [ERROR] npm install failed & pause & exit /b 1 )
+cd /d "%~dp0"
+set "LOCAL_MODEL=qwen2.5vl:7b"
+if /I "%~1"=="mock" (
+    echo Mock is not part of this local launcher. Run start_local.bat.
+    pause
+    exit /b 2
 )
-
-echo Starting Vite dev server on http://localhost:5173 ...
-call npm run dev
-
-endlocal
+if /I "%~1"=="normal" goto selected
+if /I "%~1"=="local" goto selected
+if not "%~1"=="" set "LOCAL_MODEL=%~1"
+goto run
+:selected
+if not "%~2"=="" set "LOCAL_MODEL=%~2"
+:run
+powershell.exe -NoProfile -File "%~dp0scripts\start_local.ps1" -EnsureRunning -Model "%LOCAL_MODEL%"
+set "LOCAL_EXIT=%errorlevel%"
+echo.
+echo Local launcher exit code: %LOCAL_EXIT%
+echo Log: %~dp0data\logs\start_local.log
+pause
+exit /b %LOCAL_EXIT%

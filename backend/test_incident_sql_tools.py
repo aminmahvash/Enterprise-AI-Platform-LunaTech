@@ -29,7 +29,7 @@ class FakeClient:
     def __init__(self) -> None:
         self.calls = []
         self.columns = [
-            {"name": "TicketNumber"}, {"name": "Title"}, {"name": "Description"},
+            {"name": "IncidentId"}, {"name": "TicketNumber"}, {"name": "Title"}, {"name": "Description"},
             {"name": "CreatedOn"}, {"name": "OwnerIdName"}, {"name": "CustomerIdName"},
         ]
 
@@ -57,7 +57,7 @@ class FakeClient:
             }], "truncated": False}
         if "[CreatedOn] >= ? AND [CreatedOn] < ?" in sql:
             return {"columns": ["total_count"], "rows": [{"total_count": 9}], "truncated": False}
-        if "COUNT(*)" in sql:
+        if "COUNT_BIG([IncidentId])" in sql:
             return {"columns": ["total_count"], "rows": [{"total_count": 1728}], "truncated": False}
         if "WHERE [TicketNumber] = ?" in sql:
             return {"columns": [], "rows": [{
@@ -86,9 +86,9 @@ def main() -> int:
     print("PASS exact ticket tool is parameterized and formatted")
 
     count, _meta = service.count_incidents()
-    assert count == 1728 and "COUNT(*)" in client.calls[-1][0]
+    assert count == 1728 and "COUNT_BIG([IncidentId]) AS [total_count]" in client.calls[-1][0]
     assert "1728" in format_count_answer(count)
-    print("PASS count tool uses SQL COUNT")
+    print("PASS count tool uses SQL COUNT_BIG on IncidentId")
 
     rows, _meta = service.latest_incidents(5)
     sql, params, *_ = client.calls[-1]

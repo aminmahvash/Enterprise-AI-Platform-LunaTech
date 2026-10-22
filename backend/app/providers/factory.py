@@ -40,7 +40,10 @@ class ProviderFactory:
         self._settings = settings or get_settings()
 
     def create(self, provider_name: str | None = None, model: str | None = None) -> ModelProvider:
+        from app.core.provider_policy import enforce_factory_provider_policy
+
         name = (provider_name or self._settings.default_provider).strip().lower()
+        enforce_factory_provider_policy(name, self._settings)
         cls = _PROVIDERS.get(name)
         if cls is None:
             raise ValueError(f"Unknown AI provider: {name!r}. Available: {list(_PROVIDERS)}")

@@ -14,9 +14,12 @@ It deliberately has NO dependency on Chroma, RAG or the analytics stack, so
 
 A failure in any one service marks the affected models unavailable but never
 raises -- the registry always returns a complete, safe list.
+The configured native Gemini entry is displayed disabled: registration does
+not grant application-data egress or confirm successful inference.
 """
 
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -26,12 +29,13 @@ import httpx
 
 from app.core.config import get_settings
 from app.providers.model_catalog import ModelCatalog
+from app.providers.base import ModelServiceError
 
 logger = logging.getLogger(__name__)
 
 # Discovery timeout: long enough to be useful, short enough never to block the
 # API meaningfully. A refused connection returns almost immediately anyway.
-# Only the model-list endpoint uses this; the chat path never blocks on it.
+# Synchronous API handlers run this bounded probe in their worker thread.
 OLLAMA_TAGS_TIMEOUT = 3.0
 # Cache installed models so the model-list endpoint / chat do not hammer
 # /api/tags. Discovery is only refreshed when the cache expires.
@@ -43,7 +47,7 @@ _DISCOVERY_LOCK = threading.Lock()
 @dataclass
 class RegistryModel:
     id: str
-    provider: str                 # "local" | "openai"
+    provider: str                 # "local" | "openai" | "gemini"
     display: str
     capabilities: list[str]
     available: bool
@@ -64,12 +68,17 @@ class ModelRegistry:
         self._settings = settings or get_settings()
 
     # -- helpers -------------------------------------------------------------
-    def _ollama_installed(self) -> dict[str, dict]:
+    def installed_models(self, *, refresh=False) -> dict[str, dict]:
         """Installed model names from Ollama, with a short cache/ TTL."""
-        cache = _INSTALLED_CACHE.get("models")
+        key = self._settings.ollama_base_url.rstrip('/')
+        with _DISCOVERY_LOCK:
+            cached = _INSTALLED_CACHE.get(key)
         now = time.monotonic()
-        if cache is not None and now - _INSTALLED_CACHE.get("ts", 0) < _INSTALLED_CACHE_TTL:
-            return cache
+        ttl = 3.0 if cached is not None and cached[2] is not None else _INSTALLED_CACHE_TTL
+        if not refresh and cached is not None and now - cached[0] < ttl:
+            if cached[2] is not None:
+                raise ModelServiceError(*cached[2])
+            return dict(cached[1])
         try:
             url = f"{self._settings.ollama_base_url.rstrip('/')}/api/tags"
             with httpx.Client(timeout=OLLAMA_TAGS_TIMEOUT) as client:
@@ -84,13 +93,23 @@ class ModelRegistry:
                 for value in (item.get("name"), item.get("model")):
                     if isinstance(value, str) and value.strip():
                         models[value.strip().lower()] = item
-            _INSTALLED_CACHE["models"] = models
-            _INSTALLED_CACHE["ts"] = time.monotonic()
-            return models
-        except Exception as exc:  # offline / misconfigured -> no local models
-            logger.warning("Ollama model discovery failed: %s", exc)
-            _INSTALLED_CACHE["models"] = {}
-            _INSTALLED_CACHE["ts"] = time.monotonic()
+            with _DISCOVERY_LOCK:
+                _INSTALLED_CACHE[key] = (time.monotonic(), models, None)
+            return dict(models)
+        except Exception as exc:
+            timed_out = isinstance(exc, httpx.TimeoutException)
+            error = ('MODEL_DISCOVERY_TIMEOUT', 'مهلت دریافت فهرست مدل‌ها تمام شد.', 504) if timed_out else (
+                'MODEL_SERVICE_UNAVAILABLE', 'دریافت فهرست مدل‌ها ممکن نیست؛ اتصال سرویس مدل را بررسی کنید.', 503)
+            with _DISCOVERY_LOCK:
+                _INSTALLED_CACHE[key] = (time.monotonic(), {}, error)
+            logger.warning('Ollama discovery failed type=%s', type(exc).__name__)
+            raise ModelServiceError(*error) from None
+
+    def _ollama_installed(self):
+        """Compatibility helper for availability display, never execution policy."""
+        try:
+            return self.installed_models()
+        except ModelServiceError:
             return {}
 
     def _cloud_status(self) -> tuple[bool, str]:
@@ -119,7 +138,7 @@ class ModelRegistry:
         else:
             available, reason = False, f"ارائه‌دهنده نامشخص: {spec.provider}"
         return RegistryModel(
-            id=spec.id,
+            id=str(item.get('name') or item.get('model') or spec.id) if spec.provider == 'local' and item else spec.id,
             provider=spec.provider,
             display=spec.display,
             capabilities=spec.capability(),
@@ -136,6 +155,18 @@ class ModelRegistry:
         registry: list[RegistryModel] = []
         for spec in ModelCatalog.list_specs():
             registry.append(self._build_model(spec))
+        # Native Gemini is distinct from the historical OpenAI-compatible
+        # Gemini entries. Display configuration without granting app egress.
+        configured = getattr(self._settings, 'gemini_model', '')
+        if isinstance(configured, str):
+            model = configured.removeprefix('models/')
+            key = getattr(self._settings, 'gemini_api_key', '')
+            if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}', model) and not (key and key in model):
+                registry.append(RegistryModel(
+                    id=model, provider='gemini', display=f'{model} — Gemini مستقیم (آزمایشی)',
+                    capabilities=['text'], available=False, tier='experimental',
+                    reason='اتصال مستقیم Gemini برای چت برنامه و ارسال دادهٔ CRM فعال نشده است.',
+                ))
         # Expose any installed Ollama models which are not yet in the static
         # catalog. They remain local/Ollama models and are selectable by their
         # exact API name, while catalog entries retain their richer capability
@@ -144,9 +175,9 @@ class ModelRegistry:
         for name, item in self._ollama_installed().items():
             if name not in known:
                 registry.append(RegistryModel(
-                    id=name,
+                    id=str(item.get('name') or item.get('model') or name),
                     provider="local",
-                    display=name,
+                    display=str(item.get('name') or item.get('model') or name),
                     capabilities=list(item.get("capabilities") or []),
                     available=True,
                     tier="local",
@@ -159,11 +190,11 @@ class ModelRegistry:
         spec = ModelCatalog.get(model_id)
         if not spec or spec.provider != "local":
             return True  # not a local model; availability handled by the provider
-        return model_id.strip().lower() in self._ollama_installed()
+        return model_id.strip().lower() in self.installed_models()
 
     def is_installed(self, model_id: str) -> bool:
         """True when Ollama actually has this model installed (dynamic)."""
-        return model_id.strip().lower() in self._ollama_installed()
+        return model_id.strip().lower() in self.installed_models()
 
     def resolve_provider(self, model_id: str) -> str | None:
         """Transport provider for a model id.

@@ -19,6 +19,7 @@ class FakeClient:
     def __init__(self):
         self.calls = []
         self.columns = [
+            {"name": "IncidentId"},
             {"name": "TicketNumber"}, {"name": "Title"}, {"name": "Description"},
             {"name": "CreatedOn"}, {"name": "OwnerIdName"}, {"name": "CustomerIdName"},
         ]

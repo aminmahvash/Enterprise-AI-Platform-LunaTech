@@ -2,6 +2,12 @@
 // Default '/api' works behind IIS reverse proxy / Vite proxy in dev.
 const API_BASE = import.meta.env?.VITE_API_BASE?.replace(/\/$/, '') || '/api'
 
+export async function localPilotInfo() {
+  const res = await fetch(`${API_BASE}/local-pilot`, { credentials: 'same-origin' })
+  if (res.status === 404) return null
+  return handle(res)
+}
+
 export class ApiError extends Error {
   constructor(message, status, requestId) {
     super(message)
@@ -43,8 +49,53 @@ export async function uploadFile(file) {
   return handle(res)
 }
 
+// Real network-level upload progress via XHR (fetch cannot report upload
+// progress). onProgress receives {loaded, total, percent} from the browser's
+// own upload events — never synthesized. Resolves with the parsed FileOut.
+export function uploadFileWithProgress(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_BASE}/files/upload`)
+    if (xhr.upload && onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) {
+          onProgress({ loaded: e.loaded || 0, total: 0, percent: null })
+          return
+        }
+        const percent = e.total > 0 ? Math.round((e.loaded / e.total) * 100) : null
+        onProgress({ loaded: e.loaded, total: e.total, percent })
+      }
+    }
+    xhr.onload = () => {
+      const requestId = xhr.getResponseHeader('x-request-id')
+      let data = null
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null
+      } catch (_) {
+        data = null
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data)
+        return
+      }
+      let detail = xhr.statusText || 'خطا در آپلود فایل'
+      if (data && data.detail) {
+        detail = Array.isArray(data.detail)
+          ? data.detail.map((d) => d.msg || JSON.stringify(d)).join('; ')
+          : data.detail
+      }
+      reject(new ApiError(detail, xhr.status, requestId))
+    }
+    xhr.onerror = () => reject(new ApiError('ارتباط با سرور قطع شد.', 0, null))
+    xhr.onabort = () => reject(new ApiError('آپلود لغو شد.', 0, null))
+    const form = new FormData()
+    form.append('file', file)
+    xhr.send(form)
+  })
+}
+
 export async function listFiles() {
-  const res = await fetch(`${API_BASE}/files`)
+  const res = await fetch(`${API_BASE}/files`, { credentials: 'same-origin' })
   return handle(res)
 }
 
@@ -58,6 +109,15 @@ export async function listModels() {
   return handle(res)
 }
 
+// Time-filter wire rule (frozen contract v1.1.0 + implemented backend code):
+// ONLY date_filter is sent, NEVER time_filter alongside it. Rationale:
+// backend/app/api/chat.py forwards solely payload.date_filter to the service
+// (payload.time_filter is schema-validated but dropped), while the schema
+// rejects mismatched date_filter+time_filter pairs with 400. Sending only
+// date_filter can therefore never produce TIME_FILTER_CONFLICT, and the
+// schema synthesizes the matching time_filter internally. Custom start/end
+// and field selection stay disabled in the UI until the backend wires
+// time_filter through api/chat.py into chat_service.
 export async function askQuestion(question, options = {}) {
   const payload = { question, request_id: options.requestId }
   if (options.sessionId) payload.session_id = options.sessionId
@@ -65,11 +125,12 @@ export async function askQuestion(question, options = {}) {
   if (options.allFiles) payload.all_files = true
   if (options.maxTokens) payload.max_tokens = options.maxTokens
   if (options.providerMode) payload.provider_mode = options.providerMode
-  if (options.model) payload.model = options.model
+  if (options.model && options.model !== 'auto') payload.model = options.model
   if (options.imageB64) payload.image_b64 = options.imageB64
   if (options.dateFilter) payload.date_filter = options.dateFilter
   const res = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
@@ -83,11 +144,12 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
   if (options.allFiles) payload.all_files = true
   if (options.maxTokens) payload.max_tokens = options.maxTokens
   if (options.providerMode) payload.provider_mode = options.providerMode
-  if (options.model) payload.model = options.model
+  if (options.model && options.model !== 'auto') payload.model = options.model
   if (options.dateFilter) payload.date_filter = options.dateFilter
 
   const res = await fetch(`${API_BASE}/chat/stream`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify(payload),
     signal: options.signal,
@@ -118,7 +180,7 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
       if (event.type === 'stream_started') handlers.onStarted?.(event)
       if (event.type === 'meta') handlers.onMeta?.(event)
       else if (event.type === 'token' || event.type === 'chunk') handlers.onChunk?.(event.content || '')
-      else if (event.type === 'error') throw new ApiError(event.message || event.detail || 'خطا در streaming', 200, event.request_id)
+      else if (event.type === 'error') throw new ApiError(event.message || event.detail || 'خطا در streaming', Number.isInteger(event.status) ? event.status : 502, event.request_id)
       else if (event.type === 'done') handlers.onDone?.(event)
     }
   }
@@ -131,6 +193,50 @@ export async function cancelLocalStream(requestId) {
 
 export async function health() {
   const res = await fetch(`${API_BASE}/health`)
+  return handle(res)
+}
+
+// ---- Real connectivity probes (no synthetic success anywhere) ----
+// GET /api/llm/health probes the live Ollama server (local provider only).
+export async function llmHealth() {
+  const res = await fetch(`${API_BASE}/llm/health`)
+  return handle(res)
+}
+
+export async function geminiSyntheticHealth() {
+  const res = await fetch(`${API_BASE}/llm/health`, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'gemini' }),
+  })
+  return handle(res)
+}
+
+export async function readCloudConnection() {
+  return handle(await fetch(`${API_BASE}/llm/connection`, { credentials: 'same-origin' }))
+}
+
+export async function saveCloudConnection(value) {
+  return handle(await fetch(`${API_BASE}/llm/connection`, {
+    method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  }))
+}
+
+// GET /api/llm/models is the same registry as /chat/models with availability.
+export async function listLlmModels() {
+  const res = await fetch(`${API_BASE}/llm/models`)
+  return handle(res)
+}
+
+// Read-only SQL connectivity diagnostic (TCP + SELECT 1 + visibility).
+export async function sqlTest() {
+  const res = await fetch(`${API_BASE}/rag/sql-test`)
+  return handle(res)
+}
+
+export async function embeddingTest() {
+  const res = await fetch(`${API_BASE}/rag/embedding-test`)
   return handle(res)
 }
 

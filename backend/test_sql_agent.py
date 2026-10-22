@@ -137,7 +137,11 @@ def _err_result(message: str) -> ExecutionResult:
 
 def run_agent(provider: FakeProvider, executor: FakeExecutor, question: str = "سؤال آزمایشی") -> dict:
     agent = SqlAgent(settings=_settings(), router=FakeRouter(provider), executor=executor)
-    return agent.answer(question, session_id="s1")
+    from unittest.mock import patch
+    # A synthetic executor grants no production CRM access. Authorization is
+    # tested separately; this fixture exercises the real SQL/repair pipeline.
+    with patch('app.sql_agent.catalog.require_pilot_data_access', return_value=None):
+        return agent.answer(question, session_id="s1")
 
 
 def test_correction_slot() -> int:
@@ -149,7 +153,8 @@ def test_correction_slot() -> int:
     result = run_agent(provider, executor)
     assert provider.calls == 1, f"(a) expected 1 LLM call, got {provider.calls}"
     assert len(executor.calls) == 1, f"(a) expected 1 SQL run, got {len(executor.calls)}"
-    assert result["answer"] == "نتیجه: 7", result["answer"]
+    assert result["answer"] == "تعداد تیکت: 7", result["answer"]
+    assert result['meta']['entity'] == 'incident'
     assert result["meta"]["status"] == "done" and result["meta"]["intent"] == "DATA"
     print("PASS (a) first-time success: 1 LLM call, 1 SQL execution, code-built answer")
 
@@ -266,7 +271,8 @@ def test_prompt_context() -> int:
     assert _gregorian_to_jalali(2026, 8, 23) == (1405, 6, 1), _gregorian_to_jalali(2026, 8, 23)
     print("PASS prompt-context: Jalali conversion matches the spec anchors")
 
-    system = prompts.build_system_prompt("2026-09-02", "1405/06/11", "نیت: DATA (count)")
+    from app.sql_agent import catalog
+    system = prompts.build_system_prompt("2026-09-02", "1405/06/11", "نیت: DATA (count)", snapshot=catalog.get_active_sources())
     assert "__TODAY_GREGORIAN__" not in system and "__TODAY_JALALI__" not in system
     assert "__HISTORY__" not in system
     assert "TODAY_GREGORIAN=2026-09-02" in system and "TODAY_JALALI=1405/06/11" in system
@@ -281,12 +287,12 @@ def test_validator() -> int:
     failures = 0
 
     allowed = [
-        "SELECT COUNT(*) AS cnt FROM dbo.Incident",
-        "SELECT TOP 10 CustomerIdName, COUNT(*) AS cnt FROM dbo.Incident GROUP BY CustomerIdName ORDER BY cnt DESC",
-        "WITH x AS (SELECT CustomerIdName, COUNT(*) AS cnt FROM dbo.Incident GROUP BY CustomerIdName) SELECT AVG(cnt) FROM x",
-        "SELECT * FROM dbo.Incident",  # -> TOP 200 injected
-        "SELECT TicketNumber, Title FROM dbo.Incident WHERE StateCode = 0",  # -> TOP injected
-        "SELECT TOP 500 TicketNumber FROM dbo.Incident",  # -> clamped to TOP 200
+        "SELECT COUNT(*) AS cnt FROM Incident",
+        "SELECT TOP 10 CustomerIdName, COUNT(*) AS cnt FROM Incident GROUP BY CustomerIdName ORDER BY cnt DESC",
+        "WITH x AS (SELECT CustomerIdName, COUNT(*) AS cnt FROM Incident GROUP BY CustomerIdName) SELECT AVG(cnt) FROM x",
+        "SELECT IncidentId FROM Incident",  # explicit projection -> TOP injected
+        "SELECT TicketNumber, Title FROM Incident WHERE StateCode = 0",
+        "SELECT TOP 500 TicketNumber FROM Incident",  # -> clamped to TOP 200
     ]
     for sql in allowed:
         try:
@@ -295,10 +301,10 @@ def test_validator() -> int:
             print(f"FAIL validator rejected allowed SQL: {sql}\n       reason: {exc}")
             failures += 1
             continue
-        if sql == "SELECT * FROM dbo.Incident" and "TOP 200" not in out:
-            print(f"FAIL validator did not force TOP 200 on SELECT *: {out}")
+        if sql == "SELECT IncidentId FROM Incident" and "TOP 200" not in out:
+            print(f"FAIL validator did not force TOP 200 on explicit projection: {out}")
             failures += 1
-    assert "TOP 200" in validate_and_bound("SELECT TOP 500 TicketNumber FROM dbo.Incident")
+    assert "TOP 200" in validate_and_bound("SELECT TOP 500 TicketNumber FROM Incident")
     print("PASS validator: 6 allowed queries accepted (+ TOP forcing/clamping)")
 
     malicious = [
@@ -323,8 +329,13 @@ def test_validator() -> int:
         "SELECT TOP 1 TicketNumber, Title, CreatedOn FROM incident WHERE CustomerIdName = (SELECT TOP 1 CustomerIdName FROM incident GROUP BY CustomerIdName ORDER BY COUNT(*) DESC) ORDER BY CreatedOn DESC",
         "SELECT SUM(CASE WHEN OwnerIdName LIKE N'%حسین%' THEN 1 ELSE 0 END) AS hossein FROM incident",
     ]
+    from app.sql_agent import catalog
+    # General parser regressions use a synthetic approved graph; the live
+    # pilot's single-input restriction is covered by separate negative tests.
+    synthetic = catalog.ActiveSourcesSnapshot(catalog.get_active_sources().sources,
+        tuple(dict(r, pilot_enabled=True) for r in catalog.relationships()))
     for sql in approved_complex:
-        validate_and_bound(sql)
+        validate_and_bound(sql, snapshot=synthetic)
     rejected_schema = [
         "SELECT TOP 1 WrongColumn FROM incident",
         "SELECT TOP 1 TicketNumber FROM incident -- hidden comment",
@@ -430,16 +441,18 @@ def test_catalog_guardrails() -> int:
     assert catalog.incident_customer_type_column() == "CustomerIdType"
     assert catalog.is_incident_customer_polymorphic() is True
 
-    # Joins that follow a catalog relationship are accepted.
+    # Parser positives use synthetic approvals; installation edges stay closed.
+    snapshot = catalog.ActiveSourcesSnapshot(catalog.get_active_sources().sources,
+        tuple(dict(r, pilot_enabled=True) for r in catalog.relationships()))
     ok_joins = [
-        "SELECT i.TicketNumber, a.Name FROM dbo.Incident AS i JOIN dbo.Account AS a ON i.CustomerId = a.AccountId",
-        "SELECT i.TicketNumber, c.FullName FROM dbo.Incident AS i JOIN dbo.Contact AS c ON i.CustomerId = c.ContactId",
-        "SELECT an.NoteText FROM dbo.AnnotationBase AS an JOIN dbo.Incident AS i ON an.ObjectId = i.IncidentId",
-        "SELECT ap.Description FROM dbo.ActivityPointerBase AS ap JOIN dbo.Incident AS i ON ap.RegardingObjectId = i.IncidentId",
+        "SELECT i.TicketNumber, a.Name FROM Incident AS i JOIN Account AS a ON i.CustomerId = a.AccountId WHERE i.CustomerIdType=1",
+        "SELECT i.TicketNumber, c.FullName FROM Incident AS i JOIN Contact AS c ON i.CustomerId = c.ContactId WHERE i.CustomerIdType=2",
+        "SELECT an.NoteText FROM AnnotationBase AS an JOIN Incident AS i ON an.ObjectId = i.IncidentId WHERE an.ObjectTypeCode=112",
+        "SELECT ap.Description FROM ActivityPointerBase AS ap JOIN Incident AS i ON ap.RegardingObjectId = i.IncidentId WHERE ap.RegardingObjectTypeCode=112",
     ]
     for sql in ok_joins:
         try:
-            validate_and_bound(sql)
+            validate_and_bound(sql, snapshot=snapshot)
         except SqlValidationError as exc:
             print(f"FAIL catalog-guardrail rejected a valid relationship join: {sql}\n       {exc}")
             failures += 1
@@ -448,13 +461,14 @@ def test_catalog_guardrails() -> int:
 
     # A join between unrelated tables is rejected (fail-closed).
     bad_joins = [
-        "SELECT a.Name, c.FullName FROM dbo.Account AS a JOIN dbo.Contact AS c ON a.AccountId = c.ContactId",
-        "SELECT i.TicketNumber, s.FullName FROM dbo.Incident AS i JOIN dbo.SystemUser AS s ON i.CustomerId = s.SystemUserId",
+        "SELECT a.Name, c.FullName FROM Account AS a JOIN Contact AS c ON a.AccountId = c.ContactId",
+        "SELECT i.TicketNumber, s.FullName FROM Incident AS i JOIN SystemUser AS s ON i.CustomerId = s.SystemUserId",
     ]
     for sql in bad_joins:
         try:
-            validate_and_bound(sql)
-        except SqlValidationError:
+            validate_and_bound(sql, snapshot=snapshot)
+        except SqlValidationError as exc:
+            assert str(exc) == "JOIN با رابطه فعال کاتالوگ هم‌خوان نیست."
             continue
         print(f"FAIL catalog-guardrail accepted a join not in the catalog: {sql}")
         failures += 1
@@ -462,12 +476,13 @@ def test_catalog_guardrails() -> int:
 
     # A parent_required table queried standalone (no join to incident) is rejected.
     for sql in [
-        "SELECT NoteText FROM dbo.AnnotationBase",
-        "SELECT Description FROM dbo.ActivityPointerBase",
+        "SELECT NoteText FROM AnnotationBase",
+        "SELECT Description FROM ActivityPointerBase",
     ]:
         try:
             validate_and_bound(sql)
-        except SqlValidationError:
+        except SqlValidationError as exc:
+            assert str(exc) == "این منبع فقط با رابطه معتبر به والد مجاز است."
             continue
         print(f"FAIL catalog-guardrail accepted a standalone only-child table: {sql}")
         failures += 1

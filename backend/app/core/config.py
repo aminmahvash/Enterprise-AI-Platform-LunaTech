@@ -149,8 +149,10 @@ class Settings(BaseSettings):
 
     # -- Gemini --
     gemini_api_key: str = ""
+    gemini_experimental_enabled: bool = False
+    gemini_synthetic_fixture: bool = False
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
-    gemini_model: str = "gemini-1.5-flash"
+    gemini_model: str = ""  # Must be explicitly configured; never choose a cloud model.
 
     # -- Anthropic --
     anthropic_api_key: str = ""
@@ -239,10 +241,8 @@ class Settings(BaseSettings):
     sql_agent_max_queries: int = 3
     # Maximum characters accepted for a single generated SQL statement.
     sql_agent_max_sql_length: int = 4000
-    # Optional read-only login/DSN reminder only (see README): the project's
-    # existing SqlClient (ApplicationIntent=ReadOnly + validate_select) is
-    # reused as-is; this string is not consumed by code, it documents the
-    # DBA action recommended before production use.
+    # Required independent, permission-verified connection for SQL_AGENT.
+    # Never falls back to SQL_USERNAME/SQL_PASSWORD or logs this secret.
     sql_agent_readonly_dsn: str = ""
     # JSON Lines structured log for every question handled by the agent.
     sql_agent_log_path: str = str(PROJECT_ROOT / "data" / "logs" / "sql_agent.jsonl")
@@ -289,6 +289,17 @@ class Settings(BaseSettings):
     queued_payload_max_bytes: int = 262144
     # Max accumulated collected output bytes.
     collected_output_max_bytes: int = 2097152
+
+    # -- Pilot Security Boundaries (Package 1) --
+    pilot_mode: bool = True
+    pilot_dynamic_local_models: bool = False
+    pilot_allow_files: bool = False
+    pilot_allowed_providers: str = "local"
+    pilot_allowed_models: str = "qwen2.5:14b,qwen2.5vl:7b,MHKetbi/UIGEN-T1-Qwen-14:latest,nomic-embed-text,BAAI/bge-m3"
+    pilot_allowed_ollama_urls: str = "http://localhost:11434,http://127.0.0.1:11434"
+    pilot_allowlist_json: str = ""
+    pilot_dev_stub_auth: bool = False
+    environment: str = "production"
 
     @property
     def sql_server_address(self) -> str:
@@ -359,6 +370,28 @@ class Settings(BaseSettings):
             if not math.isfinite(float(value)) or float(value) <= 0:
                 raise ValueError(f"{attr} must be a positive finite number.")
         return self
+
+    @model_validator(mode="after")
+    def _validate_pilot_security(self):
+        env_clean = (getattr(self, "environment", "") or "production").strip().lower()
+        if self.pilot_dev_stub_auth and env_clean != "development":
+            raise ValueError(
+                "FATAL: pilot_dev_stub_auth is strictly forbidden in production. "
+                "It requires an explicit environment='development' and intentional activation."
+            )
+        return self
+
+    @property
+    def pilot_allowed_provider_set(self) -> set[str]:
+        return {p.strip().lower() for p in self.pilot_allowed_providers.split(",") if p.strip()}
+
+    @property
+    def pilot_allowed_model_set(self) -> set[str]:
+        return {m.strip() for m in self.pilot_allowed_models.split(",") if m.strip()}
+
+    @property
+    def pilot_allowed_ollama_url_set(self) -> set[str]:
+        return {u.strip().rstrip("/") for u in self.pilot_allowed_ollama_urls.split(",") if u.strip()}
 
     @property
     def max_upload_bytes(self) -> str:

@@ -1,24 +1,87 @@
-"""Local LLM (Ollama) status endpoints.
+"""LLM diagnostics: Ollama health and an explicitly local synthetic Gemini probe.
 
 Provides a dynamic, non-hard-coded view of the models Ollama actually has
 installed, plus a dedicated health probe. Kept independent of RAG/Chroma so
 these endpoints keep working even when the vector store or embedding stack is
 broken.
+The Gemini action accepts no chat, history, schema or CRM records.
 """
 
 import time
+import uuid
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request, HTTPException
+from pydantic import BaseModel, ConfigDict
+from typing import Literal
 
+from app.core.auth import Principal, get_authorized_principal
 from app.core.config import get_settings
 from app.services.model_registry import ModelRegistry
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 
 
+@router.get('/connection')
+def read_cloud_connection(request: Request, principal: Principal = Depends(get_authorized_principal),settings=Depends(get_settings)):
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state,'local_test_authorized',False) is not True:
+        raise HTTPException(403,'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try: return CloudConnectionStore(settings).public(principal)
+    except ModelServiceError as exc: raise HTTPException(exc.status_code,str(exc)) from None
+
+
+@router.put('/connection')
+async def save_cloud_connection(request: Request,principal: Principal = Depends(get_authorized_principal),settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state,'local_test_authorized',False) is not True:
+        raise HTTPException(403,'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try: payload=await request.json()
+    except ValueError: raise HTTPException(400,'بدنهٔ تنظیمات معتبر نیست.') from None
+    try: return await run_in_threadpool(CloudConnectionStore(settings).save,principal,payload)
+    except ModelServiceError as exc: raise HTTPException(exc.status_code,str(exc)) from None
+
+
+class SyntheticHealthRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    provider: Literal['gemini']
+
+
+@router.post('/health')
+def gemini_synthetic_health(payload: SyntheticHealthRequest, request: Request,
+        principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    """Existing health action; fixed server text only, never chat/CRM inputs."""
+    from app.providers.base import ModelServiceError
+    from app.providers.gemini import GeminiProvider
+    from app.providers.gemini_egress import recorded_budget, synthetic_scope, SYNTHETIC_PROBE_TEXT
+    # This state is set by the existing capability middleware, not a body flag
+    # or localhost/proxy IP alone. Its normal authorization is still required.
+    if getattr(request.state,'local_test_authorized',False) is not True:
+        raise HTTPException(403,'این آزمون فقط از مسیر محلی مجاز Vite قابل اجرا است.')
+    rid=uuid.uuid4().hex
+    started=time.perf_counter()
+    try:
+        provider=GeminiProvider(settings)
+        with recorded_budget() as budget:
+            with synthetic_scope(settings,(SYNTHETIC_PROBE_TEXT,),budget=budget,
+                    deadline=time.monotonic()+25,request_id=rid):
+                response=provider.generate(SYNTHETIC_PROBE_TEXT,max_tokens=64,stage='panel_synthetic_probe')
+            if response.content.strip()!='OK':
+                raise ModelServiceError('GEMINI_PROBE_UNEXPECTED','پاسخ آزمون با انتظار مصنوعی مطابقت نداشت.',502)
+            return {'status':'success','provider':response.provider,'model':response.model,
+                    'response':response.content,'dataset':'synthetic','request_id':rid,
+                    'latency_ms':int((time.perf_counter()-started)*1000),
+                    'budget_used':budget.used,'budget_limit':budget.limit}
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code,detail=f'{exc} — Request ID: {rid}',
+                            headers={'X-Request-ID':rid}) from None
+
+
 @router.get("/models")
-def list_llm_models():
+def list_llm_models(principal: Principal = Depends(get_authorized_principal)):
     """All selectable models with real Ollama availability + metadata.
 
     Reuses the model registry (which probes ``GET /api/tags``), so the list is
@@ -26,8 +89,10 @@ def list_llm_models():
     ``name``, ``size``, ``modified_at``, ``available`` and ``provider`` per
     model.
     """
-    registry = ModelRegistry(get_settings())
-    models = registry.list()
+    settings=get_settings()
+    registry = ModelRegistry(settings)
+    from app.services.cloud_connection import connection_models
+    models = connection_models(registry.list(),settings,principal)
     out = []
     for m in models:
         out.append({
@@ -43,7 +108,7 @@ def list_llm_models():
 
 
 @router.get("/health")
-def llm_health():
+def llm_health(principal: Principal = Depends(get_authorized_principal)):
     """Live Ollama health: connectivity, model inventory and response time.
 
     If Ollama is unreachable, this returns ``ollama=unavailable`` plus a clear

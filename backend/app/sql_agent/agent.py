@@ -40,6 +40,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import Settings, get_settings
+from app.providers.base import ModelServiceError
 from app.services.gates import (
     ProviderBusy,
     ProviderCancelled,
@@ -55,6 +56,8 @@ def _is_cancelled(cancel_event) -> bool:
         return False
 from app.services.hybrid_router import HybridRouter, TaskCategory
 from app.sql_agent import prompts
+from app.sql_agent import catalog as _catalog
+from app.sql_agent.catalog import CatalogConfigError, get_active_sources
 from app.sql_agent.executor import ExecutionResult, SqlExecutor
 from app.sql_agent.formatter import format_results
 from app.sql_agent.log import SqlAgentRunLog, write_run_log
@@ -86,16 +89,27 @@ def _extract_json(raw: str) -> dict[str, Any] | None:
         return None
     # Try direct parse first (Ollama format=json returns a bare JSON object).
     try:
-        return json.loads(text)
+        return _generation_object(json.loads(text))
     except json.JSONDecodeError:
         pass
     match = _JSON_RE.search(text)
     if not match:
         return None
     try:
-        return json.loads(match.group(0))
+        return _generation_object(json.loads(match.group(0)))
     except json.JSONDecodeError:
         return None
+
+
+def _generation_object(value):
+    """Reject nested SQL objects; never stringify them or discard extra SQL."""
+    if not isinstance(value, dict):
+        return None
+    if 'sql' in value:
+        sql = value['sql']
+        if not isinstance(sql,list) or len(sql)>MAX_QUERIES or any(not isinstance(s,str) for s in sql):
+            return None
+    return value
 
 
 def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
@@ -148,9 +162,10 @@ class SqlAgent:
         # session_id -> "نیت: ... | سؤال قبل: ..." (in-memory; resets on restart)
         self._history: dict[str, str] = {}
 
-    def _provider(self, provider_mode: str, question: str):
+    def _provider(self, provider_mode: str, question: str, model_override=None):
         mode = provider_mode or self._settings.sql_agent_provider_mode
-        return self._router.get_selected_provider(mode, TaskCategory.DEFAULT, question=question, file_count=0)
+        return self._router.get_selected_provider(mode, TaskCategory.DEFAULT, question=question, file_count=0,
+                                                 model_override=model_override)
 
     # ------------------------------------------------------------ LLM calls
     def _history_text(self, session_id: str, history: list[dict[str, str]] | None) -> str:
@@ -184,17 +199,27 @@ class SqlAgent:
         start_date: str | None = None,
         end_date: str | None = None,
         cancel_event=None,
+        *, snapshot, format_retry=False, text_filters=(),
     ) -> dict[str, Any] | None:
         today_g, today_j = _today_context()
         history_text = self._history_text(session_id, history)
-        system = prompts.build_system_prompt(today_g, today_j, history_text)
+        system = prompts.build_system_prompt(today_g, today_j, history_text, snapshot=snapshot)
+        system += self._text_filter_prompt(text_filters)
+        if format_retry:
+            system += '\nFORMAT CORRECTION: sql must be an array of plain SQL strings, never objects. JSON shape: {"intent":"DATA","answer_type":"count","answer_fields":["n"],"sql":[],"clarify":null}. For supported DATA put SELECT strings inside the array. Use ONLY active physical sources; no invented filters or trailing semicolon.'
         if start_date and end_date:
             system += (
-                "\nMANDATORY_EFFECTIVE_RANGE: every SQL query against incident MUST include "
+                "\nMANDATORY_EFFECTIVE_RANGE: every SQL query MUST include an active "
+                "CreatedOn column with "
                 f"CreatedOn >= '{start_date}' AND CreatedOn < '{end_date}'. "
-                "Apply this predicate inside every query/subquery; do not omit it."
+                "Preserve this range in every query; if no active CreatedOn is available, clarify instead of dropping the range."
             )
         started = time.perf_counter()
+        from app.sql_agent.trace import event, fingerprint, sql_shape
+        event(run_log.request_id,'generation_input',stage='format_retry' if format_retry else 'generate',
+              question_hash=fingerprint(question),history_hash=fingerprint(history_text),
+              system_hash=fingerprint(system),snapshot_version=snapshot.catalog_version,
+              text_filter_hashes=[fingerprint(item) for item in text_filters])
         logger.info(
             "[SQL_AGENT] generation_started request_id=%s stage=generate provider=%s model=%s",
             run_log.request_id or "-", getattr(provider, "name", "-") or "-",
@@ -208,13 +233,14 @@ class SqlAgent:
             raise ProviderCancelled()
         try:
             with provider_call("sql-agent-generate", cancel_event=cancel_event):
+                event(run_log.request_id, 'llm_called', stage='format_retry' if format_retry else 'generate')
                 resp = provider.generate(
                     question,
                     system=system,
                     max_tokens=self._settings.sql_agent_sql_max_tokens,
                     json_mode=True,
                 )
-        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled):
+        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled, ModelServiceError):
             raise
         except Exception as exc:  # noqa: BLE001
             # Safe log: request/stage/outcome/type/timing only. Never the
@@ -228,6 +254,8 @@ class SqlAgent:
             run_log.add_llm_call()
             return None
         parsed = _extract_json(resp.content or "")
+        for query in self._extract_queries(parsed):
+            event(run_log.request_id,'sql_generated',**sql_shape(query,snapshot))
         logger.info(
             "[SQL_AGENT] generation_completed request_id=%s stage=generate outcome=%s "
             "elapsed_ms=%d raw_chars=%d",
@@ -246,8 +274,15 @@ class SqlAgent:
         return parsed
 
     def _call_repair(self, provider, sql_text: str, error: str, run_log: SqlAgentRunLog,
-                     cancel_event=None) -> dict[str, Any] | None:
+                     cancel_event=None, *, snapshot, text_filters=()) -> dict[str, Any] | None:
         prompt = prompts.build_repair_prompt(sql_text, error)
+        today_g, today_j = _today_context()
+        system = prompts.build_system_prompt(today_g, today_j, "ندارد", snapshot=snapshot)
+        system += self._text_filter_prompt(text_filters)
+        from app.sql_agent.trace import event, fingerprint, sql_shape
+        event(run_log.request_id,'generation_input',stage='repair',system_hash=fingerprint(system),
+              input_hash=fingerprint(prompt),snapshot_version=snapshot.catalog_version,
+              text_filter_hashes=[fingerprint(item) for item in text_filters])
         started = time.perf_counter()
         if _is_cancelled(cancel_event):
             logger.info(
@@ -257,13 +292,15 @@ class SqlAgent:
             raise ProviderCancelled()
         try:
             with provider_call("sql-agent-repair", cancel_event=cancel_event):
+                from app.sql_agent.trace import event
+                event(run_log.request_id, 'llm_called', stage='repair')
                 resp = provider.generate(
                     prompt,
-                    system=None,
+                    system=system,
                     max_tokens=self._settings.sql_agent_repair_max_tokens,
                     json_mode=True,
                 )
-        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled):
+        except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled, ModelServiceError):
             raise
         except Exception as exc:  # noqa: BLE001
             logger.error(
@@ -276,6 +313,8 @@ class SqlAgent:
             return None
         run_log.add_llm_call(resp.usage)
         parsed = _extract_json(resp.content or "")
+        for query in self._extract_queries(parsed):
+            event(run_log.request_id,'sql_repaired',**sql_shape(query,snapshot))
         if parsed is None:
             logger.warning(
                 "[SQL_AGENT] generation_unparsable request_id=%s stage=repair outcome=parse_failure raw_chars=%d",
@@ -285,6 +324,51 @@ class SqlAgent:
 
     # ------------------------------------------------------------ validation
     @staticmethod
+    def _required_text_filters(question, snapshot):
+        """Preserve an explicit name/title prefix, not a new SQL template."""
+        from app.services.question_router import _norm
+        from app.services.domain_registry import REGISTRY
+        from app.services import crm_vocabulary
+        q = _norm(question)
+        domains = [k for k in ('incident','opportunity','lead')
+                   if any(crm_vocabulary.contains_word(q,_norm(a)) for a in REGISTRY[k].aliases
+                          if a not in ('رکورد','مورد'))]
+        match = re.search(r'(نام|عنوان)(?:شان|ش|\s*ها)?\s+با\s+(?:حرف\s+|عبارت\s+)?(.+?)\s+شروع(?:\s|$)',
+                          question.replace('\u200c',' '), re.IGNORECASE)
+        if len(domains)!=1 or not match: return ()
+        column = 'Name' if match[1]=='نام' else 'Title'
+        # Missing active metadata cannot be repaired by inventing a column.
+        if column not in snapshot.sources.get(domains[0],{}).get('columns',()):
+            raise SqlValidationError('ستون لازم برای شرط متنی در منابع فعال و مجاز این درخواست وجود ندارد.')
+        prefix = match[2].strip().strip('«»\'"')
+        return ((domains[0], column, prefix),)
+
+    @staticmethod
+    def _text_filter_prompt(filters):
+        if not filters: return ''
+        from sqlglot import exp
+        predicates = [exp.Like(this=exp.column(column), expression=exp.National(this=prefix+'%')).sql(dialect='tsql')
+                      for _,column,prefix in filters]
+        return ('\nMANDATORY_TEXT_FILTER (قید داده‌ای استخراج‌شده از خود سؤال): '+ '; '.join(predicates)+
+                '\nاین قید را عیناً با Unicode و همراه تمام قیود وضعیت در WHERE الزام‌آور حفظ کن؛ آن را حذف، ترجمه یا به contains تبدیل نکن. این متن اجازهٔ منبع/ستون تازه نیست؛ در نبود ستون فعال clarify بده.')
+
+    @staticmethod
+    def _implies_prefix(node, column, prefix, alias):
+        from sqlglot import exp
+        if isinstance(node,(exp.Where,exp.Paren)):
+            return SqlAgent._implies_prefix(node.this,column,prefix,alias)
+        if isinstance(node,(exp.And,exp.Or)):
+            parts = [SqlAgent._implies_prefix(n,column,prefix,alias) for n in (node.this,node.expression)]
+            return any(parts) if isinstance(node,exp.And) else all(parts)
+        if not isinstance(node,exp.Like) or node.args.get('negate'):
+            return False
+        field, value = node.this,node.expression
+        return (isinstance(field,exp.Column) and field.name.lower()==column.lower()
+                and field.table.lower() in ('',alias.lower())
+                and isinstance(value,(exp.Literal,exp.National)) and value.this==prefix+'%'
+                and (prefix.isascii() or isinstance(value,exp.National)))
+
+    @staticmethod
     def _extract_queries(parsed: Any) -> list[str]:
         if not isinstance(parsed, dict):
             return []
@@ -293,7 +377,9 @@ class SqlAgent:
             raw = [raw]
         if not isinstance(raw, list):
             return []
-        queries = [str(s).strip() for s in raw if s and str(s).strip()]
+        if any(not isinstance(s,str) for s in raw):
+            return []
+        queries = [s.strip() for s in raw if s and s.strip()]
         return queries[:MAX_QUERIES]
 
     @staticmethod
@@ -313,21 +399,128 @@ class SqlAgent:
             return None
         return None
 
-    def _validate_batch(self, queries: list[str], run_log: SqlAgentRunLog) -> list[str] | None:
+    @staticmethod
+    def _status_domain(node, alias):
+        """Prove the status set through AND/OR; an unrelated OR is unknown.
+
+        Used only for the explicit, catalog-backed Opportunity status contract.
+        Unsupported/derived status expressions are rejected, never guessed.
+        """
+        from sqlglot import exp
+        if isinstance(node, (exp.Where, exp.Paren)):
+            return SqlAgent._status_domain(node.this, alias)
+        if isinstance(node, (exp.And, exp.Or)):
+            a, b = (SqlAgent._status_domain(part, alias) for part in (node.this, node.expression))
+            if isinstance(node, exp.Or): return None if a is None or b is None else a | b
+            return b if a is None else (a if b is None else a & b)
+        column = node.this if isinstance(node, (exp.In, exp.EQ)) else None
+        if not isinstance(column, exp.Column) or column.name.lower()!='statuscode' or column.table.lower() not in ('',alias.lower()):
+            return None
+        values = node.expressions if isinstance(node, exp.In) else [node.expression]
+        if not values or any(not isinstance(v, exp.Literal) or v.is_string or not str(v.this).isdigit() for v in values):
+            return None
+        return {int(v.this) for v in values}
+
+    @staticmethod
+    def _projects_count(tree):
+        from sqlglot import exp
+        return isinstance(tree, exp.Select) and any(
+            isinstance(node, exp.Count) and node.find_ancestor(exp.Select) is tree
+            and not node.find_ancestor(exp.Window)
+            for projection in tree.expressions for node in projection.walk())
+
+    def _validate_batch(self, queries: list[str], run_log: SqlAgentRunLog, *, snapshot,
+                        question_contract=(None, False)) -> list[str] | None:
         """Fail-closed: the WHOLE batch is rejected if any query is unsafe.
 
         A rejected (malicious/structural) batch never reaches the executor.
         Returns the bounded SQL list, or ``None`` when rejected.
         """
         bounded: list[str] = []
+        from app.sql_agent.trace import event, sql_shape
+        from sqlglot.errors import ParseError, TokenError
         for query in queries:
+            validation_phase = 'question_contract'
             try:
+                from sqlglot import parse_one, exp
+                tree = parse_one(query, read='tsql')
+                if tree is None:
+                    raise SqlValidationError('SQL خالی است.')
+                expected_entity, expected_list = question_contract[:2]
+                requested_columns = question_contract[2] if len(question_contract)>2 else ()
+                if len(question_contract)>7 and question_contract[7]:
+                    # A model's answer_type cannot turn a list into a count.
+                    count_projection = self._projects_count(tree)
+                    mixed_latest = len(question_contract)>8 and question_contract[8]
+                    if mixed_latest:
+                        # Preserve the existing explicit count + latest-record
+                        # contract, without letting a list replace its count.
+                        shapes = [self._projects_count(parse_one(sql,read='tsql')) for sql in queries]
+                        limit = tree.args.get('limit') if isinstance(tree, exp.Select) else None
+                        valid_latest = (limit is not None and isinstance(limit.expression,exp.Literal)
+                                        and not limit.expression.is_string and limit.expression.this=='1')
+                        valid_count = len(shapes)==2 and sum(shapes)==1 and (count_projection or valid_latest)
+                    else:
+                        valid_count = count_projection
+                    if not valid_count:
+                        raise SqlValidationError('درخواست شمارش باید خروجی COUNT معتبر داشته باشد.',
+                                                 rule_code='COUNT_PROJECTION_REQUIRED')
+                if expected_entity:
+                    spec = snapshot.sources.get(expected_entity)
+                    if spec is None or spec['physical_name'].lower() not in {t.name.lower() for t in tree.find_all(exp.Table)}:
+                        raise SqlValidationError('منبع SQL با موجودیت صریح سؤال تطبیق ندارد.')
+                if (expected_list and isinstance(tree, exp.Select) and not tree.args.get('group')
+                        and tree.expressions and all(e.find(exp.AggFunc) is not None for e in tree.expressions)):
+                    raise SqlValidationError('درخواست فهرست نباید به یک تجمیع بدون گروه تبدیل شود.')
+                if requested_columns:
+                    projected = {c.name.lower() for e in (tree.expressions if isinstance(tree, exp.Select) else ())
+                                 for c in e.find_all(exp.Column)}
+                    if not set(requested_columns) <= projected:
+                        raise SqlValidationError('ستون صریحاً درخواست‌شده در خروجی SQL وجود ندارد.')
+                statuses = question_contract[3] if len(question_contract)>3 else ()
+                if statuses:
+                    tables = [t for t in tree.find_all(exp.Table) if t.name.lower()==snapshot.sources[expected_entity]['physical_name'].lower()]
+                    if (not isinstance(tree, exp.Select) or len(tables)!=1 or
+                            self._status_domain(tree.args.get('where'), tables[0].alias_or_name) != set(statuses)):
+                        raise SqlValidationError('دامنهٔ وضعیت SQL با همهٔ وضعیت‌های صریح سؤال تطبیق ندارد.')
+                text_filters = question_contract[6] if len(question_contract)>6 else ()
+                for domain,column,prefix in text_filters:
+                    spec = snapshot.sources.get(domain,{})
+                    tables = [t for t in tree.find_all(exp.Table) if t.name.lower()==spec.get('physical_name','').lower()]
+                    if (column not in spec.get('columns',()) or not prefix or any(c in prefix for c in '%_[')
+                            or not isinstance(tree,exp.Select) or len(tables)!=1
+                            or not self._implies_prefix(tree.args.get('where'),column,prefix,tables[0].alias_or_name)):
+                        raise SqlValidationError('قید شروع متنِ درخواست‌شده به‌صورت کامل و الزام‌آور حفظ نشده است.')
+                if len(question_contract)>4:
+                    from app.services.question_router import _norm
+                    for predicate in tree.find_all(exp.Like):
+                        value = predicate.expression.this
+                        needle = value.strip('%_') if isinstance(value,str) else ''
+                        if not needle or _norm(needle) not in question_contract[4]:
+                            raise SqlValidationError('مقدار فیلتر متنی از متن سؤال حفظ نشده است.')
+                latest_column = question_contract[5] if len(question_contract)>5 else None
+                # A multi-query answer may contain a scalar COUNT followed by
+                # the latest-record SELECT. Ordering is meaningful only for
+                # the latter; do not reject the independent scalar aggregate.
+                scalar_aggregate = (isinstance(tree, exp.Select) and not tree.args.get('group')
+                    and tree.expressions and all(e.find(exp.AggFunc) is not None for e in tree.expressions))
+                if latest_column and not scalar_aggregate:
+                    order = tree.args.get('order')
+                    first = order.expressions[0] if order and order.expressions else None
+                    if (first is None or not isinstance(first.this,exp.Column) or
+                            first.this.name.lower()!=latest_column.lower() or not first.args.get('desc')):
+                        raise SqlValidationError('ترتیب آخرین رکورد با مبنای ثبت موجود در قرارداد تطبیق ندارد.')
+                validation_phase = 'validator'
                 bounded.append(validate_and_bound(
                     query,
                     max_rows=self._settings.sql_agent_max_rows,
                     max_length=self._settings.sql_agent_max_sql_length,
+                    snapshot=snapshot,
                 ))
-            except SqlValidationError as exc:
+                event(run_log.request_id, 'sql_validation_passed', **sql_shape(bounded[-1], snapshot))
+            except (SqlValidationError, ParseError, TokenError) as exc:
+                from app.sql_agent.trace import validation_rejected
+                validation_rejected(run_log.request_id, exc, phase=validation_phase)
                 run_log.add_attempt(sql=query, ok=False, error=str(exc), rows=0, latency_ms=0)
                 # Phase 3: ordinary logs carry no raw question/SQL (identifiers
                 # and literals must not reach backend.log). Shape metadata only;
@@ -361,11 +554,11 @@ class SqlAgent:
 
         bound = pattern.sub(replace, sql)
         if seen != {start_date, end_date}:
-            raise SqlValidationError("فیلتر بازه مؤثر باید به‌صورت کامل در SQL incident باشد.")
+            raise SqlValidationError("فیلتر بازه مؤثر باید به‌صورت کامل در SQL منبع فعال باشد.")
         return bound, params
 
     def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog, start_date=None, end_date=None,
-                       cancel_event=None) -> list[ExecutionResult]:
+                       cancel_event=None, *, snapshot=None) -> list[ExecutionResult]:
         if _is_cancelled(cancel_event):
             logger.info(
                 "[SQL_AGENT] cancel_requested request_id=%s stage=execute outcome=cancelled",
@@ -375,13 +568,35 @@ class SqlAgent:
         executable = [self._bind_effective_range(sql, start_date, end_date) for sql in bounded_sql]
         # Keep compatibility with existing executor implementations/test fakes
         # when no range parameters are needed.
-        results = [self._executor.execute(sql, params) if params else self._executor.execute(sql) for sql, params in executable]
+        from app.sql_agent.trace import event, sql_shape
+        results = []
+        for sql, params in executable:
+            if snapshot is not None and snapshot.access_grant is not None:
+                _catalog.require_pilot_data_access(snapshot)
+            if _is_cancelled(cancel_event):
+                raise ProviderCancelled()
+            event(run_log.request_id, 'sql_execution_started', **sql_shape(sql, snapshot))
+            results.append(self._executor.execute(sql, params) if params else self._executor.execute(sql))
+            event(run_log.request_id, 'sql_execution_completed' if results[-1].ok else 'sql_execution_failed',
+                  rows=len(results[-1].rows), column_count=len(results[-1].columns))
         for sql, result in zip(bounded_sql, results):
             run_log.add_attempt(sql=sql, ok=result.ok, error=result.error, rows=len(result.rows), latency_ms=result.elapsed_ms)
         return results
 
     # -------------------------------------------------------------- pipeline
-    def answer(
+    def answer(self, question, session_id='', provider_mode='auto', request_id='', history=None,
+               start_date=None, end_date=None, cancel_event=None, *, snapshot=None, model_override=None):
+        from app.providers.base import ModelServiceError
+        try:
+            return self._answer(question, session_id, provider_mode, request_id, history,
+                start_date, end_date, cancel_event, snapshot=snapshot, model_override=model_override)
+        except ModelServiceError as exc:
+            result = self._result(str(exc), None, request_id, status='generation_failed',
+                                  provider='local', model=model_override or '')
+            result['meta']['code'] = exc.code
+            return result
+
+    def _answer(
         self,
         question: str,
         session_id: str = "",
@@ -391,6 +606,7 @@ class SqlAgent:
         start_date: str | None = None,
         end_date: str | None = None,
         cancel_event=None,
+        *, snapshot=None, model_override=None,
     ) -> dict[str, Any]:
         """Run the full bounded pipeline for one free-form question.
 
@@ -410,6 +626,8 @@ class SqlAgent:
         carry their own status and user text.
         """
         rid = request_id or ""
+        from app.sql_agent.trace import event
+        event(rid, 'sql_agent_entered')
         run_log = SqlAgentRunLog(question=question, session_id=session_id, request_id=rid)
 
         if _is_cancelled(cancel_event):
@@ -426,7 +644,24 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return {"answer": _FAILURE_MESSAGE, "clarify": None, "meta": {"source_type": "sql_agent", "enabled": False}}
 
-        provider = self._provider(provider_mode, question)
+        try:
+            if snapshot is None:
+                snapshot = get_active_sources()
+        except CatalogConfigError:
+            return self._result("پیکربندی منابع SQL نامعتبر یا خواندنی نیست.", None, rid, status="pipeline_failed")
+        if not snapshot.sources:
+            return self._result("هیچ منبع SQL در این نصب فعال نیست.", None, rid, status="pipeline_failed")
+        try:
+            _catalog.require_pilot_data_access(snapshot)
+        except _catalog.SqlAccessDenied:
+            return self._result(_catalog.SQL_ACCESS_DENIED_MESSAGE, None, rid, status="pipeline_failed")
+        try:
+            text_filters = self._required_text_filters(question, snapshot)
+        except SqlValidationError as exc:
+            return self._result('',str(exc),rid,status='clarify',intent='DATA',provider='system',model='catalog')
+        provider = self._provider(provider_mode, question, model_override)
+        prov_name = getattr(provider, "name", "local")
+        model_name = getattr(provider, "model", getattr(provider, "_model", str(model_override or "")))
 
         # ---- LLM call #1 ----------------------------------------------------------------
         # The per-request "correction slot" (reset for every question) covers
@@ -439,56 +674,96 @@ class SqlAgent:
         # Cancellation or capacity errors never consume the correction slot
         # and never fall through to a second call: they return immediately.
         try:
-            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event)
+            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, text_filters=text_filters)
         except ProviderCancelled:
             record = run_log.finish(answer="", status="cancelled")
             write_run_log(record, self._settings)
-            return self._result("", None, rid, status="cancelled")
+            return self._result("", None, rid, status="cancelled", provider=prov_name, model=model_name)
         except ProviderBusy:
             record = run_log.finish(answer="", status="provider_busy")
             write_run_log(record, self._settings)
-            return self._result(ProviderBusy.message, None, rid, status="provider_busy")
+            return self._result(ProviderBusy.message, None, rid, status="provider_busy", provider=prov_name, model=model_name)
         except ProviderWaitTimeout:
             record = run_log.finish(answer="", status="provider_wait_timeout")
             write_run_log(record, self._settings)
-            return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout")
+            return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout", provider=prov_name, model=model_name)
         correction_used = False
         if parsed is None:
             if _is_cancelled(cancel_event):
                 record = run_log.finish(answer="", status="cancelled")
                 write_run_log(record, self._settings)
-                return self._result("", None, rid, status="cancelled")
+                return self._result("", None, rid, status="cancelled", provider=prov_name, model=model_name)
             correction_used = True
             logger.info("[SQL_AGENT] malformed JSON on generation; spending correction slot on retry request_id=%s", rid or "-")
             try:
-                parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event)
+                parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, format_retry=True, text_filters=text_filters)
             except ProviderCancelled:
                 record = run_log.finish(answer="", status="cancelled")
                 write_run_log(record, self._settings)
-                return self._result("", None, rid, status="cancelled")
+                return self._result("", None, rid, status="cancelled", provider=prov_name, model=model_name)
             except ProviderBusy:
                 record = run_log.finish(answer="", status="provider_busy")
                 write_run_log(record, self._settings)
-                return self._result(ProviderBusy.message, None, rid, status="provider_busy")
+                return self._result(ProviderBusy.message, None, rid, status="provider_busy", provider=prov_name, model=model_name)
             except ProviderWaitTimeout:
                 record = run_log.finish(answer="", status="provider_wait_timeout")
                 write_run_log(record, self._settings)
-                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout")
+                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout", provider=prov_name, model=model_name)
         if parsed is None or not isinstance(parsed, dict):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="generation_failed")
             write_run_log(record, self._settings)
-            return self._result(answer, None, rid, status="generation_failed")
+            return self._result(answer, None, rid, status="generation_failed", provider=prov_name, model=model_name)
+
+        intent = str(parsed.get("intent") or "").strip().upper()
+        if intent not in {"DATA", "CHAT", "DOCS"}:
+            record = run_log.finish(answer=_FAILURE_MESSAGE, status="generation_failed")
+            write_run_log(record, self._settings)
+            return self._result(_FAILURE_MESSAGE, None, rid, status="generation_failed",
+                                provider=prov_name, model=model_name)
 
         clarify = str(parsed.get("clarify") or "").strip()
         if clarify:
             record = run_log.finish(answer="", clarify=clarify, status="clarify")
             write_run_log(record, self._settings)
-            return self._result("", clarify, rid, status="clarify")
+            return self._result("", clarify, rid, status="clarify", provider=prov_name, model=model_name)
 
-        intent = str(parsed.get("intent") or "DATA").strip().upper()
         answer_type = str(parsed.get("answer_type") or "general").strip().lower()
         queries = self._extract_queries(parsed)
+        from app.services.question_router import _norm
+        from app.services.domain_registry import REGISTRY
+        from app.services import crm_vocabulary
+        q = _norm(question)
+        domains = [key for key in ('incident','opportunity','lead') if crm_vocabulary.is_table_subject(
+            q, tuple(s for s in REGISTRY[key].subjects if s not in ('رکورد','مورد')))]
+        if not domains and crm_vocabulary.is_table_subject(q, ('اشخاص','شخص','مخاطبان','مخاطبین')):
+            domains = ['contact']
+        count_requested = any(crm_vocabulary.contains_word(q, w) for w in ('تعداد','چند','چندتا','چقدر','بشمار','شمارش','مجموع','میانگین'))
+        list_requested = not count_requested and (any(w in q for w in ('لیست','فهرست','نشان','نمایش')) or
+            crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_PLURALS + crm_vocabulary.LEAD_PLURALS + ('تیکت ها','تیکت های','تیکتها','تیکتهای')))
+        requested_columns = set()
+        if not count_requested:
+            for spec in snapshot.sources.values():
+                requested_columns.update(c.lower() for c in spec['columns'] if crm_vocabulary.contains_word(q, c.lower()))
+            # Existing schema.md documents AccountNumber as شماره حساب/کد مشتری.
+            if any(phrase in q for phrase in ('شماره حساب','کد مشتری')):
+                requested_columns.add('accountnumber')
+        status_codes = ()
+        if domains == ['opportunity']:
+            resolved = crm_vocabulary.resolve_statuses(q, crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(), crm_vocabulary.OPPORTUNITY_PRECEDENCE)
+            status_codes = tuple(crm_vocabulary.build_opportunity_status_plan(resolved).status_codes)
+        latest_column = None
+        if (len(domains)==1 and domains[0] in REGISTRY and
+                any(crm_vocabulary.contains_word(q,w) for w in ('آخرین','اخرین','آخر','جدیدترین')) and
+                not any(w in q for w in ('تغییر','ویرایش','modifiedon'))):
+            latest_column = REGISTRY[domains[0]].created_column
+        count_measure = any(crm_vocabulary.contains_word(q, w)
+                            for w in ('تعداد','چند','چندتا','چقدر','بشمار','شمارش'))
+        mixed_count_latest = bool(count_measure and latest_column and re.search(
+            r'\b(?:تعداد|شمارش|چند|چندتا)\s+و\s+(?:آخرین|اخرین|آخر|جدیدترین)\b', q))
+        question_contract = (domains[0] if len(domains)==1 else None, list_requested,
+                             tuple(sorted(requested_columns)), status_codes, q, latest_column, text_filters,
+                             count_measure, mixed_count_latest)
 
         # ---- CHAT / DOCS (or no SQL): never execute anything ----------------------------
         if intent in ("CHAT", "DOCS") or not queries:
@@ -497,11 +772,11 @@ class SqlAgent:
                 answer = _FAILURE_MESSAGE
                 record = run_log.finish(answer=answer, status="empty_sql")
                 write_run_log(record, self._settings)
-                return self._result(answer, None, rid, status="empty_sql", intent=intent, answer_type=answer_type)
+                return self._result(answer, None, rid, status="empty_sql", intent=intent, answer_type=answer_type, provider=prov_name, model=model_name)
             record = run_log.finish(answer="", status=f"routed_{intent.lower()}")
             write_run_log(record, self._settings)
             self._remember(session_id, intent, answer_type, question)
-            return self._result("", None, rid, status=f"routed_{intent.lower()}", intent=intent, answer_type=answer_type)
+            return self._result("", None, rid, status=f"routed_{intent.lower()}", intent=intent, answer_type=answer_type, provider=prov_name, model=model_name)
 
         # ---- validate + execute (round 1) -----------------------------------------------
         # Cancellation is checked before validation/execution so a Stop or
@@ -513,20 +788,22 @@ class SqlAgent:
             )
             record = run_log.finish(answer="", status="cancelled")
             write_run_log(record, self._settings)
-            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type)
-        bounded_sql = self._validate_batch(queries, run_log)
+            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, provider=prov_name, model=model_name)
+        bounded_sql = self._validate_batch(queries, run_log, snapshot=snapshot, question_contract=question_contract)
         if bounded_sql is None:
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="validation_rejected")
             write_run_log(record, self._settings)
-            return self._result(answer, None, rid, status="validation_rejected", intent=intent, answer_type=answer_type)
+            return self._result(answer, None, rid, status="validation_rejected", intent=intent, answer_type=answer_type, provider=prov_name, model=model_name)
 
         try:
-            results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event)
+            results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event, snapshot=snapshot)
+        except _catalog.SqlAccessDenied:
+            return self._result(_catalog.SQL_ACCESS_DENIED_MESSAGE, None, rid, status="pipeline_failed", provider=prov_name, model=model_name)
         except ProviderCancelled:
             record = run_log.finish(answer="", status="cancelled")
             write_run_log(record, self._settings)
-            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+            return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
 
         # ---- execution error -> repair only if the correction slot is free ----
         if any(not r.ok for r in results):
@@ -535,48 +812,67 @@ class SqlAgent:
                 answer = _FAILURE_MESSAGE
                 record = run_log.finish(answer=answer, status="execution_failed")
                 write_run_log(record, self._settings)
-                return self._result(answer, None, rid, status="execution_failed", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result(answer, None, rid, status="execution_failed", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
             if _is_cancelled(cancel_event):
                 record = run_log.finish(answer="", status="cancelled")
                 write_run_log(record, self._settings)
-                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
             failed = next(r for r in results if not r.ok)
             try:
                 answer, results, bounded_sql, status = self._repair_round(
                     provider, bounded_sql, failed, run_log, rid, intent, answer_type,
-                    start_date, end_date, cancel_event=cancel_event,
+                    start_date, end_date, cancel_event=cancel_event, snapshot=snapshot, question_contract=question_contract,
                 )
             except ProviderCancelled:
                 record = run_log.finish(answer="", status="cancelled")
                 write_run_log(record, self._settings)
-                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result("", None, rid, status="cancelled", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
             except ProviderBusy:
                 record = run_log.finish(answer="", status="provider_busy")
                 write_run_log(record, self._settings)
-                return self._result(ProviderBusy.message, None, rid, status="provider_busy", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result(ProviderBusy.message, None, rid, status="provider_busy", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
             except ProviderWaitTimeout:
                 record = run_log.finish(answer="", status="provider_wait_timeout")
                 write_run_log(record, self._settings)
-                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result(ProviderWaitTimeout.message, None, rid, status="provider_wait_timeout", intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
             if status:
-                return self._result(answer, None, rid, status=status, intent=intent, answer_type=answer_type, generated_sqls=bounded_sql)
+                return self._result(answer, None, rid, status=status, intent=intent, answer_type=answer_type, generated_sqls=bounded_sql, provider=prov_name, model=model_name)
 
         # ---- success: format ALL result sets in code (never an LLM) ---------------------
-        entity = self._extract_entity_name(question)
+        # Output labels come from validated physical sources, never a guessed
+        # name fragment in the user's question (e.g. a misspelled plural).
+        from sqlglot import parse_one, exp
+        physical = {s['physical_name'].lower(): key for key, s in snapshot.sources.items()}
+        entities = {physical[t.name.lower()] for sql in bounded_sql
+                    for t in parse_one(sql, read='tsql').find_all(exp.Table) if t.name.lower() in physical}
+        source_entity = next(iter(entities)) if len(entities) == 1 else None
+        label = {'incident':'تیکت','opportunity':'فرصت','lead':'سرنخ','account':'مشتری','contact':'شخص'}.get(source_entity)
+        entity = 'تعداد '+label if answer_type == 'count' and label else None
         answer = format_results(
             answer_type,
             [{"columns": r.columns, "rows": r.rows, "truncated": r.truncated} for r in results],
-            entity=entity,
+            entity=entity, unit='',
         )
         row_count = sum(len(r.rows) for r in results)
         truncated = any(r.truncated for r in results)
         record = run_log.finish(answer=answer, status="done")
         write_run_log(record, self._settings)
         self._remember(session_id, intent, answer_type, question)
-        return self._result(
+        payload = self._result(
             answer, None, rid, status="done", intent=intent, answer_type=answer_type,
             generated_sqls=bounded_sql, row_count=row_count, truncated=truncated,
+            provider=prov_name, model=model_name,
         )
+        if len(results) == 1:
+            payload["table"] = {"columns": results[0].columns, "rows": results[0].rows}
+        payload["meta"].update(catalog_version=snapshot.catalog_version,
+                               entity=source_entity,
+                               response_row_count=len(results[0].rows) if len(results)==1 else 0,
+                               result_set_row_counts=[len(r.rows) for r in results],
+                               provider=prov_name,
+                               model=model_name)
+        event(rid, 'response_source', source='sql_agent', status='done', entity=source_entity)
+        return payload
 
     def _repair_round(
         self,
@@ -590,16 +886,20 @@ class SqlAgent:
         start_date: str | None = None,
         end_date: str | None = None,
         cancel_event=None,
+        *, snapshot, question_contract=(None, False),
     ) -> tuple[str, list[ExecutionResult], list[str], str]:
         """Exactly one repair round: LLM call #2 + one more execution round.
 
         Capacity/cancellation errors propagate (never swallowed into
         execution_failed) so the caller maps them to distinct outcomes.
         """
+        if snapshot.access_grant is not None:
+            _catalog.require_pilot_data_access(snapshot)
         repair_error = failed_result.error
         if start_date and end_date:
             repair_error += f"; preserve mandatory CreatedOn range [{start_date}, {end_date})"
-        repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log, cancel_event=cancel_event)
+        repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log, cancel_event=cancel_event, snapshot=snapshot,
+                                     text_filters=question_contract[6] if len(question_contract)>6 else ())
         queries = self._extract_queries(repaired)
         if not queries:
             answer = _FAILURE_MESSAGE
@@ -607,14 +907,14 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return answer, [], previous_sql, "execution_failed"
 
-        bounded_sql = self._validate_batch(queries, run_log)
+        bounded_sql = self._validate_batch(queries, run_log, snapshot=snapshot, question_contract=question_contract)
         if bounded_sql is None:
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="validation_rejected")
             write_run_log(record, self._settings)
             return answer, [], previous_sql, "validation_rejected"
 
-        results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event)
+        results = self._execute_batch(bounded_sql, run_log, start_date, end_date, cancel_event=cancel_event, snapshot=snapshot)
         if any(not r.ok for r in results):
             answer = _FAILURE_MESSAGE
             record = run_log.finish(answer=answer, status="execution_failed")
@@ -639,6 +939,8 @@ class SqlAgent:
         generated_sqls: list[str] | None = None,
         row_count: int = 0,
         truncated: bool = False,
+        provider: str = "",
+        model: str = "",
     ) -> dict[str, Any]:
         sqls = generated_sqls or []
         return {
@@ -655,5 +957,7 @@ class SqlAgent:
                 "row_count": row_count,
                 "truncated": truncated,
                 "query_executed": bool(sqls),
+                "provider": provider,
+                "model": model,
             },
         }

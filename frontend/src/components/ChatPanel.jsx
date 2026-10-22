@@ -1,27 +1,67 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { listModels } from '../services/api'
+import { dateFilterLabel } from '../hooks/useChat.js'
+import { renderSafeText } from '../utils/markdown.jsx'
+import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary } from '../utils/messageState.js'
+
+// Vision path (existing capability, kept): an attached image forces the
+// non-stream /api/chat engine with image_b64; text-only stays on stream.
 
 // How close to the bottom (px) still counts as "the user is following the
 // conversation". Within this band we keep auto-scrolling; outside it we never
 // move the viewport on our own.
 const NEAR_BOTTOM_PX = 100
 
+const STARTERS = [
+  // Exact string of the backend capability path (ask/stream parity verified
+  // server-side: provider "system" / model "catalog", no LLM/SQL).
+  'چه کارهایی میتونی بکنی؟',
+  'در ۳۰ روز اخیر چند تیکت ثبت شده است؟',
+  'آخرین تیکت‌های ثبت‌شده را نشان بده',
+  'تعداد فرصت‌های باز چقدر است؟',
+  'تعداد سرنخ‌های جدید چقدر است؟',
+]
+
+function copyText(text, onDone) {
+  const t = String(text || '')
+  if (!t) return
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(t).then(() => onDone?.(), () => onDone?.())
+    return
+  }
+  const ta = document.createElement('textarea')
+  ta.value = t
+  document.body.appendChild(ta)
+  ta.select()
+  try { document.execCommand('copy') } catch (_) { /* clipboard unavailable */ }
+  document.body.removeChild(ta)
+  onDone?.()
+}
+
+function extractErrorMessage(content) {
+  if (!content) return 'خطایی در پردازش درخواست رخ داد.'
+  const match = String(content).match(/Error:\s*([\s\S]+)$/)
+  if (match && match[1]) {
+    return match[1].trim()
+  }
+  return content
+}
+
 export default function ChatPanel({
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
-  providerMode, onProviderModeChange, model, onModelChange,
-  dateFilter, onDateFilterChange,
+  providerMode, model, onModelChange, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource,
 }) {
   const [question, setQuestion] = useState('')
-  const [models, setModels] = useState([])
+  const [copiedId, setCopiedId] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [imageB64, setImageB64] = useState(null)
-  const bottomRef = useRef(null)
-  const fileInputRef = useRef(null)
+  const imageInputRef = useRef(null)
   const bodyRef = useRef(null)
-  // "Sticky" = follow new content. Starts true so a fresh chat behaves as
-  // before; flipped off as soon as the user scrolls away from the bottom.
-  const stickyRef = useRef(true)
+  const // "Sticky" = follow new content. Starts true so a fresh chat behaves as
+    // before; flipped off as soon as the user scrolls away from the bottom.
+    stickyRef = useRef(true)
   const [showJumpButton, setShowJumpButton] = useState(false)
+  const [hasNewBelow, setHasNewBelow] = useState(false)
+  const prevLenRef = useRef(0)
 
   const isNearBottom = useCallback(() => {
     const el = bodyRef.current
@@ -41,6 +81,7 @@ export default function ChatPanel({
   const jumpToLatest = useCallback(() => {
     stickyRef.current = true
     setShowJumpButton(false)
+    setHasNewBelow(false)
     scrollToBottom('smooth')
   }, [scrollToBottom])
 
@@ -50,30 +91,8 @@ export default function ChatPanel({
     stickyRef.current = near
     // Only advertise the jump button when there is actually something below.
     setShowJumpButton(!near && messages.length > 0)
+    if (near) setHasNewBelow(false)
   }, [isNearBottom, messages.length])
-
-  useEffect(() => {
-    listModels()
-      .then((data) => setModels(data.models || []))
-      .catch(() => {})
-  }, [])
-
-  // Show models matching the chosen provider mode. "خودکار" lists every
-  // model (all local + all cloud) so the user can pick freely.
-  const shownModels = models.filter((m) => {
-    if (providerMode === 'local') return m.provider === 'local'
-    if (providerMode === 'cloud') return m.provider === 'openai'
-    return true
-  })
-
-  const changeProvider = (event) => {
-    const nextMode = event.target.value
-    onProviderModeChange(nextMode)
-    // A model override owns its provider. Clear it when switching provider so
-    // the following request cannot contain a stale Cloud model in Local mode
-    // (or the reverse).
-    if (model !== 'auto') onModelChange('auto')
-  }
 
   // Follow new content ONLY while sticky. Streaming mutates `messages` on every
   // token, so this must never scroll unconditionally or it yanks the viewport
@@ -85,16 +104,27 @@ export default function ChatPanel({
     if (messages.length === 0) {
       stickyRef.current = true
       setShowJumpButton(false)
+      setHasNewBelow(false)
+      prevLenRef.current = 0
       return
     }
+    const grew = messages.length > prevLenRef.current
+    prevLenRef.current = messages.length
     if (!stickyRef.current) {
-      if (!isNearBottom()) setShowJumpButton(true)
+      if (!isNearBottom()) {
+        setShowJumpButton(true)
+        if (grew) setHasNewBelow(true)
+      }
       return
     }
     // 'auto' during streaming: a queued 'smooth' animation per token fights
     // itself and feels laggy on long SQL tables / RAG answers.
     scrollToBottom('auto')
   }, [messages, isNearBottom, scrollToBottom])
+
+  useEffect(() => {
+    setCopiedId(null)
+  }, [messages.length])
 
   const onPickImage = (e) => {
     const file = e.target.files?.[0]
@@ -108,29 +138,24 @@ export default function ChatPanel({
     e.target.value = ''
   }
 
-  const submit = () => {
-    const q = question.trim()
-    if (!q || busy) return
+  const submit = (text) => {
+    if (modelWarning) {
+      onOpenDetail('model')
+      return
+    }
+    const q = (text ?? question).trim()
+    if ((!q && !imageB64) || busy) return
     // Sending is an explicit intent to see your own message and its answer, so
     // re-arm sticky follow for this turn even if the user had scrolled up.
     stickyRef.current = true
     setShowJumpButton(false)
-    // Provider owns routing. Auto + no explicit model defaults to the local
-    // Qwen model; a model selected from the list carries its own provider.
-    const chosenProvider = (() => {
-      if (providerMode === 'local') return 'local'
-      if (providerMode === 'cloud') return 'openai'
-      if (model && model !== 'auto') {
-        const found = models.find((m) => m.id === model)
-        return found ? found.provider : 'openai'
-      }
-      return 'local'
-    })()
+    setHasNewBelow(false)
     onAsk(q, {
-      fileIds: selected.map((file) => file.id),
+      fileIds: providerMode === 'gemini' ? [] : selected.map((file) => file.id),
       providerMode,
       model: model === 'auto' ? undefined : model,
-      imageB64: imageB64 || undefined,
+      imageB64: providerMode === 'gemini' ? undefined : imageB64 || undefined,
+      imagePreview: providerMode === 'gemini' ? undefined : imagePreview || undefined,
       dateFilter,
       // Backend streams both LOCAL and CLOUD uniformly via /api/chat/stream.
       // Image and tabular/analytics requests keep their non-stream engine.
@@ -141,6 +166,28 @@ export default function ChatPanel({
     setImagePreview(null)
   }
 
+  const retry = (msg) => {
+    // Retry replays the FROZEN effective input of the failed turn (stored on
+    // the message at send time), never the panel's live settings — so a
+    // changed filter/model cannot silently alter what is resent. The request
+    // id is always fresh (generated inside ask): no duplicate turn is created
+    // even on double-click (also guarded by busy + sendingRef).
+    const snap = msg?.requestSnapshot
+    if (!snap?.question || busy) return
+    stickyRef.current = true
+    setShowJumpButton(false)
+    setHasNewBelow(false)
+    onAsk(snap.question, {
+      fileIds: (snap.fileIds || []).slice(),
+      allFiles: snap.allFiles,
+      providerMode: snap.providerMode,
+      model: snap.model === 'auto' ? undefined : snap.model,
+      imageB64: snap.imageB64 || undefined,
+      dateFilter: snap.dateFilter,
+      stream: snap.stream,
+    })
+  }
+
   const handleKeyDown = (e) => {
     // Enter = send, Shift+Enter = newline.
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -149,105 +196,229 @@ export default function ChatPanel({
     }
   }
 
+  const providerLabel = providerMode === 'gemini' ? 'Gemini · چت آزاد، فقط پیام جاری' : providerMode === 'local' ? 'محلی' : providerMode === 'cloud' ? 'ابری' : 'خودکار'
+  const modelLabel = !model || model === 'auto' ? 'انتخاب خودکار' : model
+  const fileScopeLabel = selected.length === 0
+    ? 'بدون فایل: گفتگوی عمومی'
+    : (allFileCount > 0 && selected.length === allFileCount ? 'همه فایل‌ها' : `${selected.length} فایل انتخاب شده`)
+
   return (
     <div className="chat-panel">
       <div className="chat-header">
-        <h2>دستیار هوش مصنوعی</h2>
-        <select className="date-filter" value={dateFilter || 'all'} onChange={(event) => onDateFilterChange(event.target.value)} disabled={busy} title="بازه زمانی اعمال‌شده روی بازیابی داده‌ها">
-          <option value="all">همه بازه‌ها</option>
-          <option value="7d">۱ هفته اخیر</option>
-          <option value="30d">۱ ماه اخیر</option>
-          <option value="90d">۳ ماه اخیر</option>
-          <option value="365d">۱ سال اخیر</option>
-        </select>
-        <select className="provider-selector" value={providerMode} onChange={changeProvider} disabled={busy}>
-          <option value="auto">خودکار</option>
-          <option value="local">محلی - Ollama</option>
-          <option value="cloud">ابری - API</option>
-        </select>
-        <select className="provider-selector" value={model} onChange={(event) => onModelChange(event.target.value)} disabled={busy}>
-          <option value="auto">انتخاب خودکار مدل</option>
-          {shownModels.map((m) => (
-            <option
-              key={m.id}
-              value={m.id}
-              disabled={m.available === false}
-              title={m.available === false ? (m.reason || 'ناموجود') : ''}
-            >
-              {m.display} ({m.provider === 'openai' ? 'ابری' : 'محلی'}){m.available === false ? ' — ناموجود' : ''}
-            </option>
-          ))}
-        </select>
-        <span className="chat-file" title={selected.map((file) => file.filename).join('، ')}>
-          {selected.length === 0 ? 'بدون فایل: گفتگوی عمومی' : selected.length === allFileCount ? 'همه فایل‌ها' : `${selected.length} فایل انتخاب شده`}
+        <div className="chat-title">
+          <h2>گفت‌وگو</h2>
+          <button
+            type="button"
+            className="model-badge-btn"
+            onClick={() => onOpenDetail('model')}
+            title="تغییر Provider و Model درخواستی"
+          >
+            <span className="model-badge">
+              {providerLabel} · {modelLabel}
+            </span>
+          </button>
+        </div>
+        <div className="chat-header-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('env')} title="اطلاعات محیط و اتصال داده">
+            🖥 محیط
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('filters')} title="بازکردن فیلترها">
+            🗓 فیلترها
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('sources')} title="بازکردن منابع">
+            📎 منابع
+          </button>
+          {messages.length > 0 && (
+            <button type="button" className="link-btn" onClick={onClear}>پاک‌کردن گفتگو</button>
+          )}
+        </div>
+      </div>
+
+      <div className="chip-row" aria-label="فیلترهای فعال">
+        <button type="button" className="chip" onClick={() => onOpenDetail('filters')} title="فیلتر زمان فعال — کلیک برای تغییر">
+          🗓 {dateFilterLabel(dateFilter)}
+        </button>
+        <span className="chip chip-static" title={selected.map((f) => f.filename).join('، ')}>
+          📁 {fileScopeLabel}
         </span>
-        {messages.length > 0 && (
-          <button className="link-btn" onClick={onClear}>پاک‌کردن گفتگو</button>
-        )}
+        <span className="chip-hint">پیگیری، همین فیلتر را حفظ می‌کند</span>
       </div>
 
       <div className="chat-body-wrap">
-        <div className="chat-body" ref={bodyRef} onScroll={onBodyScroll}>
-        {selected.length === 0 && messages.length === 0 && !imagePreview && (
-          <div className="chat-placeholder">
-            می‌توانید سؤال عمومی بپرسید، تصویر آپلود کنید یا برای گفتگو با اسناد، فایل انتخاب کنید.
-          </div>
-        )}
-        {imagePreview && (
-          <div className="image-attach">
-            <img src={imagePreview} alt="attached" />
-            <button className="link-btn" onClick={() => { setImagePreview(null); setImageB64(null); }}>حذف تصویر</button>
-          </div>
-        )}
-        {messages.map((m, i) => (
-          <div key={m.id || i} className={`message ${m.role}`}>
-            <div className="bubble">{m.pending ? <TypingIndicator /> : (m.content || '')}</div>
-            {m.table && <DataTable table={m.table} />}
-            {m.streaming && (
-              <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
-            )}
-            {m.cancelled && !m.streaming && m.content && (
-              <div className="usage">تولید متوقف شد</div>
-            )}
-            {m.generation && !m.cancelled && (
-              <div className="usage gen-stats">
-                Generated {m.generation.tokens ?? '-'} tokens | {m.generation.tokens_per_sec ?? '-'} tok/s | {m.generation.duration_s ?? '-'}s
-              </div>
-            )}
-            {m.progress && !m.pending && !m.streaming && (
-              <div className="usage">{m.progress}{m.elapsedMs ? ` | ${(m.elapsedMs / 1000).toFixed(1)}s` : ''}</div>
-            )}
-            {m.usage && (
-              <div className="usage">
-                Provider: {m.provider || 'نامشخص'}{m.model ? ` (${m.model})` : ''} | In: {m.usage.input_tokens ?? '-'} | Out: {m.usage.output_tokens ?? '-'} | Total: {m.usage.total_tokens ?? '-'}
-                {m.usage.reasoning_tokens != null ? ` | Reasoning: ${m.usage.reasoning_tokens}` : ''}
-                {m.cost ? ` | ${m.cost}` : ''}
-              </div>
-            )}
-            {m.retrievedCount > 0 && (
-              <div className="usage">بخش‌های بازیابی‌شده: {m.retrievedCount}</div>
-            )}
-            {m.sources && m.sources.length > 0 && (
-              <details className="sources">
-                <summary>منابع ({m.sources.length})</summary>
-                {m.sources.map((s, j) => (
-                  <div key={j} className="source-text">
-                    {s.type === 'sql' ? (
-                      <strong>SQL / {s.table} / ID: {s.record_id}</strong>
-                    ) : (
-                      <strong>{s.filename || s.metadata?.filename || 'فایل'}</strong>
-                    )}
-                    {s.type !== 'sql' && s.page && ` | صفحه ${s.page}`}
-                    {s.date && s.type === 'sql' && ` | ${s.date}`}
-                    {s.distance != null && ` | فاصله: ${Number(s.distance).toFixed(4)}`}
-                    <p>{s.preview || s.text}</p>
-                  </div>
+        <div className="chat-body" ref={bodyRef} onScroll={onBodyScroll} tabIndex={0} aria-label="پیام‌ها">
+          {messages.length === 0 && (
+            <div className="starter">
+              <h3 className="starter-title">از کجا شروع کنم؟</h3>
+              <p className="starter-sub">سؤال‌های واقعی زیر مستقیم به داده‌های CRM وصل‌اند:</p>
+              <div className="starter-grid">
+                {STARTERS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="starter-card"
+                    disabled={busy}
+                    onClick={() => submit(s)}
+                  >
+                    {s}
+                  </button>
                 ))}
-              </details>
-            )}
-          </div>
-        ))}
-          <div ref={bottomRef} />
+              </div>
+              <p className="starter-note">
+                فیلتر فعال: <strong>{dateFilterLabel(dateFilter)}</strong> ·
+                فایل انتخابی: <strong>{fileScopeLabel}</strong>
+              </p>
+            </div>
+          )}
+          {messages.map((m, i) => {
+            const status = m.status || (m.kind === 'error' ? STATUS.ERROR : (m.streaming ? STATUS.STREAMING : (m.pending ? STATUS.PENDING : STATUS.DONE)))
+            const isLive = status === STATUS.PENDING || status === STATUS.STREAMING
+            const isError = status === STATUS.ERROR || m.kind === 'error'
+            const badge = providerBadge({ provider: m.provider, model: m.model })
+            const filtApp = filterApplication(m)
+            const reason = reasonLabel(m.meta?.reason)
+            const requested = m.requestSnapshot
+              ? `${m.requestSnapshot.providerMode || 'auto'}${m.requestSnapshot.model && m.requestSnapshot.model !== 'auto' ? ` · ${m.requestSnapshot.model}` : ''}`
+              : null
+            return (
+            <div key={m.id || i} className={`message ${m.role}`}>
+              {m.role === 'user' && m.filterSnapshot && m.filterSnapshot.key !== 'all' && (
+                <span className="msg-filter">🗓 {m.filterSnapshot.label}</span>
+              )}
+              {m.role === 'user' && m.image && (
+                <div className="image-attach sent">
+                  <img src={m.image} alt="تصویر پیوست‌شدهٔ شما" />
+                </div>
+              )}
+              <div className="bubble">
+                {status === STATUS.PENDING && !m.content
+                  ? <TypingIndicator />
+                  : isError
+                    ? renderSafeText(extractErrorMessage(m.content || ''))
+                    : renderSafeText(answerText(m))}
+              </div>
+              {showResultTable(m) && <DataTable table={m.table} />}
+              {resultRowSummary(m) && <div className="usage">{resultRowSummary(m)}</div>}
+              {status === STATUS.STREAMING && (
+                <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
+              )}
+              {status === STATUS.CANCELLED && (
+                <div className="usage">تولید متوقف شد{m.content ? ' — متن ناقص بالا، پاسخ موفق نیست' : ''}</div>
+              )}
+              {m.generation && status === STATUS.DONE && (
+                <div className="usage gen-stats">
+                  Generated {m.generation.tokens ?? '-'} tokens | {m.generation.tokens_per_sec ?? '-'} tok/s | {m.generation.duration_s ?? '-'}s
+                </div>
+              )}
+              {m.progress && status === STATUS.DONE && (
+                <div className="usage">{m.progress}{m.elapsedMs ? ` | ${(m.elapsedMs / 1000).toFixed(1)}s` : ''}</div>
+              )}
+              {m.role === 'assistant' && !isLive && (
+                <div className="answer-meta">
+                  {badge && badge.type !== 'unknown' && (
+                    <span
+                      className={`answer-model answer-model-${badge.type}`}
+                      title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
+                    >
+                      {badge.text}
+                    </span>
+                  )}
+                  {requested && badge.type === 'model' && requested !== badge.text && (
+                    <span className="answer-requested" title="Provider/Model درخواستی این پیام (مقدار واقعی همان نشان مجاور است)">
+                      درخواستی: {requested}
+                    </span>
+                  )}
+                  {m.filterSnapshot && m.filterSnapshot.key !== 'all' && filtApp.state === 'applied' && (
+                    <span className="answer-filter" title="snapshot فیلتر زمان ارسال این پیام (مستقل از تنظیم فعلی پنل)">
+                      🗓 {m.filterSnapshot.label}
+                    </span>
+                  )}
+                  {filtApp.state === 'applied' && (
+                    <span className={`answer-range filter-${filtApp.state}`} title="وضعیت اعمال فیلتر طبق گزارش سرور؛ حدس UI نیست">
+                      {filtApp.text}
+                    </span>
+                  )}
+                  {reason && (
+                    <span
+                      className={`answer-reason ${reason.known ? '' : 'unknown'}`}
+                      title={reason.known ? `علت گزارش‌شدهٔ سرور: ${reason.code}` : 'کد علت ناشناختهٔ سرور؛ عیناً نمایش داده شد'}
+                    >
+                      {reason.known ? reason.text : <span className="ltr">{reason.code}</span>}
+                    </span>
+                  )}
+                </div>
+              )}
+              {m.usage && (
+                <div className="usage">
+                  In: {m.usage.input_tokens ?? '-'} | Out: {m.usage.output_tokens ?? '-'} | Total: {m.usage.total_tokens ?? '-'}
+                  {m.usage.reasoning_tokens != null ? ` | Reasoning: ${m.usage.reasoning_tokens}` : ''}
+                  {m.cost ? ` | ${m.cost}` : ''}
+                </div>
+              )}
+              {m.retrievedCount > 0 && (
+                <div className="usage">بخش‌های بازیابی‌شده: {m.retrievedCount}</div>
+              )}
+              {status === STATUS.DONE && m.retrievedCount === 0 && filtApp.state === 'applied' && (
+                <div className="usage">بازیابی: ۰ نتیجه در بازهٔ مؤثر سرور — در صورت نیاز بازه را تغییر دهید</div>
+              )}
+              {isError && (
+                <div className="error-box" role="alert">
+                  <div className="error-actions">
+                    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => retry(m)}>
+                      تلاش مجدد
+                    </button>
+                    {m.requestId && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => copyText(m.requestId, () => { setCopiedId(m.id); setTimeout(() => setCopiedId(null), 2000) })}
+                        title="کپی شناسهٔ پیگیری"
+                      >
+                        {copiedId === m.id ? 'کپی شد ✓' : 'کپی شناسهٔ پیگیری'}
+                      </button>
+                    )}
+                  </div>
+                  <details className="tech-details">
+                    <summary>جزئیات فنی</summary>
+                    <div className="tech-details-body">
+                      {m.errorStatus && <div><strong>Status:</strong> <span className="ltr">{String(m.errorStatus)}</span></div>}
+                      {m.requestId && <div><strong>Request ID:</strong> <span className="ltr">{m.requestId}</span></div>}
+                      <div><strong>متن خام خطا:</strong> <pre className="ltr">{m.content || '-'}</pre></div>
+                    </div>
+                  </details>
+                </div>
+              )}
+              {m.sources && m.sources.length > 0 && (
+                <div className="sources">
+                  <p className="sources-title">منابع این پاسخ ({m.sources.length}) — برای جزئیات کلیک کنید:</p>
+                  <div className="source-list">
+                    {m.sources.map((s, j) => {
+                      // No table/database names in the public UI: the chip shows
+                      // only the server-declared source type plus the business
+                      // record id (or filename for files).
+                      const isFile = !s.record_id && (s.filename || s.metadata?.filename)
+                      const kind = sourceTypeLabel(isFile ? 'file' : (s.type || (s.record_id ? 'sql' : '')))
+                      const icon = isFile ? '📄' : '🗄'
+                      const ref = isFile
+                        ? `${s.filename || s.metadata?.filename || 'فایل'}${s.page ? ` · ص ${s.page}` : ''}`
+                        : `${s.record_id ? `${s.record_id}` : ''}`
+                      return (
+                      <button
+                        key={j}
+                        type="button"
+                        className="source-chip"
+                        onClick={() => onSelectSource(s, j)}
+                        title="نمایش جزئیات این منبع"
+                      >
+                        {icon} {kind.text}{ref ? ` · ${ref}` : ''}
+                      </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            )
+          })}
         </div>
         {showJumpButton && (
           <button
@@ -256,28 +427,54 @@ export default function ChatPanel({
             onClick={jumpToLatest}
             title="رفتن به آخرین پیام"
           >
-            ↓ رفتن به آخرین پیام
+            ↓ رفتن به آخرین پیام{hasNewBelow ? ' · پیام جدید' : ''}
           </button>
         )}
       </div>
 
+      {imagePreview && (
+        <div className="image-attach">
+          <img src={imagePreview} alt="تصویر پیوست‌شده" />
+          <button type="button" className="link-btn" onClick={() => { setImagePreview(null); setImageB64(null) }}>حذف تصویر</button>
+        </div>
+      )}
+
+      {modelWarning && (
+        <div className="model-warning-inline" role="alert">
+          <span>⚠️ {modelWarning}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenDetail('model')}>
+            انتخاب مدل دیگر
+          </button>
+        </div>
+      )}
+
       <div className="chat-input">
+        <button type="button" className="icon-btn attach-btn" onClick={() => imageInputRef.current?.click()} disabled={busy} title="پیوست تصویر (مدل بینایی)">🖼</button>
+        <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={onPickImage} aria-label="پیوست تصویر" />
         <textarea
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={handleKeyDown}
           rows={1}
-          placeholder={selected.length ? 'سؤال خود را درباره فایل‌های انتخاب‌شده بنویسید… (Enter ارسال • Shift+Enter خط جدید)' : 'سؤال عمومی یا درباره تصویر بنویسید… (Enter ارسال • Shift+Enter خط جدید)'}
+          placeholder={selected.length ? 'سؤال خود را درباره فایل‌های انتخاب‌شده بنویسید… (Enter ارسال • Shift+Enter خط جدید)' : 'سؤال خود را بنویسید… (Enter ارسال • Shift+Enter خط جدید)'}
           disabled={busy}
+          aria-label="متن سؤال"
         />
-        <button type="button" className="icon-btn" onClick={() => fileInputRef.current?.click()} disabled={busy} title="آپلود تصویر">🖼</button>
-        <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={onPickImage} />
         {busy ? (
           <button type="button" className="send-btn" onClick={onStop}>توقف</button>
         ) : (
-          <button type="button" className="send-btn" onClick={submit} disabled={!question.trim() && !imageB64}>ارسال</button>
+          <button
+            type="button"
+            className="send-btn"
+            onClick={() => submit()}
+            disabled={(!question.trim() && !imageB64) || !!modelWarning}
+            title={modelWarning ? 'ابتدا مدل معتبری انتخاب کنید' : 'ارسال'}
+          >
+            ارسال
+          </button>
         )}
       </div>
+      {detailOpen && <span className="sr-only">پنل جزئیات باز است</span>}
     </div>
   )
 }
@@ -287,21 +484,24 @@ function TypingIndicator() {
 }
 
 function DataTable({ table }) {
+  const columns = table?.columns || []
+  const rows = table?.rows || []
+  if (!columns.length) return null
   return (
-    <div className="data-table-wrap">
+    <div className="data-table-wrap" tabIndex={0} aria-label="جدول نتایج">
       <table className="data-table">
         <thead>
           <tr>
-            {table.columns.map((c) => (
+            {columns.map((c) => (
               <th key={c}>{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {table.rows.map((row, i) => (
+          {rows.map((row, i) => (
             <tr key={i}>
-              {table.columns.map((c) => (
-                <td key={c}>{String(row[c] ?? '')}</td>
+              {columns.map((c) => (
+                <td key={c}><span className="cell" dir="auto">{row[c] === null ? 'NULL' : String(row[c] ?? '')}</span></td>
               ))}
             </tr>
           ))}

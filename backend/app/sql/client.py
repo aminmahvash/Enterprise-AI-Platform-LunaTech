@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterator, Sequence
 
 from app.core.config import Settings, get_settings
+from app.sql_agent.trace import sql_failure
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +148,8 @@ class SqlClient:
         return kwargs
 
     def _connect(self):
+        if type(self._settings.sql_connect_timeout) is not int or self._settings.sql_connect_timeout <= 0:
+            raise ValueError("Connection timeout must be a positive integer.")
         import pyodbc
 
         kwargs = self._build_conn_kwargs()
@@ -162,7 +165,7 @@ class SqlClient:
             # correct and lets us log a redacted version of what we attempt.
             conn_str = _build_connection_string(kwargs)
             logger.debug("[SQL] DSN/connection: %s", _safe_connection_string(_parse_conn_str(conn_str)))
-            conn = pyodbc.connect(conn_str, autocommit=False, readonly=True)
+            conn = pyodbc.connect(conn_str, autocommit=False, readonly=True, timeout=s.sql_connect_timeout)
         except pyodbc.Error as exc:
             logger.error("[SQL] Connection failed: %s", _safe_error(exc, s))
             raise
@@ -236,16 +239,22 @@ class SqlClient:
         Returns ``{"columns": [...], "rows": [...], "truncated": bool}``.
         """
         self._assert_read_only(sql)
-        conn = self._connect()
-        limit = int(max_rows) if max_rows and max_rows > 0 else None
-        if timeout and int(timeout) > 0:
-            try:
-                conn.timeout = int(timeout)
-            except Exception:  # noqa: BLE001 - driver may not support mutable timeout
-                pass
+        if type(timeout) is not int or timeout <= 0:
+            raise ValueError("Query timeout must be a positive integer.")
+        limit = self._settings.sql_max_rows if max_rows is None else max_rows
+        if type(limit) is not int or limit <= 0:
+            raise ValueError("Row limit must be a positive integer.")
+        conn = cursor = None
+        stage = 'connection_boundary'
         try:
+            conn = self._connect()
+            stage = 'query_timeout_setup'
+            conn.timeout = timeout
+            stage = 'cursor_setup'
             cursor = conn.cursor()
+            stage = 'query_execute'
             cursor.execute(sql, params or ())
+            stage = 'result_fetch'
             cols = [c[0] for c in cursor.description or ()]
             rows: list[dict[str, Any]] = []
             truncated = False
@@ -263,11 +272,16 @@ class SqlClient:
                     truncated = True
                     break
             return {"columns": cols, "rows": rows, "truncated": truncated}
+        except Exception as exc:
+            sql_failure(stage, exc)
+            raise RuntimeError("Read-only SQL execution failed.") from None
         finally:
-            try:
-                conn.close()
-            except Exception:  # noqa: BLE001
-                pass
+            for resource in (cursor, conn):
+                if resource is not None:
+                    try:
+                        resource.close()
+                    except Exception:  # noqa: BLE001 - preserve the primary error
+                        logger.warning("[SQL] resource cleanup failed")
 
     def ping(self) -> dict:
         """Light connection test: SELECT 1. Returns status without throwing."""
@@ -459,6 +473,75 @@ class SqlClient:
         if database:
             return "[" + database.replace("]", "]]") + "].INFORMATION_SCHEMA"
         return "INFORMATION_SCHEMA"
+
+
+def verify_execution_connection(conn, settings: Settings) -> None:
+    """Verify the approved SQL principal and effective read-only permissions."""
+    from app.sql_agent.catalog import load_catalog
+    if type(settings.sql_agent_timeout) is not int or settings.sql_agent_timeout <= 0:
+        raise PermissionError('Invalid execution timeout.')
+    conn.timeout = settings.sql_agent_timeout
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT DB_NAME(), USER_NAME(), IS_SRVROLEMEMBER('sysadmin')")
+        row = cursor.fetchone()
+        if row is None or row[0] != 'LunaGroup_MSCRM' or row[1] != 'lunatech_local_reader' or row[2] != 0:
+            raise PermissionError('Approved read-only SQL identity is required.')
+        cursor.execute("SELECT permission_name FROM sys.fn_my_permissions(NULL, 'SERVER')")
+        if any(str(r[0]).upper() not in {'CONNECT SQL', 'VIEW ANY DATABASE'} for r in cursor.fetchall()):
+            raise PermissionError('Unexpected SQL server permissions.')
+        cursor.execute("SELECT permission_name FROM sys.fn_my_permissions(NULL, 'DATABASE')")
+        allowed = {'CONNECT', 'VIEW ANY COLUMN ENCRYPTION KEY DEFINITION', 'VIEW ANY COLUMN MASTER KEY DEFINITION'}
+        if any(str(r[0]).upper() not in allowed for r in cursor.fetchall()):
+            raise PermissionError('Unexpected SQL database permissions.')
+        cursor.execute('SELECT COUNT(*) FROM sys.database_role_members WHERE member_principal_id=USER_ID()')
+        if cursor.fetchone()[0] != 0:
+            raise PermissionError('Unexpected SQL database role.')
+        for spec in load_catalog()['tables'].values():
+            name = spec['schema'] + '.' + spec['physical_name']
+            columns = {col.casefold() for col in spec['columns']}
+            cursor.execute("SELECT permission_name, subentity_name FROM sys.fn_my_permissions(?, 'OBJECT')", (name,))
+            seen = set()
+            for permission, column in cursor.fetchall():
+                if permission == 'SELECT' and column and column.casefold() in columns:
+                    seen.add(column.casefold())
+                elif permission != 'VIEW DEFINITION':
+                    raise PermissionError('Unexpected source or column permissions.')
+            if seen != columns:
+                raise PermissionError('Approved SQL column permissions are incomplete.')
+    finally:
+        try:
+            cursor.close()
+        except Exception:
+            logger.warning('[SQL] execution permission cursor cleanup failed')
+
+
+class SqlAgentReadOnlyClient(SqlClient):
+    """SQL_AGENT never falls back to the administrative project connection."""
+
+    def _connect(self):
+        import pyodbc
+        value = self._settings.sql_agent_readonly_dsn
+        if not isinstance(value, str) or not value.strip():
+            raise PermissionError('SQL_AGENT_READONLY_DSN is required.')
+        if type(self._settings.sql_connect_timeout) is not int or self._settings.sql_connect_timeout <= 0:
+            raise ValueError('Invalid execution connection timeout.')
+        conn = None
+        stage = 'connection_open'
+        try:
+            conn = pyodbc.connect(value, autocommit=False, readonly=True,
+                                  timeout=self._settings.sql_connect_timeout)
+            stage = 'permission_verification'
+            verify_execution_connection(conn, self._settings)
+            return conn
+        except Exception as exc:
+            sql_failure(stage, exc)
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    logger.warning('[SQL] execution connection cleanup failed')
+            raise PermissionError('Approved read-only SQL connection could not be verified.') from None
 
 
 def _build_connection_string(kwargs: dict) -> str:

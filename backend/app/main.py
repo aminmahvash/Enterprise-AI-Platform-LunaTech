@@ -67,6 +67,9 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router, prefix="/api")
     app.include_router(rag.router, prefix="/api")
 
+    from app.core.local_test import install_local_test
+    install_local_test(app, settings)
+
     # Per-request access log: method, path, status, duration. Catches requests
     # that fail before reaching a handler (e.g. IIS/ARR disconnects).
     @app.middleware("http")
@@ -108,14 +111,16 @@ def create_app() -> FastAPI:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    settings = get_settings()
     # Audit service health at startup in a way that can never crash the app.
     # The audit produces log lines only; failures are isolated per service.
-    try:
-        service_status.audit_services()
-    except Exception:  # noqa: BLE001 - startup must never crash on a probe
-        pass
-    settings = get_settings()
-    if settings.ollama_warmup_enabled:
+    # SQL pilot startup must not load/embed documents or run unrelated probes.
+    if not settings.pilot_mode:
+        try:
+            service_status.audit_services()
+        except Exception:  # noqa: BLE001 - startup must never crash on a probe
+            pass
+    if settings.ollama_warmup_enabled and not settings.pilot_mode:
         import httpx
         from threading import Thread
 

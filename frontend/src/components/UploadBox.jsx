@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
-const ACCEPT = '.pdf,.txt,.docx,.csv,.xlsx,.xls'
+// Exactly the frozen contract set (§4). The server is authoritative.
+const ACCEPT = '.pdf,.txt,.docx,.csv,.xlsx'
 
 export default function UploadBox({ onUpload, busy }) {
   const inputRef = useRef(null)

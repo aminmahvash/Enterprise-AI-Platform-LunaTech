@@ -10,6 +10,14 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 
+class ModelServiceError(RuntimeError):
+    """Safe failure without raw transport bodies or connection details."""
+    def __init__(self, code, message, status_code=503):
+        super().__init__(message)
+        self.code = code
+        self.status_code = status_code
+
+
 @dataclass
 class ModelResponse:
     """Unified response returned by generate()/chat().

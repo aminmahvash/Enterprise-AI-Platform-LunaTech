@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import Settings, get_settings
-from app.sql.client import SqlClient
+from app.sql.client import SqlClient, SqlAgentReadOnlyClient
 
 # Kept short and free of connection details (host/user/password never appear
 # here) so it is always safe to feed straight into the repair-loop prompt.
@@ -41,7 +41,7 @@ class SqlExecutor:
 
     def _sql(self) -> SqlClient:
         if self._client is None:
-            self._client = SqlClient(self._settings)
+            self._client = SqlAgentReadOnlyClient(self._settings)
         return self._client
 
     def execute(self, sql: str, params: list[Any] | None = None) -> ExecutionResult:
@@ -82,3 +82,165 @@ class SqlExecutor:
 
 def _redact(message: str) -> str:
     return (message or "").strip()[:_MAX_ERROR_CHARS]
+
+
+from app.services.incident_sql import IncidentSqlService, _COLUMN_CANDIDATES
+
+
+class CatalogIncidentSqlService(IncidentSqlService):
+    """Existing prepared builders, request-local catalog and SAME safe executor.
+
+    No legacy schema discovery, connection, customer cache or admin client.
+    Every prepared statement passes the SQL-agent validator and data grant.
+    """
+    def __init__(self, settings, snapshot, executor, request_id):
+        self._settings, self._snapshot = settings, snapshot
+        self._executor, self._request_id = executor, request_id
+
+    def _sql(self):
+        raise RuntimeError('Legacy SQL client is unavailable in the catalog-bound path.')
+
+    def _mapping(self, table=None):
+        from app.sql_agent.catalog import CatalogConfigError
+        key = table or 'incident'
+        spec = self._snapshot.sources.get(key)
+        if spec is None:
+            raise CatalogConfigError('این داده در این نصب فعال نیست.')
+        actual = {c.lower(): c for c in spec['columns']}
+        mapping = {}
+        for role, candidates in _COLUMN_CANDIDATES.items():
+            for candidate in candidates:
+                if candidate.lower() in actual:
+                    mapping[role] = actual[candidate.lower()]
+                    break
+        name = self._qi(spec['physical_name'])
+        if spec.get('schema'): name = self._qi(spec['schema']) + '.' + name
+        return key, name, mapping
+
+    def _optionset_labels(self, codes, optionset_name, object_fallback):
+        spec = self._snapshot.sources.get(object_fallback, {})
+        values = spec.get('option_values', {}).get('StatusCode', {}).get('values', ())
+        return {str(v['value']): v['label'] for v in values if str(v['value']) in {str(c) for c in codes}}
+
+    def incident_record(self, record_id, fields):
+        """One authorized incident, bound by its canonical PK; no owner JOIN."""
+        from app.services.incident_sql import normalize_canonical_guid
+        from app.sql_agent.catalog import CatalogConfigError
+        spec = self._snapshot.sources.get('incident', {})
+        record_id = normalize_canonical_guid(record_id)
+        if not record_id or not spec.get('id_column') or any(c not in spec['columns'] for c in fields):
+            raise CatalogConfigError('ستون یا شناسهٔ مرجع در دامنهٔ فعال نیست.')
+        _, qualified, _ = self._mapping('incident')
+        projection = ', '.join(self._qi(c) for c in dict.fromkeys((spec['id_column'], *fields)))
+        return self._execute(f'SELECT TOP 1 {projection} FROM {qualified} WHERE {self._qi(spec["id_column"])} = ?',
+                             [record_id], 'incident', 1)
+
+    def latest_customer_incident(self, name, start_date=None, end_date=None):
+        """Resolve both approved customer kinds before a bound latest read.
+
+        Return a resolution outcome separately from execution errors. Disabled
+        or incomplete relationships never authorize a name-only fallback.
+        """
+        resolved, details = self._resolve_customer_reference(name, require_created=True)
+        if resolved is None:
+            return [], details
+        cid, ctype, canonical = resolved
+        _, qualified, columns = self._mapping('incident')
+        date_clause, date_params = self._date_clause(columns,start_date,end_date)
+        sql = (f'SELECT TOP 1 {self._select_list(columns)} FROM {qualified} '
+               f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
+               f'{date_clause} ORDER BY {self._qi(columns["created"])} DESC, {self._qi(columns["incident_id"])} DESC')
+        rows, meta = self._execute(sql,[cid,ctype,*date_params],'incident',1)
+        return rows, {**meta,**details,'context_customer':canonical,
+                      'context_customer_id':cid,'context_customer_type':ctype}
+
+    def _resolve_customer_reference(self, name, *, require_created=False):
+        """Share the existing exact, two-kind resolver; no display-name fallback."""
+        from app.sql_agent.catalog import CatalogConfigError
+        from app.services.incident_sql import normalize_canonical_guid
+        edges = [r for r in self._snapshot.relationships if r['from']=='incident'
+                 and r['from_column']=='CustomerId' and r['to'] in ('account','contact')]
+        if {r['to'] for r in edges} != {'account','contact'} or len(edges)!=2:
+            return None, {'resolution':'customer_relationship_unverified'}
+        if self._settings.sql_agent_max_rows < 2:
+            return None, {'resolution':'customer_resolution_limit_unverified'}
+        resolved_edges = []
+        for edge in edges:
+            target = self._snapshot.sources[edge['to']]
+            label = {'account':'Name','contact':'FullName'}[edge['to']]
+            poly = edge.get('polymorphic')
+            if (not poly or poly.get('from_type_column')!='CustomerIdType'
+                    or not str(poly.get('to_type_value','')).isdigit()
+                    or edge['to_column'] != target.get('id_column') or label not in target['columns']):
+                return None, {'resolution':'customer_relationship_unverified'}
+            resolved_edges.append((edge,target,label,poly))
+        _, qualified, columns = self._mapping('incident')
+        required = ('customer_id','customer_type','incident_id') + (('created',) if require_created else ())
+        if any(c not in columns for c in required):
+            raise CatalogConfigError('ستون‌های لازم برای فیلتر دقیق مشتری فعال نیستند.')
+        matches = []
+        for edge,target,label,poly in resolved_edges:
+            _, qualified, _ = self._mapping(edge['to'])
+            # Normalize only spelling variants of Persian/Arabic yeh and kaf.
+            # Values stay bound; no function or wildcard broadens name matching.
+            variants = tuple(dict.fromkeys((name,name.replace('ی','ي'),name.replace('ک','ك'),
+                                           name.replace('ی','ي').replace('ک','ك'))))
+            rows, _ = self._execute(f'SELECT TOP 2 {self._qi(target["id_column"])} AS customer_id, '
+                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} IN ({", ".join("?" for _ in variants)}) ORDER BY {self._qi(target["id_column"])}',
+                list(variants), edge['to'], 2)
+            for row in rows:
+                cid = normalize_canonical_guid(row.get('customer_id'))
+                if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
+                matches.append((cid,int(poly['to_type_value']),row['name']))
+        if len(matches)!=1:
+            return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found'}
+        return matches[0], {'resolution':'unique'}
+
+    def count_customer_incidents(self, name, start_date=None, end_date=None):
+        from app.sql_agent.catalog import CatalogConfigError
+        _, _, columns = self._mapping('incident')
+        spec = self._snapshot.sources['incident']
+        if (columns.get('incident_id') != spec.get('id_column') or
+                spec.get('column_metadata', {}).get(columns.get('incident_id'), {}).get('is_nullable') is not False):
+            raise CatalogConfigError('قرارداد ستون شناسهٔ غیرNULL برای شمارش تأیید نشده است.')
+        resolved, details = self._resolve_customer_reference(name)
+        if resolved is None:
+            return None, details
+        cid, ctype, canonical = resolved
+        _, qualified, columns = self._mapping('incident')
+        date_clause, date_params = self._date_clause(columns,start_date,end_date)
+        sql = (f'SELECT COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] FROM {qualified} '
+               f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
+               f'{date_clause}')
+        try:
+            rows, meta = self._execute(sql,[cid,ctype,*date_params],'incident',1)
+            valid = (isinstance(meta,dict) and meta.get('query_executed') is True
+                     and isinstance(rows,list) and len(rows)==1 and isinstance(rows[0],dict)
+                     and type(rows[0].get('total_count')) is int and rows[0]['total_count']>=0)
+        except (AttributeError,TypeError):
+            valid = False
+        if not valid:
+            raise ValueError('نتیجهٔ شمارش معتبر دریافت نشد.')
+        return rows[0]['total_count'], {**meta,**details,'context_customer':canonical,
+                      'context_customer_id':cid,'context_customer_type':ctype}
+
+    def _execute(self, sql, params, table, max_rows):
+        from app.sql_agent.catalog import require_pilot_data_access
+        from app.sql_agent.validator import validate_and_bound, SqlValidationError
+        from app.sql_agent.trace import event, sql_shape, validation_rejected
+        require_pilot_data_access(self._snapshot)
+        try:
+            bounded = validate_and_bound(sql, snapshot=self._snapshot,
+                max_rows=min(max_rows, self._settings.sql_agent_max_rows),
+                max_length=self._settings.sql_agent_max_sql_length)
+        except SqlValidationError as exc:
+            validation_rejected(self._request_id, exc)
+            raise
+        event(self._request_id, 'sql_validation_passed', **sql_shape(bounded, self._snapshot))
+        event(self._request_id, 'sql_execution_started', **sql_shape(bounded, self._snapshot))
+        result = self._executor.execute(bounded, params)
+        event(self._request_id, 'sql_execution_completed' if result.ok else 'sql_execution_failed', rows=len(result.rows))
+        if not result.ok:
+            raise RuntimeError('پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.') from None
+        return result.rows, {'source_type':'prepared_sql', 'query_executed':True,
+                            'table':table, 'row_count':len(result.rows), 'truncated':result.truncated}

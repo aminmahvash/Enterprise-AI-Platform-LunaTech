@@ -131,7 +131,7 @@ def _numeric(value: Any) -> float | None:
     return None
 
 
-def format_value_answer(columns: list[str], rows: list[dict[str, Any]], entity: str | None = None, unit: str = "تیکت") -> str:
+def format_value_answer(columns: list[str], rows: list[dict[str, Any]], entity: str | None = None, unit: str = "") -> str:
     """count / single_value: one scalar from the first result.
 
     When an entity is known, render «نام: مقدار واحد» instead of a bare
@@ -142,7 +142,7 @@ def format_value_answer(columns: list[str], rows: list[dict[str, Any]], entity: 
         if value is not None:
             formatted = _format_value(value)
             if entity:
-                return f"{entity}: {formatted} {unit}"
+                return f"{entity}: {formatted} {unit}".rstrip()
             return f"نتیجه: {formatted}"
     return format_answer(columns, rows)
 
@@ -173,7 +173,7 @@ def _table(columns: list[str], rows: list[dict[str, Any]], truncated: bool) -> s
     return "\n".join([header, separator, *body]) + _truncated_line(truncated, None, len(rows))
 
 
-def format_results(answer_type: str, results: list[dict[str, Any]], entity: str | None = None, unit: str = "تیکت") -> str:
+def format_results(answer_type: str, results: list[dict[str, Any]], entity: str | None = None, unit: str = "") -> str:
     """Render every query result of the batch according to ``answer_type``.
 
     ``results`` items: {"columns": [...], "rows": [...], "truncated": bool}.
@@ -204,7 +204,7 @@ def format_results(answer_type: str, results: list[dict[str, Any]], entity: str 
                     f"{right}: {_format_value(b)}\n"
                     f"اختلاف: {_format_value(diff)}\n"
                     f"برتری با: {winner}"
-                )
+                ) + _truncated_line(bool(non_empty[0].get("truncated")), None, len(rows))
 
     parts: list[str] = []
     for result in results:
@@ -214,9 +214,18 @@ def format_results(answer_type: str, results: list[dict[str, Any]], entity: str 
         if not rows:
             continue
         if answer_type in ("count", "single_value"):
-            parts.append(format_value_answer(columns, rows, entity=entity, unit=unit))
+            if len(columns)==1 and len(rows)==1:
+                parts.append(format_value_answer(columns, rows, entity=entity, unit=unit)
+                             + _truncated_line(truncated, None, 1))
+            else:
+                # GROUP BY / multiple outputs are a table, not the first
+                # value of the first row (which can itself be a status code).
+                parts.append(_table(columns, rows, truncated))
         elif answer_type == "single_record":
-            parts.append(format_record_answer(columns, rows))
+            # The model's answer_type cannot shrink the actual result. Render
+            # every returned row rather than describing the first as the whole.
+            parts.append((format_record_answer(columns, rows) if len(rows)==1 else _table(columns, rows, False))
+                         + _truncated_line(truncated, None, len(rows)))
         else:  # list / general
             parts.append(_table(columns, rows, truncated))
     return "\n\n".join(parts) if parts else "یافت نشد."

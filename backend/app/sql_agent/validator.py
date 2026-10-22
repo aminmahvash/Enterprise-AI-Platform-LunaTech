@@ -25,8 +25,8 @@ Schema-driven guardrails (the allowlist and join graph come from
     6. A table marked ``parent_required`` (e.g. ``annotation``,
        ``activitypointer``) may only be queried when joined to its parent --
        it can never appear standalone.
-    7. If the statement is ``SELECT *`` or has neither ``TOP`` nor a bare
-       aggregate function, ``TOP <max_rows>`` is injected automatically.
+    7. Projection stars are rejected. The returned result is bounded with
+       TOP <max_rows>; computational subqueries must not be silently cut.
     8. Maximum statement length is enforced before any parsing is attempted.
 """
 
@@ -37,8 +37,11 @@ import re
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
 from app.sql_agent import catalog as _catalog
+from app.sql.safety import UnsafeSqlError, lexical_sql
+from app.sql_agent.trace import SQL_VALIDATION_CODES
 
 
 logger = logging.getLogger(__name__)
@@ -73,6 +76,11 @@ _ALLOWED_FUNCTION_NAMES = frozenset({
 class SqlValidationError(ValueError):
     """Raised when a generated statement fails any safety/shape check."""
 
+    def __init__(self, message, *, rule_code='SQL_VALIDATION_REJECTED'):
+        super().__init__(message)
+        self.rule_code = (rule_code if type(rule_code) is str and rule_code in SQL_VALIDATION_CODES
+                          else 'SQL_VALIDATION_REJECTED')
+
 
 def _select_root(tree: exp.Expression) -> exp.Select:
     """Return the outer SELECT of a (possibly CTE-wrapped) query tree."""
@@ -84,11 +92,14 @@ def _select_root(tree: exp.Expression) -> exp.Select:
 
 
 def _has_bare_aggregate(select: exp.Select) -> bool:
-    return any(select.find_all(*_AGG_FUNCS))
+    return not select.args.get("group") and any(
+        node.find_ancestor(exp.Select) is select and not node.find_ancestor(exp.Window)
+        for node in select.find_all(*_AGG_FUNCS)
+    )
 
 
 def _has_star(select: exp.Select) -> bool:
-    return any(isinstance(e, exp.Star) for e in select.expressions)
+    return any(e.is_star for e in select.expressions)
 
 
 def _inject_top(select: exp.Select, max_rows: int) -> None:
@@ -177,101 +188,209 @@ def _resolve_join_edges(
     return edges
 
 
-def _validate_schema(tree: exp.Expression) -> None:
-    """Allow only catalog tables/columns; enforce the join + parent guardrails.
-
-    SQL aliases (``cnt``, ``rn``), derived-table aliases (``t``) and CTE names
-    (``x``) are produced by a valid SELECT and must be usable by the outer
-    query. They are accepted only after collecting actual ``AS`` aliases from
-    this very AST; arbitrary source columns remain fail-closed.
-    """
-    aliases = {a.alias.lower() for a in tree.find_all(exp.Alias) if a.alias}
-    cte_aliases = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE) if c.alias_or_name}
-    derived_aliases = {
-        sub.alias_or_name.lower() for sub in tree.find_all(exp.Subquery)
-        if sub.alias_or_name
-    }
-    valid_derived = aliases | cte_aliases | derived_aliases
-
-    # Resolve every physical table reference and build the alias map.
-    alias_to_table: dict[str, str] = {}
-    scope_tables: list[str] = []
+def _validate_schema(tree: exp.Expression, snapshot: _catalog.ActiveSourcesSnapshot) -> None:
+    """Resolve columns per SQL scope; prove mandatory catalog relationship edges."""
+    scopes = traverse_scope(tree)
+    if not scopes or any(not isinstance(s.expression, exp.Select) for s in scopes):
+        raise SqlValidationError("ساختار scope پشتیبانی نمی‌شود.")
+    physical_specs = {spec["physical_name"].lower(): spec for spec in snapshot.sources.values()}
     for table in tree.find_all(exp.Table):
-        name = table.name or ""
-        logical = _resolve_table_identifier(name)
-        if logical is None:
-            # A reference to a CTE / derived alias is fine (it is produced by
-            # a valid SELECT in this very query); anything else fails closed.
-            if name.lower() in valid_derived:
-                continue
-            raise SqlValidationError(f"جدول خارج از شِمای مجاز است: {name}")
-        if logical not in scope_tables:
-            scope_tables.append(logical)
-        alias = table.alias_or_name or ""
-        if alias:
-            alias_to_table[alias.lower()] = logical
-        alias_to_table[name.lower()] = logical
+        spec = physical_specs.get(table.name.lower())
+        if table.catalog or (table.db and (spec is None or
+                table.db.lower() != str(spec.get("schema") or "").lower())):
+            raise SqlValidationError("پیشوند database یا schema تأییدنشده مجاز نیست.", rule_code='NAMESPACE_NOT_ALLOWED')
+    physical = {s["physical_name"].lower(): key for key, s in snapshot.sources.items()}
+    maps = {}
+    visiting = set()
 
-    for column in tree.find_all(exp.Column):
-        cname = (column.name or "").lower()
-        qual = (column.table or "").lower()
-        if qual:
-            if qual in valid_derived:
-                continue
-            logical = alias_to_table.get(qual)
-            if logical is None:
-                raise SqlValidationError(f"کیفیت جدول ناشناخته برای ستون است: {column.name}")
-            if cname not in _columns_for(logical):
-                raise SqlValidationError(f"ستون خارج از شِمای مجاز است: {column.name}")
-        else:
-            if cname in valid_derived:
-                continue
-            if any(cname in _columns_for(t) for t in scope_tables):
-                continue
-            raise SqlValidationError(f"ستون خارج از شِمای مجاز است: {column.name}")
+    def sources(scope):
+        if scope in maps:
+            return maps[scope]
+        if scope in visiting:
+            raise SqlValidationError("CTE بازگشتی مجاز نیست.")
+        visiting.add(scope)
+        result = {}
+        for alias, (_, source) in scope.selected_sources.items():
+            if isinstance(source, Scope):
+                sources(source)
+                names = source.outer_columns or [e.alias_or_name for e in source.expression.expressions]
+                if len(names) != len(source.expression.expressions) or any(not n for n in names):
+                    raise SqlValidationError("تعداد یا نام ستون‌های خروجی قابل بررسی نیست.")
+                names = [n.lower() for n in names if n]
+                if len(names) != len(set(names)):
+                    raise SqlValidationError("نام خروجی مبهم است.")
+                result[alias.lower()] = (None, frozenset(names))
+            else:
+                logical = physical.get(source.name.lower())
+                if logical is None:
+                    raise SqlValidationError("این داده در این نصب فعال نیست", rule_code='SOURCE_NOT_ALLOWED')
+                schema = snapshot.sources[logical].get("schema")
+                if schema:
+                    # Canonicalize only parser-resolved physical sources; CTE
+                    # names/aliases are never rewritten by string replacement.
+                    source.set("db", exp.to_identifier(schema, quoted=True))
+                result[alias.lower()] = (logical, frozenset(
+                    c.lower() for c in snapshot.sources[logical]["columns"]))
+        visiting.remove(scope)
+        maps[scope] = result
+        return result
 
-    # Join guardrail: every JOIN must follow a catalog relationship, and its
-    # ON must reference the relationship's columns (direction-independent).
-    joined_tables: set[str] = set()
-    for join in tree.find_all(exp.Join):
-        on = join.args.get("on")
-        if on is None:
-            raise SqlValidationError("JOIN باید شرط ON داشته باشد.")
-        edges = _resolve_join_edges(on, alias_to_table)
-        for lt, lc, rt, rc in edges:
-            rels = _catalog.relationships_for(lt, rt)
-            if not rels:
-                raise SqlValidationError(f"JOIN غیرمجاز است: {lt} ↔ {rt} (رابطه در کاتالوگ نیست).")
-            if not _matches_relationship(rels, lt, lc, rt, rc):
-                raise SqlValidationError("شرط JOIN با ستون‌های رابطهٔ کاتالوگ هم‌خوان نیست.")
-            joined_tables.add(lt)
-            joined_tables.add(rt)
+    for scope in scopes:
+        sources(scope)
 
-    # Parent guardrail: a table marked parent_required (only-child) may only
-    # be queried joined to its parent -- never standalone. A correlated
-    # subquery (NOT EXISTS ... WHERE child.ObjectId = parent.IncidentId) also
-    # satisfies the parent link, so both explicit JOINs and correlated
-    # predicates are accepted.
-    correlated_tables: set[str] = set()
-    for eq in tree.find_all(exp.EQ):
-        lq, lc = _col_parts(eq.this)
-        rq, rc = _col_parts(eq.expression)
-        if not lq or not rq:
-            continue
-        lt = alias_to_table.get(lq.lower())
-        rt = alias_to_table.get(rq.lower())
-        if not lt or not rt:
-            continue
-        rels = _catalog.relationships_for(lt, rt)
-        if rels and _matches_relationship(rels, lt, lc.lower(), rt, rc.lower()):
-            correlated_tables.add(lt)
-            correlated_tables.add(rt)
+    # Without approved edges, the pilot permits one source input, including
+    # a linear CTE/derived projection, but no second read or predicate input.
+    # Count repeated reads and derived/CTE references too: an IN over the same
+    # CTE can infer an unapproved self-relationship without a second table name.
+    source_reads = sum(logical is not None for entries in maps.values()
+                       for logical, _ in entries.values())
+    predicate_input = any(scope.is_subquery and maps[scope] for scope in scopes)
+    if not snapshot.relationships and (source_reads > 1 or predicate_input):
+        raise SqlValidationError("رابطه چندمنبعی برای این پایلوت تأیید نشده است.", rule_code='MULTI_SOURCE_NOT_APPROVED')
 
-    for logical in scope_tables:
-        if _catalog.requires_parent(logical) and logical not in joined_tables and logical not in correlated_tables:
-            raise SqlValidationError(
-                f"جدول «{logical}» فقط با join به جدول والد (incident) مجاز است."
-            )
+    def resolve(scope, col):
+        current = scope
+        while current:
+            entries = maps[current]
+            qualifier, name = (col.table or "").lower(), col.name.lower()
+            if qualifier:
+                if qualifier in entries:
+                    logical, cols = entries[qualifier]
+                    if name not in cols:
+                        raise SqlValidationError("این داده در این نصب فعال نیست", rule_code='COLUMN_NOT_ALLOWED')
+                    return current, qualifier, logical
+            else:
+                matches = [(a, l) for a, (l, cols) in entries.items() if name in cols]
+                if len(matches) > 1:
+                    raise SqlValidationError("ستون مبهم است.")
+                if matches:
+                    return current, matches[0][0], matches[0][1]
+            # A missing unqualified local column may still exist in the real
+            # source but be inactive. Never reinterpret it as a correlated
+            # outer column; correlations must name their source explicitly.
+            if not current.is_subquery or not qualifier:
+                break
+            current = current.parent
+        raise SqlValidationError("ستون یا alias مجاز نیست.", rule_code='COLUMN_NOT_ALLOWED')
+
+    def conjuncts(node):
+        if isinstance(node, exp.Paren):
+            return conjuncts(node.this)
+        if isinstance(node, exp.And):
+            return conjuncts(node.this) + conjuncts(node.expression)
+        return [node] if node is not None else []
+
+    def mandatory_exists_path(child, ancestor):
+        # An inner predicate constrains its own inputs. It constrains an
+        # outer row only through a positive, mandatory EXISTS at each level.
+        # A scalar aggregate may emit a row even when its input is empty.
+        while child is not ancestor:
+            parent = child.parent
+            exists = child.expression.parent
+            if parent is None or not isinstance(exists, exp.Exists):
+                return False
+            if (child.expression.args.get("group") or child.expression.args.get("having")
+                    or any(child.find_all(exp.AggFunc))):
+                return False
+            where = parent.expression.args.get("where")
+            if not any(exists is fact for fact in conjuncts(where.this if where else None)):
+                return False
+            child = parent
+        return True
+
+    linked = set()
+    for scope in scopes:
+        select = scope.expression
+        output_aliases = {e.alias.lower() for e in select.expressions if e.alias}
+        # Scope.columns omits names matching output aliases even inside ORDER
+        # expressions. Walk this scope's AST so only a bare ORDER BY alias is
+        # exempted; child scopes resolve their own correlations below.
+        for column in scope.find_all(exp.Column):
+            if column.db or column.catalog:
+                raise SqlValidationError("پیشوند ستون مجاز نیست.")
+            ordered = column.parent
+            if (not column.table and column.name.lower() in output_aliases and
+                    isinstance(ordered, exp.Ordered) and ordered.this is column and
+                    ordered.parent is select.args.get("order")):
+                continue
+            resolve(scope, column)
+        where = select.args.get("where")
+        facts = conjuncts(where.this if where else None)
+        for join in select.args.get("joins") or []:
+            if join.side or join.kind not in ("", "INNER") or join.args.get("on") is None:
+                raise SqlValidationError("فقط INNER JOIN با ON قابل بررسی مجاز است.", rule_code='JOIN_FORM_UNSUPPORTED')
+            facts += conjuncts(join.args["on"])
+
+        def edge(eq):
+            if not isinstance(eq, exp.EQ) or not isinstance(eq.this, exp.Column) or not isinstance(eq.expression, exp.Column):
+                return None
+            left, right = eq.this, eq.expression
+            if not left.table or not right.table:
+                return None
+            lb, rb = resolve(scope, left), resolve(scope, right)
+            for rel in snapshot.relationships:
+                f, t = rel["from"], rel["to"]
+                fc, tc = rel["from_column"].lower(), rel["to_column"].lower()
+                if (lb[2], left.name.lower(), rb[2], right.name.lower()) == (f, fc, t, tc):
+                    return rel, lb, rb
+                if (rb[2], right.name.lower(), lb[2], left.name.lower()) == (f, fc, t, tc):
+                    return rel, rb, lb
+            return None
+
+        def prove(match):
+            rel, source, target = match
+            poly = rel.get("polymorphic")
+            if poly:
+                values = []
+                for fact in facts:
+                    relevant = [c for c in fact.find_all(exp.Column)
+                                if c.name.lower() == poly["from_type_column"].lower() and resolve(scope, c) == source]
+                    if relevant and (not isinstance(fact, exp.EQ) or not
+                            ((isinstance(fact.this, exp.Column) and isinstance(fact.expression, exp.Literal)) or
+                             (isinstance(fact.expression, exp.Column) and isinstance(fact.this, exp.Literal)))):
+                        raise SqlValidationError("قید نوع پیچیده قابل بررسی نیست.")
+                    if not relevant:
+                        continue
+                    for col, literal in ((fact.this, fact.expression), (fact.expression, fact.this)):
+                        if isinstance(col, exp.Column) and isinstance(literal, exp.Literal):
+                            if col.name.lower() == poly["from_type_column"].lower() and resolve(scope, col) == source:
+                                values.append(str(literal.this))
+                if not values or any(v != str(poly["to_type_value"]) for v in values):
+                    raise SqlValidationError("قید نوع چندریختی غایب یا متناقض است.")
+            for binding in (source, target):
+                if mandatory_exists_path(scope, binding[0]):
+                    linked.add(binding)
+
+        available = {select.args["from_"].this.alias_or_name.lower()} if select.args.get("from_") else set()
+        for join in select.args.get("joins") or []:
+            on = conjuncts(join.args["on"])
+            matches = [edge(fact) for fact in on]
+            matches = [m for m in matches if m is not None]
+            joined_alias = join.this.alias_or_name.lower()
+            if not matches or not any(
+                m[1][0] is scope and m[2][0] is scope and
+                ((m[1][1] == joined_alias and m[2][1] in available) or
+                 (m[2][1] == joined_alias and m[1][1] in available)) for m in matches):
+                raise SqlValidationError("JOIN با رابطه فعال کاتالوگ هم‌خوان نیست.")
+            for match in matches:
+                prove(match)
+            available.add(joined_alias)
+        # Optional or opaque correlations must not escape relationship proof
+        # merely because AND-flattening did not expose a mandatory edge.
+        for predicate in scope.find_all(exp.Predicate):
+            bindings = {resolve(scope, col)[0] for col in predicate.find_all(exp.Column)
+                        if col.find_ancestor(exp.Select) is select}
+            if len(bindings) > 1 and (edge(predicate) is None or not any(
+                    predicate is fact for fact in facts)):
+                raise SqlValidationError("رابطه هم‌بسته الزام‌آور یا قابل بررسی نیست.")
+        for fact in facts:
+            match = edge(fact)
+            if match and (match[1][0] is not scope or match[2][0] is not scope):
+                prove(match)
+    for scope, entries in maps.items():
+        for alias, (logical, _) in entries.items():
+            if logical and snapshot.sources[logical].get("parent_required") and (scope, alias, logical) not in linked:
+                raise SqlValidationError("این منبع فقط با رابطه معتبر به والد مجاز است.")
 
 
 def _func_arity(node: exp.Expression) -> int:
@@ -331,13 +450,14 @@ def _validate_function_names(tree: exp.Expression) -> None:
     for node in tree.find_all(exp.Func):
         name = node.sql_name().lower()
         if name not in _ALLOWED_FUNCTION_NAMES:
-            raise SqlValidationError(f"تابع خارج از whitelist است: {node.sql_name()}")
+            raise SqlValidationError(f"تابع خارج از whitelist است: {node.sql_name()}", rule_code='FUNCTION_NOT_ALLOWED')
 
 
 def _validate_and_bound(
     sql: str,
     max_rows: int = DEFAULT_MAX_ROWS,
     max_length: int = DEFAULT_MAX_LENGTH,
+    snapshot: _catalog.ActiveSourcesSnapshot | None = None,
 ) -> str:
     """Validate a generated SQL statement and return the (possibly amended) SQL.
 
@@ -350,15 +470,18 @@ def _validate_and_bound(
         raise SqlValidationError("SQL خالی است.")
 
     raw = sql.strip()
+    if type(max_rows) is not int or max_rows <= 0 or type(max_length) is not int or max_length <= 0:
+        raise SqlValidationError("حدود SQL باید عدد صحیح مثبت باشند.")
 
     if len(raw) > max_length:
         raise SqlValidationError(f"طول SQL بیش از حد مجاز است (حداکثر {max_length} کاراکتر).")
 
+    try:
+        lexical_sql(raw)
+    except UnsafeSqlError:
+        raise SqlValidationError("کامنت یا ساختار lexical نامعتبر است.", rule_code='LEXICAL_REJECTED') from None
     if ";" in raw:
-        raise SqlValidationError("کاراکتر «;» در SQL مجاز نیست.")
-
-    if "--" in raw or "/*" in raw or "*/" in raw:
-        raise SqlValidationError("کامنت در SQL مجاز نیست.")
+        raise SqlValidationError("کاراکتر «;» در SQL مجاز نیست.", rule_code='STATEMENT_SEPARATOR')
 
     match = _BLACKLIST.search(raw)
     if match:
@@ -367,7 +490,7 @@ def _validate_and_bound(
     try:
         statements = sqlglot.parse(raw, dialect="tsql")
     except Exception as exc:  # noqa: BLE001 - any parser failure is a rejection
-        raise SqlValidationError(f"SQL قابل تفسیر (parse) نیست: {exc}") from exc
+        raise SqlValidationError(f"SQL قابل تفسیر (parse) نیست: {exc}", rule_code='SQL_PARSE_REJECTED') from exc
 
     statements = [s for s in statements if s is not None]
     if len(statements) != 1:
@@ -380,33 +503,44 @@ def _validate_and_bound(
         )
 
     select = _select_root(tree)
+    if any(not isinstance(star.parent, exp.Count) for star in tree.find_all(exp.Star)):
+        raise SqlValidationError("ستاره فقط در COUNT(*) مجاز است.", rule_code='PROJECTION_STAR')
 
     # Any DML/DDL expression nested anywhere (e.g. inside a subquery that
     # sqlglot still parsed as a Select wrapper) is rejected defensively.
     forbidden_nodes = (
         exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Alter,
-        exp.Create, exp.Merge, exp.Command,
+        exp.Create, exp.Merge, exp.Command, exp.Into,
     )
     if any(select.find_all(*forbidden_nodes)):
         raise SqlValidationError("SQL شامل زیرعبارت غیرمجاز (DML/DDL) است.")
 
-    _validate_schema(tree)
+    try:
+        _validate_schema(tree, snapshot if snapshot is not None else _catalog.get_active_sources())
+    except (_catalog.CatalogConfigError, SqlValidationError):
+        raise
+    except Exception:
+        raise SqlValidationError("ساختار scope قابل بررسی نیست.") from None
     _validate_function_names(tree)
     _validate_date_functions(tree)
 
-    limit = select.args.get("limit")
-    has_star = _has_star(select)
-    has_agg = _has_bare_aggregate(select)
-
-    if has_star or (limit is None and not has_agg):
-        _inject_top(select, max_rows)
-    elif limit is not None:
-        try:
-            bound = int(limit.expression.this)
-        except (AttributeError, TypeError, ValueError):
-            bound = None
-        if bound is not None and bound > max_rows:
-            _inject_top(select, max_rows)
+    for scope in traverse_scope(tree):
+        current = scope.expression
+        if _has_star(current):
+            raise SqlValidationError("SELECT * و alias.* مجاز نیست.", rule_code='PROJECTION_STAR')
+        limit = current.args.get("limit")
+        if limit is not None:
+            value = limit.expression
+            if not isinstance(value, exp.Literal) or value.is_string or not str(value.this).isdigit() or int(value.this) <= 0 or limit.args.get("limit_options"):
+                raise SqlValidationError("TOP باید عدد صحیح مثبت و بدون PERCENT/TIES باشد.")
+            if int(value.this) > max_rows:
+                if current is not select:
+                    raise SqlValidationError("TOP زیرپرس‌وجو از سقف مجاز بیشتر است.")
+                _inject_top(current, max_rows)
+        elif current is select and not _has_bare_aggregate(current):
+            # A CTE feeding AVG/SUM/COUNT is computation, not a returned page.
+            # Injecting TOP there silently changes the aggregate's meaning.
+            _inject_top(current, max_rows)
 
     return tree.sql(dialect="tsql")
 
@@ -415,6 +549,7 @@ def validate_and_bound(
     sql: str,
     max_rows: int = DEFAULT_MAX_ROWS,
     max_length: int = DEFAULT_MAX_LENGTH,
+    *, snapshot: _catalog.ActiveSourcesSnapshot | None = None,
 ) -> str:
     """Validate SQL and log the pass/rejection outcome without user data.
 
@@ -424,7 +559,7 @@ def validate_and_bound(
     """
     logger.info("[SQL_AGENT_VALIDATOR] started sql_len=%d", len(sql or ""))
     try:
-        bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length)
+        bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length, snapshot=snapshot)
     except SqlValidationError as exc:
         # Stable class name only: messages embed table/column identifiers,
         # which must not reach ordinary logs (see function docstring).

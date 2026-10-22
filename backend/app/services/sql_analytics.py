@@ -194,6 +194,8 @@ class SqlAnalyticsService:
         session_id: str = "",
         start_date: str | None = None,
         end_date: str | None = None,
+        *,
+        deterministic_answer: bool = False,
     ) -> dict | None:
         """Run the full global-SQL analytics pipeline.
 
@@ -297,8 +299,11 @@ class SqlAnalyticsService:
         truncated = bool(result and result.get("truncated"))
         logger.info("[SQL] query_completed request_id=%s rows=%d duration_ms=%d truncated=%s", rid or "-", len(rows), exec_ms, truncated)
 
-        # Guard: never push a huge tabular blob to the answer model.
-        answer = self._generate_answer(question, columns, rows, truncated, provider, max_tokens, rid)
+        # Both answer paths consume masked rows; the opt-in path makes no answer-model call.
+        if deterministic_answer:
+            answer = _deterministic_answer(columns, rows, truncated)
+        else:
+            answer = self._generate_answer(question, columns, rows, truncated, provider, max_tokens, rid)
         logger.info("[SQL_ANALYTICS] answer_generated request_id=%s", rid or "-")
 
         meta = {
@@ -374,6 +379,32 @@ def _format_result(columns: list[str], rows: list[dict], truncated: bool) -> str
         lines.append("  " + ", ".join(parts))
     if truncated:
         lines.append("(result was truncated to the row limit)")
+    return "\n".join(lines)
+
+
+def _deterministic_answer(columns: list[str], rows: list[dict], truncated: bool) -> str:
+    """Display only the masked payload, with the same 50-row projection as table."""
+    def cell(value: Any) -> str:
+        if value is None:
+            return "NULL"
+        # Strings are JSON-quoted; numeric values keep their existing representation.
+        text = json.dumps(value, ensure_ascii=False) if isinstance(value, str) else str(value)
+        if not isinstance(value, str):
+            text = text.replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")
+        # No cell may close the code fence or introduce a physical line separator.
+        return text.replace("`", "\\u0060").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+    if not rows:
+        lines = ["پرس‌وجو با موفقیت اجرا شد؛ هیچ ردیفی در نتیجه نیست."]
+    else:
+        lines = ["نتیجهٔ پرس‌وجو:", "```text", "\t".join(cell(str(c)) for c in columns)]
+        for row in rows[:50]:
+            lines.append("\t".join(cell(row[c]) for c in columns))
+        lines.append("```")
+        if len(rows) > 50:
+            lines.append(f"برش نمایشی: 50 ردیف از {len(rows)} ردیف دریافت‌شده نمایش داده شد.")
+    if truncated:
+        lines.append("پرچم محدودشدن دریافت نتیجه فعال است؛ تعداد کل پایگاه داده از این نتیجه مشخص نیست.")
     return "\n".join(lines)
 
 

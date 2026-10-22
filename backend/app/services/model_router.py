@@ -71,6 +71,8 @@ class ModelRouter:
         if _DASHBOARD_PATTERN.search(q):
             return self._local_spec(q, False)
         if file_count >= 3 or _HEAVY_PATTERN.search(q):
+            if getattr(self._defaults, "pilot_mode", False):
+                return self._local_spec(q, False)
             return self._powerful_cloud()
         return "qwen2.5:14b"
 
@@ -86,7 +88,13 @@ class ModelRouter:
 
         Explicit model id wins. Otherwise resolve by provider_mode then auto.
         """
+        if provider_mode == 'gemini':
+            raise ValueError('Gemini فقط در مسیر صریح چت آزاد مجاز است.')
         if model_override:
+            if provider_mode == 'local' and getattr(self._defaults, 'pilot_dynamic_local_models', False):
+                if not self._registry.is_installed(model_override):
+                    raise ValueError('مدل انتخاب‌شده در سرویس متصل موجود نیست.')
+                return self._factory.create('local', model=model_override)
             spec = ModelCatalog.get(model_override)
             if spec is None:
                 # Not in the static catalog. Accept it if Ollama actually has it
@@ -111,12 +119,15 @@ class ModelRouter:
                 spec = ModelCatalog.require(auto_id)
 
         if spec.provider == "local":
-            provider = self._factory.create("local")
+            provider = self._factory.create("local", model=spec.id)
             # Ensure the resolved local model (vision / dashboard / text) is the
             # one actually used, not just the .env default.
             if hasattr(provider, "_with_model") and getattr(provider, "model", None) != spec.id:
                 return provider._with_model(spec.id)
             return provider
+
+        if getattr(self._defaults, "pilot_mode", False) and spec.provider != "local":
+            raise ValueError(f"Provider '{spec.provider}' is forbidden in pilot mode.")
 
         provider = self._factory.create(spec.provider)
         if hasattr(provider, "_with_model"):

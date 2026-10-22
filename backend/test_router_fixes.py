@@ -258,7 +258,7 @@ def test_semantic_routes() -> None:
 
 def test_opportunity_routes() -> None:
     """Standalone فرصت questions must reach the deterministic opportunity tools
-    BEFORE the ticket-content semantic fallback, with OPEN={1,2,5}/WON={3}."""
+    BEFORE the ticket-content semantic fallback, with OPEN={1,2}/WON={3}."""
     print("Opp) opportunity routing (count/list/status) + semantic guard")
     router = get_question_router()
 
@@ -273,7 +273,7 @@ def test_opportunity_routes() -> None:
 
     open_list = router.classify("فرصت‌های باز نیرو فراب")
     check("'فرصت‌های باز نیرو فراب' -> OPPORTUNITY_LIST_SQL", open_list.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
-    check("open statuses = {1,2,5}", (open_list.params or {}).get("statuses"), [1, 2, 5])
+    check("open statuses = {1,2}", (open_list.params or {}).get("statuses"), [1, 2])
 
     won_list = router.classify("فرصت‌های برنده نیرو فراب")
     check("'فرصت‌های برنده نیرو فراب' -> OPPORTUNITY_LIST_SQL", won_list.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
@@ -284,7 +284,7 @@ def test_opportunity_routes() -> None:
 
     open_count = router.classify("تعداد فرصت‌های باز نیرو فراب")
     check("'تعداد فرصت‌های باز نیرو فراب' -> OPPORTUNITY_COUNT_SQL", open_count.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
-    check("open count statuses = {1,2,5}", (open_count.params or {}).get("statuses"), [1, 2, 5])
+    check("open count statuses = {1,2}", (open_count.params or {}).get("statuses"), [1, 2])
 
     # Anti-collision: ticket questions keep their ticket routes.
     check("'نیرو فراب چند تیکت داره؟' stays ticket", route("نیرو فراب چند تیکت داره؟"), QuestionRoute.INCIDENT_OWNER_SQL)
@@ -783,7 +783,7 @@ def test_phase3_features() -> None:
     check_true("real CAS kept", "CAS-03729-J4M1M2" in cleaned, cleaned)
 
     # 3) single_value label: entity + field label.
-    sv = format_results("single_value", [{"columns": ["cnt"], "rows": [{"cnt": 756}], "truncated": False}], entity="مائده خراسانی")
+    sv = format_results("single_value", [{"columns": ["cnt"], "rows": [{"cnt": 756}], "truncated": False}], entity="مائده خراسانی", unit="تیکت")
     check("single_value labeled", sv, "مائده خراسانی: 756 تیکت")
     check("single_value unlabeled keeps نتیجه", format_results("single_value", [{"columns": ["cnt"], "rows": [{"cnt": 756}], "truncated": False}]), "نتیجه: 756")
 
@@ -881,17 +881,17 @@ def test_opportunity_multi_status_params() -> None:
 
     direct = router.classify("فرصت‌های باز و برنده")
     check("'فرصت‌های باز و برنده' -> LIST", direct.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
-    check("union codes", (direct.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("union codes", (direct.params or {}).get("statuses"), [1, 2, 3])
     check("canonicals", (direct.params or {}).get("status_canonicals"), ["open", "won"])
     check("no entity", (direct.params or {}).get("name"), None)
 
     count = router.classify("تعداد فرصت‌های باز و برنده")
     check("'تعداد ... باز و برنده' -> COUNT", count.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
-    check("count union codes", (count.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("count union codes", (count.params or {}).get("statuses"), [1, 2, 3])
 
     satin = router.classify("فرصت‌های باز و برنده ساتین")
     check("satin name", (satin.params or {}).get("name"), "ساتین")
-    check("satin codes", (satin.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("satin codes", (satin.params or {}).get("statuses"), [1, 2, 3])
 
     niroo = router.classify("فرصت‌های باز و برنده نیرو فراب")
     check("niroo name", (niroo.params or {}).get("name"), "نیرو فراب")
@@ -899,15 +899,15 @@ def test_opportunity_multi_status_params() -> None:
     for global_q in ("فرصت‌های باز و برنده در کل", "فرصت‌های باز و برنده در مجموع"):
         gdec = router.classify(global_q)
         check(f"{global_q[:22]} no entity", (gdec.params or {}).get("name"), None)
-        check(f"{global_q[:22]} codes", (gdec.params or {}).get("statuses"), [1, 2, 3, 5])
+        check(f"{global_q[:22]} codes", (gdec.params or {}).get("statuses"), [1, 2, 3])
 
     triple = router.classify("فرصت‌های باز و برنده و معلق ساتین")
-    check("triple codes dedup", (triple.params or {}).get("statuses"), [1, 2, 3, 5])
+    check("triple codes dedup", (triple.params or {}).get("statuses"), [1, 2, 3])
     check("triple canonicals", (triple.params or {}).get("status_canonicals"), ["onhold", "open", "won"])
     check("triple name", (triple.params or {}).get("name"), "ساتین")
 
     # Single-status behavior unchanged.
-    check("open stays [1,2,5]", (router.classify("فرصت‌های باز ساتین").params or {}).get("statuses"), [1, 2, 5])
+    check("open stays [1,2]", (router.classify("فرصت‌های باز ساتین").params or {}).get("statuses"), [1, 2])
     check("won stays [3]", (router.classify("فرصت‌های برنده ساتین").params or {}).get("statuses"), [3])
     check("onhold stays [2]", (router.classify("فرصت‌های معلق ساتین").params or {}).get("statuses"), [2])
     # Unknown status still honest, never a filter.
@@ -946,17 +946,17 @@ def test_opportunity_union_canonicals() -> None:
 
     single_open = plan("باز")
     check("open canonicals", list(single_open.canonical_statuses), ["open"])
-    check("open codes", list(single_open.status_codes), [1, 2, 5])
+    check("open codes", list(single_open.status_codes), [1, 2])
     single_won = plan("برنده")
     check("won canonicals", list(single_won.canonical_statuses), ["won"])
     check("won codes", list(single_won.status_codes), [3])
     open_won = plan("باز برنده")
     check("open+won canonicals", list(open_won.canonical_statuses), ["open", "won"])
-    check("open+won codes", list(open_won.status_codes), [1, 2, 3, 5])
+    check("open+won codes", list(open_won.status_codes), [1, 2, 3])
     check("open+won labels", open_won.display, "باز و برنده")
     open_onhold = plan("باز معلق")
     check("open+onhold canonicals", list(open_onhold.canonical_statuses), ["onhold", "open"])
-    check("open+onhold codes", list(open_onhold.status_codes), [1, 2, 5])
+    check("open+onhold codes", list(open_onhold.status_codes), [1, 2])
     check_true("open+onhold both labels", open_onhold.display == "معلق و باز", open_onhold.display)
     won_onhold = plan("برنده معلق")
     check("won+onhold canonicals", list(won_onhold.canonical_statuses), ["onhold", "won"])
@@ -964,7 +964,7 @@ def test_opportunity_union_canonicals() -> None:
     check("won+onhold labels", won_onhold.display, "معلق و برنده")
     triple = plan("باز برنده معلق")
     check("triple canonicals", list(triple.canonical_statuses), ["onhold", "open", "won"])
-    check("triple codes", list(triple.status_codes), [1, 2, 3, 5])
+    check("triple codes", list(triple.status_codes), [1, 2, 3])
     check_true("codes are ints", all(type(c) is int for c in triple.status_codes), triple.status_codes)
     check("codes sorted deduped", list(triple.status_codes), sorted(set(triple.status_codes)))
 
@@ -1011,17 +1011,20 @@ def test_opportunity_subject_variants() -> None:
     """Phase 3V/§10.10: subject spellings route identically; unsupported stays visible."""
     print("P3V) opportunity subject variants")
     router = get_question_router()
+    from app.sql_agent.catalog import load_catalog
+    statuses = load_catalog()['tables']['opportunity']['option_values']['StatusCode']['values']
+    check('installation metadata open state codes', sorted(v['value'] for v in statuses if v['state_value']==0), [1,2])
     for question in ("فرصت‌های باز", "فرصتهای باز"):
         decision = router.classify(question)
         check(f"{question[:20]} route", decision.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
-        check(f"{question[:20]} codes", (decision.params or {}).get("statuses"), [1, 2, 5])
+        check(f"{question[:20]} codes", (decision.params or {}).get("statuses"), [1, 2])
         check(f"{question[:20]} canonicals", (decision.params or {}).get("status_canonicals"), ["open"])
     for question, codes, canonicals in (
-        ("فرصت‌های در جریان", [1, 2, 5], ["open"]),
+        ("فرصت‌های در جریان", [1, 2], ["open"]),
         ("فرصت‌های متوقف", [2], ["onhold"]),
         ("فرصت‌های برنده", [3], ["won"]),
-        ("فرصت‌های باز و برنده", [1, 2, 3, 5], ["open", "won"]),
-        ("فرصت‌های در جریان و متوقف", [1, 2, 5], ["onhold", "open"]),
+        ("فرصت‌های باز و برنده", [1, 2, 3], ["open", "won"]),
+        ("فرصت‌های در جریان و متوقف", [1, 2], ["onhold", "open"]),
     ):
         decision = router.classify(question)
         check(f"{question[:24]} codes", (decision.params or {}).get("statuses"), codes)
@@ -1347,6 +1350,20 @@ def main() -> int:
         return 1
 
     print("\n" + "=" * 70)
+    # Exercise the real assertion collector and normal suite exit path.
+    if "--test-intentional-failure" in sys.argv:
+        sensitivity_label = "INTENTIONAL_SENSITIVITY_CHECK_FAILED"
+        failures_before = len(FAILURES)
+        check(sensitivity_label, "intentional-actual", "intentional-expected")
+        if (
+            len(FAILURES) == failures_before + 1
+            and FAILURES[-1] == sensitivity_label
+        ):
+            print(
+                "__INTENTIONAL_SENSITIVITY_WITNESS__: "
+                "router check() recorded intentional mismatch"
+            )
+
     print(f"ROUTER RUNNER SUMMARY (Suite: {suite.upper()})")
     print("=" * 70)
     print(f"Tests executed: {len(tests_to_run)} (selected: {selected}, deselected: {deselected})")
@@ -1383,8 +1400,4 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
-    if "--test-intentional-failure" in sys.argv:
-        print("__INTENTIONAL_SENSITIVITY_WITNESS__: forcing intentional router runner failure for child process test")
-        FAILURES.append("INTENTIONAL_SENSITIVITY_CHECK_FAILED")
-        sys.exit(1)
     raise SystemExit(main())

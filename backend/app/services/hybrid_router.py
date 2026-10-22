@@ -63,8 +63,14 @@ class HybridRouter:
         returns a per-model error at generation time that is surfaced cleanly.
         """
         mode = (mode or "auto").strip().lower()
+        if mode == 'gemini':
+            raise ValueError('Gemini فقط در مسیر صریح چت آزاد مجاز است؛ retrieval/SQL فعال نیست.')
+        from app.core.provider_policy import validate_provider_request
+        validate_provider_request(mode, model_override, self._settings)
         if model_override:
-            expected_provider = self._registry.resolve_provider(model_override)
+            expected_provider = ('local' if mode == 'local' and getattr(self._settings, 'pilot_dynamic_local_models', False)
+                                 and self._registry.is_installed(model_override)
+                                 else self._registry.resolve_provider(model_override))
             if expected_provider is None:
                 raise ValueError(f"provider/model تنظیم نشده است: {model_override}")
             if mode == "cloud" and expected_provider != "openai":

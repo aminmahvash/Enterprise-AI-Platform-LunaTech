@@ -705,7 +705,7 @@ def _is_plural_owner_request(question: str, domain: str) -> bool:
     return True
 
 
-def _definition_answer(question: str) -> str:
+def _definition_answer(question: str, *, snapshot=None) -> str:
     """Domain-aware table definition (no data query).
 
     Answers «X چیست؟» for the domain named in the question instead of
@@ -713,6 +713,30 @@ def _definition_answer(question: str) -> str:
     words (e.g. «تولید») from triggering the lead subject.
     """
     from app.services import crm_vocabulary
+
+    if snapshot is not None:
+        from app.services.question_router import _norm
+        from app.services.domain_registry import REGISTRY
+        q = _norm(question)
+        domain = next((key for key in ('incident','opportunity','lead')
+            if any(crm_vocabulary.contains_word(q,_norm(alias)) for alias in REGISTRY[key].aliases)), None)
+        concepts = {'incident':'اینسیدنت یا تیکت، پروندهٔ یک درخواست یا مسئلهٔ پشتیبانی در CRM است؛ توضیح مفهوم به معنی خواندن رکوردها نیست.',
+                    'opportunity':'فرصت فروش، یک موقعیت فروش در حال پیگیری در CRM است.',
+                    'lead':'سرنخ فروش، یک مشتری یا تقاضای بالقوه برای بررسی اولیه است.'}
+        if domain is None:
+            return 'نام جدول یا موجودیت موردنظر را مشخص کنید؛ توضیح ساختار می‌خواهید یا نمایش رکوردها؟'
+        answer = concepts[domain]
+        if any(w in q for w in ('جدول','ستون','ساختار','فیلد')):
+            spec = snapshot.sources.get(domain)
+            if spec is None or spec.get('metadata_status') != 'verified_visible_metadata':
+                return answer + '\nجزئیات ساختار این منبع در دامنهٔ فعال و تأییدشده در دسترس نیست.'
+            columns = spec.get('column_metadata', {})
+            verified = [c+': '+columns[c]['data_type'] for c in spec['columns']
+                        if columns.get(c,{}).get('data_type')]
+            answer += '\nمنبع در metadata تأییدشده: '+spec.get('schema','')+'.'+spec['physical_name']
+            answer += '\nستون‌های فعال دارای نوع تأییدشده: '+('، '.join(verified) or 'ثبت نشده')
+            answer += '\nاین توضیح ساختار است؛ رکورد CRM خوانده نشد.'
+        return answer
 
     qn = (question or "").replace("‌", " ")
     if crm_vocabulary.contains_word(qn, "لید") or "سرنخ" in qn:
@@ -1238,12 +1262,14 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
         QuestionRoute.INCIDENT_OWNER_COMPARE_SQL,
         QuestionRoute.CUSTOMER_COMPARE_SQL,
         QuestionRoute.COMPANY_COMPARE_SQL,
+        QuestionRoute.TASK_SQL,
     ):
         return
 
-    active_customer = ((ctx or {}).get("customer") or {}).get("name")
+    _raw_cust = (ctx or {}).get("customer")
+    active_customer = _raw_cust.get("name") if isinstance(_raw_cust, dict) else _raw_cust
     active_domain = (ctx or {}).get("active_domain")
-    if active_domain in ("opportunity", "lead"):
+    if active_domain in ("opportunity", "lead", "task"):
         return
     if decision.params and decision.params.get("name"):
         return
@@ -1308,6 +1334,35 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
 
 
 
+
+
+def _format_capabilities_answer(*, local_sql_only: bool = False) -> str:
+    if local_sql_only:
+        return (
+            "من دستیار فارسی CRM لوناتک هستم. در این اجرای محلی می‌توانید دربارهٔ منابع و ستون‌های مجاز "
+            "پرسش خواندنی بپرسید؛ مانند فهرست یا شمارش مشتریان، اشخاص، تیکت‌ها و اطلاعات فروش، در حد کاتالوگ فعال.\n\n"
+            "SQL پیش از اجرا اعتبارسنجی می‌شود و نتیجه محدود است. اگر داده یا تعریف لازم روشن نباشد، "
+            "سؤال روشن‌کننده یا خطا نمایش داده می‌شود. تعریف پاسخ‌نگرفته، مبنای تاریخ CRM و برخی روابط هنوز نیازمند تأییدند.\n\n"
+            "این معرفی، تأیید اتصال یا دسترسی رکوردی Dynamics نیست. تغییر داده و جست‌وجوی اسناد در این مسیر فعال نیست."
+        )
+    return (
+        "من دستیار هوشمند سازمانی لوناتک (LunaTech) برای ارتباط با سامانه مدیریت ارتباط با مشتری (CRM) هستم.\n\n"
+        "قابلیت‌های فعال و مجاز من شامل موارد زیر است:\n"
+        "۱. **تیکت‌ها و درخواست‌های پشتیبانی:** استعلام، پیگیری و گزارش‌گیری تیکت‌ها بر اساس مشتری، وضعیت (باز/بسته) و زمان ثبت.\n"
+        "۲. **پرونده ۳۶۰ درجه مشتریان:** استعلام اطلاعات شرکت‌ها، مدیران، سوابق تماس و قراردادهای فعال.\n"
+        "۳. **فعالیت‌ها و وظایف (Tasks):** استعلام تسک‌های جاری، پیگیری وظایف پرسنل بر اساس سررسید و مشتری مربوطه.\n"
+        "۴. **فرصت‌های فروش و سرنخ‌ها:** مشاهده سرنخ‌های جدید، پیشرفت فرصت‌های فروش و تحلیل وضعیت معاملات.\n"
+        "۵. **تحلیل‌های آماری و مقایسه‌ای:** آمار دوره‌ای تیکت‌ها، رتبه‌بندی مشتریان و مقایسه عملکرد کارشناسان.\n"
+        "۶. **پایگاه دانش و اسناد سازمانی:** جستجوی هوشمند در فایل‌ها و اسناد متنی بارگذاری‌شده در سیستم.\n\n"
+        "برای شروع می‌توانید نام یک شرکت (مثلاً «نیرو فراب»)، شماره تیکت، یا یک بازه زمانی را بپرسید."
+    )
+
+
+def _is_capability_question(question: str, decision: Any = None) -> bool:
+    if decision and getattr(decision, "reason", "") == "capability question":
+        return True
+    from app.services.question_router import _CAPABILITY_RE, _norm
+    return bool(_CAPABILITY_RE.search(_norm(question)))
 
 
 def _snapshot_scope_compatible(set_scope: str | None, current_scope: str | None) -> bool:
@@ -1653,7 +1708,25 @@ class SessionStore:
         self._locks: dict[str, threading.RLock] = {}
         self._versions: dict[str, int] = {}
         self._state_seqs: dict[str, int] = {}
+        self._owners: dict[str, tuple[str, str]] = {}
         self._meta_lock = threading.RLock()
+
+    def bind_session(self, session_id: str, org_id: str = "default_org", user_id: str = "default_user") -> None:
+        """Bind session to a specific organization and user principal."""
+        with self._meta_lock:
+            self._owners[session_id] = (str(org_id or "default_org"), str(user_id or "default_user"))
+
+    def get_owner(self, session_id: str) -> tuple[str, str] | None:
+        with self._meta_lock:
+            return self._owners.get(session_id)
+
+    def check_ownership(self, session_id: str, org_id: str, user_id: str) -> bool:
+        """Verify that session belongs to the given principal."""
+        with self._meta_lock:
+            owner = self._owners.get(session_id)
+            if owner is None:
+                return False
+            return owner == (str(org_id or "default_org"), str(user_id or "default_user"))
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -1784,6 +1857,10 @@ class ChatService:
         self._incident_sql_service = None
         self._sql_agent_service = None
 
+    @property
+    def session_store(self) -> SessionStore:
+        return self._sessions
+
     def _sql_analytics(self):
         """Lazy, memoized Global SQL Analytics service (database-wide questions)."""
         if self._sql_analytics_service is None:
@@ -1817,15 +1894,41 @@ class ChatService:
             self._sql_service = TableRagService(self._settings)
         return self._sql_service
 
-    def _resolve_range(self, question: str, date_filter: str | None, session_id: str, turn_version: int | None = None):
-        if date_filter is not None and turn_version is not None:
+    def _resolve_range(
+        self,
+        question: str,
+        date_filter: str | None,
+        session_id: str,
+        turn_version: int | None = None,
+        time_filter: Any = None,
+    ):
+        preset = date_filter
+        custom_start = None
+        custom_end = None
+        if time_filter is not None:
+            if hasattr(time_filter, "preset") and time_filter.preset:
+                preset = time_filter.preset
+            elif isinstance(time_filter, dict) and time_filter.get("preset"):
+                preset = time_filter["preset"]
+
+            if hasattr(time_filter, "start") and time_filter.start:
+                custom_start = time_filter.start
+            elif isinstance(time_filter, dict) and time_filter.get("start"):
+                custom_start = time_filter["start"]
+
+            if hasattr(time_filter, "end") and time_filter.end:
+                custom_end = time_filter.end
+            elif isinstance(time_filter, dict) and time_filter.get("end"):
+                custom_end = time_filter["end"]
+
+        if preset is not None and turn_version is not None:
             # Guarded persist: a stale turn must not overwrite a newer UI
             # selection. The read below always uses the current value.
-            self._sessions.set_date_filter_guarded(session_id, date_filter, turn_version)
-        elif date_filter is not None:
-            self._sessions.date_filter(session_id, date_filter)
+            self._sessions.set_date_filter_guarded(session_id, preset, turn_version)
+        elif preset is not None:
+            self._sessions.date_filter(session_id, preset)
         active = self._sessions.date_filter(session_id)
-        return timefilter.resolve_effective_range(question, active)
+        return timefilter.resolve_effective_range(question, active, custom_start=custom_start, custom_end=custom_end)
 
     @staticmethod
     def _rag_dates(effective_range) -> tuple[str | None, str | None]:
@@ -1964,7 +2067,8 @@ class ChatService:
         # Length-aware: "خلاصه" -> short, "کامل/جامع/با جزئیات" -> full,
         # cloud default -> short & direct, local default -> natural (never
         # pushed to truncate).
-        return self._SYSTEM_IDENTITY + "\n\n" + system_prompt(question, is_local)
+        return (self._SYSTEM_IDENTITY + "\nبه احوال‌پرسی، کوتاه و طبیعی به فارسی پاسخ بده. "
+                "بدون شاهد، ادعای اتصال موفق یا مشاهدهٔ داده‌های CRM نکن.\n\n" + system_prompt(question, is_local))
 
     def _file_system_prompt(self, question: str) -> str:
         return "دقیق و مستند به فایل پاسخ بده. " + system_prompt(question, is_local=False)
@@ -1993,6 +2097,20 @@ class ChatService:
                   "code": "provider_cancelled", "request_id": request_id or ""},
         )
 
+    def _free_cloud_answer(self,question,session_id,request_id,principal,model,cancel_event,
+                           file_ids=None,all_files=False,image_b64=None):
+        from app.providers.base import ModelServiceError
+        from app.services.cloud_chat import answer
+        if file_ids or all_files or image_b64:
+            raise ModelServiceError('CLOUD_CONTEXT_FORBIDDEN','چت آزاد ابری فقط پیام جاری را می‌پذیرد؛ فایل، تصویر و CRM ارسال نمی‌شوند.',400)
+        started=time.perf_counter()
+        response=answer(self._settings,principal,question,model,request_id,cancel_event)
+        return ChatResult(answer=response.content,kind='general',sources=[],session_id=session_id,
+            provider=response.provider,model=response.model,usage=response.usage,
+            elapsed_ms=int((time.perf_counter()-started)*1000),
+            meta={'route':'FREE_CLOUD_CHAT','status':'done','query_executed':False,
+                  'context_scope':'current_message_only','history_sent':False})
+
     def ask(
         self,
         question: str,
@@ -2007,6 +2125,8 @@ class ChatService:
         date_filter: str | None = None,
         history: list[dict[str, str]] | None = None,
         cancel_event=None,
+        principal=None,
+        time_filter=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -2020,13 +2140,18 @@ class ChatService:
         # a provided value is reused verbatim here. ``None`` (direct caller)
         # mints one fresh id. The shared "default" session no longer exists.
         session_id = resolve_service_session_id(session_id)
+        if provider_mode == 'gemini':
+            return self._free_cloud_answer(question,session_id,rid,principal,model_override,cancel_event,
+                                           file_ids,all_files,image_b64)
         # Accept one serialized turn: the version versions every structured
         # state write below, so stale concurrent completions are rejected.
         turn_version = self._sessions.begin_turn(session_id)
-        # Client-provided history (sent by the frontend per request) wins over
-        # the in-memory session store; both keep the server-side append-only
-        # behaviour for the current turn below.
-        history = self._normalize_client_history(history, 8) or self._trim_history(self._session_history(session_id))
+        # Server-side SessionStore is authoritative; client-provided history is ignored to prevent spoofing:
+        history = self._trim_history(self._session_history(session_id))
+        if getattr(principal, "sql_grant", None) is not None:
+            return self._personal_sql_answer(question, session_id, rid, principal, history,
+                                             provider_mode, model_override, cancel_event, date_filter, time_filter,
+                                             max_tokens=max_tokens, turn_version=turn_version)
         # Pending-clarification / failed-topic pre-route hook: ordinal
         # choices, confirmations and explicit overrides consume control state
         # before classification; anything else routes normally.
@@ -2042,7 +2167,7 @@ class ChatService:
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
         selected_ids = list(dict.fromkeys(selected_ids))
-        effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+        effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
         start_date, end_date = self._rag_dates(effective_range)
         logger.info("[CHAT] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
         if effective_range.needs_clarification:
@@ -2055,7 +2180,34 @@ class ChatService:
         if not has_image and not is_chat_only:
             from app.services.question_router import QuestionRoute, get_question_router
 
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+
+            is_task_intent = (
+                any(w in question for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks"))
+                or (_active_dom == "task" and not any(w in question for w in ("تیکت", "اینسیدنت", "فرصت", "سرنخ")))
+            )
+
+            # Task / Activity domain handling (Directive: Dedicated vertical slice)
+            if is_task_intent:
+                _task_res = self._answer_task(
+                    question=question,
+                    session_id=session_id,
+                    request_id=rid,
+                    turn_version=turn_version,
+                    provider_mode=provider_mode,
+                    model_override=model_override,
+                    principal=principal,
+                    effective_range=effective_range,
+                    time_filter=time_filter,
+                )
+                if _task_res is not None:
+                    _task_res.progress = stage_label("done")
+                    _task_res.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                    return _task_res
+
             route = get_question_router().classify(question, history=history).route
+
             # Compatible scope change («برای X چطور؟») after a table/360
             # answer reuses the previous operation/count/filters/ordering
             # with only the scope replaced. Validated inside the helper
@@ -2066,7 +2218,7 @@ class ChatService:
                 if _compat_rebuilt:
                     question = _compat_rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[CHAT] compatible rebuilt_len=%d route=%s", len(question), route.value)
             # Slot-filling: a short fragment («دیروز چی», «نیرو فراب چطور؟») after
@@ -2080,7 +2232,7 @@ class ChatService:
                 if rebuilt:
                     question = rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[CHAT] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
@@ -2233,6 +2385,26 @@ class ChatService:
                     _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
                     if _fp_res is not None and _fp_res.kind != "clarification":
                         return _fp_res
+
+                if _is_capability_question(question, decision):
+                    ans = _format_capabilities_answer()
+                    self._sessions.append(session_id, "user", question)
+                    self._sessions.append(session_id, "assistant", ans)
+                    return ChatResult(
+                        answer=ans,
+                        kind="general",
+                        sources=[],
+                        meta={
+                            "source_type": "capability",
+                            "query_executed": False,
+                            "category": "capabilities",
+                            "request_id": rid,
+                        },
+                        session_id=session_id,
+                        provider="system",
+                        model="catalog",
+                    )
+
                 ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
                 self._sessions.append(session_id, "user", question)
                 self._sessions.append(session_id, "assistant", ans)
@@ -2240,20 +2412,24 @@ class ChatService:
                     answer=ans,
                     kind="general",
                     sources=[],
-                    meta={"source_type": "general", "query_executed": False},
+                    meta={"source_type": "general", "query_executed": False, "request_id": rid},
                     session_id=session_id,
+                    provider="system",
+                    model="rule-based",
                 )
             elif route is QuestionRoute.SQL_AGENT:
                 if self._cancel_requested(cancel_event):
                     return self._cancelled_result(session_id, rid)
-                guard_result = self._guard_sql_agent_dispatch(question, session_id, rid)
+                snapshot, guard_result = self._sql_agent_sources(session_id, rid)
+                if guard_result is None:
+                    guard_result = self._guard_sql_agent_dispatch(question, session_id, rid, snapshot=snapshot)
                 if guard_result is not None:
                     return guard_result
                 direct_result = self._maybe_answer_sql_agent(
                     question, history, session_id, max_tokens=max_tokens,
                     provider_mode=provider_mode, model_override=model_override,
                     request_id=rid, effective_range=effective_range,
-                    cancel_event=cancel_event,
+                    cancel_event=cancel_event, snapshot=snapshot,
                 )
                 if self._cancel_requested(cancel_event):
                     return self._cancelled_result(session_id, rid)
@@ -2277,7 +2453,7 @@ class ChatService:
                 if effective_range.start and route not in (
                         QuestionRoute.INCIDENT_TICKET_SQL,
                         QuestionRoute.INCIDENT_FOLLOWUP_SQL,
-                ) and not direct_result.answer.endswith(effective_range.display()):
+                ) and (direct_result.meta or {}).get("source_type") != "sql_agent" and route is not QuestionRoute.SQL_AGENT and not direct_result.answer.endswith(effective_range.display()):
                     direct_result.answer = self._range_result(
                         direct_result.answer,
                         effective_range,
@@ -2391,6 +2567,248 @@ class ChatService:
         result.elapsed_ms = int((time.perf_counter() - started) * 1000)
         return result
 
+    def _answer_task(
+        self,
+        question: str,
+        session_id: str,
+        request_id: str = "",
+        turn_version: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        principal=None,
+        force_fail_model: bool = False,
+        effective_range=None,
+        time_filter=None,
+    ) -> ChatResult:
+        """Execute bounded CRM task query plan (Directive 3 & 4 & 5 & 6)."""
+        from app.services.crm_task_service import CrmTaskService
+        from app.services.structured_interpreter import (
+            StructuredQuestionInterpreter,
+            ModelInterpretationError,
+        )
+
+        # 0. Check conflicting time filter (textual vs UI intersection empty)
+        if effective_range is not None and getattr(effective_range, "empty", False):
+            return ChatResult(
+                answer="شرط زمانی متن با فیلتر انتخابی تناقض دارد و اشتراک آن‌ها تهی است.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": "crm_task",
+                    "query_executed": False,
+                    "reason": "conflicting_time_filters",
+                    "error_code": "conflicting_time_filters",
+                    "request_id": request_id,
+                },
+                session_id=session_id,
+            )
+
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        interpreter = StructuredQuestionInterpreter()
+
+        try:
+            plan = interpreter.interpret(
+                question,
+                session_context=ctx,
+                provider_mode=provider_mode,
+                model_override=model_override,
+                force_fail_model=force_fail_model,
+            )
+        except ModelInterpretationError as exc:
+            logger.warning("[TASK] Model interpretation failed: %s", exc)
+            return ChatResult(
+                answer="خطا در ارتباط با مدل هوش مصنوعی یا تفسیر ساختاریافته پرسش. لطفاً مجدداً تلاش کنید.",
+                kind="error",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": "crm_task",
+                    "query_executed": False,
+                    "reason": "model_interpretation_error",
+                    "error_detail": str(exc),
+                    "request_id": request_id,
+                },
+                session_id=session_id,
+            )
+
+        task_service = CrmTaskService()
+
+        # Resolve principal from session owner if missing
+        effective_principal = principal
+        if effective_principal is None:
+            owner = self._sessions.get_owner(session_id)
+            if owner:
+                from app.core.auth import Principal
+                effective_principal = Principal(user_id=owner[1], organization_id=owner[0], auth_source="session_owner")
+
+        # 1. Handle ordinal follow-up
+        if plan.operation == "ordinal":
+            try:
+                ord_idx = int(plan.reference or "1")
+            except (ValueError, TypeError):
+                ord_idx = 1
+            last_recs = ctx.get("last_records") or []
+            task = task_service.get_task_by_ordinal(ord_idx, last_recs, principal=effective_principal)
+            if not task:
+                return ChatResult(
+                    answer=f"مورد شماره {ord_idx} در نتایج قبلی یافت نشد یا دسترسی به آن مجاز نیست.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "crm_task", "query_executed": False, "reason": "ordinal_not_found", "request_id": request_id},
+                    session_id=session_id,
+                )
+            answer_text = task_service.format_task_detail_answer(task, ordinal_num=ord_idx)
+            table_data = {"columns": list(task.keys()), "rows": [task]}
+            meta_data = {
+                "source_type": "crm_task",
+                "query_executed": True,
+                "operation": "ordinal",
+                "ordinal": ord_idx,
+                "activity_id": task.get("activity_id"),
+                "customer": task.get("regarding_name"),
+                "mapping_id": task_service.mapping_id,
+                "mapping_version": task_service.mapping_version,
+                "catalog_version": task_service.catalog_version,
+                "request_id": request_id,
+            }
+            if turn_version is not None:
+                self._sessions.commit_context(session_id, {
+                    **ctx,
+                    "active_domain": "task",
+                    "customer": task.get("regarding_name"),
+                    "last_record": task,
+                    "last_plan": plan.to_dict(),
+                }, turn_version)
+            return ChatResult(
+                answer=answer_text,
+                kind="crm_task",
+                sources=[{"table": "ActivityPointerBase", "record_id": task.get("activity_id"), "type": "crm_task"}],
+                table=table_data,
+                meta=meta_data,
+                session_id=session_id,
+            )
+
+        # 2. Handle details follow-up (Directive: Step 4 in vertical chain)
+        if plan.operation == "details":
+            task = ctx.get("last_record")
+            if not task and ctx.get("last_records") and len(ctx["last_records"]) == 1:
+                task = ctx["last_records"][0]
+            if not task:
+                return ChatResult(
+                    answer="تسک مشخصی برای نمایش جزئیات انتخاب نشده است. لطفاً ابتدا یک تسک را از فهرست انتخاب کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "crm_task", "query_executed": False, "reason": "no_task_selected", "request_id": request_id},
+                    session_id=session_id,
+                )
+            # Re-verify tenant boundary
+            act_id = task.get("activity_id")
+            for fix in task_service._fixtures:
+                if fix.get("activity_id") == act_id:
+                    if effective_principal is not None and fix.get("org_id") != effective_principal.organization_id:
+                        return ChatResult(
+                            answer="دسترسی به این تسک مجاز نیست.",
+                            kind="clarification",
+                            sources=[],
+                            table={"columns": [], "rows": []},
+                            meta={"source_type": "crm_task", "query_executed": False, "reason": "unauthorized", "request_id": request_id},
+                            session_id=session_id,
+                        )
+                    break
+            answer_text = task_service.format_task_detail_answer(task)
+            table_data = {"columns": list(task.keys()), "rows": [task]}
+            meta_data = {
+                "source_type": "crm_task",
+                "query_executed": True,
+                "operation": "details",
+                "activity_id": task.get("activity_id"),
+                "customer": task.get("regarding_name"),
+                "mapping_id": task_service.mapping_id,
+                "mapping_version": task_service.mapping_version,
+                "catalog_version": task_service.catalog_version,
+                "request_id": request_id,
+            }
+            return ChatResult(
+                answer=answer_text,
+                kind="crm_task",
+                sources=[{"table": "ActivityPointerBase", "record_id": task.get("activity_id"), "type": "crm_task"}],
+                table=table_data,
+                meta=meta_data,
+                session_id=session_id,
+            )
+
+        # 3. Handle list / query
+        status_filter = plan.filters.get("status")
+        customer = plan.scope or ctx.get("customer")
+
+        # Time filtering
+        start_date = None
+        end_date = None
+        date_field = getattr(time_filter, "field", None) if time_filter else None
+        if effective_range is not None:
+            start_date = effective_range.start_iso
+            end_date = effective_range.end_iso
+
+        records = task_service.list_tasks(
+            customer_name=customer,
+            status=status_filter,
+            limit=5,
+            sort=plan.sort,
+            principal=effective_principal,
+            start_date=start_date,
+            end_date=end_date,
+            date_field=date_field,
+        )
+
+        answer_text = task_service.format_task_list_answer(customer, records, status_filter=status_filter)
+        cols = list(records[0].keys()) if records else []
+        table_data = {"columns": cols, "rows": records}
+        meta_data = {
+            "source_type": "crm_task",
+            "query_executed": True,
+            "operation": "list",
+            "customer": customer,
+            "status_filter": status_filter,
+            "total_count": len(records),
+            "mapping_id": task_service.mapping_id,
+            "mapping_version": task_service.mapping_version,
+            "catalog_version": task_service.catalog_version,
+            "request_id": request_id,
+        }
+        if len(records) == 0:
+            meta_data["reason"] = "no_records_found"
+
+        if effective_range and (effective_range.start or effective_range.label):
+            meta_data["effective_time_filter"] = {
+                "requested_preset": getattr(time_filter, "preset", None) if time_filter else None,
+                "effective_start": f"{effective_range.start_iso}T00:00:00+03:30" if effective_range.start_iso else None,
+                "effective_end": f"{effective_range.end_iso}T00:00:00+03:30" if effective_range.end_iso else None,
+                "date_field": "CreatedOn" if (date_field or "").lower() in ("created_on", "createdon") else "ScheduledEnd",
+                "status": "applied",
+                "label": effective_range.label or "",
+            }
+
+        if turn_version is not None:
+            self._sessions.commit_context(session_id, {
+                **ctx,
+                "active_domain": "task",
+                "customer": customer,
+                "last_records": records,
+                "last_plan": plan.to_dict(),
+            }, turn_version)
+
+        return ChatResult(
+            answer=answer_text,
+            kind="crm_task",
+            sources=[{"table": "ActivityPointerBase", "record_id": r["activity_id"], "type": "crm_task"} for r in records],
+            table=table_data,
+            meta=meta_data,
+            session_id=session_id,
+        )
+
     def _answer_general(
         self,
         question: str,
@@ -2401,6 +2819,7 @@ class ChatService:
         model_override: str | None = None,
         image_b64: str | None = None,
         file_count: int = 0,
+        request_id: str = '',
     ) -> ChatResult:
         provider = self._router.get_selected_provider(
             provider_mode, TaskCategory.DEFAULT,
@@ -2418,6 +2837,8 @@ class ChatService:
             })
         else:
             messages.append({"role": "user", "content": question})
+        from app.sql_agent.trace import event
+        event(request_id,'llm_called',stage='general_response')
         response = self._chat_with_image(
             provider, messages, image_b64, max_tokens=max_tokens,
             system=self._general_system_prompt(question, is_local=(getattr(provider, "name", "") == "local")),
@@ -2507,6 +2928,7 @@ class ChatService:
                 session_id=session_id,
                 start_date=effective_range.start_iso if effective_range else None,
                 end_date=effective_range.end_iso if effective_range else None,
+                deterministic_answer=decision.route is QuestionRoute.GLOBAL_SQL_ANALYTICS,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("[SQL_ANALYTICS] global pipeline failed request_id=%s %s", rid or "-", exc)
@@ -2628,6 +3050,7 @@ class ChatService:
         session_id: str = "",
         route_val: str = "",
         source_type: str = "incident_sql",
+        *, snapshot=None, request_id='',
     ) -> tuple[bool, str | None, str | None, int | None, ChatResult | None]:
         """Strict canonical customer resolver allowlist.
 
@@ -2655,10 +3078,23 @@ class ChatService:
             return False, None, None, None, res
 
         try:
-            from app.services.company_360 import Company360Service
-            outcome = Company360Service(self._settings).resolve_account_canonical(cand_name)
+            if snapshot is not None and snapshot.access_grant is not None:
+                # The local operator must never fall back to the legacy admin
+                # connection or global discovery caches. Exact bounded lookup;
+                # an unknown/duplicate name clarifies instead of guessing.
+                from app.sql_agent.executor import CatalogIncidentSqlService
+                service = CatalogIncidentSqlService(self._settings, snapshot, self._sql_agent()._executor, request_id)
+                _, qualified, _ = service._mapping('account')
+                rows, _ = service._execute(
+                    f'SELECT TOP 2 AccountId AS account_id, Name AS name FROM {qualified} WHERE Name=? ORDER BY AccountId',
+                    [cand_name], 'account', 2)
+                outcome = {'status':'unique' if len(rows)==1 else ('ambiguous' if rows else 'none'),
+                           'account':rows[0] if len(rows)==1 else None, 'alternatives':rows}
+            else:
+                from app.services.company_360 import Company360Service
+                outcome = Company360Service(self._settings).resolve_account_canonical(cand_name)
         except Exception as exc:
-            logger.warning("Canonical resolution failed for %r: %s", cand_name, exc)
+            logger.warning("Canonical resolution failed session_id=%s exc_type=%s", session_id or "-", type(exc).__name__)
             res = ChatResult(
                 answer=f"امکان دسترسی به اطلاعات مشتری «{cand_name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
                 kind="incident_sql_unavailable",
@@ -2756,11 +3192,395 @@ class ChatService:
         )
         return False, None, None, None, res
 
+    def _personal_sql_answer(self, question, session_id, rid, principal, history,
+                             provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
+                             *, max_tokens=None, turn_version=None):
+        from app.sql_agent.trace import event, measured_request
+        with measured_request(rid) as counts:
+            result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
+                provider_mode,model_override,cancel_event,date_filter,time_filter,
+                max_tokens=max_tokens,turn_version=turn_version)
+        rows = (result.table or {}).get('rows') or []
+        result.meta = {**(result.meta or {}),'response_row_count':len(rows),
+                       'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads']}
+        event(rid,'response_contract',route=result.meta.get('route'),intent=result.meta.get('intent'),
+              status=result.meta.get('status'),response_rows=len(rows),
+              executor_rows=result.meta.get('row_count'),truncated=result.meta.get('truncated',False),
+              summary_source='formatter' if result.meta.get('source_type')=='sql_agent' and result.meta.get('status')=='done' else 'server_handler',
+              context_status=result.meta.get('context_status'))
+        event(rid,'dispatch_outcome',route=result.meta.get('route'),reason=result.meta.get('reason'),
+              response_source=result.meta.get('response_source'),llm_calls=counts['llm_calls'],
+              data_reads=counts['data_reads'],reference_entity=result.meta.get('reference_entity'))
+        return result
+
+    def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
+                             provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
+                             *, max_tokens=None, turn_version=None):
+        """Reuse dialogue routing; CRM data stays on the protected SQL agent."""
+        from app.services.question_router import get_question_router, QuestionRoute
+
+        if self._cancel_requested(cancel_event):
+            return self._cancelled_result(session_id, rid)
+        decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
+        from app.sql_agent.trace import event, fingerprint
+        from app.services.question_router import reference_question_kind, _norm
+        context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        reference = context.get('last_record') or {}
+        event(rid, 'semantic_context', session_hash=fingerprint(session_id), input_hash=fingerprint(question),
+              normalized_hash=fingerprint(_norm(question)), reference_present=bool(reference.get('id')),
+              reference_entity=reference.get('entity'), reference_hash=fingerprint(reference.get('id')) if reference.get('id') else None,
+              reference_request_id=reference.get('source_request_id'))
+        event(rid, 'selected_route', route=decision.route.value, reason=decision.reason)
+        logger.info("[CHAT] local_dispatch request_id=%s classifier_route=%s",
+                    rid or "-", decision.route.value)
+        requested_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
+        reference_kind = reference_question_kind(question)
+        if decision.route is QuestionRoute.CLARIFY and reference_kind is None:
+            return ChatResult(
+                answer="لطفاً مشخص کنید چه اطلاعاتی از کدام بخش CRM می‌خواهید و چه فیلتری مدنظر است.",
+                kind="clarification", sources=[], session_id=session_id, provider='system', model='',
+                meta={"source_type": "general", "route": "CLARIFY", "status": "clarify",
+                      "query_executed": False, "request_id": rid, "requested_model": requested_model})
+        if decision.route is QuestionRoute.GENERAL and reference_kind is None:
+            if decision.reason in ('greeting','wellbeing') or _is_capability_question(question, decision):
+                greeting = decision.reason in ('greeting','wellbeing')
+                answer = ("ممنون، آماده‌ام کمک کنم. می‌توانید دربارهٔ اطلاعات مجاز CRM سؤال بپرسید."
+                          if decision.reason=='wellbeing' else
+                          "سلام! من دستیار فارسی CRM لوناتک هستم. سؤال خود را دربارهٔ اطلاعات مجاز CRM بپرسید."
+                          if greeting else _format_capabilities_answer(local_sql_only=True))
+                self._sessions.append(session_id, "user", question)
+                self._sessions.append(session_id, "assistant", answer)
+                result = ChatResult(answer=answer, kind="general", sources=[], session_id=session_id,
+                                    provider="system", model="catalog", meta={"category": decision.reason if greeting else "capabilities"})
+            else:
+                result = self._answer_general(
+                    question, history, session_id, max_tokens=self._max_tokens_for_question(question, max_tokens),
+                    provider_mode=provider_mode, model_override=model_override, request_id=rid)
+            result.meta = {**(result.meta or {}), "source_type": "general", "route": "GENERAL",
+                           "status": "done", "query_executed": False, "request_id": rid,
+                           "requested_model": requested_model}
+            event(rid, 'response_source', source='system' if result.provider=='system' else 'general_model')
+            return result
+        # Do not enable the router's legacy SQL/Task/RAG handlers for this identity.
+        snapshot, blocked = self._sql_agent_sources(
+            session_id, rid, access_grant=principal.sql_grant)
+        if blocked is not None:
+            return blocked
+        if decision.route in (QuestionRoute.DEFINITION, QuestionRoute.SCHEMA_OVERVIEW):
+            answer = _definition_answer(question, snapshot=snapshot)
+            return ChatResult(answer=answer, kind='definition', sources=[], session_id=session_id,
+                provider='system', model='catalog', meta={'source_type':'definition','route':decision.route.value,
+                    'intent':'DEFINITION','status':'done','query_executed':False,'request_id':rid})
+        if reference_kind is not None:
+            return self._personal_record_followup(reference_kind, reference, snapshot, session_id, rid,
+                                                  question=question, cancel_event=cancel_event)
+        from app.sql_agent.trace import event, fingerprint
+        from app.services.question_router import _norm
+        prepared = get_question_router().match_prepared(question, decision)
+        event(rid, 'template_match' if prepared else 'template_miss',
+              template_id=prepared['template_id'] if prepared else None,
+              selected_route=decision.route.value, input_hash=fingerprint(question), normalized_hash=fingerprint(_norm(question)))
+        req_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
+        def clarify(message):
+            return ChatResult(answer=message, kind="clarification", sources=[], session_id=session_id,
+                              meta={"source_type": "sql_agent", "status": "clarify",
+                                    "query_executed": False, "request_id": rid,
+                                    "provider": "system", "model": "", "requested_model": req_model},
+                              provider="system", model="")
+        count_scope = get_question_router().incident_count_scope(question, decision)
+        if count_scope:
+            role = count_scope['role']
+            if role == 'ambiguous':
+                result = clarify('منظورتان تیکت‌های این نام به‌عنوان مشتری است یا به‌عنوان مالک تیکت؟ لطفاً نقش را صریح مشخص کنید؛ هیچ پرس‌وجویی اجرا نشد.')
+                reason = 'count_role_ambiguous'
+            elif role == 'owner':
+                result = clarify('شمارش بر اساس مالک به نگاشت تأییدشدهٔ هویت و مالک CRM نیاز دارد؛ این مسیر هنوز فعال نیست و شمارش مشتری یا کل جایگزین نشد.')
+                result.meta['status'] = 'unsupported'
+                reason = 'owner_count_unverified'
+            elif not count_scope['eligible']:
+                result = clarify('نام مشتری و شرط‌های این درخواست در قالب محدود شمارش مشتری قابل پوشش نیستند؛ نام و نقش را روشن کنید. هیچ شرطی حذف و هیچ شمارش کلی اجرا نشد.')
+                result.meta['status'] = 'unsupported'
+                reason = 'customer_count_filter_unsupported'
+            else:
+                result = None
+            if result is not None:
+                result.meta.update(route='CLARIFY', reason=reason, source_type='structured_request',
+                                   response_source='policy', sql_agent_invoked=False)
+                event(rid, 'count_scope_rejected', role=role, reason=reason)
+                return result
+        # The legacy classifier also calls qualified/named latest questions
+        # "candidate". A template miss is not permission to forget that scope
+        # in generation. Only unscoped, supported requests may proceed below.
+        candidate = (decision.params or {}).get('name') or ''
+        if (prepared is None and decision.route is QuestionRoute.INCIDENT_LATEST_ENTITY_SQL
+                and candidate.split() and candidate.split()[0] not in ('با','بدون','دارای','که','در','از','تا','برای')):
+            result = clarify('این پرسش هم مرجع نام‌دار و هم شرطی خارج از الگوی قطعی دارد. حفظ شناسه و تمام شرط‌ها در مسیر مولد این حالت هنوز پشتیبانی نشده است؛ نام کامل و نوع مرجع مشتری را روشن کنید. هیچ فیلتر حذف و هیچ فهرست عمومی جایگزین نشد.')
+            result.meta.update(source_type='structured_request',response_source='policy',route='CLARIFY',
+                               intent='CLARIFY',status='unsupported',reason='customer_scope_unproven',sql_agent_invoked=False)
+            return result
+        if any(word in question for word in ("پاسخ نگرفته", "پاسخ‌نگرفته", "بی پاسخ", "بی‌پاسخ")):
+            return clarify("محل و معیار پاسخ واقعی در CRM هنوز تأیید نشده است؛ فعلاً می‌توان تیکت‌ها را با وضعیت و اولویت ثبت‌شده فهرست کرد.")
+        if any(word in question for word in ("همین", "این‌ها", "اینها", "این تیکت", "این سرنخ")):
+            return clarify("پیگیری روی مجموعهٔ قبلی هنوز به شناسه‌های نتیجه مقید نشده است؛ لطفاً سؤال مستقل با فیلتر صریح بپرسید. هیچ پرس‌وجوی تازه‌ای اجرا نشد.")
+        lead_options=snapshot.sources.get('lead', {}).get('option_values', {})
+        if ("سرنخ" in question and ("تبدیل" in question or ("باز" in question and 'StateCode' not in lead_options))):
+            return clarify("معنای وضعیت باز و معیار تبدیل سرنخ در این نصب هنوز تأیید نشده است؛ فهرست سرنخ با کدهای وضعیت ثبت‌شده قابل درخواست است.")
+        from app.services.timefilter import resolve_effective_range, EffectiveRange
+        effective_range = resolve_effective_range(question, date_filter,
+            custom_start=getattr(time_filter, 'start', None), custom_end=getattr(time_filter, 'end', None),
+            week_start=getattr(principal, 'week_start', 5))
+        if effective_range.needs_clarification:
+            return clarify('بازهٔ زمانی مشخص نیست؛ تاریخ شروع و پایان یا یک بازهٔ مشخص را بیان کنید. هیچ پرس‌وجویی اجرا نشد.')
+        selected_date = date_filter not in (None, '', 'all') or (
+            time_filter is not None and (getattr(time_filter,'start',None) or getattr(time_filter,'end',None)
+                or getattr(time_filter,'preset','all') not in (None,'all')))
+        if effective_range.start or selected_date:
+            relevant = ([snapshot.sources[prepared['domain']]] if prepared and prepared['domain'] in snapshot.sources
+                        else [s for s in snapshot.sources.values() if 'CreatedOn' in s['columns']])
+            if (not effective_range.start or not relevant or
+                    any(s.get('crm_semantics', {}).get('timezone') != 'UTC' for s in relevant) or
+                    getattr(time_filter, 'field', None) not in (None, '', 'created_on')):
+                result = clarify(f"{effective_range.display() or 'فیلتر زمانی پنل انتخاب شده است'}؛ منطقهٔ نمایش Asia/Tehran؛ شروع هفته={getattr(principal, 'week_start', 5)} (دوشنبه=۰، شنبه=۵). "
+                                 "مبنای ذخیرهٔ تاریخ CRM یا فیلد تاریخ هنوز تأیید نشده است؛ فیلتر حذف نشد و هیچ پرس‌وجویی اجرا نشد.")
+                result.meta.update(template_id=prepared['template_id'] if prepared else None, reason='date_configuration_unverified')
+                return result
+            from datetime import datetime, timezone
+            from zoneinfo import ZoneInfo
+            def utc_boundary(day):
+                return datetime.combine(day, datetime.min.time(), ZoneInfo('Asia/Tehran')).astimezone(timezone.utc).replace(tzinfo=None)
+            effective_range = EffectiveRange(utc_boundary(effective_range.start), utc_boundary(effective_range.end), effective_range.label, explicit=True)
+        if prepared is not None:
+            result = self._prepared_sql_answer(prepared, snapshot, question, session_id, rid, effective_range, cancel_event)
+            result.meta['context_status'] = self._commit_conversation_context(
+                session_id, result, turn_version, source_snapshot=snapshot)
+            return result
+        event(rid, 'sql_agent_dispatch', selected_route='SQL_AGENT')
+        result = self._maybe_answer_sql_agent(
+            question, history, session_id, provider_mode="local",
+            model_override=model_override or self._settings.ollama_model, request_id=rid, cancel_event=cancel_event,
+            snapshot=snapshot, effective_range=effective_range)
+        result = result or clarify("لطفاً منبع، اطلاعات و فیلتر موردنظر CRM را روشن‌تر مشخص کنید. جست‌وجوی اسناد در این مسیر فعال نیست.")
+        result.meta = {**(result.meta or {}), "route": "SQL_AGENT", "classifier_route": decision.route.value}
+        result.meta['context_status'] = self._commit_conversation_context(
+            session_id, result, turn_version, source_snapshot=snapshot)
+        return result
+
+    def _personal_record_followup(self, kind, reference, snapshot, session_id, rid, *, question='', cancel_event=None):
+        """No text-history identity, unscoped SQL or guessed reply relationship."""
+        from app.sql_agent.trace import event, fingerprint
+        from app.sql_agent.catalog import require_pilot_data_access
+        from app.services.incident_sql import normalize_canonical_guid
+        require_pilot_data_access(snapshot)
+        meta = {'source_type':'record_context','response_source':'record_context',
+                'route':'INCIDENT_FOLLOWUP_SQL','status':'clarify','intent':'CLARIFY',
+                'query_executed':False,'request_id':rid,'llm_calls':0,'data_reads':0}
+        source = snapshot.sources.get(reference.get('entity'))
+        record_id = normalize_canonical_guid(reference.get('id')) if reference.get('id') else None
+        if not record_id or reference.get('entity') != 'incident':
+            reason, answer = 'reference_missing', 'تیکت مرجع مشخص نیست؛ ابتدا یک تیکت مشخص را نمایش دهید یا شناسهٔ آن را بیان کنید.'
+        elif (source is None or source.get('id_column') not in source['columns']
+                or reference.get('catalog_version') != snapshot.catalog_version):
+            reason, answer = 'reference_not_authorized', 'منبع یا ستون شناسهٔ تیکت مرجع در دامنهٔ مجاز این درخواست فعال نیست؛ هیچ رکوردی خوانده نشد.'
+        else:
+            meta.update(reference_entity='incident', reference_hash=fingerprint(record_id),
+                        reference_request_id=reference.get('source_request_id'))
+            if kind == 'reply':
+                # Existing catalog explicitly disables both possible parent
+                # edges; Email is metadata-only. A note is not proof of reply.
+                reason, answer = 'reply_source_unverified', 'مرجع، همان تیکت نمایش‌داده‌شدهٔ قبلی است. منبع و معیار «پاسخ به مشتری» در این نصب تأیید نشده است؛ یادداشت داخلی یا فعالیت تکمیل‌شده را پاسخ قطعی نمی‌دانم. هیچ خواندنی برای پاسخ انجام نشد.'
+                meta['status'] = 'unsupported'
+            elif kind == 'manager':
+                reason, answer = 'manager_ambiguous', 'منظورتان مسئول این تیکت است یا مدیر مشتری؟ مرجع همان تیکت قبلی باقی می‌ماند؛ مسئول فعلی، مدیر تاریخی محسوب نمی‌شود.'
+            elif kind in ('explain','record'):
+                # Only fields with proven projection lineage were committed.
+                # Recheck today's selection; old permission is not a new grant.
+                fields = {c:v for c,v in (reference.get('fields') or {}).items() if c in source['columns']}
+                labels = {'TicketNumber':'شمارهٔ تیکت','Title':'عنوان','Description':'شرح ثبت‌شده',
+                          'CreatedOn':'زمان ثبت (مبنای ذخیره تأیید نشده)'}
+                lines = [label+': '+str(fields[col]) for col,label in labels.items() if fields.get(col) is not None]
+                if fields.get('Description') is None:
+                    lines.append('شرح مسئله در نتیجهٔ مرجع موجود نیست یا در این درخواست مجاز نیست؛ از عنوان استنتاج نشد.')
+                lines.append('منشأ: نتیجهٔ همان درخواست قبلی؛ زمان دریافت: '+str(reference.get('observed_at') or 'ثبت نشده')+'. این بازخوانی وضعیت فعلی نیست.')
+                reason, answer = 'reference_explained', '\n'.join(lines)
+                meta.update(status='done',intent='CONTEXT')
+            elif kind in ('status','owner'):
+                from app.sql_agent.executor import CatalogIncidentSqlService
+                selected = [c for c in (('StateCode','StatusCode') if kind=='status' else ('OwnerId','OwnerIdName')) if c in source['columns']]
+                if not selected:
+                    reason, answer = 'reference_field_not_active', 'ستون موردنیاز برای این تیکت در دامنهٔ فعال نیست؛ مرجع تیکت حفظ شد و فهرست عمومی خوانده نشد.'
+                    meta['status'] = 'unsupported'
+                else:
+                    try:
+                        if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
+                        service = CatalogIncidentSqlService(self._settings,snapshot,self._sql_agent()._executor,rid)
+                        rows, details = service.incident_record(record_id,selected)
+                        if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
+                        # Guard again before publishing after an awaited read.
+                        require_pilot_data_access(snapshot)
+                        reason = 'reference_read' if rows else 'reference_not_found'
+                        lines = []
+                        for col in selected:
+                            if not rows: break
+                            value = rows[0].get(col)
+                            if col in ('StateCode','StatusCode'):
+                                info = source.get('option_values',{}).get(col,{})
+                                label = next((v['label'] for v in info.get('values',()) if v['value']==value),None) if info.get('status')=='observed_metadata_unambiguous' else None
+                                name = 'وضعیت کلی' if col=='StateCode' else 'دلیل وضعیت'
+                                lines.append(f'{name} ({col}): '+('NULL (ثبت نشده)' if value is None else str(value))+(' — '+label if label else '؛ برچسب معتبر در کاتالوگ موجود نیست.'))
+                            else:
+                                lines.append(('شناسهٔ مالک فعلی' if col=='OwnerId' else 'نام ثبت‌شدهٔ مالک فعلی')+': '+('NULL' if value is None else str(value)))
+                        if kind=='owner' and rows:
+                            lines.append('نوع مالک (کاربر یا تیم) و مسئول تاریخی از این فیلدها احراز نشده است.')
+                        from datetime import datetime, timezone
+                        observed = datetime.now(timezone.utc).isoformat()
+                        answer = '\n'.join(lines)+f'\nمنشأ: خواندن تازهٔ همان شناسهٔ تیکت، زمان UTC: {observed}.' if rows else 'خواندن موفق بود؛ تیکت مرجع در دامنهٔ مجاز این درخواست یافت نشد.'
+                        meta.update(details,source_type='prepared_sql',response_source='prepared_sql',
+                            template_id='INCIDENT_REFERENCE_'+kind.upper(),status='done',intent='DATA',
+                            row_count=len(rows),data_reads=1,observed_at=observed,reason=reason)
+                        # This projection is narrower than the original record;
+                        # retain the reference and original explanation fields.
+                        self._sessions.append(session_id,'user',question)
+                        self._sessions.append(session_id,'assistant',answer)
+                        return ChatResult(answer=answer,kind='prepared_sql',sources=[],session_id=session_id,
+                            table={'columns':list(rows[0]) if rows else [],'rows':rows},meta=meta,provider='system',model='template')
+                    except Exception:
+                        reason, answer = 'structured_execution_failed', 'خواندن تیکت مرجع انجام نشد؛ خطای مجوز، اتصال یا مهلت اجرا را بررسی کنید. نتیجهٔ قبلی جایگزین وضعیت فعلی نشد.'
+                        meta.update(status='execution_failed',intent='DATA',source_type='prepared_sql',data_reads=1)
+            else:
+                reason, answer = 'reference_field_unresolved', 'تیکت مرجع مشخص است؛ ویژگی موردنظر باید از یک مسیر خواندنِ مقید به همان شناسه بررسی شود. در این مسیر هنوز پشتیبانی نشده و فهرست عمومی جایگزین نشد.'
+        meta['reason'] = reason
+        event(rid,'reference_resolution', reason=reason, reference_entity=meta.get('reference_entity'),
+              reference_hash=meta.get('reference_hash'), reference_request_id=meta.get('reference_request_id'))
+        if meta['status']=='done':
+            self._sessions.append(session_id,'user',question)
+            self._sessions.append(session_id,'assistant',answer)
+        return ChatResult(answer=answer,kind='record_context' if meta['status']=='done' else 'clarification',sources=[],session_id=session_id,
+                          meta=meta,provider='system',model='catalog')
+
+    def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event):
+        """Existing prepared builders with request-local authorization/validation."""
+        from app.sql_agent.executor import CatalogIncidentSqlService
+        from app.sql_agent.trace import event
+        from app.sql_agent.catalog import CatalogConfigError, SqlAccessDenied
+        from app.sql_agent.validator import SqlValidationError
+        meta = {'source_type':'prepared_sql', 'response_source':'prepared_sql', 'route':match['template_id'],
+                'template_id':match['template_id'], 'entity':match['domain'], 'intent':'DATA',
+                'answer_type':'count' if match['method'].startswith('count') else 'list',
+                'request_id':rid, 'query_executed':False, 'status_codes':list(match['statuses']),
+                'catalog_version':snapshot.catalog_version, 'sql_agent_invoked':False}
+        event(rid, 'prepared_handler_entered', template_id=match['template_id'], entity=match['domain'])
+        try:
+            if self._cancel_requested(cancel_event): return self._cancelled_result(session_id, rid)
+            spec = snapshot.sources.get(match['domain'])
+            if spec is None: raise CatalogConfigError('این داده در این نصب فعال نیست.')
+            if match['method']=='latest_incidents' and 'CreatedOn' not in spec['columns']:
+                raise CatalogConfigError('ستون تاریخ ثبت در این نصب فعال نیست.')
+            statuses = list(match['statuses'])
+            if statuses:
+                info = spec.get('option_values', {}).get('StatusCode', {})
+                verified = {v['value'] for v in info.get('values', ())}
+                if info.get('status') != 'observed_metadata_unambiguous' or not set(statuses) <= verified:
+                    raise CatalogConfigError('معنای وضعیت این قالب در metadata نصب تأیید نشده است.')
+            service = CatalogIncidentSqlService(self._settings, snapshot, self._sql_agent()._executor, rid)
+            args = [effective_range.start, effective_range.end]
+            if match['domain'] != 'incident': args.insert(0, statuses or None)
+            if meta['answer_type'] == 'list': args.insert(1 if match['domain'] != 'incident' else 0,
+                min(match['limit'], self._settings.sql_agent_max_rows))
+            if match['method'] in ('latest_customer_incident','count_customer_incidents'):
+                value, details = getattr(service,match['method'])(match['name'],effective_range.start,effective_range.end)
+                resolution = details['resolution']
+                from app.sql_agent.trace import fingerprint
+                event(rid,'customer_resolution',outcome=resolution,
+                      customer_hash=fingerprint(details['context_customer_id']) if details.get('context_customer_id') else None)
+                if resolution!='unique':
+                    messages = {'customer_relationship_unverified':'رابطهٔ تیکت با مشتری و قید نوع آن در کاتالوگ این پایلوت تأیید و فعال نشده است؛ نام مشتری به مالک تیکت تعبیر نشد و هیچ جست‌وجوی عمومی یا فراخوانی مدل انجام نشد.',
+                                'customer_resolution_limit_unverified':'سقف نتیجه برای تشخیص نام تکراری کافی نیست؛ شمارش اجرا نشد.',
+                        'customer_ambiguous':'بیش از یک مشتری مجاز با این نام پیدا شد؛ نام کامل و نوع مشتری (سازمانی یا شخص) را مشخص کنید. هیچ تیکتی خوانده نشد.',
+                        'customer_not_found':'مشتری مجاز با این نام دقیق پیدا نشد؛ نام کامل ثبت‌شده را بررسی کنید. هیچ تیکتی خوانده نشد.'}
+                    unsupported = resolution in ('customer_relationship_unverified','customer_resolution_limit_unverified')
+                    if resolution == 'customer_ambiguous' and match['method']=='count_customer_incidents':
+                        messages[resolution] = 'چند مشتری مجاز با این نام پیدا شد؛ این قالب انتخاب بین مشتریان هم‌نام را پشتیبانی نمی‌کند. نام یکتای ثبت‌شده لازم است و هیچ شمارشی اجرا نشد.'
+                    meta.update(status='unsupported' if unsupported else 'clarify',
+                        intent='CLARIFY',reason=resolution,llm_calls=0,data_reads=0 if unsupported else 2)
+                    return ChatResult(answer=messages[resolution],kind='clarification',sources=[],session_id=session_id,
+                        meta=meta,provider='system',model='template')
+            else:
+                value, details = getattr(service, match['method'])(*args)
+            if self._cancel_requested(cancel_event): return self._cancelled_result(session_id, rid)
+            if meta['answer_type'] == 'count':
+                rows, columns = [{'total_count':value}], ['total_count']
+                label = {'incident':'تیکت','opportunity':'فرصت','lead':'سرنخ'}[match['domain']]
+                answer = (f"تعداد تیکت‌های مشتری انتخاب‌شده: {value}" if match['method']=='count_customer_incidents'
+                          else f"تعداد {label}: {value}")
+            else:
+                rows = value
+                columns = list(rows[0]) if rows else []
+                label = {'incident':'تیکت','opportunity':'فرصت','lead':'سرنخ'}[match['domain']]
+                answer = f"{len(rows)} {label} در نتیجهٔ محدود این پرس‌وجو نمایش داده شد." if rows else f"پرس‌وجو موفق بود؛ هیچ {label} مطابق فیلتر یافت نشد."
+                if match['method']=='latest_customer_incident' and rows:
+                    answer = 'آخرین تیکت مشتریِ منطبق با نام ثبت‌شده؛ مرتب‌سازی بر اساس زمان ثبت و شناسه.\n'+answer
+            meta.update(details, status='done', query_executed=True, row_count=len(rows), response_row_count=len(rows))
+            meta.update(llm_calls=0,data_reads=3 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1,
+                        context_projection={alias:column for alias,column in service._mapping(match['domain'])[2].items()})
+            if effective_range.start:
+                meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,
+                                           'label':effective_range.label, 'storage_timezone':'UTC', 'display_timezone':'Asia/Tehran'}
+            if details.get('truncated'): answer += '\nنتیجه محدود شده است؛ این فهرست کل داده نیست.'
+            self._sessions.append(session_id, 'user', question)
+            self._sessions.append(session_id, 'assistant', answer)
+            event(rid, 'response_source', source='prepared_sql', status='done')
+            return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows},
+                              meta=meta, provider='system', model='template', session_id=session_id)
+        except (CatalogConfigError, SqlAccessDenied, SqlValidationError) as exc:
+            status, message = 'validation_rejected', str(exc)
+        except Exception:
+            status, message = 'execution_failed', 'پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.'
+        meta.update(status=status, query_executed=False,reason='structured_execution_failed',llm_calls=0)
+        event(rid, 'request_failed', source='prepared_sql', status=status)
+        return ChatResult(answer=message, kind='prepared_sql_unavailable', sources=[], meta=meta,
+                          provider='system', model='template', session_id=session_id)
+
+    def _sql_agent_sources(self, session_id, rid, *, snapshot=None, customer_lookup=False, access_grant=None):
+        """Resolve one request's sources before SQL_AGENT can perform CRM I/O."""
+        from app.sql_agent import catalog
+
+        message = None
+        try:
+            if snapshot is None:
+                snapshot = catalog.get_active_sources()
+                if access_grant is not None:
+                    from dataclasses import replace
+                    snapshot = replace(snapshot, access_grant=access_grant)
+            if not snapshot.sources:
+                message = "هیچ منبع SQL در این نصب فعال نیست."
+            else:
+                # Source selection and panel login do not authorize CRM rows.
+                # Stop before canonical lookup as well as agent generation.
+                catalog.require_pilot_data_access(snapshot)
+            if not message and customer_lookup:
+                account = snapshot.sources.get("account")
+                # The existing canonical lookup reads exactly these columns.
+                required = {"AccountId", "Name", "Telephone1", "Address1_City"}
+                if account is None or not required.issubset(account["columns"]):
+                    message = "منابع لازم برای بررسی مشتری در این نصب فعال نیستند."
+        except catalog.CatalogConfigError:
+            message = "پیکربندی منابع SQL نامعتبر یا خواندنی نیست."
+        except catalog.SqlAccessDenied:
+            message = catalog.SQL_ACCESS_DENIED_MESSAGE
+        if message:
+            return None, ChatResult(
+                answer=message, kind="sql_agent_unavailable", sources=[], session_id=session_id,
+                meta={"source_type": "sql_agent", "request_id": rid,
+                      "query_executed": False, "status": "pipeline_failed"},
+            )
+        return snapshot, None
+
     def _guard_sql_agent_dispatch(
         self,
         question: str,
         session_id: str = "",
         rid: str = "",
+        *, snapshot=None,
     ) -> ChatResult | None:
         """Pre-dispatch guard for SQL_AGENT before calling _maybe_answer_sql_agent.
 
@@ -2781,6 +3601,10 @@ class ChatService:
             _validate_candidate,
         )
 
+        snapshot, blocked = self._sql_agent_sources(session_id, rid, snapshot=snapshot)
+        if blocked is not None:
+            return blocked
+
         # 1. Customer scope check
         cand_cust = None
         extracted = IncidentSqlService.extract_entity_candidate(question)
@@ -2794,8 +3618,11 @@ class ChatService:
                     cand_cust = c
 
         if cand_cust:
+            _, blocked = self._sql_agent_sources(session_id, rid, snapshot=snapshot, customer_lookup=True)
+            if blocked is not None:
+                return blocked
             ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
-                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent"
+                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent", snapshot=snapshot, request_id=rid
             )
             if not ok:
                 if terminal is not None:
@@ -2866,6 +3693,7 @@ class ChatService:
         request_id: str = "",
         effective_range=None,
         cancel_event=None,
+        *, snapshot=None,
     ) -> ChatResult | None:
         """Run SQL-Agent for A1's default route and consume its intent safely.
 
@@ -2892,6 +3720,10 @@ class ChatService:
                 session_id=session_id,
             )
 
+        snapshot, blocked = self._sql_agent_sources(session_id, rid, snapshot=snapshot)
+        if blocked is not None:
+            return blocked
+
         # Scope Guard: do not dispatch to SQL Agent if the question references an unresolved customer entity
         cand_cust = None
         from app.services.incident_sql import IncidentSqlService
@@ -2907,8 +3739,11 @@ class ChatService:
                     cand_cust = c
 
         if cand_cust:
+            _, blocked = self._sql_agent_sources(session_id, rid, snapshot=snapshot, customer_lookup=True)
+            if blocked is not None:
+                return blocked
             ok, cid, cname, ctype, terminal = self._resolve_customer_canonical_strict(
-                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent"
+                cand_cust, session_id=session_id, route_val="SQL_AGENT", source_type="sql_agent", snapshot=snapshot, request_id=rid
             )
             if not ok:
                 if terminal is not None:
@@ -2925,7 +3760,8 @@ class ChatService:
                 history=history,
                 start_date=effective_range.start_iso if effective_range else None,
                 end_date=effective_range.end_iso if effective_range else None,
-                cancel_event=cancel_event,
+                cancel_event=cancel_event, snapshot=snapshot,
+                model_override=model_override,
             )
         except ProviderCancelled:
             logger.info("[SQL_AGENT] stage_cancelled request_id=%s stage=agent outcome=cancelled", rid or "-")
@@ -2969,8 +3805,13 @@ class ChatService:
                 session_id=session_id,
             )
 
+        if not isinstance(payload, dict) or not isinstance(payload.get("meta"), dict) or payload["meta"].get("source_type") != "sql_agent":
+            payload = {"answer": "پاسخ معتبر از SQL Agent دریافت نشد.", "meta": {
+                "source_type": "sql_agent", "status": "pipeline_failed", "query_executed": False}}
         meta = payload.get("meta") or {}
         status = str(meta.get("status") or "")
+        count = meta.get("row_count")
+        valid_count = type(count) is int and count >= 0
         # Capacity/cancelled payloads from the agent keep their own user text
         # (never the secure-query message) and never touch history/fallbacks.
         if status in ("provider_busy", "provider_wait_timeout", "cancelled"):
@@ -2978,34 +3819,48 @@ class ChatService:
             return ChatResult(
                 answer=payload.get("answer") or "", kind=kind, sources=[],
                 table=None, meta=meta,
-                retrieved_count=int(meta.get("row_count") or 0),
+                retrieved_count=count if valid_count else 0,
                 session_id=session_id,
+                provider=str(meta.get("provider") or "local"),
+                model=str(meta.get("model") or model_override or ""),
             )
         intent = str(meta.get("intent") or "").upper()
         clarify = payload.get("clarify")
-        if intent in {"CHAT", "DOCS"} and not clarify:
+        if intent in {"CHAT", "DOCS"} and status == f"routed_{intent.lower()}" and not clarify and meta.get("query_executed") is False and valid_count and count == 0:
             return None
 
         answer = clarify or payload.get("answer") or ""
-        if effective_range and effective_range.start and not clarify:
-            answer = self._range_result(answer, effective_range, empty=int(meta.get("row_count") or 0) == 0 and bool(meta.get("query_executed")))
+        valid_clarify = status == "clarify" and isinstance(clarify, str) and bool(clarify.strip()) and meta.get("query_executed") is False and valid_count and count == 0
+        success = status == "done" and intent == "DATA" and meta.get("query_executed") is True and valid_count and not clarify and isinstance(answer, str) and bool(answer.strip())
+        if not success and not valid_clarify and status not in {"validation_rejected", "execution_failed", "generation_failed", "pipeline_failed", "empty_sql", "disabled"}:
+            answer = "پاسخ معتبر از SQL Agent دریافت نشد."
+            meta = {**meta, "status": "pipeline_failed", "query_executed": False}
+            clarify = None
+        if not isinstance(answer, str) or not answer.strip():
+            answer = "پاسخ معتبر از SQL Agent دریافت نشد."
+        if success and count == 0:
+            answer = "پرس‌وجو با موفقیت اجرا شد؛ هیچ ردیفی در نتیجه نیست."
+        if success and effective_range and effective_range.start:
+            answer = self._range_result(answer, effective_range)
             meta["effective_range"] = {"start_date": effective_range.start_iso, "end_date": effective_range.end_iso, "label": effective_range.label}
         # Commit only real answers: failure/cancel/timeout/overflow text
         # (including the secure-query message) must not enter history.
         # ``clarify`` prompts and ``done`` DATA answers commit; every other
         # status (generation/execution/validation failures, empty_sql,
         # busy/wait-timeout/cancelled) commits nothing.
-        if answer and (clarify or status == "done"):
+        if answer and (valid_clarify or success):
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer)
         return ChatResult(
             answer=answer,
             kind="sql_agent",
             sources=[],
-            table=None,
+            table=payload.get("table") if success else None,
             meta=meta,
-            retrieved_count=int(meta.get("row_count") or 0),
+            retrieved_count=count if success else 0,
             session_id=session_id,
+            provider=str(meta.get("provider") or (model_override and "local") or ""),
+            model=str(meta.get("model") or model_override or ""),
         )
 
     def _answer_incident_topic_search(
@@ -7694,7 +8549,7 @@ class ChatService:
             session_id=session_id,
         )
 
-    def _commit_conversation_context(self, session_id: str, result: ChatResult, expected_version: int) -> str:
+    def _commit_conversation_context(self, session_id: str, result: ChatResult, expected_version: int, *, source_snapshot=None) -> str:
         """Store structured follow-up context from a successful result.
 
         Runs for every deterministic direct result in ask AND stream_ask.
@@ -7711,6 +8566,58 @@ class ChatService:
         meta = getattr(result, "meta", None) or {}
         if meta.get("query_executed") is not True:
             return "unchanged"
+        if source_snapshot is not None:
+            # Reuse this store's guarded commit, not the agent's text history.
+            if (meta.get('status') != 'done' or meta.get('intent') != 'DATA'
+                    or type(expected_version) is not int):
+                return 'unchanged'
+            from app.services.incident_sql import normalize_canonical_guid
+            domain = meta.get('entity')
+            spec = source_snapshot.sources.get(domain, {})
+            rows = (getattr(result,'table',None) or {}).get('rows') or []
+            ctx = _snapshot_context(self._sessions.get_conversation_context(session_id))
+            ctx['active_domain'], ctx['last_record'], ctx['last_result_set'] = domain, None, None
+            # Count=1 is a scalar, not a record reference. Only IDs actually
+            # present in this returned projection and active snapshot qualify.
+            if spec.get('id_column') in spec.get('columns',()) and meta.get('answer_type') not in ('count','single_value'):
+                aliases = {'incident':'incident_id','opportunity':'opportunity_id','lead':'lead_id'}
+                output_key = spec['id_column'] if rows and spec['id_column'] in rows[0] else aliases.get(domain,'')
+                projections = dict(meta.get('context_projection') or {}) if meta.get('source_type')=='prepared_sql' else {}
+                if meta.get('source_type') == 'sql_agent':
+                    # A model-chosen alias is not identity provenance. Admit
+                    # only a direct, single-source projection of the real PK.
+                    from sqlglot import parse_one, exp
+                    output_key = ''
+                    sqls = meta.get('generated_sqls') or []
+                    tree = parse_one(sqls[0],read='tsql') if len(sqls)==1 else None
+                    origin = tree.args.get('from_').this if isinstance(tree,exp.Select) and tree.args.get('from_') else None
+                    if isinstance(origin,exp.Table) and origin.name.lower()==spec['physical_name'].lower():
+                        output_names = [p.alias_or_name.lower() for p in tree.expressions]
+                        for projection in tree.expressions:
+                            field = projection.this if isinstance(projection,exp.Alias) else projection
+                            if (isinstance(field,exp.Column) and field.name.lower()==spec['id_column'].lower()
+                                    and output_names.count(projection.alias_or_name.lower())==1
+                                    and field.table.lower() in ('',origin.alias_or_name.lower())):
+                                output_key = projection.alias_or_name
+                            if (isinstance(field,exp.Column) and output_names.count(projection.alias_or_name.lower())==1
+                                    and field.table.lower() in ('',origin.alias_or_name.lower())):
+                                canonical = next((c for c in spec['columns'] if c.lower()==field.name.lower()),None)
+                                if canonical: projections[projection.alias_or_name] = canonical
+                ids = [normalize_canonical_guid(row.get(output_key)) for row in rows] if output_key else []
+                if ids and all(ids):
+                    ctx['last_result_set'] = {'entity':domain,'ids':ids,'count':len(ids),
+                        'source_request_id':meta.get('request_id'),'version':expected_version}
+                    if len(ids)==1:
+                        from datetime import datetime, timezone
+                        from copy import deepcopy
+                        ctx['last_record'] = {'entity':domain,'id':ids[0],
+                            'source_request_id':meta.get('request_id'),'version':expected_version,
+                            'catalog_version':source_snapshot.catalog_version,
+                            'observed_at':datetime.now(timezone.utc).isoformat(),
+                            'fields':{column:deepcopy(rows[0][alias]) for alias,column in projections.items()
+                                      if column in spec['columns'] and alias in rows[0]}}
+            ok = self._sessions.commit_context(session_id,ctx,expected_version)
+            return 'committed' if ok else 'rejected_stale'
         route = str(meta.get("route") or "")
         table = getattr(result, "table", None) or {}
         rows = table.get("rows") or []
@@ -8467,6 +9374,8 @@ class ChatService:
         request_id: str = "",
         date_filter: str | None = None,
         history: list[dict[str, str]] | None = None,
+        principal=None,
+        time_filter=None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -8481,6 +9390,14 @@ class ChatService:
         from app.services.session_ids import resolve_service_session_id as _resolve_sid
 
         session_id = _resolve_sid(session_id)
+        if provider_mode == 'gemini':
+            result=self._free_cloud_answer(question,session_id,rid,principal,model_override,cancel_event,
+                                           file_ids,all_files)
+            yield {'type':'meta','provider':result.provider,'model':result.model,'kind':result.kind,
+                   'sources':[],'table':None,'session_id':session_id,'meta':result.meta}
+            yield {'type':'chunk','content':result.answer}
+            yield {'type':'done','usage':result.usage,'cancelled':False,'status':'done','generation':None}
+            return
         # A pre-cancelled stream commits nothing: emit done(cancelled) with
         # zero state mutation.
         if cancel_event is not None and cancel_event.is_set():
@@ -8494,9 +9411,21 @@ class ChatService:
         selected_ids = list(dict.fromkeys(file_ids or []))
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
-        # Client-provided history wins over the in-memory session store so a
-        # follow-up («توضیح بده») survives backend restarts / fresh sessions.
-        history = self._normalize_client_history(history, 4) or self._message_budget(session_id)
+        # Server-side SessionStore is authoritative; client-provided history is ignored to prevent spoofing:
+        history = self._message_budget(session_id)
+        if getattr(principal, "sql_grant", None) is not None:
+            result = self._personal_sql_answer(question, session_id, rid, principal, history,
+                                               provider_mode, model_override, cancel_event, date_filter, time_filter,
+                                               max_tokens=max_tokens, turn_version=turn_version)
+            yield {"type": "meta", "provider": result.provider, "model": result.model,
+                   "kind": result.kind, "sources": result.sources, "session_id": session_id,
+                   "table": result.table, "meta": result.meta}
+            if result.answer:
+                yield {"type": "chunk", "content": result.answer}
+            yield {"type": "done", "usage": result.usage,
+                   "cancelled": self._cancel_requested(cancel_event), "generation": None,
+                   "status": (result.meta or {}).get('status')}
+            return
         _pending_result = self._maybe_continue_pending(
             question, session_id, turn_version, request_id or "")
         if _pending_result is not None and _pending_result != "release":
@@ -8510,7 +9439,7 @@ class ChatService:
                    "generation": None}
             return
         budget = self._max_tokens_for_question(question, max_tokens)
-        effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+        effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
         start_date, end_date = self._rag_dates(effective_range)
         logger.info("[STREAM] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
         if effective_range.needs_clarification:
@@ -8531,14 +9460,57 @@ class ChatService:
             # Classify exactly once: the same decision drives both dispatch and
             # the retrieval gate below (Bug B). History reaches the router so a
             # follow-up phrase is recognised as a continuation, not a new ask.
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+
+            is_task_intent = (
+                any(w in question for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks"))
+                or (_active_dom == "task" and not any(w in question for w in ("تیکت", "اینسیدنت", "فرصت", "سرنخ")))
+            )
+
+            # Task / Activity domain handling (Directive: Dedicated vertical slice)
+            if is_task_intent:
+                _task_res = self._answer_task(
+                    question=question,
+                    session_id=session_id,
+                    request_id=rid,
+                    turn_version=turn_version,
+                    provider_mode=provider_mode,
+                    model_override=model_override,
+                    principal=principal,
+                    effective_range=effective_range,
+                    time_filter=time_filter,
+                )
+                if _task_res is not None:
+                    yield {
+                        "type": "meta",
+                        "provider": _task_res.provider or "",
+                        "model": _task_res.model or "",
+                        "kind": _task_res.kind,
+                        "sources": _task_res.sources or [],
+                        "session_id": session_id,
+                        "table": _task_res.table,
+                        "meta": _task_res.meta,
+                    }
+                    if _task_res.answer:
+                        yield {"type": "chunk", "content": _task_res.answer}
+                    yield {
+                        "type": "done",
+                        "usage": _task_res.usage,
+                        "cancelled": False,
+                        "generation": None,
+                    }
+                    return
+
             route = get_question_router().classify(question, history=history).route
+
             if route is QuestionRoute.COMPANY_360:
                 _compat_rebuilt = compatible_scope_rebuild(
                     self._sessions.get_template(session_id), question)
                 if _compat_rebuilt:
                     question = _compat_rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[STREAM] compatible rebuilt_len=%d route=%s", len(question), route.value)
             if (
@@ -8549,7 +9521,7 @@ class ChatService:
                 if rebuilt:
                     question = rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[STREAM] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
@@ -8695,19 +9667,48 @@ class ChatService:
                             yield {"type": "chunk", "content": _fp_res.answer}
                         yield {"type": "done", "usage": _fp_res.usage, "cancelled": False, "generation": None}
                         return
+                if _is_capability_question(question, decision):
+                    ans = _format_capabilities_answer()
+                    self._sessions.append(session_id, "user", question)
+                    self._sessions.append(session_id, "assistant", ans)
+                    yield {
+                        "type": "meta",
+                        "provider": "system",
+                        "model": "catalog",
+                        "kind": "general",
+                        "sources": [],
+                        "session_id": session_id,
+                        "table": None,
+                        "meta": {
+                            "source_type": "capability",
+                            "query_executed": False,
+                            "category": "capabilities",
+                            "request_id": rid,
+                        },
+                    }
+                    yield {"type": "chunk", "content": ans}
+                    yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
+                    return
+
                 ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
                 self._sessions.append(session_id, "user", question)
                 self._sessions.append(session_id, "assistant", ans)
-                yield self._chunk(ans, "message")
-                yield self._chunk(
-                    {
+                yield {
+                    "type": "meta",
+                    "provider": "system",
+                    "model": "rule-based",
+                    "kind": "general",
+                    "sources": [],
+                    "session_id": session_id,
+                    "table": None,
+                    "meta": {
                         "source_type": "general",
                         "query_executed": False,
+                        "request_id": rid,
                     },
-                    "meta",
-                )
-                yield self._chunk("general", "kind")
-                yield self._chunk("done", "progress")
+                }
+                yield {"type": "chunk", "content": ans}
+                yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
 
         logger.info(
@@ -8730,7 +9731,9 @@ class ChatService:
                 yield {"type": "done", "usage": None, "cancelled": True, "generation": None}
                 return
             if route is QuestionRoute.SQL_AGENT:
-                guard_result = self._guard_sql_agent_dispatch(question, session_id, rid)
+                snapshot, guard_result = self._sql_agent_sources(session_id, rid)
+                if guard_result is None:
+                    guard_result = self._guard_sql_agent_dispatch(question, session_id, rid, snapshot=snapshot)
                 if guard_result is not None:
                     direct_result = guard_result
                 else:
@@ -8738,7 +9741,7 @@ class ChatService:
                         question, history, session_id, max_tokens=budget,
                         provider_mode=provider_mode, model_override=model_override,
                         request_id=rid, effective_range=effective_range,
-                        cancel_event=cancel_event,
+                        cancel_event=cancel_event, snapshot=snapshot,
                     )
             else:
                 try:
@@ -8782,7 +9785,7 @@ class ChatService:
                 if effective_range.start and route not in (
                         QuestionRoute.INCIDENT_TICKET_SQL,
                         QuestionRoute.INCIDENT_FOLLOWUP_SQL,
-                ) and not direct_result.answer.endswith(effective_range.display()):
+                ) and (direct_result.meta or {}).get("source_type") != "sql_agent" and route is not QuestionRoute.SQL_AGENT and not direct_result.answer.endswith(effective_range.display()):
                     direct_result.answer = self._range_result(
                         direct_result.answer,
                         effective_range,

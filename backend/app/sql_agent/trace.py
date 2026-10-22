@@ -1,0 +1,160 @@
+"""Request-scoped structural diagnostics; never question, SQL literals or rows."""
+import hashlib
+import json
+import logging
+import re
+import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+logger = logging.getLogger(__name__)
+_measurement = ContextVar('crm_request_measurement', default=None)
+
+
+@contextmanager
+def measured_request(request_id):
+    """Fresh counters per invocation; never shared between concurrent turns."""
+    counts = {'request_id':request_id,'llm_calls':0,'data_reads':0}
+    token = _measurement.set(counts)
+    try:
+        yield counts
+    finally:
+        _measurement.reset(token)
+
+
+def fingerprint(text):
+    return hashlib.sha256(str(text).encode('utf-8')).hexdigest()[:16]
+
+
+def event(request_id, name, **fields):
+    counts = _measurement.get()
+    if counts is not None and counts['request_id']==request_id:
+        key = {'llm_called':'llm_calls','sql_execution_started':'data_reads'}.get(name)
+        if key: counts[key] += 1
+    logger.info('[CRM_TRACE] %s', json.dumps(
+        {'request_id': request_id, 'event': name, **fields}, ensure_ascii=True))
+
+
+SQL_VALIDATION_CODES = frozenset(('SQL_VALIDATION_REJECTED',
+    'COUNT_PROJECTION_REQUIRED', 'SOURCE_NOT_ALLOWED', 'COLUMN_NOT_ALLOWED',
+    'MULTI_SOURCE_NOT_APPROVED', 'NAMESPACE_NOT_ALLOWED', 'LEXICAL_REJECTED',
+    'STATEMENT_SEPARATOR', 'PROJECTION_STAR', 'FUNCTION_NOT_ALLOWED',
+    'JOIN_FORM_UNSUPPORTED', 'SQL_PARSE_REJECTED'))
+
+
+def validation_rejected(request_id, error, *, phase='validator'):
+    """One fixed rule code; no SQL, exception text, names or parameters."""
+    try:
+        code = getattr(error, 'rule_code', None)
+        if type(code) is not str or code not in SQL_VALIDATION_CODES:
+            code = 'SQL_VALIDATION_REJECTED'
+        event(request_id, 'sql_validation_rejected', rule_code=code,
+              phase=phase if phase in ('validator', 'question_contract') else 'validator')
+    except Exception:
+        pass  # Observability must not change validation/error behavior.
+
+
+_SQL_STAGES = frozenset(('connection_boundary', 'connection_open',
+    'permission_verification', 'query_timeout_setup', 'cursor_setup',
+    'query_execute', 'result_fetch'))
+_ERROR_TYPES = frozenset(('Exception', 'RuntimeError', 'ValueError', 'TypeError',
+    'PermissionError', 'TimeoutError', 'ConnectionError', 'OSError',
+    'Error', 'InterfaceError', 'DatabaseError', 'DataError', 'OperationalError',
+    'IntegrityError', 'InternalError', 'ProgrammingError', 'NotSupportedError'))
+_ODBC_PREFIX = re.compile(
+    r'^\[([0-9A-Z]{5})\] \[Microsoft\]\[(?:ODBC Driver (?:17|18) for SQL Server|'
+    r'SQL Server Native Client 11\.0|SQL Server|ODBC Driver Manager)\]')
+_ODBC_NATIVE = re.compile(
+    r'\((-?[0-9]{1,10})\) \((?:SQLExecDirectW|SQLExecute|SQLDriverConnect|'
+    r'SQLFetch|SQLFetchScroll|SQLGetData)\)\s*$')
+# Match the existing API request-id contract without importing orchestration.
+_DIAGNOSTIC_REQUEST_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
+
+
+def _odbc_codes(exc):
+    """Recognize a single Microsoft ODBC diagnostic, never arbitrary digits.
+
+    pyodbc has no documented structured native-code attribute in the local
+    stub. Only its known two-string diagnostic format is admitted here. An
+    unfamiliar driver/shape or conflicting SQLSTATEs returns nulls. Multiple
+    records retain only a shared SQLSTATE, never an arbitrarily chosen native.
+    The raw diagnostic is inspected in memory only and never returned.
+    """
+    driver = sys.modules.get('pyodbc')  # Do not import/connect a driver for logging.
+    error_class = getattr(driver, 'Error', None)
+    if not isinstance(error_class, type) or not isinstance(exc, error_class):
+        return None, None
+    args = exc.args
+    if type(args) is not tuple or len(args) != 2 or any(type(v) is not str for v in args):
+        return None, None
+    state, message = args
+    prefix = _ODBC_PREFIX.match(message)
+    states = re.findall(r'\[([0-9A-Z]{5})\]', message)
+    if (not prefix or prefix[1] != state or not states
+            or any(s != state for s in states)):
+        return None, None
+    if len(states) != 1 or len(re.findall(r'\(SQL[A-Za-z]+\)', message)) > 1:
+        return state, None
+    suffix = _ODBC_NATIVE.search(message)
+    native = int(suffix[1]) if suffix else None
+    if native is not None and not -(2**31) <= native < 2**31:
+        native = None
+    return state, native
+
+
+def sql_failure(stage, exc):
+    """Best-effort six-field diagnostic, independent of execution counters.
+
+    Neither the exception nor its args/traceback enters a LogRecord. Nested
+    connection/boundary records describe one attempt, not additional reads.
+    """
+    try:
+        try:
+            state, native = _odbc_codes(exc)
+        except Exception:
+            state = native = None
+        counts = _measurement.get()
+        rid = counts.get('request_id') if counts is not None else None
+        if type(rid) is not str or not _DIAGNOSTIC_REQUEST_ID.fullmatch(rid):
+            rid = None
+        error_type = type(exc).__name__
+        event(rid, 'sql_executor_diagnostic',
+              stage=stage if stage in _SQL_STAGES else 'unknown',
+              error_type=error_type if error_type in _ERROR_TYPES else 'Exception',
+              sqlstate=state, native_code=native)
+    except Exception:
+        pass  # Diagnostics must never replace the original application failure.
+
+
+def sql_shape(sql, snapshot=None):
+    import sqlglot
+    from sqlglot import exp
+    try:
+        tree = sqlglot.parse_one(sql, read='tsql')
+    except sqlglot.errors.SqlglotError:
+        return {'sql_hash':fingerprint(sql), 'parseable':False}
+    if tree is None: return {'sql_hash':fingerprint(sql), 'parseable':False}
+    names = {s['physical_name'].lower():s['physical_name'] for s in snapshot.sources.values()} if snapshot else {}
+    columns = {c.lower():c for s in snapshot.sources.values() for c in s['columns']} if snapshot else {}
+    # Render only a diagnostic COPY: literals and non-catalog identifiers
+    # (including model-chosen aliases) never enter ordinary logs.
+    preview = tree.copy()
+    allowed = set(names) | set(columns) | {s.get('schema','').lower() for s in snapshot.sources.values()} if snapshot else set()
+    for identifier in preview.find_all(exp.Identifier):
+        if identifier.name.lower() not in allowed: identifier.set('this','redacted_identifier')
+    literals = list(preview.find_all(exp.Literal)) + list(preview.find_all(exp.National))
+    literal_shapes = [{'hash':fingerprint(v.this),'unicode':isinstance(v,exp.National)} for v in literals]
+    for literal in literals:
+        literal.set('this','redacted' if isinstance(literal,exp.National) or literal.is_string else '0')
+    for func in preview.find_all(exp.Anonymous): func.set('this','redacted_function')
+    for variable in preview.find_all(exp.Var): variable.set('this','redacted_variable')
+    try:
+        redacted = preview.sql(dialect='tsql') if isinstance(preview,exp.Select) and not preview.find(exp.Command) else None
+    except Exception:
+        redacted = None  # Diagnostics must not change query execution behavior.
+    return {'sql_hash': fingerprint(sql),
+            'sql_redacted':redacted, 'literal_shapes':literal_shapes,
+            'sources': sorted({names.get(t.name.lower(), '<unlisted>') for t in tree.find_all(exp.Table)}),
+            'aggregate': any(tree.find_all(exp.AggFunc)),
+            'filter_columns': sorted({columns.get(c.name.lower(), '<unlisted>') for where in tree.find_all(exp.Where)
+                                      for c in where.find_all(exp.Column)})}

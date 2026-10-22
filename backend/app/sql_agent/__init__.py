@@ -6,6 +6,12 @@ Public entry point: :func:`app.sql_agent.agent.SqlAgent.answer`. See
 DBA read-only login recommendation.
 """
 
-from app.sql_agent.agent import SqlAgent, SqlAgentResult
-
 __all__ = ["SqlAgent", "SqlAgentResult"]
+
+
+def __getattr__(name):
+    # Metadata/catalog readers must not import provider or embedding stacks.
+    if name in __all__:
+        from app.sql_agent.agent import SqlAgent, SqlAgentResult
+        return {"SqlAgent": SqlAgent, "SqlAgentResult": SqlAgentResult}[name]
+    raise AttributeError(name)

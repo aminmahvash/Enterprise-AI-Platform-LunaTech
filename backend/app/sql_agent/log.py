@@ -99,7 +99,13 @@ def write_run_log(record: dict[str, Any], settings: Settings | None = None) -> N
     path = Path(settings.sql_agent_log_path)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        line = json.dumps(record, ensure_ascii=False, default=str)
+        # Company data, user text, SQL literals and driver diagnostics must not
+        # be persisted merely because the owner is testing the panel.
+        safe = {key: record.get(key) for key in (
+            "session_id", "request_id", "status", "total_latency_ms", "llm_calls", "tokens")}
+        safe["attempts"] = [{key: attempt.get(key) for key in ("ok", "rows", "latency_ms")}
+                            for attempt in record.get("attempts", [])]
+        line = json.dumps(safe, ensure_ascii=False, default=str)
         with _WRITE_LOCK:
             with path.open("a", encoding="utf-8") as fh:
                 fh.write(line + "\n")

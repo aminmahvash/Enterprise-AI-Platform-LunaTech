@@ -283,9 +283,11 @@ def ui_range(key: str | None, today: date | None = None) -> EffectiveRange:
     return EffectiveRange(today - timedelta(days=days), today + timedelta(days=1), RANGE_OPTIONS[key])
 
 
-def text_range(question: str, today: date | None = None) -> EffectiveRange:
+def text_range(question: str, today: date | None = None, *, week_start: int = 5) -> EffectiveRange:
     """Resolve the product's fixed Persian textual range contract."""
     today = today or tehran_today()
+    if type(week_start) is not int or week_start not in range(7):
+        raise ValueError("Invalid week start")
     q = _norm(question)
     tomorrow = today + timedelta(days=1)
     # Named-months ranges («از اول شهریور تا امروز») must win over a bare
@@ -304,8 +306,8 @@ def text_range(question: str, today: date | None = None) -> EffectiveRange:
         return EffectiveRange(today - timedelta(days=30), tomorrow, "۱ ماه اخیر", explicit=True)
     if "این هفته" in q:
         # Python Monday=0 ... Saturday=5.
-        saturday = today - timedelta(days=(today.weekday() - 5) % 7)
-        return EffectiveRange(saturday, tomorrow, "این هفته", explicit=True)
+        week_first = today - timedelta(days=(today.weekday() - week_start) % 7)
+        return EffectiveRange(week_first, tomorrow, "این هفته", explicit=True)
     if "این ماه" in q:
         jy, jm, _jd = _gregorian_to_jalali(today.year, today.month, today.day)
         return EffectiveRange(_jalali_to_gregorian(jy, jm, 1), tomorrow, "این ماه", explicit=True)
@@ -323,10 +325,26 @@ def text_range(question: str, today: date | None = None) -> EffectiveRange:
     return EffectiveRange(None, None)
 
 
-def resolve_effective_range(question: str, key: str | None, today: date | None = None) -> EffectiveRange:
+def resolve_effective_range(
+    question: str,
+    key: str | None,
+    today: date | None = None,
+    custom_start: date | str | None = None,
+    custom_end: date | str | None = None,
+    *, week_start: int = 5,
+) -> EffectiveRange:
     today = today or tehran_today()
-    textual = text_range(question, today)
-    selected = ui_range(key, today)
+    textual = text_range(question, today, week_start=week_start)
+    if custom_start and custom_end:
+        try:
+            cs = custom_start if isinstance(custom_start, date) else date.fromisoformat(str(custom_start)[:10])
+            ce_inclusive = custom_end if isinstance(custom_end, date) else date.fromisoformat(str(custom_end)[:10])
+            ce_exclusive = ce_inclusive + timedelta(days=1)
+            selected = EffectiveRange(cs, ce_exclusive, f"{cs.isoformat()} تا {ce_inclusive.isoformat()}", explicit=True)
+        except Exception:
+            selected = ui_range(key, today)
+    else:
+        selected = ui_range(key, today)
     q = _norm(question)
     if textual.start and selected.start:
         start = max(textual.start, selected.start)

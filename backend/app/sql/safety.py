@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import re
 
+import sqlglot
+from sqlglot.tokens import TokenType
+
 
 class UnsafeSqlError(ValueError):
     """Raised when a generated statement is not a safe read-only SELECT."""
@@ -31,10 +34,25 @@ _SEMICOLON = re.compile(r";")
 _ALLOWED_START = {"SELECT", "WITH"}
 
 
-def _strip_sql(sql: str) -> str:
-    """Remove comments and string literals so guards never false-positive on
-    the text inside a value (e.g. a column named or containing ``delete``)."""
-    return re.sub(r"(--[^\n]*|/\*.*?\*/|'[^']*')", " ", sql or "", flags=re.S)
+def lexical_sql(sql: str) -> str:
+    """Reject comments and mask only lexer-confirmed string literal spans.
+
+    Token offsets preserve identifiers and SQL structure, including comment
+    markers inside quoted identifiers. This is a lexical guard, not a parser.
+    """
+    try:
+        tokens = sqlglot.tokenize(sql, read="tsql")
+    except Exception:
+        raise UnsafeSqlError("SQL قابل تفسیر نیست.") from None
+    if any(token.comments for token in tokens):
+        raise UnsafeSqlError("کامنت در SQL مجاز نیست.")
+    if not tokens:
+        raise UnsafeSqlError("SQL فاقد دستور است.")
+    masked = list(sql)
+    for token in tokens:
+        if token.token_type in (TokenType.STRING, TokenType.NATIONAL_STRING):
+            masked[token.start:token.end + 1] = " " * (token.end - token.start + 1)
+    return "".join(masked)
 
 
 def validate_select(sql: str) -> str:
@@ -46,7 +64,7 @@ def validate_select(sql: str) -> str:
     if not sql or not sql.strip():
         raise UnsafeSqlError("Generated SQL is empty.")
 
-    stripped = _strip_sql(sql)
+    stripped = lexical_sql(sql)
 
     # Reject multi-statement input outright.
     statements = [s for s in _SEMICOLON.split(stripped) if s.strip()]

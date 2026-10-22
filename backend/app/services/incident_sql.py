@@ -970,10 +970,25 @@ class IncidentSqlService:
 
     def count_incidents(self, start_date=None, end_date=None) -> tuple[int, dict]:
         table, qualified, columns = self._mapping()
+        if "incident_id" not in columns:
+            raise ValueError("ستون شناسه (incident_id) در schema جدول incident پیدا نشد.")
+        id_col = self._qi(columns["incident_id"])
         where, params = self._where_range(columns, start_date, end_date)
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{where}"
-        result, meta = self._execute(sql, params, table, max_rows=1)
-        return int((result[0] if result else {}).get("total_count") or 0), meta
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified}{where}"
+        try:
+            result, meta = self._execute(sql, params, table, max_rows=1)
+        except (AttributeError, TypeError):
+            # The shared adapters inspect payload shape before returning.
+            # Keep malformed count payloads controlled at this method's boundary.
+            raise ValueError("نتیجهٔ شمارش معتبر دریافت نشد.") from None
+        if (not isinstance(meta, dict) or meta.get("query_executed") is not True
+                or not isinstance(result, list) or len(result) != 1
+                or not isinstance(result[0], dict)):
+            raise ValueError("نتیجهٔ شمارش معتبر دریافت نشد.")
+        count = result[0].get("total_count")
+        if type(count) is not int or count < 0:
+            raise ValueError("مقدار شمارش معتبر دریافت نشد.")
+        return count, meta
 
     def latest_incidents(self, n: int = 5, start_date=None, end_date=None) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
@@ -1035,6 +1050,10 @@ class IncidentSqlService:
             _host = str(getattr(self._settings, "sql_host", "") or "").strip().lower()
         except Exception:
             _host = ""
+        if getattr(self._settings, "pilot_mode", False):
+            # In pilot mode, data cache for entity lists is disabled to prevent cross-tenant data bleed
+            return (self.distinct_values(t, "owner"), self.distinct_values(t, "customer"))
+
         cache_key = f"{_host}::{self._database() or ''}::{t}"
         now = time.monotonic()
         with _ENTITY_LIST_CACHE_LOCK:
@@ -1633,7 +1652,7 @@ class IncidentSqlService:
     def count_opportunities_of(self, customer_name: str, statuses: list[int] | None = None, start_date=None, end_date=None, customer_id: str | None = None, customer_type: int | None = None) -> tuple[int, dict]:
         """Count opportunities for one customer by customer_id/type equality or normalized parameterized exact match.
 
-        ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won).
+        ``statuses`` filters by StatusCode (e.g., [1, 2] for open, [3] for won).
         """
         t, qualified, columns = self._mapping("opportunity")
         if "customer_id" not in columns:
@@ -1666,7 +1685,7 @@ class IncidentSqlService:
     def count_opportunities(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
         """Count all opportunities (whole-system) with optional status filter.
 
-        ``statuses`` filters by StatusCode (e.g., [1, 2, 5] for open, [3] for won, [2] for on-hold).
+        ``statuses`` filters by StatusCode (e.g., [1, 2] for open, [3] for won, [2] for on-hold).
         """
         t, qualified, columns = self._mapping("opportunity")
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
@@ -1700,7 +1719,7 @@ class IncidentSqlService:
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
         select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
-        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        select_parts.append(f"{self._qi(columns.get('customer_id', 'CustomerId'))} AS [customer_id]")
         status_col = columns.get("status", "StatusCode")
         select_parts.append(f"{self._qi(status_col)} AS [status_code]")
         value_col = columns.get("estimated_value", "EstimatedValue")
@@ -1767,7 +1786,7 @@ class IncidentSqlService:
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
         select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
-        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        select_parts.append(f"{self._qi(columns.get('customer_id', 'CustomerId'))} AS [customer_id]")
         status_col = columns.get("status", "StatusCode")
         select_parts.append(f"{self._qi(status_col)} AS [status_code]")
         value_col = columns.get("estimated_value", "EstimatedValue")
@@ -1801,7 +1820,7 @@ class IncidentSqlService:
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
         select_parts.append(f"{self._qi(columns.get('name', 'Name'))} AS [name]")
-        select_parts.append(f"{self._qi(columns.get('customer', 'CustomerId'))} AS [customer_id]")
+        select_parts.append(f"{self._qi(columns.get('customer_id', 'CustomerId'))} AS [customer_id]")
         status_col = columns.get("status", "StatusCode")
         select_parts.append(f"{self._qi(status_col)} AS [status_code]")
         value_col = columns.get("estimated_value", "EstimatedValue")

@@ -18,7 +18,7 @@ from typing import Any, Iterator
 import httpx
 
 from app.core.config import get_settings
-from app.providers.base import ModelProvider, ModelResponse, StreamChunk
+from app.providers.base import ModelProvider, ModelResponse, StreamChunk, ModelServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,11 @@ class OllamaProvider(ModelProvider):
     def __init__(self, settings=None, model: str | None = None) -> None:
         self._settings = settings or get_settings()
         self._model = model or self._settings.ollama_model
+        if getattr(self._settings, "pilot_mode", False):
+            base = (self._settings.ollama_base_url or "").strip().rstrip("/")
+            allowed = getattr(self._settings, "pilot_allowed_ollama_url_set", set())
+            if allowed and base not in allowed:
+                raise ValueError(f"Ollama base_url '{base}' is not in approved pilot allowlist: {sorted(allowed)}")
 
     @property
     def model(self) -> str:
@@ -145,7 +150,17 @@ class OllamaProvider(ModelProvider):
                 data = resp.json()
         except httpx.HTTPStatusError as exc:
             self._log_request_error(exc, payload)
-            raise
+            code = exc.response.status_code
+            if code >= 500 or code == 429:
+                raise ModelServiceError('MODEL_SERVICE_UNAVAILABLE', 'سرویس مدل در حال حاضر پاسخ‌گو نیست.', 503) from None
+            message = 'مدل انتخاب‌شده در سرویس موجود نیست.' if code == 404 else 'مدل یا درخواست با سرویس متصل سازگار نیست.'
+            raise ModelServiceError('MODEL_REQUEST_REJECTED', message, 400) from None
+        except httpx.TimeoutException:
+            raise ModelServiceError('MODEL_TIMEOUT', 'مهلت پاسخ مدل انتخاب‌شده تمام شد.', 504) from None
+        except httpx.TransportError:
+            raise ModelServiceError('MODEL_SERVICE_UNAVAILABLE', 'اتصال به سرویس مدل برقرار نشد.', 503) from None
+        if data.get('model') and data['model'] != self._model:
+            raise ModelServiceError('MODEL_RESPONSE_MISMATCH', 'مدل پاسخ‌دهنده با مدل انتخاب‌شده تطبیق ندارد.', 502)
 
         # Ollama's final response carries the real timing breakdown (ns). A
         # large load_ms means a cold model load (keep_alive too short / server
@@ -345,15 +360,12 @@ class OllamaProvider(ModelProvider):
     def _log_request_error(exc: httpx.HTTPStatusError, payload: dict) -> None:
         """Log Ollama's error shape without prompt/CRM/raw content.
 
-        Ollama returns diagnostics in the body (e.g. ``time: missing unit
-        in duration ...`` for a bad keep_alive). Only the error body
-        (server diagnostic, bounded) and payload SHAPE (message count,
-        char counts, option keys) are logged -- never message text.
+        A server error body can echo prompt/CRM data; log its length only.
         """
         try:
-            body = (getattr(exc.response, "text", "") or "")[:500]
+            body = len(getattr(exc.response, "text", "") or "")
         except Exception:  # noqa: BLE001 - best-effort body capture
-            body = ""
+            body = 0
         try:
             messages = payload.get("messages") or []
             shape = (
@@ -365,7 +377,7 @@ class OllamaProvider(ModelProvider):
         except Exception:  # noqa: BLE001 - shape logging is best-effort
             shape = "messages=?"
         logger.error(
-            "[OLLAMA] http_error model=%s status=%s response=%r payload_shape=%s",
+            "[OLLAMA] http_error model=%s status=%s response_chars=%s payload_shape=%s",
             payload.get("model") or "-",
             getattr(exc.response, "status_code", None),
             body,
