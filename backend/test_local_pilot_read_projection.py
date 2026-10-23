@@ -88,6 +88,35 @@ class MinimalLatestContract(unittest.TestCase):
                 self.assertEqual(matched['method'], 'latest_incidents')
                 self.assertEqual(matched['limit'], limit)
 
+    def test_display_verbs_are_not_customer_identity(self):
+        from app.services.question_router import get_question_router
+        router = get_question_router()
+        for question in ('آخرین تیکت را نشان بده', 'آخرین تیکت نشان بده',
+                         'آخرین تیکت را نمایش بده', 'آخرین تیکت بگو'):
+            with self.subTest(question=question):
+                matched = router.match_prepared(question, router.classify(question))
+                self.assertIsNotNone(matched)
+                self.assertEqual(matched['method'], 'latest_incidents')
+                self.assertEqual(matched['limit'], 1)
+        question = 'آخرین تیکت مشتری نمونه را نشان بده'
+        matched = router.match_prepared(question, router.classify(question))
+        self.assertEqual(matched['method'], 'latest_customer_incident')
+        self.assertEqual(matched['name'], 'نمونه')
+
+    def test_single_latest_display_normal_and_sse_never_resolves_customer(self):
+        for stream in (False, True):
+            self.calls.clear()
+            result, _, terminal = self.ask(stream, 'آخرین تیکت را نشان بده')
+            self.assertEqual(result['meta']['status'], 'done')
+            self.assertEqual(result['meta']['template_id'], 'INCIDENT_LATEST_SQL')
+            self.assertEqual(result['table']['rows'], self.rows)
+            self.assertEqual(len(self.calls), 1)
+            self.assertIn('TOP 1', self.calls[0][0])
+            self.assert_minimal_sql(self.calls[0][0])
+            self.provider.assert_not_called()
+            self.agent.answer.assert_not_called()
+            if terminal: self.assertEqual(terminal['status'], 'done')
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

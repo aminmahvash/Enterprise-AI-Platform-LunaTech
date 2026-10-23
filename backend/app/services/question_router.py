@@ -1520,7 +1520,14 @@ class QuestionRouter:
         q = _norm(question).strip('؟?!.،, ')
         latest = re.fullmatch(r'(.*?)(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s+(.+)', q)
         if latest and (not latest[1].strip('،, ') or _GREETING_RE.fullmatch(latest[1].strip('،, '))):
-            name = re.sub(r'\s+(?:(?:چی|چه)\s+(?:بوده|بود|هست|است)|(?:را|رو)\s+(?:بگو|بده|نمایش بده))$', '', latest[2]).strip()
+            # Remove only a terminal request action, including an action-only
+            # remainder. "را نشان بده" is never a customer identity.
+            action = r'(?:(?:را|رو)\s+)?(?:بگو|بده|نمایش بده|نشان بده|نمایش دهید|نشان دهید)'
+            name = re.sub(r'(?:^|\s+)' + action + r'$', '', latest[2]).strip()
+            if not name and re.fullmatch(action, latest[2]):
+                return {'template_id':'INCIDENT_LATEST_SQL','domain':'incident',
+                        'method':'latest_incidents','statuses':(),'limit':1}
+            name = re.sub(r'\s+(?:چی|چه)\s+(?:بوده|بود|هست|است)$', '', name).strip()
             name = re.sub(r'^(?:مشتری|شرکت|آقای|اقای|خانم)\s+', '', name)
             # Unknown qualifiers stay in the complete question for SQL_AGENT.
             blocked = set(('که با از برای در تا دارای وضعیت اولویت باز بسته امروز دیروز هفته ماه سال '
