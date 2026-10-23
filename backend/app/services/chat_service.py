@@ -3276,7 +3276,8 @@ class ChatService:
                                                   question=question, cancel_event=cancel_event)
         from app.sql_agent.trace import event, fingerprint
         from app.services.question_router import _norm
-        prepared = get_question_router().match_prepared(question, decision)
+        prepared = get_question_router().match_prepared(question, decision,
+            status_templates=getattr(self._settings, 'pilot_incident_status_templates', False))
         event(rid, 'template_match' if prepared else 'template_miss',
               template_id=prepared['template_id'] if prepared else None,
               selected_route=decision.route.value, input_hash=fingerprint(question), normalized_hash=fingerprint(_norm(question)))
@@ -3287,7 +3288,8 @@ class ChatService:
                                     "query_executed": False, "request_id": rid,
                                     "provider": "system", "model": "", "requested_model": req_model},
                               provider="system", model="")
-        count_scope = get_question_router().incident_count_scope(question, decision)
+        count_scope = (None if prepared and prepared['method'] in ('incident_status_summary', 'count_active_incidents')
+                       else get_question_router().incident_count_scope(question, decision))
         if count_scope:
             role = count_scope['role']
             if role == 'ambiguous':
@@ -3459,7 +3461,7 @@ class ChatService:
 
     def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event):
         """Existing prepared builders with request-local authorization/validation."""
-        from app.sql_agent.executor import CatalogIncidentSqlService
+        from app.sql_agent.executor import CatalogIncidentSqlService, IncidentStatusClarification
         from app.sql_agent.trace import event
         from app.sql_agent.catalog import CatalogConfigError, SqlAccessDenied
         from app.sql_agent.validator import SqlValidationError
@@ -3486,7 +3488,12 @@ class ChatService:
             if match['domain'] != 'incident': args.insert(0, statuses or None)
             if meta['answer_type'] == 'list': args.insert(1 if match['domain'] != 'incident' else 0,
                 min(match['limit'], self._settings.sql_agent_max_rows))
-            if match['method'] in ('latest_customer_incident','count_customer_incidents'):
+            if match['method'] == 'incident_status_summary':
+                value, details = service.incident_status_summary(effective_range.start, effective_range.end,
+                                                                 dimension=match['status_dimension'])
+            elif match['method'] == 'count_active_incidents':
+                value, details = service.count_active_incidents(effective_range.start, effective_range.end)
+            elif match['method'] in ('latest_customer_incident','count_customer_incidents'):
                 value, details = getattr(service,match['method'])(match['name'],effective_range.start,effective_range.end)
                 resolution = details['resolution']
                 from app.sql_agent.trace import fingerprint
@@ -3507,11 +3514,21 @@ class ChatService:
             else:
                 value, details = getattr(service, match['method'])(*args)
             if self._cancel_requested(cancel_event): return self._cancelled_result(session_id, rid)
-            if meta['answer_type'] == 'count':
+            if match['method'] == 'incident_status_summary':
+                rows, columns = value, ['وضعیت', 'کد وضعیت', 'تعداد تیکت']
+                definition = 'وضعیت کلی تیکت‌ها' if details['status_column'] == 'StateCode' else 'دلیل و جزئیات وضعیت تیکت‌ها'
+                answer = (f"بر اساس {definition}؛ تعداد کل در دامنهٔ مجاز: {details['total_count']}. "
+                          f"{len(rows)} گروه نمایش داده شد؛ جمع گروه‌ها با شمارش کل هم‌دامنه تطبیق دارد.")
+                if details['unmapped_groups']:
+                    answer += '\nبرای بعضی کدها برچسب فارسی معتبر موجود نیست؛ این گروه‌ها از شمارش حذف نشده‌اند.'
+                meta['answer_type'] = 'grouped_count'
+            elif meta['answer_type'] == 'count':
                 rows, columns = [{'total_count':value}], ['total_count']
                 label = {'incident':'تیکت','opportunity':'فرصت','lead':'سرنخ'}[match['domain']]
                 answer = (f"تعداد تیکت‌های مشتری انتخاب‌شده: {value}" if match['method']=='count_customer_incidents'
                           else f"تعداد {label}: {value}")
+                if match['method'] == 'count_active_incidents':
+                    answer = f"بر اساس وضعیت کلی تیکت‌ها؛ تعداد تیکت‌های فعال در دامنهٔ مجاز: {value}. برچسب «فعال» از نگاشت فارسی معتبر خوانده شد."
             else:
                 rows = value
                 columns = list(rows[0]) if rows else []
@@ -3520,7 +3537,7 @@ class ChatService:
                 if match['method']=='latest_customer_incident' and rows:
                     answer = 'آخرین تیکت مشتریِ منطبق با نام ثبت‌شده؛ مرتب‌سازی بر اساس زمان ثبت و شناسه.\n'+answer
             meta.update(details, status='done', query_executed=True, row_count=len(rows), response_row_count=len(rows))
-            meta.update(llm_calls=0,data_reads=3 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1,
+            meta.update(llm_calls=0,data_reads=details.get('data_reads', 3 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1),
                         context_projection={alias:column for alias,column in service._mapping(match['domain'])[2].items()})
             if effective_range.start:
                 meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,
@@ -3531,6 +3548,10 @@ class ChatService:
             event(rid, 'response_source', source='prepared_sql', status='done')
             return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows},
                               meta=meta, provider='system', model='template', session_id=session_id)
+        except IncidentStatusClarification as exc:
+            meta.update(status='clarify', query_executed=False, reason='status_definition_unverified', llm_calls=0)
+            return ChatResult(answer=str(exc), kind='clarification', sources=[], meta=meta,
+                              provider='system', model='', session_id=session_id)
         except (CatalogConfigError, SqlAccessDenied, SqlValidationError) as exc:
             status, message = 'validation_rejected', str(exc)
         except Exception:

@@ -293,6 +293,7 @@ class Settings(BaseSettings):
     # -- Pilot Security Boundaries (Package 1) --
     pilot_mode: bool = True
     pilot_dynamic_local_models: bool = False
+    pilot_incident_status_templates: bool = False
     pilot_allow_files: bool = False
     pilot_allowed_providers: str = "local"
     pilot_allowed_models: str = "qwen2.5:14b,qwen2.5vl:7b,MHKetbi/UIGEN-T1-Qwen-14:latest,nomic-embed-text,BAAI/bge-m3"

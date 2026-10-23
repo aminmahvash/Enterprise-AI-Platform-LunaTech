@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -85,9 +85,11 @@ class ActiveSourcesSnapshot:
     relationships: tuple[Mapping[str, Any], ...]
     catalog_version: str = ""
     access_grant: PersonalSqlGrant | None = None
+    entity_codes: Mapping[str, int] = field(default_factory=dict)
 
     def __post_init__(self):
         object.__setattr__(self, "sources", _freeze(self.sources))
+        object.__setattr__(self, "entity_codes", _freeze(self.entity_codes))
         object.__setattr__(self, "relationships", _freeze(tuple(
             rel for rel in self.relationships if rel.get("pilot_enabled") is True)))
 
@@ -161,7 +163,8 @@ def get_active_sources() -> ActiveSourcesSnapshot:
         if poly and poly["from_type_column"] not in left["columns"]:
             continue
         relations.append(rel)
-    return ActiveSourcesSnapshot(sources, tuple(relations), str(base.get("catalog_version") or ""))
+    return ActiveSourcesSnapshot(sources, tuple(relations), str(base.get("catalog_version") or ""),
+                                 entity_codes=base.get("object_type_codes", {}))
 
 
 def load_catalog() -> dict[str, Any]:

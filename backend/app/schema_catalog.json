@@ -185,6 +185,7 @@
       },
       "sql_foreign_keys": [],
       "crm_semantics": {
+        "grouping_columns": {"وضعیت": "StateCode"},
         "record_permissions": "unconfirmed",
         "field_permissions": "unconfirmed",
         "optionsets": "unconfirmed",

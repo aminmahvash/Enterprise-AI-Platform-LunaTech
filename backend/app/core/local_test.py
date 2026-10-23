@@ -56,6 +56,7 @@ def install_local_test(app, settings):
     principal = LocalOperator('local_sql_test_operator', 'LunaGroup_MSCRM', 'local_vite_capability', grant)
     settings.pilot_mode = True
     settings.pilot_dynamic_local_models = True
+    settings.pilot_incident_status_templates = True
     settings.pilot_dev_stub_auth = False
     settings.pilot_allow_files = False
     settings.pilot_allowed_providers = 'local'

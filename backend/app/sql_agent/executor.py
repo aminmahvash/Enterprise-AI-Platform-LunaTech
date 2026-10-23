@@ -87,6 +87,10 @@ def _redact(message: str) -> str:
 from app.services.incident_sql import IncidentSqlService, _COLUMN_CANDIDATES
 
 
+class IncidentStatusClarification(ValueError):
+    """An unverified status meaning is not an execution failure or a zero."""
+
+
 class CatalogIncidentSqlService(IncidentSqlService):
     """Existing prepared builders, request-local catalog and SAME safe executor.
 
@@ -121,6 +125,111 @@ class CatalogIncidentSqlService(IncidentSqlService):
         spec = self._snapshot.sources.get(object_fallback, {})
         values = spec.get('option_values', {}).get('StatusCode', {}).get('values', ())
         return {str(v['value']): v['label'] for v in values if str(v['value']) in {str(c) for c in codes}}
+
+    def _incident_status_contract(self, dimension):
+        from app.sql_agent.catalog import CatalogConfigError
+        spec = self._snapshot.sources.get('incident', {})
+        column = {'state': 'StateCode', 'reason': 'StatusCode'}.get(dimension)
+        if dimension == 'default':
+            column = spec.get('crm_semantics', {}).get('grouping_columns', {}).get('وضعیت')
+            if column != 'StateCode':
+                column = None  # StatusCode requires an explicit reason/detail ask.
+        if column not in ('StateCode', 'StatusCode') or column not in spec.get('columns', ()):
+            raise IncidentStatusClarification('تعریف پیش‌فرض وضعیت در این نصب تأیید نشده است؛ وضعیت کلی تیکت‌ها را می‌خواهید یا دلیل و جزئیات وضعیت؟')
+        _, qualified, columns = self._mapping('incident')
+        identifier = spec.get('id_column')
+        if (not identifier or columns.get('incident_id') != identifier or
+                spec.get('column_metadata', {}).get(identifier, {}).get('is_nullable') is not False):
+            raise CatalogConfigError('قرارداد ستون شناسهٔ غیرNULL برای شمارش تأیید نشده است.')
+        return column, qualified, columns
+
+    def _incident_status_labels(self, column):
+        """Bound, one-language metadata read; never JOIN labels into counts.
+
+        The language and entity code travel with the same immutable source
+        snapshot as the aggregate. Conflicting labels remain unmapped.
+        """
+        from app.sql_agent.catalog import CatalogConfigError
+        spec = self._snapshot.sources['incident']
+        language = spec.get('option_values', {}).get('StateCode', {})
+        lang_id = language.get('language_id')
+        if language.get('status') != 'observed_metadata_unambiguous' or type(lang_id) is not int:
+            raise IncidentStatusClarification('زبان تأییدشدهٔ برچسب‌های وضعیت موجود نیست؛ شمارش وضعیت اجرا نشد.')
+        object_code = self._snapshot.entity_codes.get('incident')
+        metadata = self._snapshot.sources.get('stringmap', {})
+        required = {'StringMapId', 'ObjectTypeCode', 'AttributeName', 'AttributeValue', 'Value', 'LangId'}
+        if type(object_code) is not int or not required <= set(metadata.get('columns', ())):
+            raise CatalogConfigError('منبع مجاز نگاشت وضعیت در این نصب کامل نیست.')
+        if metadata.get('column_metadata', {}).get('StringMapId', {}).get('is_nullable') is not False:
+            raise CatalogConfigError('قرارداد شناسهٔ نگاشت وضعیت تأیید نشده است.')
+        _, qualified, _ = self._mapping('stringmap')
+        bound = self._settings.sql_agent_max_rows
+        rows, meta = self._execute(
+            f'SELECT TOP {bound} [AttributeValue] AS [status_code], [Value] AS [label], '
+            f'COUNT_BIG([StringMapId]) OVER () AS [mapping_rows] FROM {qualified} '
+            'WHERE [ObjectTypeCode] = ? AND [AttributeName] = ? AND [LangId] = ? '
+            'ORDER BY [AttributeValue], [Value]', [object_code, column.lower(), lang_id], 'stringmap', bound)
+        if not isinstance(rows, list) or meta.get('truncated'):
+            raise ValueError('نتیجهٔ نگاشت وضعیت کامل نیست.')
+        labels = {}
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get('status_code')) is not int or
+                    type(row.get('mapping_rows')) is not int or row['mapping_rows'] != len(rows) or
+                    row.get('label') is not None and not isinstance(row['label'], str)):
+                raise ValueError('نتیجهٔ نگاشت وضعیت معتبر نیست.')
+            label = (row.get('label') or '').strip()
+            labels.setdefault(row['status_code'], set()).add(label)
+        return {code: next(iter(values)) for code, values in labels.items()
+                if len(values) == 1 and '' not in values}, lang_id
+
+    @staticmethod
+    def _status_count(rows, meta):
+        if (not isinstance(meta, dict) or meta.get('query_executed') is not True or meta.get('truncated') or
+                not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict) or
+                type(rows[0].get('total_count')) is not int or rows[0]['total_count'] < 0):
+            raise ValueError('نتیجهٔ شمارش معتبر دریافت نشد.')
+        return rows[0]['total_count']
+
+    def incident_status_summary(self, start_date=None, end_date=None, *, dimension='default'):
+        column, qualified, columns = self._incident_status_contract(dimension)
+        labels, lang_id = self._incident_status_labels(column)
+        where, params = self._where_range(columns, start_date, end_date)
+        rows, meta = self._execute(
+            f'SELECT {self._qi(column)} AS [status_code], '
+            f'COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] FROM {qualified}{where} '
+            f'GROUP BY {self._qi(column)} ORDER BY {self._qi(column)}', params, 'incident', self._settings.sql_agent_max_rows)
+        if not isinstance(rows, list) or meta.get('truncated'):
+            raise ValueError('نتیجهٔ تفکیک وضعیت کامل نیست.')
+        seen, result = set(), []
+        for row in rows:
+            if (not isinstance(row, dict) or 'status_code' not in row or
+                    row['status_code'] is not None and type(row['status_code']) is not int or
+                    row['status_code'] in seen or type(row.get('total_count')) is not int or row['total_count'] < 0):
+                raise ValueError('نتیجهٔ تفکیک وضعیت معتبر نیست.')
+            code = row['status_code']
+            seen.add(code)
+            label = labels.get(code) or ('برچسب فارسی معتبر موجود نیست' if code is not None else 'کد وضعیت ثبت نشده')
+            result.append({'وضعیت': label, 'کد وضعیت': code, 'تعداد تیکت': row['total_count']})
+        total, total_meta = self.count_incidents(start_date, end_date)
+        if not total_meta.get('query_executed') or sum(r['تعداد تیکت'] for r in result) != total:
+            raise ValueError('جمع گروه‌ها با شمارش هم‌دامنه سازگار نیست؛ تغییر هم‌زمان داده نیز ممکن است.')
+        return result, {**meta, 'status_column': column, 'label_language_id': lang_id,
+                        'total_count': total, 'group_sum_verified': True, 'data_reads': 3,
+                        'unmapped_groups': sum(r['status_code'] not in labels for r in rows)}
+
+    def count_active_incidents(self, start_date=None, end_date=None):
+        from app.services.question_router import _norm
+        column, qualified, columns = self._incident_status_contract('state')
+        labels, lang_id = self._incident_status_labels(column)
+        active = [code for code, label in labels.items() if _norm(label) == 'فعال']
+        if len(active) != 1:
+            raise IncidentStatusClarification('برچسب فارسی «فعال» به یک کد وضعیت کلی معتبر و یکتا نگاشت نشد؛ کد حدس زده نشد و شمارش اجرا نشد.')
+        date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        rows, meta = self._execute(
+            f'SELECT COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] FROM {qualified} '
+            f'WHERE {self._qi(column)} = ?{date_clause}', [active[0], *date_params], 'incident', 1)
+        return self._status_count(rows, meta), {**meta, 'status_column': column, 'active_status_code': active[0],
+                                               'label_language_id': lang_id, 'data_reads': 2}
 
     def incident_record(self, record_id, fields):
         """One authorized incident, bound by its canonical PK; no owner JOIN."""

@@ -1504,13 +1504,54 @@ class QuestionRouter:
             eligible = False
         return {'role':role, 'name':name, 'eligible':eligible}
 
-    def match_prepared(self, question: str, decision: RouteDecision) -> dict | None:
+    @staticmethod
+    def _match_incident_status(question: str) -> dict | None:
+        """Whole-request coverage for the local pilot's approved status reads.
+
+        A bound/list size, named scope, calendar or extra condition is not
+        silently discarded. Singular record follow-ups keep their own path.
+        """
+        q = _norm(question).strip('؟?!.،, ')
+        words = re.findall(r'\w+', q)
+        subjects = {'تیکت', 'تیکتها', 'تیکتهای', 'کیس', 'اینسیدنت', 'incident'}
+        if not set(words) & subjects:
+            return None
+        common = set(('تیکت تیکتها تیکتهای کیس اینسیدنت incident ها های تعداد شمارش چند چندتا '
+                      'چقدر چه تا کل همه تمام را رو لطفا لطفاً داریم دارد هست هستند است '
+                      'چیه چیست چطوره چطور چگونه چندتاست تاست وضعیت وضع وضعیتها وضعیتهای '
+                      'کلی دلیل دلایل جزئیات به تفکیک بر اساس حسب جداگانه برای هر '
+                      'نمایش نشان بده بدهید دهید بگو کن کنید است؟ statecode statuscode').split())
+        active = 'فعال' in words
+        if active:
+            if not set(words) & {'تعداد', 'شمارش', 'چند', 'چندتا', 'چقدر'}:
+                return None
+            if set(words) & {'تفکیک', 'هر', 'جداگانه'}:
+                return None
+            common.add('فعال')
+        elif not set(words) & {'وضعیت', 'وضع', 'وضعیتها', 'وضعیتهای', 'statecode', 'statuscode'}:
+            return None
+        if not set(words) <= common:
+            return None
+        reason = bool(set(words) & {'دلیل', 'دلایل', 'جزئیات', 'statuscode'})
+        state = bool(set(words) & {'کلی', 'statecode'})
+        if (reason and state) or (active and reason):
+            return None
+        return {'template_id': 'INCIDENT_ACTIVE_COUNT_SQL' if active else 'INCIDENT_STATUS_SUMMARY_SQL',
+                'domain': 'incident', 'method': 'count_active_incidents' if active else 'incident_status_summary',
+                'status_dimension': 'reason' if reason else 'state' if state or active else 'default',
+                'statuses': (), 'limit': 1 if active else 100}
+
+    def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False) -> dict | None:
         """Admit existing whole-source tools only when every word is covered.
 
         Unknown conditions/order/aggregation stay intact on the SQL-agent path;
         a broad classifier verdict alone never authorizes a simpler template.
         This does not authorize the legacy customer-discovery/admin client.
         """
+        if status_templates:
+            status = self._match_incident_status(question)
+            if status is not None:
+                return status
         scope = self.incident_count_scope(question, decision)
         if scope and scope['role']=='customer' and scope['eligible']:
             return {'template_id':'INCIDENT_CUSTOMER_COUNT_SQL', 'domain':'incident',
