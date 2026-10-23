@@ -1581,6 +1581,10 @@ class QuestionRouter:
         if method == 'latest_incidents':
             # Numeric bounds are consumed only by the existing latest parser.
             q = re.sub(r'(?<!\w)\d{1,2}(?!\w)', ' ', q)
+            if p.get('requested_count') is not None:
+                from app.services.incident_sql import _COUNT_WORDS
+                allow.update(word for word, value in _COUNT_WORDS.items()
+                             if value == p['requested_count'])
             allow.update(('تا','تای','آخر','اخر'))
         if not _tokens_in_allowlist(q, frozenset(allow)):
             return None

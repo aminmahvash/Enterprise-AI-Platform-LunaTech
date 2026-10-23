@@ -46,6 +46,9 @@ try {
     $env:OLLAMA_MODEL = $Model
     $env:PILOT_MODE = 'true'
     $env:PILOT_DEV_STUB_AUTH = 'false'
+    # Match install_local_test: validate the selected local model against
+    # the connected inventory before startup, including its exact tag case.
+    $env:PILOT_DYNAMIC_LOCAL_MODELS = 'true'
     if ($GeminiSynthetic) {
         # Explicit process-only opt-in for fixed-text health testing, not chat/CRM egress.
         $env:ENVIRONMENT = 'development'

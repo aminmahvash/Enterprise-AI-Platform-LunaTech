@@ -999,7 +999,11 @@ class IncidentSqlService:
         order = f"ORDER BY {self._qi(columns['created'])} DESC"
         if "ticket" in columns:
             order += f", {self._qi(columns['ticket'])} DESC"
-        sql = f"SELECT TOP {limit} {self._select_list(columns)} FROM {qualified}{where} {order}"
+        # A latest-ticket list needs identity, number, title and creation time.
+        # Rich detail/owner/customer reads have separate explicit operations.
+        projection = {key: column for key, column in columns.items()
+                      if key in ('incident_id', 'ticket', 'title', 'created')}
+        sql = f"SELECT TOP {limit} {self._select_list(projection)} FROM {qualified}{where} {order}"
         return self._execute(sql, params, table, max_rows=limit)
 
     def latest_incident_field(self, field_key: str, start_date=None, end_date=None) -> tuple[dict | None, str, dict]:
@@ -2264,7 +2268,7 @@ class IncidentSqlService:
             r"(?P<pre>(?:تا|تای|از|مورد|رکورد)?(?:[\s\u200c]+(?:تا|تای|از|مورد|رکورد))*[\s\u200c]*)"
             r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
             r"(?:تیکت|کیس|case)"
-            r"(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(?P<rest>.+)$",
+            r"(?:[\s\u200c]*(?:های|هاي|ها))?(?:[\s\u200c]+(?P<rest>.*))?$",
             q,
             re.IGNORECASE,
         )
@@ -2289,7 +2293,7 @@ class IncidentSqlService:
                 r"(?:تیکت|کیس|case)"
                 r"(?:[\s\u200c]*(?:های|هاي|ها))?"
                 r"(?P<mid>.*?)"
-                r"\s*(?:آخر|اخر|اخرین)\s+(?P<rest>.+)$",
+                r"\s*(?:آخر|اخر|اخرین)(?:\s+(?P<rest>.*))?$",
                 q,
                 re.IGNORECASE,
             )
@@ -2309,7 +2313,7 @@ class IncidentSqlService:
                     r"(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+"
                     + count_alt + r"\s*"
                     r"(?:تا\s*)?(?:تیکت|کیس|case)"
-                    r"(?:[\s\u200c]*(?:های|هاي|ها))?[\s\u200c]+(?P<rest>.+)$",
+                    r"(?:[\s\u200c]*(?:های|هاي|ها))?(?:[\s\u200c]+(?P<rest>.*))?$",
                     q,
                     re.IGNORECASE,
                 )
@@ -2317,8 +2321,16 @@ class IncidentSqlService:
                     return None
                 requested = _parse_count_token(m2.group(1))
                 rest = (m2.group("rest") or "").strip()
-        if not rest:
-            return None
+        # An explicit N-latest request may have no customer/owner span.
+        # Only a wholly empty/action-only remainder is global; filters and
+        # names continue through the existing entity/qualifier checks below.
+        if not rest or re.fullmatch(
+                r"(?:(?:را|رو)\s+)?(?:نشان بده|نمایش بده|بگو|بده|نمایش دهید|نشان دهید)", rest):
+            if requested is None or requested < 1:
+                return _invalid('', requested, 'invalid_count')
+            if requested > N_LATEST_MAX:
+                return _invalid('', requested, 'excessive_count')
+            return ('global', '', requested, requested, 'ok')
         # A field word BEFORE the subject («مالک سه تیکت آخر X») marks a
         # field-of-latest question, never an N-latest list.
         if _LATEST_FIELD_PREFIX_RE.search(q[: max(0, q.find(rest))]):
