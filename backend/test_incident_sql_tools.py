@@ -31,6 +31,7 @@ class FakeClient:
         self.columns = [
             {"name": "IncidentId"}, {"name": "TicketNumber"}, {"name": "Title"}, {"name": "Description"},
             {"name": "CreatedOn"}, {"name": "OwnerIdName"}, {"name": "CustomerIdName"},
+            {"name": "CustomerId"}, {"name": "CustomerIdType"},
         ]
 
     def resolve_table(self, table, database=None):
@@ -51,6 +52,11 @@ class FakeClient:
             ], "truncated": False}
         if "LOWER(REPLACE(REPLACE([OwnerIdName]" in sql:
             return {"columns": ["total_count"], "rows": [{"total_count": 123}], "truncated": False}
+        if "WHERE [CustomerId] = ?" in sql:
+            return {"columns": [], "rows": [{
+                "ticket": "CAS-00001-TEST01", "title": "تیکت مصنوعی مشتری",
+                "customer_id": params[0], "created": "2026-08-11T10:00:00",
+            }], "truncated": False}
         if "LOWER(REPLACE(REPLACE([CustomerIdName]" in sql:
             return {"columns": [], "rows": [{
                 "ticket": "CAS-04001-CCCCCC", "title": "تشک", "created": "2026-08-11T10:00:00",
@@ -129,12 +135,41 @@ def main() -> int:
     assert "حسین نظری" in format_top_owners_answer(owners)
     print("PASS top owners uses GROUP BY owner")
 
-    customer_rows, _meta = service.list_by_customer("تشک پارسینا")
+    # C3 follows the current GUID contract. A name cannot replace identity.
+    missing_mapping = FakeClient()
+    missing_mapping.columns = [c for c in missing_mapping.columns if c['name'] != 'CustomerId']
+    try:
+        IncidentSqlService(settings, missing_mapping).list_by_customer('نمونه مشتری', limit=3)
+    except ValueError as exc:
+        assert 'customer_id' in str(exc)
+    else:
+        raise AssertionError('Missing customer_id mapping must fail')
+    assert missing_mapping.calls == []
+    print('PASS customer list rejects missing customer_id mapping before SQL')
+
+    for guid, label in ((None, 'missing'), ('not-a-guid', 'invalid')):
+        before = len(client.calls)
+        try:
+            service.list_by_customer('نمونه مشتری', limit=3, customer_id=guid)
+        except ValueError as exc:
+            assert 'GUID' in str(exc)
+        else:
+            raise AssertionError(f'{label} customer GUID must fail')
+        assert len(client.calls) == before
+        print(f'PASS customer list rejects {label} GUID before SQL')
+
+    customer_guid = '00000000-0000-0000-0000-000000000065'
+    customer_rows, _meta = service.list_by_customer(
+        'نمونه مشتری', limit=3, customer_id=customer_guid, customer_type=1)
     sql, params, *_ = client.calls[-1]
-    assert "LIKE ?" in sql and "ESCAPE" in sql and params == ["تشک پارسینا"]
+    assert '[CustomerId] = ?' in sql and '[CustomerIdType] = ?' in sql
+    assert 'LIKE' not in sql and 'CustomerIdName' not in sql
+    assert params == [customer_guid, 1]
+    assert 'نمونه مشتری' not in sql and customer_guid not in sql
+    assert customer_rows[0]['customer_id'] == customer_guid
     validate_select(sql)
-    assert "تشک پارسینا" in format_customer_answer("تشک پارسینا", customer_rows)
-    print("PASS customer list uses parameterized normalized LIKE")
+    assert 'نمونه مشتری' in format_customer_answer('نمونه مشتری', customer_rows)
+    print('PASS customer list binds GUID and type without name LIKE')
 
     daily_count, day, _meta = service.count_by_date("2026-08-11")
     sql, params, *_ = client.calls[-1]

@@ -36,6 +36,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
 
@@ -199,12 +200,13 @@ class SqlAgent:
         start_date: str | None = None,
         end_date: str | None = None,
         cancel_event=None,
-        *, snapshot, format_retry=False, text_filters=(),
+        *, snapshot, format_retry=False, text_filters=(), grouping=(),
     ) -> dict[str, Any] | None:
         today_g, today_j = _today_context()
         history_text = self._history_text(session_id, history)
         system = prompts.build_system_prompt(today_g, today_j, history_text, snapshot=snapshot)
         system += self._text_filter_prompt(text_filters)
+        system += self._grouping_prompt(grouping)
         if format_retry:
             system += '\nFORMAT CORRECTION: sql must be an array of plain SQL strings, never objects. JSON shape: {"intent":"DATA","answer_type":"count","answer_fields":["n"],"sql":[],"clarify":null}. For supported DATA put SELECT strings inside the array. Use ONLY active physical sources; no invented filters or trailing semicolon.'
         if start_date and end_date:
@@ -274,11 +276,12 @@ class SqlAgent:
         return parsed
 
     def _call_repair(self, provider, sql_text: str, error: str, run_log: SqlAgentRunLog,
-                     cancel_event=None, *, snapshot, text_filters=()) -> dict[str, Any] | None:
+                     cancel_event=None, *, snapshot, text_filters=(), grouping=()) -> dict[str, Any] | None:
         prompt = prompts.build_repair_prompt(sql_text, error)
         today_g, today_j = _today_context()
         system = prompts.build_system_prompt(today_g, today_j, "ندارد", snapshot=snapshot)
         system += self._text_filter_prompt(text_filters)
+        system += self._grouping_prompt(grouping)
         from app.sql_agent.trace import event, fingerprint, sql_shape
         event(run_log.request_id,'generation_input',stage='repair',system_hash=fingerprint(system),
               input_hash=fingerprint(prompt),snapshot_version=snapshot.catalog_version,
@@ -422,6 +425,86 @@ class SqlAgent:
         return {int(v.this) for v in values}
 
     @staticmethod
+    def _required_grouping(question, snapshot):
+        """Bounded MVP: one untransformed code dimension from this snapshot.
+
+        A Persian status label is not a synonym for either physical status
+        column. An explicit server-side crm_semantics.grouping_columns binding
+        resolves that label; otherwise multiple active candidates clarify.
+        """
+        from app.services.question_router import _norm
+        from app.services import crm_vocabulary as vocabulary
+        from app.services.domain_registry import REGISTRY
+        q = _norm(question)
+        match = re.search(r'\b(?:به تفکیک|بر اساس|براساس)\s+(.+)', q)
+        if match is None:
+            return ()
+        dimension = match[1].strip(' ؟?،,.')
+        dimension = re.sub(r'\s+(?:را\s+)?(?:بشمار|بگو|نشان بده|نمایش بده)$', '', dimension)
+        domains = [key for key in ('incident', 'opportunity', 'lead')
+                   if vocabulary.is_table_subject(q, tuple(
+                       s for s in REGISTRY[key].subjects if s not in ('رکورد', 'مورد')))]
+        if len(domains) != 1 or domains[0] not in snapshot.sources:
+            raise SqlValidationError('موجودیت و ستون مجاز برای تفکیک را مشخص کنید.')
+        spec = snapshot.sources[domains[0]]
+        columns = {c.lower(): c for c in spec['columns']
+                   if c.lower() in ('statecode', 'statuscode', 'prioritycode')}
+        if dimension == 'وضعیت':
+            semantics = spec.get('crm_semantics', {})
+            bindings = semantics.get('grouping_columns', {}) if isinstance(semantics, Mapping) else None
+            if not isinstance(bindings, Mapping):
+                raise SqlValidationError('نگاشت بُعد وضعیت در metadata مجاز معتبر نیست.')
+            bound = bindings.get('وضعیت')
+            if bound is not None:
+                column = columns.get(bound.lower()) if isinstance(bound, str) else None
+                if column is None or column.lower() not in ('statecode', 'statuscode'):
+                    raise SqlValidationError('نگاشت بُعد وضعیت در ستون‌های مجاز تأیید نشده است.')
+            else:
+                candidates = [columns[k] for k in ('statecode', 'statuscode') if k in columns]
+                if len(candidates) != 1:
+                    raise SqlValidationError('برای تفکیک وضعیت، مشخص کنید StateCode یا StatusCode مدنظر است.')
+                column = candidates[0]
+        else:
+            column = columns.get(dimension)
+            if column is None:
+                raise SqlValidationError('این بُعد تفکیک در MVP مشخص یا مجاز نیست؛ نام ستون مجاز را مشخص کنید.')
+        return (spec['physical_name'], column)
+
+    @staticmethod
+    def _grouping_prompt(grouping):
+        if not grouping:
+            return ''
+        source, column = grouping
+        return (f'\nREQUIRED_GROUPING: {source}.{column}. Return one SELECT with COUNT and '
+                'this exact untransformed source column in both SELECT and GROUP BY. '
+                'A scalar total, a different dimension or extra grouping dimensions do not answer the question.')
+
+    @staticmethod
+    def _matches_grouping(tree, grouping):
+        from sqlglot import exp
+        source, column = grouping
+        if not isinstance(tree, exp.Select) or tree.args.get('with_') or tree.args.get('with'):
+            return False
+        from_ = tree.args.get('from_') or tree.args.get('from')
+        table = from_.this if from_ else None
+        if (not isinstance(table, exp.Table) or table.name.lower() != source.lower()
+                or len(list(tree.find_all(exp.Table))) != 1 or tree.args.get('joins')):
+            return False
+        def is_dimension(node):
+            return (isinstance(node, exp.Column) and node.name.lower() == column.lower()
+                    and (not node.table or node.table.lower() == table.alias_or_name.lower())
+                    and not node.args.get('db') and not node.args.get('catalog'))
+        group = tree.args.get('group')
+        if (group is None or len(group.expressions) != 1
+                or not is_dimension(group.expressions[0])
+                or any(value for key, value in group.args.items() if key != 'expressions')):
+            return False
+        projections = [e.this if isinstance(e, exp.Alias) else e for e in tree.expressions]
+        return (sum(is_dimension(e) for e in projections) == 1
+                and any(isinstance(e, exp.Count) for e in projections)
+                and all(is_dimension(e) or isinstance(e, exp.Count) for e in projections))
+
+    @staticmethod
     def _projects_count(tree):
         from sqlglot import exp
         return isinstance(tree, exp.Select) and any(
@@ -448,6 +531,7 @@ class SqlAgent:
                     raise SqlValidationError('SQL خالی است.')
                 expected_entity, expected_list = question_contract[:2]
                 requested_columns = question_contract[2] if len(question_contract)>2 else ()
+                grouping = question_contract[9] if len(question_contract)>9 else ()
                 if len(question_contract)>7 and question_contract[7]:
                     # A model's answer_type cannot turn a list into a count.
                     count_projection = self._projects_count(tree)
@@ -511,12 +595,17 @@ class SqlAgent:
                             first.this.name.lower()!=latest_column.lower() or not first.args.get('desc')):
                         raise SqlValidationError('ترتیب آخرین رکورد با مبنای ثبت موجود در قرارداد تطبیق ندارد.')
                 validation_phase = 'validator'
-                bounded.append(validate_and_bound(
+                validated = validate_and_bound(
                     query,
                     max_rows=self._settings.sql_agent_max_rows,
                     max_length=self._settings.sql_agent_max_sql_length,
                     snapshot=snapshot,
-                ))
+                )
+                validation_phase = 'question_contract'
+                if grouping and (len(queries) != 1 or not self._matches_grouping(tree, grouping)):
+                    raise SqlValidationError('خروجی و GROUP BY با بُعد تفکیک درخواست‌شده تطبیق ندارند.',
+                                             rule_code='GROUPING_DIMENSION_REQUIRED')
+                bounded.append(validated)
                 event(run_log.request_id, 'sql_validation_passed', **sql_shape(bounded[-1], snapshot))
             except (SqlValidationError, ParseError, TokenError) as exc:
                 from app.sql_agent.trace import validation_rejected
@@ -657,6 +746,7 @@ class SqlAgent:
             return self._result(_catalog.SQL_ACCESS_DENIED_MESSAGE, None, rid, status="pipeline_failed")
         try:
             text_filters = self._required_text_filters(question, snapshot)
+            grouping = self._required_grouping(question, snapshot)
         except SqlValidationError as exc:
             return self._result('',str(exc),rid,status='clarify',intent='DATA',provider='system',model='catalog')
         provider = self._provider(provider_mode, question, model_override)
@@ -674,7 +764,7 @@ class SqlAgent:
         # Cancellation or capacity errors never consume the correction slot
         # and never fall through to a second call: they return immediately.
         try:
-            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, text_filters=text_filters)
+            parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, text_filters=text_filters, grouping=grouping)
         except ProviderCancelled:
             record = run_log.finish(answer="", status="cancelled")
             write_run_log(record, self._settings)
@@ -696,7 +786,7 @@ class SqlAgent:
             correction_used = True
             logger.info("[SQL_AGENT] malformed JSON on generation; spending correction slot on retry request_id=%s", rid or "-")
             try:
-                parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, format_retry=True, text_filters=text_filters)
+                parsed = self._call_generate(provider, question, session_id, run_log, history=history, start_date=start_date, end_date=end_date, cancel_event=cancel_event, snapshot=snapshot, format_retry=True, text_filters=text_filters, grouping=grouping)
             except ProviderCancelled:
                 record = run_log.finish(answer="", status="cancelled")
                 write_run_log(record, self._settings)
@@ -763,7 +853,7 @@ class SqlAgent:
             r'\b(?:تعداد|شمارش|چند|چندتا)\s+و\s+(?:آخرین|اخرین|آخر|جدیدترین)\b', q))
         question_contract = (domains[0] if len(domains)==1 else None, list_requested,
                              tuple(sorted(requested_columns)), status_codes, q, latest_column, text_filters,
-                             count_measure, mixed_count_latest)
+                             count_measure, mixed_count_latest, grouping)
 
         # ---- CHAT / DOCS (or no SQL): never execute anything ----------------------------
         if intent in ("CHAT", "DOCS") or not queries:
@@ -899,7 +989,8 @@ class SqlAgent:
         if start_date and end_date:
             repair_error += f"; preserve mandatory CreatedOn range [{start_date}, {end_date})"
         repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log, cancel_event=cancel_event, snapshot=snapshot,
-                                     text_filters=question_contract[6] if len(question_contract)>6 else ())
+                                     text_filters=question_contract[6] if len(question_contract)>6 else (),
+                                     grouping=question_contract[9] if len(question_contract)>9 else ())
         queries = self._extract_queries(repaired)
         if not queries:
             answer = _FAILURE_MESSAGE

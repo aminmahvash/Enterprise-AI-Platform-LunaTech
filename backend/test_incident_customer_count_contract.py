@@ -235,6 +235,14 @@ class GeneratedCountContract(unittest.TestCase):
         self.provider.side_effect = None
         self.synthetic = SimpleNamespace(name='local', model='ModelA:1', generate=Mock())
         self.provider.return_value = self.synthetic
+        # Explicit synthetic deployment meaning; production has no such binding.
+        original = catalog.get_active_sources()
+        sources = {key: dict(spec) for key, spec in original.sources.items()}
+        sources['incident']['crm_semantics'] = dict(
+            sources['incident'].get('crm_semantics', {}), grouping_columns={'وضعیت': 'StatusCode'})
+        fixture_snapshot = replace(original, sources=sources)
+        p = patch.object(catalog, 'get_active_sources', return_value=fixture_snapshot)
+        p.start(); self.addCleanup(p.stop)
         p = patch('app.sql_agent.agent.write_run_log')
         p.start(); self.addCleanup(p.stop)
 

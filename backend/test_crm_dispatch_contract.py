@@ -28,7 +28,17 @@ class CrmDispatchContract(unittest.TestCase):
         self.executor.execute.side_effect = self.execute_fixture
         self.sql_failure = None
         self.empty = False
-        self.fixture_sources = catalog.get_active_sources().sources
+        snapshot = catalog.get_active_sources()
+        sources = {key: dict(spec) for key, spec in snapshot.sources.items()}
+        # This fixture explicitly defines the lead grouping label. Production
+        # metadata is unchanged; two physical status columns alone are ambiguous.
+        sources['lead']['crm_semantics'] = dict(
+            sources['lead'].get('crm_semantics', {}), grouping_columns={'وضعیت': 'StatusCode'})
+        from dataclasses import replace
+        fixture_snapshot = replace(snapshot, sources=sources)
+        p = patch.object(catalog, 'get_active_sources', return_value=fixture_snapshot)
+        p.start(); self.addCleanup(p.stop)
+        self.fixture_sources = fixture_snapshot.sources
         self.override_query = None
         self.repair_query = None
         self.incident_times = {}
