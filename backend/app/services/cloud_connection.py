@@ -483,18 +483,33 @@ class CloudConnectionStore:
                 if provider == "openai" and not api_key:
                     raise ModelServiceError("OPENAI_KEY_REQUIRED", "ورود کلید API OpenAI الزامی است.", 400)
                 url = build_openai_chat_url(validated_base_url)
-                headers = {"Content-Type": "application/json"}
+                headers = {
+                    "Content-Type": "application/json",
+                    "User-Agent": "cline/1.0.0",
+                }
                 if api_key:
                     headers["Authorization"] = f"Bearer {api_key}"
                 test_payload = {
                     "model": model,
-                    "messages": [{"role": "user", "content": synthetic_prompt}],
+                    "messages": [{"role": "user", "content": "SELECT 1;"}],
                     "max_tokens": 16,
                     "temperature": 0.0,
                 }
                 with httpx.Client(timeout=timeout_sec, follow_redirects=False) as client:
                     resp = client.post(url, headers=headers, json=test_payload)
-                    if resp.status_code == 401:
+                    if resp.status_code == 400 and "responses" in resp.text.lower():
+                        resp_url = url.replace("/chat/completions", "/responses")
+                        resp_payload = {
+                            "model": model,
+                            "input": [{"role": "user", "content": "SELECT 1;"}],
+                            "max_output_tokens": 16,
+                        }
+                        resp = client.post(resp_url, headers=headers, json=resp_payload)
+                    if resp.status_code == 400 and "content-blocked" in resp.text.lower():
+                        raise ModelServiceError("CONTENT_BLOCKED", "ارائه‌دهنده پیام را مسدود کرد (فیلتر محتوای غیرکد).", 400)
+                    if resp.status_code in (401, 403):
+                        if "unauthorized client" in resp.text.lower():
+                            raise ModelServiceError("UNAUTHORIZED_CLIENT", "کلاینت توسط درگاه ارائه‌دهنده مسدود شده است.", 401)
                         raise ModelServiceError("AUTH_FAILED", "کلید API ارائه‌دهنده معتبر نیست (کد ۴۰۱).", 401)
                     if resp.status_code == 404:
                         raise ModelServiceError("MODEL_NOT_FOUND", f"مدل «{model}» در این آدرس یافت نشد (کد ۴۰۴).", 404)

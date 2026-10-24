@@ -261,10 +261,10 @@ class ModelConnectionProfilesTest(unittest.TestCase):
             }
             res = self.client.post("/api/llm/connection/test", json=test_payload)
             self.assertEqual(res.status_code, 200)
-            # Verify body sent was only the short synthetic prompt
+            # Verify body sent was only the short synthetic prompt (SELECT 1;)
             call_kwargs = mock_client.post.call_args.kwargs
             sent_json = call_kwargs["json"]
-            self.assertEqual(sent_json["messages"], [{"role": "user", "content": "Say OK"}])
+            self.assertEqual(sent_json["messages"], [{"role": "user", "content": "SELECT 1;"}])
             self.assertNotIn("crm", json.dumps(sent_json).lower())
             self.assertNotIn("incident", json.dumps(sent_json).lower())
 

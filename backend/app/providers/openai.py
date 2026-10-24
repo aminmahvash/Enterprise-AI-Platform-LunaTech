@@ -124,7 +124,34 @@ class OpenAIProvider(ModelProvider):
         try:
             with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                 response = client.post(url, headers=headers, json=payload)
-                if response.status_code == 401:
+                if response.status_code == 400 and "responses" in response.text.lower():
+                    # Seamless support for OpenAI Responses API (e.g. gpt-5.6-sol on AgentRouter)
+                    responses_url = url.replace("/chat/completions", "/responses")
+                    resp_payload = {
+                        "model": payload.get("model"),
+                        "input": payload.get("messages", []),
+                        "max_output_tokens": payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048,
+                    }
+                    resp2 = client.post(responses_url, headers=headers, json=resp_payload)
+                    if resp2.status_code == 200:
+                        data2 = resp2.json()
+                        out_text = ""
+                        for item in data2.get("output", []):
+                            if item.get("type") == "message":
+                                for c in item.get("content", []):
+                                    if c.get("text"):
+                                        out_text += c.get("text")
+                        return {
+                            "choices": [{"message": {"role": "assistant", "content": out_text}}],
+                            "usage": data2.get("usage", {}),
+                        }
+                    response = resp2
+
+                if response.status_code == 400 and "content-blocked" in response.text.lower():
+                    raise ModelServiceError("CONTENT_BLOCKED", "ارائه‌دهنده پیام را به دلیل فیلتر محتوایی (الزام زبان انگلیسی یا زمینهٔ کد) مسدود کرد.", 400)
+                if response.status_code in (401, 403):
+                    if "unauthorized client" in response.text.lower():
+                        raise ModelServiceError("UNAUTHORIZED_CLIENT", "کلاینت توسط درگاه ارائه‌دهنده مسدود شد. هدر کلاینت مجاز الزامی است.", 401)
                     raise ModelServiceError("OPENAI_AUTH_FAILED", "احراز هویت ارائه‌دهنده پذیرفته نشد؛ کلید API را بررسی کنید.", 401)
                 if response.status_code == 404:
                     raise ModelServiceError("OPENAI_MODEL_UNAVAILABLE", f"مدل «{self._model}» در این ارائه‌دهنده یافت نشد یا در دسترس نیست.", 404)
@@ -183,6 +210,7 @@ class OpenAIProvider(ModelProvider):
         url = build_openai_chat_url(self._base_url)
         headers = {
             "Content-Type": "application/json",
+            "User-Agent": "cline/1.0.0",
         }
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
