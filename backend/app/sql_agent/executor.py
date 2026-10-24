@@ -91,15 +91,24 @@ class IncidentStatusClarification(ValueError):
     """An unverified status meaning is not an execution failure or a zero."""
 
 
+class PreparedReadCancelled(Exception):
+    """Cooperative stop at a prepared read boundary, not a driver abort."""
+
+
 class CatalogIncidentSqlService(IncidentSqlService):
     """Existing prepared builders, request-local catalog and SAME safe executor.
 
     No legacy schema discovery, connection, customer cache or admin client.
     Every prepared statement passes the SQL-agent validator and data grant.
     """
-    def __init__(self, settings, snapshot, executor, request_id):
+    def __init__(self, settings, snapshot, executor, request_id, *, cancel_event=None):
         self._settings, self._snapshot = settings, snapshot
         self._executor, self._request_id = executor, request_id
+        self._cancel_event = cancel_event
+
+    def _check_cancelled(self):
+        if self._cancel_event is not None and self._cancel_event.is_set():
+            raise PreparedReadCancelled()
 
     def _sql(self):
         raise RuntimeError('Legacy SQL client is unavailable in the catalog-bound path.')
@@ -337,6 +346,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
         from app.sql_agent.catalog import require_pilot_data_access
         from app.sql_agent.validator import validate_and_bound, SqlValidationError
         from app.sql_agent.trace import event, sql_shape, validation_rejected
+        self._check_cancelled()
         require_pilot_data_access(self._snapshot)
         try:
             bounded = validate_and_bound(sql, snapshot=self._snapshot,
@@ -346,9 +356,13 @@ class CatalogIncidentSqlService(IncidentSqlService):
             validation_rejected(self._request_id, exc)
             raise
         event(self._request_id, 'sql_validation_passed', **sql_shape(bounded, self._snapshot))
+        self._check_cancelled()
         event(self._request_id, 'sql_execution_started', **sql_shape(bounded, self._snapshot))
         result = self._executor.execute(bounded, params)
         event(self._request_id, 'sql_execution_completed' if result.ok else 'sql_execution_failed', rows=len(result.rows))
+        # An already-admitted driver call retains its existing timeout/cleanup.
+        # Once it returns, cancellation wins before result parsing or any next read.
+        self._check_cancelled()
         if not result.ok:
             raise RuntimeError('پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.') from None
         return result.rows, {'source_type':'prepared_sql', 'query_executed':True,

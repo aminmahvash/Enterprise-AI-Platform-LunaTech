@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 # Active streams keyed by request id. Values are per-run dicts holding the
-# run's own cancel event, an owner token, a lifecycle state and the SSE
+# run's own cancel event, a trusted principal key, an owner token, a lifecycle state and the SSE
 # slot lease, so cleanup can only settle the entry that belongs to the same
 # run (never a reused id's entry) and every resource has exactly one owner.
 _ACTIVE_STREAMS: dict[str, dict] = {}
@@ -69,7 +69,7 @@ def _sweep_expired_locked(now: float) -> None:
 
 
 def _register_run(request_id: str, cancel_event: Event,
-                  owner: object) -> tuple:
+                  owner: object, *, principal: Principal | None = None) -> tuple:
     """Register a run: duplicate check first, then capacity, then reserve.
 
     Returns ``(entry, slot_lease, outcome)`` with outcome in
@@ -94,7 +94,11 @@ def _register_run(request_id: str, cancel_event: Event,
         if request_id in _ACTIVE_STREAMS:
             lease.release()
             return None, None, "duplicate"
-        entry = {"event": cancel_event, "owner": owner, "state": "reserved",
+        # Principal comes from the authenticated server dependency. The opaque
+        # owner token remains separate: it protects cleanup against ID reuse.
+        principal_key = ((principal.organization_id, principal.user_id)
+                         if isinstance(principal, Principal) else None)
+        entry = {"event": cancel_event, "owner": owner, "principal_key": principal_key, "state": "reserved",
                  "reserved_at": now, "slot": lease}
         _ACTIVE_STREAMS[request_id] = entry
         return entry, lease, "registered"
@@ -388,7 +392,7 @@ def chat_stream(
     )
     cancel_event = Event()
     _run_token = object()
-    _, slot_lease, outcome = _register_run(request_id, cancel_event, _run_token)
+    _, slot_lease, outcome = _register_run(request_id, cancel_event, _run_token, principal=principal)
     if outcome == "duplicate":
         logger.error("[STREAM] duplicate_request_id request_id=%s", request_id)
         raise HTTPException(
@@ -612,14 +616,20 @@ def cancel_chat_stream(
     lease_released logs are the proof. After cancellation no new
     SQL/RAG/fallback or provider request starts for that run.
     """
+    principal_key = ((principal.organization_id, principal.user_id)
+                     if isinstance(principal, Principal) else None)
+    # Ownership check and signalling share the lifecycle lock so settlement or
+    # ID reuse cannot race between authorization and mutation of the Event.
     with _STREAM_LOCK:
         entry = _ACTIVE_STREAMS.get(request_id)
-    event = entry.get("event") if isinstance(entry, dict) else None
+        event = (entry.get("event") if isinstance(entry, dict)
+                 and principal_key is not None and entry.get("principal_key") == principal_key else None)
+        if event is not None:
+            already = event.is_set()
+            event.set()
     if event is None:
         logger.info("[STREAM] cancel_requested request_id=%s outcome=no_such_run", request_id)
         return {"cancelled": False, "request_id": request_id}
-    already = event.is_set()
-    event.set()
     logger.info("[STREAM] cancel_requested request_id=%s outcome=signalled already_set=%s",
                 request_id, str(bool(already)).lower())
     return {"cancelled": True, "request_id": request_id}

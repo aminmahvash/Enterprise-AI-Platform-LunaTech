@@ -3461,7 +3461,7 @@ class ChatService:
 
     def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event):
         """Existing prepared builders with request-local authorization/validation."""
-        from app.sql_agent.executor import CatalogIncidentSqlService, IncidentStatusClarification
+        from app.sql_agent.executor import CatalogIncidentSqlService, IncidentStatusClarification, PreparedReadCancelled
         from app.sql_agent.trace import event
         from app.sql_agent.catalog import CatalogConfigError, SqlAccessDenied
         from app.sql_agent.validator import SqlValidationError
@@ -3483,7 +3483,8 @@ class ChatService:
                 verified = {v['value'] for v in info.get('values', ())}
                 if info.get('status') != 'observed_metadata_unambiguous' or not set(statuses) <= verified:
                     raise CatalogConfigError('معنای وضعیت این قالب در metadata نصب تأیید نشده است.')
-            service = CatalogIncidentSqlService(self._settings, snapshot, self._sql_agent()._executor, rid)
+            service = CatalogIncidentSqlService(self._settings, snapshot, self._sql_agent()._executor, rid,
+                                               cancel_event=cancel_event)
             args = [effective_range.start, effective_range.end]
             if match['domain'] != 'incident': args.insert(0, statuses or None)
             if meta['answer_type'] == 'list': args.insert(1 if match['domain'] != 'incident' else 0,
@@ -3548,6 +3549,8 @@ class ChatService:
             event(rid, 'response_source', source='prepared_sql', status='done')
             return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows},
                               meta=meta, provider='system', model='template', session_id=session_id)
+        except PreparedReadCancelled:
+            return self._cancelled_result(session_id, rid)
         except IncidentStatusClarification as exc:
             meta.update(status='clarify', query_executed=False, reason='status_definition_unverified', llm_calls=0)
             return ChatResult(answer=str(exc), kind='clarification', sources=[], meta=meta,
