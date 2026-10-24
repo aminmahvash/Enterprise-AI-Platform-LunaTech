@@ -365,12 +365,6 @@ def chat_stream(
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
 
-    # 1. Provider & model policy check before stream
-    try:
-        validate_provider_request(payload.provider_mode, payload.model, settings)
-    except (ProviderPolicyViolation, ModelServiceError) as exc:
-        raise HTTPException(status_code=getattr(exc, 'status_code', 400), detail=str(exc))
-
     # 2. File policy check
     if (payload.file_ids or payload.file_id) and not getattr(settings, "pilot_allow_files", False):
         raise HTTPException(status_code=403, detail="[403] استفاده از فایل در نسخه پایلوت غیرفعال است.")
@@ -407,6 +401,18 @@ def chat_stream(
             detail="[503] ظرفیت streaming تکمیل است. لطفاً دوباره تلاش کنید.",
             headers={"X-Request-ID": request_id},
         )
+
+    # Register authenticated ownership before the bounded model-inventory
+    # preflight: Stop may arrive while that check is still in progress.
+    # No worker/data read starts until all existing policy checks pass.
+    try:
+        validate_provider_request(payload.provider_mode, payload.model, settings)
+    except (ProviderPolicyViolation, ModelServiceError) as exc:
+        _settle_run(request_id, _run_token, slot_lease)
+        raise HTTPException(status_code=getattr(exc, 'status_code', 400), detail=str(exc))
+    except BaseException:
+        _settle_run(request_id, _run_token, slot_lease)
+        raise
 
     started = time.perf_counter()
 

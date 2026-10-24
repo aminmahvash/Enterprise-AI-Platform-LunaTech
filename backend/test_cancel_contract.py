@@ -13,6 +13,7 @@ from test_incident_count_chat_acceptance import isolation
 
 import json
 import unittest
+from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier, Event
@@ -138,6 +139,23 @@ class CancelOwnership(unittest.TestCase):
         self.assertIs(isolation.api._ACTIVE_STREAMS['cancel-duplicate'], entry)
         self.assertFalse(entry['event'].is_set())
         self.assertFalse(entry['slot'].released)
+
+    def test_rejected_or_failed_model_preflight_releases_reservation(self):
+        for error in (isolation.api.ProviderPolicyViolation('SYNTHETIC_POLICY_REJECTED'),
+                      RuntimeError('SYNTHETIC_POLICY_FAILURE')):
+            with self.subTest(error=type(error).__name__):
+                rid = 'cancel-policy-rejected'
+                with patch.object(isolation.api, 'validate_provider_request', side_effect=error):
+                    with self.assertRaises((isolation.api.HTTPException, RuntimeError)):
+                        isolation.api.chat_stream(ChatRequest(question='سلام', provider_mode='local',
+                            model='ModelA:1', request_id=rid), principal=self.a,
+                            container=self.container, settings=self.settings)
+                self.assertNotIn(rid, isolation.api._ACTIVE_STREAMS)
+                # Both ID reuse and admission must work after failed preflight.
+                entry = self.reserve(rid)
+                self.assertFalse(entry['slot'].released)
+                self.assertTrue(isolation.api._settle_run(rid, entry['owner'], entry['slot']))
+        self.assert_no_work()
 
     def test_stale_cleanup_cannot_settle_reused_id(self):
         rid = 'cancel-reused'
@@ -367,6 +385,50 @@ class PreparedCancellation(unittest.TestCase):
         self.assertEqual(len(self.fixture.calls), 1)
         self.assertFalse((result.get('table') or {}).get('rows'))
         self.assertFalse(self.fixture.service.session_store.get(result['session_id']))
+        self.assertNotIn(rid, isolation.api._ACTIVE_STREAMS)
+        self.fixture.assert_no_model()
+
+    def test_http_cancel_during_model_preflight_starts_no_prepared_read(self):
+        # A browser can press Stop while the existing inventory policy is
+        # checking the selected model. Authenticated ownership must already
+        # be registered then; no tombstone or client identity is trusted.
+        @dataclass(frozen=True)
+        class Operator(auth.Principal):
+            sql_grant: object = None
+            week_start: int = 5
+        previous = self.fixture.principal
+        self.fixture.principal = Operator(previous.user_id, previous.organization_id,
+                                          'offline_fixture', previous.sql_grant)
+        rid = 'cancel-during-policy'
+        entered, release = Event(), Event()
+        original = isolation.api.validate_provider_request
+        def policy(*args, **kwargs):
+            original(*args, **kwargs)
+            entered.set()
+            if not release.wait(timeout=5):
+                raise AssertionError('Policy fixture was not released')
+        payload = {'question':'وضعیت تیکت‌ها چطوره؟', 'provider_mode':'local',
+                   'model':'ModelA:1', 'date_filter':'all', 'request_id':rid}
+        with patch.object(isolation.api, 'validate_provider_request', side_effect=policy):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(self.fixture.client.post, '/api/chat/stream', json=payload)
+                try:
+                    self.assertTrue(entered.wait(timeout=5))
+                    cancelled = self.fixture.client.post(f'/api/chat/stream/{rid}/cancel')
+                finally:
+                    release.set()
+                response = future.result(timeout=10)
+        self.assertEqual(cancelled.status_code, 200)
+        self.assertTrue(cancelled.json()['cancelled'], 'Preflight cancellation was lost')
+        self.assertEqual(response.status_code, 200)
+        events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+        self.assertEqual(events[-1]['type'], 'done')
+        self.assertTrue(events[-1]['cancelled'])
+        self.assertFalse(any(e.get('status') == 'done' for e in events))
+        self.assertFalse(any(e.get('content') for e in events))
+        self.assertEqual(self.fixture.calls, [])
+        meta = next(e for e in events if e['type'] == 'meta')
+        self.assertEqual(self.fixture.service.session_store.get(meta['session_id']), [])
         self.assertNotIn(rid, isolation.api._ACTIVE_STREAMS)
         self.fixture.assert_no_model()
 

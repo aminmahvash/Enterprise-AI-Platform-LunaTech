@@ -47,6 +47,8 @@ try {
     $env:BACKEND_HOST = '127.0.0.1'
     $env:BACKEND_PORT = '8000'
     $env:OLLAMA_MODEL = $Model
+    # Owner-approved client-only IPv4 loopback alias; same Ollama/port/model.
+    $env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
     $env:PILOT_MODE = 'true'
     $env:PILOT_DEV_STUB_AUTH = 'false'
     # Match install_local_test: validate the selected local model against
