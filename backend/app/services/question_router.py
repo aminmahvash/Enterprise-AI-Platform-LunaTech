@@ -1522,20 +1522,29 @@ class QuestionRouter:
                       'کلی دلیل دلایل جزئیات به تفکیک بر اساس حسب جداگانه برای هر '
                       'نمایش نشان بده بدهید دهید بگو کن کنید است؟ statecode statuscode').split())
         active = 'فعال' in words
-        if active:
+        unverified_open = 'باز' in words
+        if active or unverified_open:
+            if active and unverified_open:
+                return None
             if not set(words) & {'تعداد', 'شمارش', 'چند', 'چندتا', 'چقدر'}:
                 return None
             if set(words) & {'تفکیک', 'هر', 'جداگانه'}:
                 return None
-            common.add('فعال')
+            common.add('فعال' if active else 'باز')
         elif not set(words) & {'وضعیت', 'وضع', 'وضعیتها', 'وضعیتهای', 'statecode', 'statuscode'}:
             return None
         if not set(words) <= common:
             return None
         reason = bool(set(words) & {'دلیل', 'دلایل', 'جزئیات', 'statuscode'})
         state = bool(set(words) & {'کلی', 'statecode'})
-        if (reason and state) or (active and reason):
+        if (reason and state) or ((active or unverified_open) and reason):
             return None
+        if unverified_open:
+            # Observing the label "active" is not business approval that
+            # "open" means that state. This match authorizes clarification only.
+            return {'template_id': 'INCIDENT_OPEN_DEFINITION_CLARIFY',
+                    'domain': 'incident', 'method': 'clarify_open_incidents',
+                    'status_dimension': 'state', 'statuses': (), 'limit': 0}
         return {'template_id': 'INCIDENT_ACTIVE_COUNT_SQL' if active else 'INCIDENT_STATUS_SUMMARY_SQL',
                 'domain': 'incident', 'method': 'count_active_incidents' if active else 'incident_status_summary',
                 'status_dimension': 'reason' if reason else 'state' if state or active else 'default',

@@ -3288,6 +3288,13 @@ class ChatService:
                                     "query_executed": False, "request_id": rid,
                                     "provider": "system", "model": "", "requested_model": req_model},
                               provider="system", model="")
+        if prepared and prepared['method'] == 'clarify_open_incidents':
+            result = clarify('منظورتان از «باز»، تیکت‌های «فعال» است؟ تعریف کسب‌وکاری «باز» هنوز تأیید نشده و شمارش اجرا نشد. برای شمارش وضعیت ثبت‌شدهٔ فعال بپرسید «چند تیکت فعال داریم؟».')
+            result.meta.update(source_type='structured_request', response_source='policy', route='CLARIFY',
+                               template_id=prepared['template_id'], intent='CLARIFY',
+                               reason='open_definition_unverified', sql_agent_invoked=False)
+            event(rid, 'response_source', source='policy', status='clarify')
+            return result
         count_scope = (None if prepared and prepared['method'] in ('incident_status_summary', 'count_active_incidents')
                        else get_question_router().incident_count_scope(question, decision))
         if count_scope:

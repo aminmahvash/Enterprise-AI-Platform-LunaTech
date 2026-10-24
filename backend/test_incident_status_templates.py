@@ -114,6 +114,32 @@ class IncidentStatusTemplates(unittest.TestCase):
             if terminal: self.assertEqual(terminal['status'], 'done')
         self.assert_no_model()
 
+    def test_open_requires_business_definition_normal_and_sse_without_reads(self):
+        for stream in (False, True):
+            for question in ('چند تیکت باز داریم؟', 'تعداد تیکت‌های باز',
+                             'شمارش تیکت های باز را بگو'):
+                with self.subTest(stream=stream, question=question):
+                    result, text, terminal = self.ask(stream, question)
+                    self.assertEqual(result['meta']['status'], 'clarify')
+                    self.assertEqual(result['meta']['reason'], 'open_definition_unverified')
+                    self.assertFalse(result['meta']['query_executed'])
+                    self.assertFalse((result.get('table') or {}).get('rows'))
+                    self.assertIn('تعریف کسب‌وکاری', text)
+                    self.assertIn('فعال', text)
+                    if terminal:
+                        self.assertEqual(terminal['status'], 'clarify')
+                        self.assertFalse(terminal.get('cancelled'))
+        self.assertEqual(self.calls, [])
+        self.assert_no_model()
+
+    def test_open_template_does_not_discard_other_conditions(self):
+        router = get_question_router()
+        for question in ('تعداد تیکت های باز مشتری آلفا', 'چند تیکت باز این هفته داریم؟',
+                         'تعداد تیکت های باز من', 'تعداد تیکت های باز و فعال',
+                         'تعداد تیکت های باز به تفکیک مالک'):
+            with self.subTest(question=question):
+                self.assertIsNone(router._match_incident_status(question))
+
     def test_explicit_reason_uses_statuscode_and_preserves_missing_label(self):
         for stream in (False, True):
             self.calls.clear()
