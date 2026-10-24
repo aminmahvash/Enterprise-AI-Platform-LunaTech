@@ -31,9 +31,8 @@ def validate_provider_request(
     registry: Any = None,
 ) -> None:
     """Validate provider_mode and model against server policy before any retrieval or execution."""
-    if provider_mode == 'gemini':
-        # Explicit current-message-only ChatService branch validates the
-        # principal-owned enabled connection. No SQL/retrieval routing here.
+    if provider_mode in ('gemini', 'openai', 'anthropic', 'custom'):
+        # Configured user connection profiles are validated via CloudConnectionStore
         return
     if not getattr(settings, "pilot_mode", False):
         return
@@ -71,9 +70,9 @@ def validate_provider_request(
             )
 
 
-def enforce_factory_provider_policy(provider_name: str, settings: Settings) -> None:
+def enforce_factory_provider_policy(provider_name: str, settings: Settings, allow_connection: bool = False) -> None:
     """Ensure the concrete provider class requested from the factory complies with pilot policy."""
-    if not getattr(settings, "pilot_mode", False):
+    if not getattr(settings, "pilot_mode", False) or allow_connection:
         return
 
     name = (provider_name or "").strip().lower()

@@ -185,9 +185,18 @@ export function applyCancel(msg) {
 //   ONLY case shown as a system answer without model usage.
 // - a missing value is "نامشخص", never guessed.
 export function providerBadge({ provider, model }) {
-  if (provider === 'system') return { type: 'system', text: 'پاسخ سیستمی؛ بدون استفاده از مدل' }
+  if (provider === 'system' || provider === 'template' || model === 'catalog' || model === 'rule-based') {
+    return { type: 'system', text: 'پاسخ سیستمی؛ بدون استفاده از مدل' }
+  }
   if (provider || model) {
-    return { type: 'model', text: `${provider || 'نامشخص'}${model ? ` · ${model}` : ''}` }
+    const provDisplay = {
+      local: 'محلی / Ollama',
+      openai: 'OpenAI',
+      anthropic: 'Anthropic / Claude',
+      gemini: 'Google Gemini',
+      custom: 'Custom',
+    }[provider] || provider || 'نامشخص'
+    return { type: 'model', text: `${provDisplay}${model ? ` · ${model}` : ''}` }
   }
   return { type: 'unknown', text: 'مدل: نامشخص' }
 }

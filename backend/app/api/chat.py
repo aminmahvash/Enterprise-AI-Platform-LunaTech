@@ -287,6 +287,33 @@ def chat(
     try:
         event(request_id, 'dispatch_entered', transport='normal')
         effective_history = None  # Client history is untrusted; SessionStore on server is authoritative
+
+        # Resolve active connection profile if specified or active
+        from app.services.cloud_connection import CloudConnectionStore
+        conn_store = CloudConnectionStore(settings)
+        active_conn = None
+        if payload.connection_id:
+            active_conn = conn_store.get_profile(principal, payload.connection_id)
+        elif payload.provider_mode in ('openai', 'anthropic', 'gemini', 'custom'):
+            prof = conn_store.get_active_profile(principal)
+            if prof and prof.get('provider') == payload.provider_mode:
+                active_conn = prof
+            else:
+                state = conn_store._read_state(principal)
+                for p in state.get('profiles', []):
+                    if p.get('provider') == payload.provider_mode and (not payload.model or p.get('model') == payload.model):
+                        active_conn = p
+                        break
+
+
+        if active_conn and active_conn.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
+            state = conn_store._read_state(principal)
+            if not state.get('consent_given', False):
+                raise HTTPException(
+                    status_code=403,
+                    detail='[403] برای استفاده از اتصال ابری، تأیید صریح شفافیت ارسال اطلاعات در تنظیمات اتصال مدل الزامی است.'
+                )
+
         result = container.chat_service.ask(
             question,
             file_ids=payload.file_ids,
@@ -301,6 +328,7 @@ def chat(
             history=effective_history,
             principal=principal,
             time_filter=payload.time_filter,
+            connection_profile=active_conn,
         )
         logger.info(
             "[CHAT] completed request_id=%s provider=%s model=%s duration=%.3fs",
@@ -450,6 +478,31 @@ def chat_stream(
             it = None
             try:
                 trace_event(request_id, 'dispatch_entered', transport='sse')
+                from app.services.cloud_connection import CloudConnectionStore
+                conn_store = CloudConnectionStore(settings)
+                active_conn = None
+                if payload.connection_id:
+                    active_conn = conn_store.get_profile(principal, payload.connection_id)
+                elif payload.provider_mode in ('openai', 'anthropic', 'gemini', 'custom'):
+                    prof = conn_store.get_active_profile(principal)
+                    if prof and prof.get('provider') == payload.provider_mode:
+                        active_conn = prof
+                    else:
+                        state = conn_store._read_state(principal)
+                        for p in state.get('profiles', []):
+                            if p.get('provider') == payload.provider_mode and (not payload.model or p.get('model') == payload.model):
+                                active_conn = p
+                                break
+
+
+                if active_conn and active_conn.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
+                    state = conn_store._read_state(principal)
+                    if not state.get('consent_given', False):
+                        raise HTTPException(
+                            status_code=403,
+                            detail='[403] برای استفاده از اتصال ابری، تأیید صریح شفافیت ارسال اطلاعات در تنظیمات اتصال مدل الزامی است.'
+                        )
+
                 it = container.chat_service.stream_ask(
                     question,
                     file_ids=payload.file_ids,
@@ -464,6 +517,7 @@ def chat_stream(
                     history=None,  # Client history is untrusted; SessionStore on server is authoritative
                     principal=principal,
                     time_filter=payload.time_filter,
+                    connection_profile=active_conn,
                 )
                 stalled_since = None
                 for event in it:

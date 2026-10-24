@@ -69,9 +69,19 @@ def _extract_content(data: dict[str, Any]) -> str:
 class OpenAIProvider(ModelProvider):
     name = "openai"
 
-    def __init__(self, settings=None, model: str | None = None) -> None:
+    def __init__(
+        self,
+        settings=None,
+        model: str | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        provider_name: str = "openai",
+    ) -> None:
         self._settings = settings or get_settings()
-        self._model = model or self._settings.openai_model
+        self._model = model or getattr(self._settings, "openai_model", "gpt-4o")
+        self._api_key = api_key if api_key is not None else getattr(self._settings, "openai_api_key", "")
+        self._base_url = base_url if base_url is not None else getattr(self._settings, "openai_base_url", "https://api.openai.com/v1")
+        self.name = provider_name
         self._spec: ModelSpec | None = ModelCatalog.get(self._model)
 
     @property
@@ -79,7 +89,7 @@ class OpenAIProvider(ModelProvider):
         return self._model
 
     def _with_model(self, model: str) -> "OpenAIProvider":
-        return OpenAIProvider(self._settings, model=model)
+        return OpenAIProvider(self._settings, model=model, api_key=self._api_key, base_url=self._base_url, provider_name=self.name)
 
     def _is_reasoning_model(self) -> bool:
         if self._spec is not None:
@@ -109,11 +119,28 @@ class OpenAIProvider(ModelProvider):
             payload["max_tokens"] = completion_limit
         return payload
 
-    def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any]) -> dict[str, Any]:
-        with httpx.Client(timeout=120) as client:
-            response = client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
-            return response.json()
+    def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
+        from app.providers.base import ModelServiceError
+        try:
+            with httpx.Client(timeout=timeout, follow_redirects=False) as client:
+                response = client.post(url, headers=headers, json=payload)
+                if response.status_code == 401:
+                    raise ModelServiceError("OPENAI_AUTH_FAILED", "احراز هویت ارائه‌دهنده پذیرفته نشد؛ کلید API را بررسی کنید.", 401)
+                if response.status_code == 404:
+                    raise ModelServiceError("OPENAI_MODEL_UNAVAILABLE", f"مدل «{self._model}» در این ارائه‌دهنده یافت نشد یا در دسترس نیست.", 404)
+                if response.status_code == 429:
+                    raise ModelServiceError("OPENAI_QUOTA", "سهمیه یا اعتبار حساب ارائه‌دهنده تمام شده یا محدودیت نرخ درخواست اعمال شده است.", 429)
+                if response.status_code >= 400:
+                    raise ModelServiceError("OPENAI_REQUEST_FAILED", f"درخواست مدل با خطای {response.status_code} مواجه شد.", response.status_code)
+                return response.json()
+        except ModelServiceError:
+            raise
+        except httpx.TimeoutException:
+            raise ModelServiceError("OPENAI_TIMEOUT", "مهلت پاسخ ارائه‌دهنده به پایان رسید (Timeout).", 504) from None
+        except httpx.ConnectError:
+            raise ModelServiceError("OPENAI_CONNECT_ERROR", "اتصال به سرویس ارائه‌دهنده برقرار نشد. شبکه یا آدرس را بررسی کنید.", 503) from None
+        except httpx.TransportError as exc:
+            raise ModelServiceError("OPENAI_NETWORK_ERROR", f"خطای شبکه در ارتباط با سرویس: {type(exc).__name__}", 503) from None
 
     @staticmethod
     def _is_reasoning_length_without_text(data: dict[str, Any], content: str) -> bool:
@@ -152,11 +179,13 @@ class OpenAIProvider(ModelProvider):
         return payload
 
     def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None) -> ModelResponse:
-        url = f"{self._settings.openai_base_url.rstrip('/')}/chat/completions"
+        from app.core.url_safety import build_openai_chat_url
+        url = build_openai_chat_url(self._base_url)
         headers = {
-            "Authorization": f"Bearer {self._settings.openai_api_key}",
             "Content-Type": "application/json",
         }
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
         chosen = model or self._model
         spec = ModelCatalog.get(chosen) if model is not None else self._spec
         limit = self._completion_limit(max_tokens)

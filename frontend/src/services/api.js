@@ -223,6 +223,69 @@ export async function saveCloudConnection(value) {
   }))
 }
 
+export async function listConnectionProfiles() {
+  const res = await fetch(`${API_BASE}/llm/connection/profiles`, { credentials: 'same-origin' })
+  return handle(res)
+}
+
+export async function createConnectionProfile(profile) {
+  const res = await fetch(`${API_BASE}/llm/connection/profiles`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  })
+  return handle(res)
+}
+
+export async function updateConnectionProfile(profileId, profile) {
+  const res = await fetch(`${API_BASE}/llm/connection/profiles/${encodeURIComponent(profileId)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  })
+  return handle(res)
+}
+
+export async function deleteConnectionProfile(profileId) {
+  const res = await fetch(`${API_BASE}/llm/connection/profiles/${encodeURIComponent(profileId)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+  })
+  return handle(res)
+}
+
+export async function selectConnectionProfile(profileId) {
+  const res = await fetch(`${API_BASE}/llm/connection/select`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profile_id: profileId }),
+  })
+  return handle(res)
+}
+
+export async function testConnectionProfile(payload) {
+  const res = await fetch(`${API_BASE}/llm/connection/test`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  return handle(res)
+}
+
+export async function recordCloudConsent(consent = true) {
+  const res = await fetch(`${API_BASE}/llm/connection/consent`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ consent: Boolean(consent) }),
+  })
+  return handle(res)
+}
+
 // GET /api/llm/models is the same registry as /chat/models with availability.
 export async function listLlmModels() {
   const res = await fetch(`${API_BASE}/llm/models`)

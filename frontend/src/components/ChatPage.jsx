@@ -55,10 +55,11 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     setAvailableModels(data.models || [])
     setModelsStatus('ready')
   }
-  const activateConnection = (nextModel) => {
+  const activateConnection = (nextProvider, nextModel, profileId) => {
     selectionRevision.current += 1
-    setProviderMode('gemini'); setModel(nextModel)
-    saveModelSelection(localStorage, 'gemini', nextModel)
+    const p = nextProvider || 'local'
+    setProviderMode(p); setModel(nextModel)
+    saveModelSelection(localStorage, p, nextModel)
   }
   useEffect(() => {
     let alive = true

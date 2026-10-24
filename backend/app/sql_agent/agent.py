@@ -674,14 +674,18 @@ class SqlAgent:
 
     # -------------------------------------------------------------- pipeline
     def answer(self, question, session_id='', provider_mode='auto', request_id='', history=None,
-               start_date=None, end_date=None, cancel_event=None, *, snapshot=None, model_override=None):
+               start_date=None, end_date=None, cancel_event=None, *, snapshot=None, model_override=None,
+               connection_profile=None):
         from app.providers.base import ModelServiceError
         try:
             return self._answer(question, session_id, provider_mode, request_id, history,
-                start_date, end_date, cancel_event, snapshot=snapshot, model_override=model_override)
+                start_date, end_date, cancel_event, snapshot=snapshot, model_override=model_override,
+                connection_profile=connection_profile)
         except ModelServiceError as exc:
+            prov = connection_profile.get('provider', 'local') if connection_profile else 'local'
+            mod = connection_profile.get('model', model_override or '') if connection_profile else (model_override or '')
             result = self._result(str(exc), None, request_id, status='generation_failed',
-                                  provider='local', model=model_override or '')
+                                  provider=prov, model=mod)
             result['meta']['code'] = exc.code
             return result
 
@@ -695,7 +699,7 @@ class SqlAgent:
         start_date: str | None = None,
         end_date: str | None = None,
         cancel_event=None,
-        *, snapshot=None, model_override=None,
+        *, snapshot=None, model_override=None, connection_profile=None,
     ) -> dict[str, Any]:
         """Run the full bounded pipeline for one free-form question.
 
@@ -749,7 +753,17 @@ class SqlAgent:
             grouping = self._required_grouping(question, snapshot)
         except SqlValidationError as exc:
             return self._result('',str(exc),rid,status='clarify',intent='DATA',provider='system',model='catalog')
-        provider = self._provider(provider_mode, question, model_override)
+        if connection_profile and connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
+            try:
+                from app.providers.factory import ProviderFactory
+                if hasattr(ProviderFactory, 'create_from_profile'):
+                    provider = ProviderFactory(self._settings).create_from_profile(connection_profile)
+                else:
+                    provider = self._provider(provider_mode, question, model_override)
+            except (TypeError, AttributeError):
+                provider = self._provider(provider_mode, question, model_override)
+        else:
+            provider = self._provider(provider_mode, question, model_override)
         prov_name = getattr(provider, "name", "local")
         model_name = getattr(provider, "model", getattr(provider, "_model", str(model_override or "")))
 

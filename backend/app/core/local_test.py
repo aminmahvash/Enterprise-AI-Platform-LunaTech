@@ -83,7 +83,8 @@ def install_local_test(app, settings):
                 return JSONResponse(content={'files': []})
             if request.url.path.startswith('/api/') and not (
                     request.url.path.startswith('/api/chat')
-                    or request.url.path in ('/api/local-pilot', '/api/local-identity', '/api/llm/health', '/api/llm/connection')):
+                    or request.url.path.startswith('/api/llm/connection')
+                    or request.url.path in ('/api/local-pilot', '/api/local-identity', '/api/llm/health')):
                 return JSONResponse(status_code=403, content={'detail': 'Outside the approved local SQL scope'})
         return await call_next(request)
 

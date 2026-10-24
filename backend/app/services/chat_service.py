@@ -2127,6 +2127,7 @@ class ChatService:
         cancel_event=None,
         principal=None,
         time_filter=None,
+        connection_profile=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -2151,7 +2152,8 @@ class ChatService:
         if getattr(principal, "sql_grant", None) is not None:
             return self._personal_sql_answer(question, session_id, rid, principal, history,
                                              provider_mode, model_override, cancel_event, date_filter, time_filter,
-                                             max_tokens=max_tokens, turn_version=turn_version)
+                                             max_tokens=max_tokens, turn_version=turn_version,
+                                             connection_profile=connection_profile)
         # Pending-clarification / failed-topic pre-route hook: ordinal
         # choices, confirmations and explicit overrides consume control state
         # before classification; anything else routes normally.
@@ -2820,12 +2822,31 @@ class ChatService:
         image_b64: str | None = None,
         file_count: int = 0,
         request_id: str = '',
+        connection_profile: dict | None = None,
     ) -> ChatResult:
-        provider = self._router.get_selected_provider(
-            provider_mode, TaskCategory.DEFAULT,
-            model_override=model_override,
-            question=question, has_image=bool(image_b64), file_count=file_count,
-        )
+        if connection_profile and connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
+            try:
+                from app.providers.factory import ProviderFactory
+                if hasattr(ProviderFactory, 'create_from_profile'):
+                    provider = ProviderFactory(self._settings).create_from_profile(connection_profile)
+                else:
+                    provider = self._router.get_selected_provider(
+                        provider_mode, TaskCategory.DEFAULT,
+                        model_override=model_override,
+                        question=question, has_image=bool(image_b64), file_count=file_count,
+                    )
+            except (TypeError, AttributeError):
+                provider = self._router.get_selected_provider(
+                    provider_mode, TaskCategory.DEFAULT,
+                    model_override=model_override,
+                    question=question, has_image=bool(image_b64), file_count=file_count,
+                )
+        else:
+            provider = self._router.get_selected_provider(
+                provider_mode, TaskCategory.DEFAULT,
+                model_override=model_override,
+                question=question, has_image=bool(image_b64), file_count=file_count,
+            )
         budget = self._message_budget(session_id)
         messages = list(budget)
         if image_b64:
@@ -3194,12 +3215,12 @@ class ChatService:
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None):
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid) as counts:
             result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
-                max_tokens=max_tokens,turn_version=turn_version)
+                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile)
         rows = (result.table or {}).get('rows') or []
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
                        'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads']}
@@ -3215,7 +3236,7 @@ class ChatService:
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None):
         """Reuse dialogue routing; CRM data stays on the protected SQL agent."""
         from app.services.question_router import get_question_router, QuestionRoute
 
@@ -3255,7 +3276,8 @@ class ChatService:
             else:
                 result = self._answer_general(
                     question, history, session_id, max_tokens=self._max_tokens_for_question(question, max_tokens),
-                    provider_mode=provider_mode, model_override=model_override, request_id=rid)
+                    provider_mode=provider_mode, model_override=model_override, request_id=rid,
+                    connection_profile=connection_profile)
             result.meta = {**(result.meta or {}), "source_type": "general", "route": "GENERAL",
                            "status": "done", "query_executed": False, "request_id": rid,
                            "requested_model": requested_model}
@@ -3365,9 +3387,9 @@ class ChatService:
             return result
         event(rid, 'sql_agent_dispatch', selected_route='SQL_AGENT')
         result = self._maybe_answer_sql_agent(
-            question, history, session_id, provider_mode="local",
-            model_override=model_override or self._settings.ollama_model, request_id=rid, cancel_event=cancel_event,
-            snapshot=snapshot, effective_range=effective_range)
+            question, history, session_id, provider_mode=provider_mode,
+            model_override=model_override or getattr(self._settings, 'ollama_model', ''), request_id=rid, cancel_event=cancel_event,
+            snapshot=snapshot, effective_range=effective_range, connection_profile=connection_profile)
         result = result or clarify("لطفاً منبع، اطلاعات و فیلتر موردنظر CRM را روشن‌تر مشخص کنید. جست‌وجوی اسناد در این مسیر فعال نیست.")
         result.meta = {**(result.meta or {}), "route": "SQL_AGENT", "classifier_route": decision.route.value}
         result.meta['context_status'] = self._commit_conversation_context(
@@ -3725,6 +3747,7 @@ class ChatService:
         effective_range=None,
         cancel_event=None,
         *, snapshot=None,
+        connection_profile: dict | None = None,
     ) -> ChatResult | None:
         """Run SQL-Agent for A1's default route and consume its intent safely.
 
@@ -3793,6 +3816,7 @@ class ChatService:
                 end_date=effective_range.end_iso if effective_range else None,
                 cancel_event=cancel_event, snapshot=snapshot,
                 model_override=model_override,
+                connection_profile=connection_profile,
             )
         except ProviderCancelled:
             logger.info("[SQL_AGENT] stage_cancelled request_id=%s stage=agent outcome=cancelled", rid or "-")
@@ -9407,6 +9431,7 @@ class ChatService:
         history: list[dict[str, str]] | None = None,
         principal=None,
         time_filter=None,
+        connection_profile=None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -9447,7 +9472,8 @@ class ChatService:
         if getattr(principal, "sql_grant", None) is not None:
             result = self._personal_sql_answer(question, session_id, rid, principal, history,
                                                provider_mode, model_override, cancel_event, date_filter, time_filter,
-                                               max_tokens=max_tokens, turn_version=turn_version)
+                                               max_tokens=max_tokens, turn_version=turn_version,
+                                               connection_profile=connection_profile)
             yield {"type": "meta", "provider": result.provider, "model": result.model,
                    "kind": result.kind, "sources": result.sources, "session_id": session_id,
                    "table": result.table, "meta": result.meta}

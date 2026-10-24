@@ -22,14 +22,16 @@ class ChatRequest(BaseModel):
     max_tokens: int | None = None
     session_id: str | None = None
     stream: bool = False
-    # auto uses DEFAULT_PROVIDER; local/cloud explicitly select the provider.
+    # auto uses DEFAULT_PROVIDER; local/cloud/openai/anthropic/gemini/custom select provider.
     provider_mode: str = "auto"
-    # optional explicit model id (from the model catalog).
+    # optional explicit model id (from the model catalog or connection settings).
     model: str | None = None
     # optional base64/jpeg image for vision-capable models.
     image_b64: str | None = None
     # Client-generated id used only to cancel a live local stream.
     request_id: str | None = None
+    # Optional active connection profile id from Model Connection Settings
+    connection_id: str | None = None
     # UI time-range filter applied to SQL retrieval. One of
     # 7d|30d|90d|365d|all. Textual and UI windows are intersected server-side.
     date_filter: str | None = None
@@ -50,8 +52,9 @@ class ChatRequest(BaseModel):
             self.file_ids.insert(0, self.file_id)
         self.file_ids = list(dict.fromkeys(file_id for file_id in self.file_ids if file_id))
         self.provider_mode = self.provider_mode.strip().lower()
-        if self.provider_mode not in {"auto", "local", "cloud", "gemini"}:
-            raise ValueError("provider_mode باید یکی از auto، local، cloud یا gemini باشد.")
+        allowed_modes = {"auto", "local", "cloud", "gemini", "openai", "anthropic", "custom"}
+        if self.provider_mode not in allowed_modes:
+            raise ValueError(f"provider_mode باید یکی از {', '.join(sorted(allowed_modes))} باشد.")
         if self.date_filter is not None:
             self.date_filter = self.date_filter.strip().lower() or "all"
             if self.date_filter not in {"7d", "30d", "90d", "365d", "all"}:

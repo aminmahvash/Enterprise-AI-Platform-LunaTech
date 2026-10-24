@@ -23,26 +23,147 @@ router = APIRouter(prefix="/llm", tags=["llm"])
 
 
 @router.get('/connection')
-def read_cloud_connection(request: Request, principal: Principal = Depends(get_authorized_principal),settings=Depends(get_settings)):
+def read_cloud_connection(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
     from app.services.cloud_connection import CloudConnectionStore
     from app.providers.base import ModelServiceError
-    if getattr(request.state,'local_test_authorized',False) is not True:
-        raise HTTPException(403,'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
-    try: return CloudConnectionStore(settings).public(principal)
-    except ModelServiceError as exc: raise HTTPException(exc.status_code,str(exc)) from None
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        return CloudConnectionStore(settings).public(principal)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
 
 
 @router.put('/connection')
-async def save_cloud_connection(request: Request,principal: Principal = Depends(get_authorized_principal),settings=Depends(get_settings)):
+async def save_cloud_connection(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
     from starlette.concurrency import run_in_threadpool
     from app.services.cloud_connection import CloudConnectionStore
     from app.providers.base import ModelServiceError
-    if getattr(request.state,'local_test_authorized',False) is not True:
-        raise HTTPException(403,'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
-    try: payload=await request.json()
-    except ValueError: raise HTTPException(400,'بدنهٔ تنظیمات معتبر نیست.') from None
-    try: return await run_in_threadpool(CloudConnectionStore(settings).save,principal,payload)
-    except ModelServiceError as exc: raise HTTPException(exc.status_code,str(exc)) from None
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'بدنهٔ تنظیمات معتبر نیست.') from None
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).save, principal, payload)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.get('/connection/profiles')
+def list_connection_profiles(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        return CloudConnectionStore(settings).list_profiles(principal)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.post('/connection/profiles')
+async def create_connection_profile(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'بدنهٔ درخواست معتبر نیست.') from None
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).save_profile, principal, payload)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.put('/connection/profiles/{profile_id}')
+async def update_connection_profile(profile_id: str, request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'بدنهٔ درخواست معتبر نیست.') from None
+    payload["id"] = profile_id
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).save_profile, principal, payload)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.delete('/connection/profiles/{profile_id}')
+async def delete_connection_profile(profile_id: str, request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).delete_profile, principal, profile_id)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.post('/connection/select')
+async def select_connection_profile(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'مدیریت اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'بدنهٔ درخواست معتبر نیست.') from None
+    profile_id = (payload.get('profile_id') or '').strip()
+    if not profile_id:
+        raise HTTPException(400, 'شناسهٔ پروفایل الزامی است.')
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).set_active_profile, principal, profile_id)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.post('/connection/test')
+async def test_connection_endpoint(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'آزمون اتصال فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'بدنهٔ درخواست معتبر نیست.') from None
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).test_connection, principal, payload)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
+
+
+@router.post('/connection/consent')
+async def record_cloud_consent(request: Request, principal: Principal = Depends(get_authorized_principal), settings=Depends(get_settings)):
+    from starlette.concurrency import run_in_threadpool
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.providers.base import ModelServiceError
+    if getattr(request.state, 'local_test_authorized', False) is not True:
+        raise HTTPException(403, 'تأیید هشدار ابری فعلاً فقط در پنل محلی مجاز است.')
+    try:
+        payload = await request.json()
+    except ValueError:
+        payload = {}
+    consent = bool(payload.get('consent', True))
+    try:
+        return await run_in_threadpool(CloudConnectionStore(settings).set_consent, principal, consent)
+    except ModelServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from None
 
 
 class SyntheticHealthRequest(BaseModel):

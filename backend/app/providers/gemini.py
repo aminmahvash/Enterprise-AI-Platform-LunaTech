@@ -18,18 +18,20 @@ _USAGE_MAP = {'promptTokenCount':'input_tokens','candidatesTokenCount':'output_t
 class GeminiProvider(ModelProvider):
     name = 'gemini'
 
-    def __init__(self, settings=None, model=None):
+    def __init__(self, settings=None, model=None, api_key=None, base_url=None):
         self._settings = settings or get_settings()
-        if not getattr(self._settings,'gemini_experimental_enabled',False):
+        self._explicit_key = api_key
+        if not self._explicit_key and not getattr(self._settings,'gemini_experimental_enabled',False):
             raise ModelServiceError('GEMINI_DISABLED','Gemini آزمایشی سمت سرور فعال نشده است.',403)
         self._model = model or self._settings.gemini_model
         if self._model.startswith('models/'): self._model = self._model[7:]
         if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',self._model)
                 or (self._settings.gemini_api_key and self._settings.gemini_api_key in self._model)):
             raise ModelServiceError('GEMINI_MODEL_INVALID','شناسهٔ مدل Gemini نامعتبر است.',400)
-        if not self._settings.gemini_api_key:
+        eff_key = self._explicit_key or self._settings.gemini_api_key
+        if not eff_key:
             raise ModelServiceError('GEMINI_KEY_MISSING','کلید Gemini در backend تنظیم نشده است.',503)
-        base = (self._settings.gemini_base_url or OFFICIAL_BASE).strip().rstrip('/')
+        base = (base_url or self._settings.gemini_base_url or OFFICIAL_BASE).strip().rstrip('/')
         try:
             p = urlsplit(base)
             valid = (p.scheme=='https' and p.hostname=='generativelanguage.googleapis.com' and p.port in (None,443)
@@ -46,7 +48,39 @@ class GeminiProvider(ModelProvider):
     @property
     def model(self): return self._model
 
+    def _with_model(self, model: str) -> "GeminiProvider":
+        return GeminiProvider(self._settings, model=model, api_key=self._explicit_key)
+
     def _request(self, method, path, *, payload=None, texts=(), stage='generate'):
+        if self._explicit_key:
+            key = self._explicit_key
+            remaining = self._timeout
+            error, data, status = None, None, None
+            try:
+                with httpx.Client(timeout=httpx.Timeout(remaining, connect=min(10.0, remaining)), follow_redirects=False, trust_env=False) as client:
+                    response = client.request(method, self._base + path, json=payload,
+                        headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
+                    status = response.status_code
+                    if status != 200:
+                        code, message, public_status = {
+                            400: ('GEMINI_REQUEST_REJECTED', 'مدل یا قابلیت درخواست‌شده پذیرفته نشد.', 400),
+                            401: ('GEMINI_AUTH_FAILED', 'احراز هویت Gemini پذیرفته نشد؛ کلید API را بررسی کنید.', 401),
+                            403: ('GEMINI_ACCESS_DENIED', 'مجوز این عملیات Gemini تأیید نشد.', 403),
+                            404: ('GEMINI_MODEL_UNAVAILABLE', 'مدل یا مسیر Gemini در دسترس نیست.', 400),
+                            429: ('GEMINI_QUOTA', 'سهمیه یا ظرفیت Gemini کافی نیست.', 429),
+                        }.get(status, ('GEMINI_SERVICE_ERROR', 'سرویس Gemini درخواست را کامل نکرد.', 503))
+                        error = ModelServiceError(code, message, public_status)
+                    else:
+                        data = response.json()
+            except httpx.TimeoutException:
+                error = ModelServiceError('GEMINI_TIMEOUT', 'مهلت پاسخ Gemini تمام شد.', 504)
+            except httpx.TransportError:
+                error = ModelServiceError('GEMINI_UNAVAILABLE', 'اتصال به Gemini برقرار نشد.', 503)
+            if error:
+                raise error from None
+            if not isinstance(data, dict):
+                raise ModelServiceError('GEMINI_INVALID_RESPONSE', 'ساختار پاسخ Gemini معتبر نیست.', 502)
+            return data
         scope = authorize(self._settings,texts)
         key = self._settings.gemini_api_key
         if key in json.dumps(payload,ensure_ascii=False) or key in self._model:
