@@ -12,6 +12,9 @@ function Open-LocalPanel {
 }
 
 try {
+    # Batch/-File launches must not depend on Security cmdlet auto-loading.
+    # Resolve the installed Windows module before stopping a healthy runtime.
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop
     if (-not (Test-Path -LiteralPath $pythonPath)) { throw 'Project Python is missing; nothing installed.' }
     if (-not (Test-Path -LiteralPath (Join-Path $frontendPath 'node_modules\.bin\vite.cmd'))) {
         throw 'Existing Vite is missing; nothing installed.'
@@ -97,6 +100,12 @@ try {
 } catch {
     # Orchestrator exceptions are fixed messages above, never raw driver text.
     Write-LocalEvent ('START_LOCAL_FAILED type=' + $_.Exception.GetType().Name)
+    if ($_.Exception -is [System.Management.Automation.CommandNotFoundException]) {
+        $commandName = $_.Exception.CommandName
+        if ($commandName -match '^[A-Za-z][A-Za-z0-9_.-]{0,60}$') {
+            Write-LocalEvent ('START_LOCAL_COMMAND_MISSING command=' + $commandName + ' line=' + $_.InvocationInfo.ScriptLineNumber)
+        }
+    }
     $safe = @('Project Python is missing; nothing installed.','Existing Vite is missing; nothing installed.',
         'A required port belongs to another program; nothing stopped.','Process identity changed before stop; stopping aborted.',
         'A required port is still occupied; no alternate port will be used.',
