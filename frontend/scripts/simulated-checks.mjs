@@ -25,10 +25,33 @@ import {
   showResultTable,
   answerText,
   resultRowSummary,
+  tableColumnLabel,
+  tableCellText,
 } from '../src/utils/messageState.js'
 import { selectionKey } from '../src/utils/selection.js'
 
 let passed = 0
+check('table display mappings supplement raw values; no guessed status labels', () => {
+  const table = { columns: ['state', 'n'], rows: [{ state: 0, n: 3 }],
+    column_labels: { state: 'وضعیت کلی', n: 'تعداد' }, value_labels: { state: { '0': 'فعال مصنوعی (کد 0)' } } }
+  assert.equal(tableColumnLabel(table, 'n'), 'تعداد')
+  assert.equal(tableColumnLabel(table, 'unmapped'), 'unmapped')
+  assert.equal(tableCellText(table, 'state', 0), 'فعال مصنوعی (کد 0)')
+  assert.equal(tableCellText(table, 'state', 77), '77')
+  assert.equal(tableCellText(table, 'state', null), 'NULL')
+  assert.equal(tableCellText(table, 'state', false), 'false')
+  assert.deepEqual(table.rows, [{ state: 0, n: 3 }])
+})
+check('429 remains an error with the same copyable request ID after SSE done', () => {
+  let msg = createPending({ requestId: 'synthetic-429' })
+  msg = applyMeta(msg, { meta: { source_type: 'sql_agent', status: 'generation_failed', code: 'OPENAI_QUOTA', query_executed: false } })
+  msg = applyChunk(msg, 'ارائه‌دهنده خطای 429 داد؛ کمی بعد دوباره امتحان کنید.')
+  msg = applyDone(msg, { status: 'generation_failed' })
+  assert.equal(msg.status, STATUS.ERROR)
+  assert.equal(msg.requestId, 'synthetic-429')
+  assert.match(msg.content, /429/)
+  assert.equal(showResultTable(msg), false)
+})
 check('row summary uses this response table, never a model-declared record count', () => {
   const m={meta:{source_type:'sql_agent',status:'done',intent:'DATA',query_executed:true,row_count:3,answer_type:'single_record'},
     table:{columns:['Title'],rows:[{Title:'A'},{Title:'B'},{Title:'C'}]}}

@@ -1015,29 +1015,38 @@ class SqlAgent:
             elif semantic_request.operation=='list':answer_type='list'
         entity = 'تعداد '+label if answer_type == 'count' and label else None
         formatted_at=time.perf_counter()
+        from app.sql_agent.formatter import result_display, field_label, approved_option_labels
+        displays = [result_display(sql, result.columns, result.rows, snapshot)
+                    for sql, result in zip(bounded_sql, results)]
         answer = format_results(
             answer_type,
-            [{"columns": r.columns, "rows": r.rows, "truncated": r.truncated} for r in results],
-            entity=entity, unit='',
+            [{"columns": r.columns, "rows": r.rows, "truncated": r.truncated, **display}
+             for r, display in zip(results, displays)],
+            entity=entity, unit='', allow_comparison=not (semantic_request.grouping or semantic_request.operation == 'list'),
         )
+        basis_status_unmapped = False
         if semantic_request.entity:
             spec=snapshot.sources[semantic_request.entity]
             basis=[]
             for predicate in semantic_request.predicates:
                 if predicate.operator=='in':
-                    info=spec.get('option_values',{}).get(predicate.column,{})
-                    labels={v['value']:v['label'] for v in info.get('values',())} if info.get('status')=='observed_metadata_unambiguous' else {}
-                    basis.append(predicate.column+' = '+', '.join(labels.get(v,str(v)) for v in predicate.values))
+                    labels=approved_option_labels(spec, predicate.column)
+                    basis_status_unmapped |= any(v not in labels for v in predicate.values)
+                    basis.append(field_label(predicate.column)+' = '+', '.join(labels.get(v,str(v)) for v in predicate.values))
                 elif predicate.operator in ('prefix','eq'):
-                    basis.append(predicate.column+(' با شروع ' if predicate.operator=='prefix' else ' برابر ')+str(predicate.values[0]))
+                    basis.append(field_label(predicate.column)+(' با شروع ' if predicate.operator=='prefix' else ' برابر ')+str(predicate.values[0]))
                 elif predicate.operator in ('>','<','>=','<=','='):
-                    basis.append(predicate.column+' '+predicate.operator+' '+str(predicate.values[0]))
+                    basis.append(field_label(predicate.column)+' '+predicate.operator+' '+str(predicate.values[0]))
                 elif predicate.operator=='any':
                     basis.append('یکی از دو شرط مبلغ یا نامِ صریح درخواست')
-            if semantic_request.grouping:basis.append('تفکیک بر اساس '+semantic_request.grouping[1])
-            if semantic_request.order_column:basis.append('مرتب‌سازی جدید به قدیم بر اساس '+semantic_request.order_column)
+            if semantic_request.grouping:basis.append('تفکیک بر اساس '+field_label(semantic_request.grouping[1]))
+            if semantic_request.order_column:basis.append('مرتب‌سازی جدید به قدیم بر اساس '+field_label(semantic_request.order_column))
             if basis:answer+='\nمبنای نتیجه: '+'؛ '.join(basis)+'.'
             if semantic_request.operation=='list':answer+='\nاین فهرستِ محدودِ برگشتی است و تعداد کل CRM نیست.'
+        notes = dict.fromkeys(note for display in displays for note in display.get('display_notes', ()))
+        if basis_status_unmapped:
+            notes['برای برخی کدهای وضعیت، برچسب معتبر موجود نیست؛ کد اصلی نمایش داده شد.'] = None
+        if notes: answer += '\n' + '\n'.join(notes)
         event(rid,'stage_completed',stage='formatting',elapsed_ms=round((time.perf_counter()-formatted_at)*1000,3))
         row_count = sum(len(r.rows) for r in results)
         truncated = any(r.truncated for r in results)
@@ -1050,7 +1059,7 @@ class SqlAgent:
             provider=prov_name, model=model_name,
         )
         if len(results) == 1:
-            payload["table"] = {"columns": results[0].columns, "rows": results[0].rows}
+            payload["table"] = {"columns": results[0].columns, "rows": results[0].rows, **displays[0]}
         payload["meta"].update(catalog_version=snapshot.catalog_version,
                                entity=source_entity,
                                response_row_count=len(results[0].rows) if len(results)==1 else 0,

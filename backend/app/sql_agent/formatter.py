@@ -119,8 +119,105 @@ _FIELD_LABELS: dict[str, str] = {
     "owneridname": "مالک",
     "customeridname": "مشتری",
     "subjectidname": "موضوع",
-    "statecode": "وضعیت",
+    "statecode": "وضعیت کلی",
+    "statuscode": "جزئیات وضعیت",
+    "accountid": "شناسه مشتری حقوقی",
+    "contactid": "شناسه شخص",
+    "incidentid": "شناسه تیکت",
+    "opportunityid": "شناسه فرصت",
+    "leadid": "شناسه سرنخ",
+    "systemuserid": "شناسه کاربر CRM",
+    "accountnumber": "کد مشتری",
+    "name": "نام",
+    "fullname": "نام کامل",
+    "firstname": "نام",
+    "lastname": "نام خانوادگی",
+    "companyname": "نام شرکت",
+    "subject": "عنوان",
+    "prioritycode": "کد اولویت",
+    "isdisabled": "غیرفعال بودن حساب",
 }
+
+
+def field_label(column: str) -> str:
+    return _FIELD_LABELS.get(column.casefold(), column)
+
+
+def approved_option_labels(spec, column):
+    """One metadata contract for table cells and the filter-basis sentence."""
+    info = spec.get('option_values', {}).get(column, {})
+    labels, conflicts = {}, set()
+    if (info.get('status') == 'observed_metadata_unambiguous'
+            and type(info.get('language_id')) is int and info['language_id'] > 0):
+        for item in info.get('values', ()):
+            code, label = item.get('value'), item.get('label')
+            if type(code) is not int or not isinstance(label, str) or not label.strip():
+                continue
+            if code in labels and labels[code] != label:
+                conflicts.add(code)
+            labels[code] = label
+    return {code: label for code, label in labels.items() if code not in conflicts}
+
+
+def result_display(sql: str, columns: list[str], rows: list[dict], snapshot) -> dict:
+    """Supplement raw results using validated projection lineage, never aliases.
+
+    No metadata query, source admission or status meaning is introduced here.
+    Only one actual catalog source is mapped; expressions/ambiguous projections
+    retain their original headings. Conflicting/unverified option labels stay
+    numeric and are explicitly described as unavailable.
+    """
+    from sqlglot import parse_one, exp
+    tree = parse_one(sql, read='tsql')
+    if not isinstance(tree, exp.Select) or len(tree.expressions) != len(columns):
+        return {}
+    tables = list(tree.find_all(exp.Table))
+    if len(tables) != 1:
+        return {}
+    table = tables[0]
+    specs = [s for s in snapshot.sources.values() if s['physical_name'].casefold() == table.name.casefold()]
+    if len(specs) != 1:
+        return {}
+    spec = specs[0]
+    physical = {c.casefold(): c for c in spec['columns']}
+    headings, values = {}, {}
+    missing_status = False
+    for output, projection in zip(columns, tree.expressions):
+        value = projection.this if isinstance(projection, exp.Alias) else projection
+        if isinstance(value, exp.Count):
+            headings[output] = 'تعداد'
+            continue
+        if (not isinstance(value, exp.Column) or value.name.casefold() not in physical
+                or value.table.casefold() not in ('', table.alias_or_name.casefold())):
+            continue
+        source_column = physical[value.name.casefold()]
+        headings[output] = field_label(source_column)
+        if source_column.casefold() not in ('statecode', 'statuscode'):
+            continue
+        labels = approved_option_labels(spec, source_column)
+        mapped = {}
+        for row in rows:
+            code = row.get(output)
+            if code is None:
+                continue
+            if type(code) is int and code in labels:
+                mapped[str(code)] = labels[code] + ' (کد ' + str(code) + ')'
+            else:
+                missing_status = True
+        if mapped:
+            values[output] = mapped
+    display = {'column_labels': headings, 'value_labels': values}
+    if missing_status:
+        display['display_notes'] = ['برای برخی کدهای وضعیت، برچسب معتبر موجود نیست؛ کد اصلی نمایش داده شد.']
+    return display
+
+
+def _display_value(column, value, value_labels):
+    if type(value) is int:
+        label = (value_labels or {}).get(column, {}).get(str(value))
+        if isinstance(label, str):
+            return label
+    return _format_value(value)
 
 
 def _numeric(value: Any) -> float | None:
@@ -147,33 +244,33 @@ def format_value_answer(columns: list[str], rows: list[dict[str, Any]], entity: 
     return format_answer(columns, rows)
 
 
-def format_record_answer(columns: list[str], rows: list[dict[str, Any]]) -> str:
+def format_record_answer(columns: list[str], rows: list[dict[str, Any]], column_labels=None, value_labels=None) -> str:
     """single_record: the first row rendered as labeled lines."""
     if not rows:
         return "یافت نشد."
     row = rows[0]
     lines = []
     for col in columns:
-        label = _FIELD_LABELS.get(col.lower(), col)
-        lines.append(f"{label}: {_format_value(row.get(col))}")
+        label = (column_labels or {}).get(col, field_label(col))
+        lines.append(f"{label}: {_display_value(col, row.get(col), value_labels)}")
     return "\n".join(lines)
 
 
-def _table(columns: list[str], rows: list[dict[str, Any]], truncated: bool) -> str:
+def _table(columns: list[str], rows: list[dict[str, Any]], truncated: bool, column_labels=None, value_labels=None) -> str:
     if len(columns) == 1:
         col = columns[0]
-        lines = [f"{i}) {_format_value(r.get(col))}" for i, r in enumerate(rows, start=1)]
+        lines = [f"{i}) {_display_value(col, r.get(col), value_labels)}" for i, r in enumerate(rows, start=1)]
         return "\n".join(lines) + _truncated_line(truncated, None, len(rows))
-    header = "| " + " | ".join(columns) + " |"
+    header = "| " + " | ".join((column_labels or {}).get(c, c) for c in columns) + " |"
     separator = "| " + " | ".join("---" for _ in columns) + " |"
     body = [
-        "| " + " | ".join(_format_value(r.get(c)) for c in columns) + " |"
+        "| " + " | ".join(_display_value(c, r.get(c), value_labels) for c in columns) + " |"
         for r in rows
     ]
     return "\n".join([header, separator, *body]) + _truncated_line(truncated, None, len(rows))
 
 
-def format_results(answer_type: str, results: list[dict[str, Any]], entity: str | None = None, unit: str = "") -> str:
+def format_results(answer_type: str, results: list[dict[str, Any]], entity: str | None = None, unit: str = "", *, allow_comparison: bool = True) -> str:
     """Render every query result of the batch according to ``answer_type``.
 
     ``results`` items: {"columns": [...], "rows": [...], "truncated": bool}.
@@ -188,7 +285,7 @@ def format_results(answer_type: str, results: list[dict[str, Any]], entity: str 
     answer_type = (answer_type or "general").strip().lower()
 
     # R9 comparison: one result, one row, exactly two numeric columns.
-    if len(non_empty) == 1 and answer_type in ("list", "general"):
+    if allow_comparison and len(non_empty) == 1 and answer_type in ("list", "general"):
         columns = non_empty[0].get("columns") or []
         rows = non_empty[0].get("rows") or []
         if len(columns) == 2 and len(rows) == 1:
@@ -211,6 +308,8 @@ def format_results(answer_type: str, results: list[dict[str, Any]], entity: str 
         columns = result.get("columns") or []
         rows = result.get("rows") or []
         truncated = bool(result.get("truncated"))
+        labels = result.get('column_labels')
+        value_labels = result.get('value_labels')
         if not rows:
             continue
         if answer_type in ("count", "single_value"):
@@ -220,12 +319,12 @@ def format_results(answer_type: str, results: list[dict[str, Any]], entity: str 
             else:
                 # GROUP BY / multiple outputs are a table, not the first
                 # value of the first row (which can itself be a status code).
-                parts.append(_table(columns, rows, truncated))
+                parts.append(_table(columns, rows, truncated, labels, value_labels))
         elif answer_type == "single_record":
             # The model's answer_type cannot shrink the actual result. Render
             # every returned row rather than describing the first as the whole.
-            parts.append((format_record_answer(columns, rows) if len(rows)==1 else _table(columns, rows, False))
+            parts.append((format_record_answer(columns, rows, labels, value_labels) if len(rows)==1 else _table(columns, rows, False, labels, value_labels))
                          + _truncated_line(truncated, None, len(rows)))
         else:  # list / general
-            parts.append(_table(columns, rows, truncated))
+            parts.append(_table(columns, rows, truncated, labels, value_labels))
     return "\n\n".join(parts) if parts else "یافت نشد."

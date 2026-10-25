@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dateFilterLabel } from '../hooks/useChat.js'
 import { renderSafeText } from '../utils/markdown.jsx'
-import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary } from '../utils/messageState.js'
+import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary, tableColumnLabel, tableCellText } from '../utils/messageState.js'
 
 // Vision path (existing capability, kept): an attached image forces the
 // non-stream /api/chat engine with image_b64; text-only stays on stream.
@@ -493,7 +493,7 @@ function DataTable({ table }) {
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c}>{c}</th>
+              <th key={c}>{tableColumnLabel(table, c)}</th>
             ))}
           </tr>
         </thead>
@@ -501,7 +501,7 @@ function DataTable({ table }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {columns.map((c) => (
-                <td key={c}><span className="cell" dir="auto">{row[c] === null ? 'NULL' : String(row[c] ?? '')}</span></td>
+                <td key={c}><span className="cell" dir="auto">{tableCellText(table, c, row[c])}</span></td>
               ))}
             </tr>
           ))}

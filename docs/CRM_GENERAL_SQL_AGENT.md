@@ -1,5 +1,7 @@
 # مسیر عمومی پرسش CRM — شواهد ۲۰۲۶-۱۰-۲۵
 
+به‌روزرسانی پذیرش: بخش `SQL-LIMITED-1` در انتهای همین سند، نتیجهٔ مأموریت پذیرش و طرح RAG است؛ بخش‌های قبل از آن شواهد مرحلهٔ f58f08a هستند.
+
 وضعیت: مسیر عمومی محدود پیاده و با Groq و CRM واقعی آزمایش شد؛ محدودیت‌های پایین همچنان بازند. این سند پذیرش نهایی کاربر نیست. این سند تأیید کل Dynamics یا امنیت رکوردی چندکاربره نیست.
 
 ## مبنا و مسیر واقعی
@@ -248,3 +250,116 @@ $env:SQL_AGENT_CLOUD_SCHEMA_APPROVED='true' # مجوز ثبت‌شده فقط د
 
 سپس در پنل همان پروفایل ذخیره‌شدهٔ Custom/openai/gpt-oss-120b را انتخاب کنید؛ مقادیر اتصال را تغییر ندهید. refresh باید همین provider/model را حفظ کند. سؤال‌های آماده: تعداد مشتریان را بشمار؛ تعداد اشخاص فعال را بشمار؛ تعداد سرنخ‌ها به تفکیک StateCode؛ تعداد فرصت‌های باز که نامشان با پ شروع می‌شود را بشمار؛ چند تیکت داریم؟
 برای توقف از روش مالکیت‌سنج موجود راه‌انداز استفاده شود؛ پردازش‌های دیگر یا کل Python/Ollama متوقف نشوند. مجوز تک‌اپراتور runtime زمان‌دار است و با راه‌انداز موجود بازتأیید می‌شود.
+
+
+## SQL-LIMITED-1
+
+تاریخ بررسی: ۲۰۲۶-۱۰-۲۵. حکم: **SQL برای دامنهٔ منتخبِ تک‌اپراتور، قابل پذیرش و از نظر توسعهٔ قابلیت freeze است**؛ این حکم، پذیرش دستی نهایی کاربر، مجوز دادهٔ واقعی چندکاربره یا تأیید همهٔ پرسش‌های طبیعی نیست. هیچ entity، relation، منبع، ستون، grant یا قابلیت SQL جدید اضافه نشده است. آماده‌سازی RAG مصنوعی/غیرحساس می‌تواند مستقل آغاز شود.
+
+### نسخه و سابقهٔ کنترل‌ها
+
+- HEAD آغاز دقیقاً `f58f08aa0b514f2a417ee7dc4daa72206459f35d` روی `feature/crm-user-panel` بود؛ این commit موجود و مبنای مستقیم این بسته است. index خالی؛ همان ۳ tracked و ۵۲ untracked قبلی. hash هر ۵۵ فایل قدیمی خارج مأموریت پیش از checkpoint دوباره مقایسه شد و برابر بود.
+- `7be96e2`: اصلاح مستقل مالکیت cancel و توقف خواندن prepared بعدی؛ فایل‌های api/chat.py، services/chat_service.py، sql_agent/executor.py و test_cancel_contract.py. `fa9e935` نیز رگرسیون لغو هنگام preflight مدل را تکمیل کرده است.
+- timeout و cleanup مسیر client، همراه test_sql_readonly_timeout.py و diagnosticها در checkpoint `389f25b` ثبت شده‌اند؛ مستقل‌نبودن عنوان commit دلیل غیبت اصلاح نیست. SqlClient.exec_readonly مرحلهٔ timeout setter را پیش از cursor/execute اجرا و cursor/connection را در finally می‌بندد.
+- در این بسته بخش agent پیش از formatting با f58 به‌صورت متنی برابر است. client، executor، validator، catalog، schema_catalog، semantic_request، prompts، chat_service، api/chat و config نیز با آن مبنا برابرند. تغییر adapter فقط متن پیام 429 است. settings، مدل، پروفایل، Base URL، کلید، .env و Ollama ویرایش نشدند.
+
+### دامنهٔ freeze و معیار خروج
+
+| سناریو | شواهد عددی/معنایی | شواهد تازهٔ کنترل قرارداد |
+|---|---|---|
+| شمارش کل تیکت و مشتری | مرجع مستقل مرحله f58، N01/N02 | matrix و رگرسیون‌های count؛ normal/SSE |
+| فهرست محدود با ستون‌های مصوب | N08/N09/N11/N12/N13؛ تطبیق همان منبع/دامنه | fixture با داده‌های متمایز، سقف و ستون‌ها |
+| تفکیک صریح وضعیت | N14/N15/N16/N17 و M1 N18 | group درست، منع total/wrong dimension، دو گروه؛ normal/SSE |
+| وضعیت + ابتدای نام Unicode | N19/N20؛ هر دو شرط در مرجع/نتیجه | AST و fixture، عدم حذف شرط/OR/subquery |
+| نتیجه بدون رکورد و صفر واقعی | **فقط fixture تازه**؛ اجرای CRM تازه انجام نشد | فهرست واقعاً خالی، count=0، منع صفرِ ناقص |
+| روشن‌سازی و ادامه | N29→N30 و دو اقدام پنل فرصت→مالک | حفظ entity و شرط‌ها؛ رابطه غیرفعال متوقف، بدون fallback |
+| خارج دامنه/دسترسی نامعتبر | N21..N28 و شواهد auth/expired grant | پیش از executor؛ بدون مدل/خواندن عمومی |
+| 429/provider timeout/DB error | 429 واقعی در شواهد f58؛ **این دور mock** | normal/SSE، Request ID، history خالی، بدون SQL/موفقیت/صفر |
+| لغو/آزادشدن منابع | **driver مصنوعی؛ نه query زنده CRM** | API cancel، task/slot، cursor/connection بسته، producer join، منع خواندن بعدی |
+| هم‌زمانی | **mock/fixture؛ بدون اجرای هم‌زمان زنده CRM** | دو سؤال/منبع/فیلتر متفاوت، نتایج ۱ و صفر؛ ID/session/history مستقل |
+
+artifactهای قبلی واقعاً خوانده و بررسی شدند: ۳۶ ID یکتا، ۲۳ پاسخ داده‌ای، ۲۱ تطبیق endpoint و دو پاسخ داده‌ای پنل؛ دو 429 با صفر خواندن تولیدی دستیار. شواهد قبلی حذف یا اجرای تازه معرفی نشدند. داده در فاصلهٔ مرجع و درخواست در تراکنش مشترک قفل نشده بود؛ اختلافی در نمونه‌های ثبت‌شده مشاهده نشده است. عدد ثابت زنده به‌عنوان golden تعریف نشده است.
+این دور **هیچ اتصال/خواندن تازهٔ CRM و هیچ تست تازهٔ مرورگر** انجام نشد؛ بررسی payload ابری با fixture مصنوعی بود. استفاده از شواهد f58 برای منطق پرس‌وجو به برابری فایل‌های اجرایی و بخش پیش از formatting متکی است، نه صرف نام commit.
+
+### اصلاح محدود نمایش و 429
+
+- formatter از lineage ساختاری projection معتبر، column_labels و value_labels مکمل می‌سازد؛ columns/rows خام و aliasها تغییر نکرده‌اند. شمارش از COUNT واقعی شناخته می‌شود، نه حدس از نام n. ستون نام/وضعیت از alias دلخواه مدل استنباط نمی‌شود.
+- headingهایی مانند شناسه مشتری، نام، وضعیت کلی، جزئیات وضعیت و تعداد فارسی‌اند. پوشش ناقص عنوان‌های دیگر، بهبود قابل تعویق است و مانع freeze نیست.
+- برچسب کد از option_values **همان source snapshot** می‌آید: قرارداد observed_metadata_unambiguous، زبان عددی معتبر و نبود تعارض برای کد الزامی است. کد اصلی هم حفظ می‌شود. نبود/تعارض برچسب، کد و توضیح روشن دارد. قاعدهٔ مشترک برای سلول جدول و جملهٔ مبنای فیلتر استفاده شده؛ آخرین مقدار یک dictionary، تأیید برچسب محسوب نمی‌شود.
+- منشأ option_values فعلی در catalog برای StateCodeهای مربوط و StatusCode فرصت، MetadataSchema.Attribute/AttributePicklistValue/LocalizedLabel با زبان 1065 ثبت شده است. این snapshot در این بسته تغییر نکرد و metadata زنده دوباره خوانده نشد. StringMapBase به‌طور عمومی منبع قطعی فرض نشد. قالب M1 موجود فقط با قرارداد entity/attribute/language و رفع تعارض خودش از StringMap می‌خواند؛ همان کد و تست‌ها حفظ‌اند.
+- تک‌گروه دو ستون عددی دیگر به «اختلاف/برتری» بین کد وضعیت و تعداد تبدیل نمی‌شود. فهرست نیز مقایسهٔ عددی خودکار نمی‌گیرد؛ مسیر مقایسهٔ قدیمی خارج این قرارداد حفظ شد.
+- پیام 429 صریح و فارسی است، با همان Request ID پاسخ/خطای UI. retry خودکار اضافه نشد: در mock با Retry-After=13 هم دقیقاً یک تماس رخ داد؛ deadline و امکان لغو حفظ‌اند. کاربر می‌تواند پس از رفع محدودیت، درخواست تازه بدهد. خطای provider هرگز عدد صفر یا جدول خالی موفق نیست.
+
+### payload به Groq — مشاهده در برابر استنباط
+
+| بخش | ساختار/محتوای مجاز | حد شواهد |
+|---|---|---|
+| HTTP | POST روی اتصال ذخیره‌شده؛ کلید فقط در Authorization برای احراز هویت provider | مقدار header/کلید ثبت نشد؛ پروفایل تغییر نکرد |
+| JSON | model، messages، temperature، max_tokens، response_format | در request hook تماس واقعی مصنوعی مشاهده شد؛ temperature=0.2 و max_tokens=400 |
+| messages | یک system و یک user؛ این مسیر SQL از API مدل streaming استفاده نمی‌کند | دو role واقعی مشاهده شد؛ SSE قرارداد backend جداست |
+| سؤال | سؤال جاری و مقادیر literal فیلتر | مقدار مصنوعی Unicode در سؤال و قرارداد مشاهده شد؛ ناشناس‌سازی خودکار نام/فیلتر وجود ندارد |
+| سابقه | history مکالمه در cloud به HISTORY=ندارد تبدیل می‌شود | در تماس واقعی مصنوعی و تست sentinel بررسی شد؛ **در ادامه روشن‌سازی، سؤال کامل قبلی با پاسخ جدید بازسازی و به‌عنوان سؤال جاری ارسال می‌شود** |
+| schema | renderer منابع فعال: SQL name/schema، ستون/نوع/id، descriptor معنایی، status metadata، محدودیت‌ها و نمونه‌ها | همین renderer در تماس مصنوعی استفاده شد؛ محتوای واقعی خروجی تاریخی CRM byte-level capture نشده است |
+| catalog کامل | کل فایل JSON ارسال نمی‌شود؛ column_meanings در renderer فعلی حذف است | از روی کد؛ semantic roles/محدودیت‌ها می‌توانند نام edge غیرفعال را به‌عنوان descriptor بیاورند؛ JOINها فقط از روابط فعال snapshot می‌آیند |
+| repair | SQL تولیدی قبلی، که ممکن است literal فیلتر داشته باشد، به‌علاوه کد/خلاصه ثابت امن خطا و همان system/snapshot/provider | کد و mock بررسی شدند؛ repair واقعی شبکه این دور اجرا نشد |
+| نتایج SQL/متن خام DB/شناسه کاربر/connection string | به generation/repair اضافه نمی‌شوند؛ formatter محلی است | کد و تست sentinel؛ ثبت خام ترافیک CRM قبلی نداریم |
+
+تماس واقعی تازه: `openai/gpt-oss-120b` / Custom با سؤال، schema، grant و executor **مصنوعی**؛ یک HTTP، یک logical call، یک fixture read، تطبیق مقدار مصنوعی ۳، حدود ۱۷۶۰٫۹۳ms؛ generation حدود ۱۶۹۲٫۳۸ms. deadline آزمایش ۴۰ ثانیه بود و به تنظیم دائمی تبدیل نشد. مقدار request_id آزمایش `synthetic-freeze-probe` بود؛ این اجرای endpoint یا پنل نیست و هیچ مجوز CRM را ثابت نمی‌کند. نخستین آماده‌سازی همین harness به علت نبود grant fixture پیش از مدل متوقف شد (۰ تماس/۰ خواندن)؛ fixture کامل شد و شاهد توقف حفظ شد. این خطا، خطای سرویس Groq یا retry شبکه نبود.
+تأیید قبلی Groq مجوز نامحدود داده محرمانه نیست. freeze ابری فقط سؤال/metadata در دامنهٔ تأییدشده و آزمون مصنوعی/غیرحساس را پوشش می‌دهد. سؤال یا literal شامل نام/اطلاعات محرمانه می‌تواند در متن جاری خارج شود؛ برای آن مجوز جدا یا مدل محلی لازم است. این مجوز شامل متن اسناد RAG نیست.
+
+### آزمون‌های تازه و حدودشان
+
+ابتدا ۳ نقص production با رگرسیون قرمز مشخص شدند: نمایش فنی، 429 نامشخص و مقایسهٔ تک‌گروه. یک شکست اولیهٔ fixture لغو ناشی از SimpleNamespace به‌جای Principal معتبر بود؛ فقط هویت مصنوعی fixture با قرارداد endpoint هماهنگ شد. رگرسیون تعارض برچسب در جملهٔ مبنای فیلتر نیز جدا red شد و با همان نگاشت امن جدول سبز شد؛ assertionها حذف/ضعیف نشدند.
+
+فرمان کامل بدون شبکه/مدل/DB/.env، با سقف ۶۰ ثانیه برای هر فایل:
+
+```powershell
+C:\Python314\python.exe -I -S -B C:\LunatechBackup\checkpoint-20261022-120510\reports\sql-freeze-20261025-153050\run_acceptance.py
+```
+
+نتیجه: ۲۶ فرمان، ۲۸۸ unittest، ۵۵۲ subtest، failure/error/skip صفر؛ exit=0. این اجرا پیش از آخرین یکسان‌سازیِ نگاشت جملهٔ مبنا و جدول بود. **پس از آن، چهار suite متأثر دوباره اجرا شدند**:
+
+```powershell
+C:\Python314\python.exe -I -S -B C:\LunatechBackup\checkpoint-20261022-120510\reports\sql-freeze-20261025-153050\run_acceptance.py test_sql_limited_acceptance.py test_crm_general_contract.py test_incident_status_templates.py test_sql_agent_grouping_contract.py
+```
+
+نتیجهٔ نهاییِ متأثر: ۴ فرمان، ۶۳ unittest، ۹۱ subtest، صفر failure/error/skip؛ exit=0. تعداد دو اجرا با هم جمع نمی‌شود. C3: چهارده بررسی دستی exit=0 در اسکریپت مستقل، جدا از unittest.
+runner، fixtureهای موجود و hookهای import بررسی شدند؛ startup برنامه انجام نمی‌شود. guard شبکه/.env/private artifacts/نوشتن مخزن پابرجاست؛ فقط socketpair داخلی asyncio و import probe فرزندِ محدود استثنا دارند. provider و I/O داده در تست‌ها مصنوعی‌اند؛ ASGI/router/agent/validator/formatter واقعی‌اند. auth/grant در تست‌های عمومی fixture هستند؛ تست‌های cancel ownership کنترل allowlist واقعی با Principal مصنوعی دارند. در آزمون لغو جدید، SqlClient و SqlExecutor واقعی‌اند و فقط connection/cursor مصنوعی است؛ این اثبات DB واقعی نیست.
+Frontend: model-selection-checks.mjs، simulated-checks.mjs (۲۶ بررسی synthetic) و build خارج مخزن، هر سه exit=0. پاسخ عادی/SSE، slot cleanup، تاریخچهٔ شکست، snapshot، read-only، allowlist، deadline، timeout setter، fetch و cleanup در suiteهای مربوط پوشش دارند. آزمون DB/provider timeout و لغو، در این دور **شبیه‌سازی‌شده** بود؛ query سنگین/اختلال عمدی زنده ایجاد نشد.
+
+### لغو و سلامت فعلی اجرا
+
+آزمون جدید در حین cursor.execute مصنوعی Event را با endpoint واقعی cancel تنظیم کرد؛ پیش از رهاشدن driver، connection هنوز باز بود. پس از پایان read، cursor/connection بسته، پاسخ cancelled، history موفق خالی، تعداد read فقط یک، registry حذف و slot آزاد، producer thread join شد. تست‌های M1 نیز لغو حین metadata را با فقط یک read و لغو پیش از read را با صفر read در هر دو wrapper تأیید کردند. این‌ها معادل توقف فوری query جاری در SQL Server نیستند؛ query پذیرفته‌شده تا برگشت driver/timeout موجود می‌تواند ادامه یابد.
+Ollama discovery واقعی HTTP 200 و نصب qwen2.5:14B مشاهده شد (نسخه API سرویس 0.32.14-rc0)؛ **تولید پاسخ تازه با مدل محلی یا بارگذاری embedding انجام نشد**. تست wire/model-selection محلی آفلاین پاس شد؛ سلامت inference تازه اثبات نشده است.
+پنل/سرویس قبلی در این مأموریت restart نشد و بارگذاری patch جدید در آن ادعا نمی‌شود. پاسخ واقعی `/api/local-pilot` در این دور **403 / Local test authorization expired** بود. این توقف امن، مانع عملیاتی آزمون زندهٔ مجدد است؛ تمدید از راه‌انداز معمول و همان مجوز تک‌اپراتور لازم است، نه خاموش‌کردن احراز هویت یا تغییر grant دیتابیس. SQL-1 حکم کد و دامنه است، نه اعلام آماده‌بودن همین runtime منقضی برای استفاده فوری.
+
+### RAG-R1 — طرح کوچک، بدون پیاده‌سازی امروز
+
+منابع واقعی اسناد و مالک/مجوزشان هنوز ارائه/تأیید نشده‌اند؛ هیچ پوشه سند واقعی بررسی، upload، ingest یا index نشد. شروع مجاز آماده‌سازی: دو یا سه سند **کاملاً مصنوعی/غیرحساس** با مالک و مجوز آزمایشی صریح.
+
+| جزء | آنچه در کد موجود است | گام محدود MVP |
+|---|---|---|
+| دریافت/استخراج | parsers/factory.py: PDF/TXT/DOCX؛ CSV/XLS/XLSX مسیر tabular هستند | ابتدا PDF متنی و TXT؛ DOCX در صورت نیاز؛ OCR و تحلیل جدول خارج MVP |
+| ارجاع | PDFParser شماره صفحه واقعی را با صفحات خالی حفظ می‌کند؛ DOCX فقط متن پاراگراف/سلول دارد | PDF: فایل+صفحه؛ TXT/DOCX: فایل+بخش/قطعه؛ شماره صفحه DOCX حدس زده نشود |
+| chunking | rag/chunker.py: ۱۰۰۰ کاراکتر و ۱۵۰ overlap؛ ingest صفحه‌به‌صفحه | استفاده مجدد با file_id، revision، page/section و chunk_index معتبر |
+| embedding | factory پیش‌فرض local/BGE-M3؛ OpenAI نیز در کد قابل انتخاب است | فقط local/offline در نسخه اول؛ موجودبودن وزن و سازگاری dimension هنوز آزموده نشده، دانلود/تعویض مدل خودکار نشود |
+| vector store | Chroma محلی؛ fallback و جابه‌جایی خودکار پوشه در factory موجود است | داده/collection آزمایشی مجزا با همان کلاس؛ store عملیاتی لمس/rename/reset نشود؛ خرابی صریح گزارش شود |
+| دسترسی سند | FileRecord owner/org/ACL ندارد؛ API principal را به FileService منتقل نمی‌کند؛ retrieve فقط file_ids را filter می‌کند | allowlist سند سمت سرور برای همان اپراتور/owner؛ کنترل پیش از index/embedding/retrieval و مجدداً پیش از مدل/ارجاع؛ file_id کلاینت مجوز نیست |
+| retrieval/grounding | RAGPipeline.answer وقتی همه فاصله‌ها نامناسب‌اند باز هم sources[:1] را به مدل می‌دهد | رفع همین fallback در R1؛ نبود شاهد کافی پیام صریح و بدون پاسخ ساختگی؛ threshold با golden مصنوعی سنجیده شود |
+| پاسخ‌ساز | pipeline انتخاب provider از router دارد و متن بازیابی، filename و history[-6:] را وارد prompt می‌کند | پیش‌فرض مدل محلی موجود؛ history کامل ارسال نشود؛ cloud تا مجوز جدا برای سؤال/نام فایل/قطعات مجاز بسته بماند |
+| citation | source metadata شامل file_id/filename/page/chunk_index است | citation server-side فقط به قطعات مجاز و صفحه/بخش موجود؛ منبع/شماره دلخواه مدل پذیرفته نشود |
+| تزریق دستور سند | system فعلی فقط مستندبودن را می‌گوید؛ تضمین مقابله با دستور داخل سند ندارد | متن سند دادهٔ غیرقابل اعتماد؛ جداسازی prompt، آزمون سند مهاجم و نبود هیچ ابزار SQL/عملیات اجرایی در route اسناد |
+| router | برای principal.sql_grant، مسیر personal SQL پیش از RAG برمی‌گردد؛ pilot_allow_files نیز در local adapter بسته است | اتصال باریک و مجزای پرسش اسنادیِ دارای فایل مجاز به RAG؛ SQL frozen مستقل؛ سؤال ترکیبی روشن‌سازی، بدون SQL+RAG چندمرحله‌ای |
+
+خروج احتمالی داده در RAG صریح است: embedding خارجی می‌تواند **تمام chunkهای سند و سؤال** را بگیرد؛ پاسخ‌ساز ابری می‌تواند **سؤال، filename، قطعات منتخب و history اضافه‌شده** را بگیرد. در MVP پیشنهادی این دو مرحله محلی‌اند؛ مجوز SQL/Groq به این داده‌ها تعمیم داده نمی‌شود. metadata، متن و citation نباید پیش از بررسی مجوز سند به مدل یا کاربر دیگر برسند. allowlist جدول SQL جای ACL سند نیست.
+
+اولین مأموریت اجرایی پیشنهادی R1: استفاده مجدد از parsers، chunker، vectorstore و RAGPipeline برای دو سند مصنوعی، افزودن gate باریک مجوز اسناد و route مستقل، اصلاح no-evidence، و ارجاع معتبر؛ بدون تغییر SQL، DB/CRM، مدل یا روابط. فایل‌های محتمل: services/file_repository.py و file_service.py، api/files.py، rag/pipeline.py، مسیر باریک ask/stream_ask و تست‌های مخصوص اسناد. هیچ‌کدام در این بسته تغییر نکردند.
+معیار پایان R1: چند پاسخ با ارجاع دقیق فایل/صفحه یا بخش، سؤال بی‌پاسخ با پیام نبود شاهد، file_id غیرمجاز با صفر متن خروجی و بدون فراخوانی مدل، سند دارای دستور مخرب بدون تغییر route/SQL یا افشای داده، هم‌ارزی normal/SSE و عدم پسرفت مجموعه SQL frozen. ابتدا mock، سپس embedding/مدل محلی واقعی روی همان اسناد مصنوعی و cache موجود؛ نه index کل CRM یا اتصال خودکار منابع واقعی.
+
+### تصمیم‌های ضروری و بهبودهای قابل تعویق
+
+ضروری برای دادهٔ واقعی: (۱) تمدید runtime همان اپراتور برای آزمون زندهٔ بعدی؛ (۲) برای چندکاربره واقعی، هویت/ACL رکوردی و فیلدی جدا هنوز تأیید نشده و مجاز اعلام نمی‌شود؛ (۳) برای RAG واقعی، فهرست دقیق اسناد/مالک/کاربران مجاز/طبقه‌بندی و اجازهٔ محلی یا ابری لازم است. هیچ‌کدام آماده‌سازی RAG مصنوعی را متوقف نمی‌کند.
+قابل تعویق و خارج freeze: entity/رابطه جدید، تاریخ/ارز نامصوب، فارسی‌سازی سایر headerهای نامشخص، OCR، RAG روی ردیف CRM و پرسش ترکیبی SQL+RAG. سقف/timeout برای موعد تحویل تغییر نکرد.
+اطلاعات لازم از مالک برای ورود اسناد واقعی: دو یا سه فایل یا مسیر مصوب با مالک و سطح محرمانگی، محدوده کاربر مجاز؛ اگر Groq برای RAG خواسته می‌شود، تأیید صریح ارسال سؤال، filename و قطعات همان اسناد. در نبود آن، R1 فقط مصنوعی/غیرحساس و مدل محلی بماند.
+
+شواهد خصوصی این دور: `C:/LunatechBackup/checkpoint-20261022-120510/reports/sql-freeze-20261025-153050/`؛ baseline، red/green، argv/exit code، خلاصه راستی‌آزمایی شواهد قبلی، payload structure مصنوعی و وضعیت runtime. backup و quarantine قبلی محفوظ‌اند. پیش‌شرط checkpoint، بررسی دستی staged diff و الگوهای حساس است؛ scanner تخصصی در این محیط موجود نبود و اسکن الگو جای آن نیست. فقط فایل‌های همین بسته مجاز به commit محلی‌اند؛ push مجاز نیست.

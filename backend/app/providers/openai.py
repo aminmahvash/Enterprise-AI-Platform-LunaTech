@@ -159,7 +159,7 @@ class OpenAIProvider(ModelProvider):
                 if response.status_code == 404:
                     raise ModelServiceError("OPENAI_MODEL_UNAVAILABLE", f"مدل «{self._model}» در این ارائه‌دهنده یافت نشد یا در دسترس نیست.", 404)
                 if response.status_code == 429:
-                    raise ModelServiceError("OPENAI_QUOTA", "سهمیه یا اعتبار حساب ارائه‌دهنده تمام شده یا محدودیت نرخ درخواست اعمال شده است.", 429)
+                    raise ModelServiceError("OPENAI_QUOTA", "ارائه‌دهنده درخواست را با خطای 429 (محدودیت نرخ یا سهمیه) نپذیرفت. لطفاً کمی بعد دوباره امتحان کنید.", 429)
                 if response.status_code >= 400:
                     raise ModelServiceError("OPENAI_REQUEST_FAILED", f"درخواست مدل با خطای {response.status_code} مواجه شد.", response.status_code)
                 return response.json()

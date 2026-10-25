@@ -297,3 +297,18 @@ export function reasonLabel(reason) {
   }
   return { known: false, code, text: code }
 }
+
+export function tableColumnLabel(table, column) {
+  const labels = table?.column_labels
+  const label = labels && Object.prototype.hasOwnProperty.call(labels, column) ? labels[column] : null
+  return typeof label === 'string' && label ? label : column
+}
+
+export function tableCellText(table, column, value) {
+  const labels = table?.value_labels?.[column]
+  if (Number.isInteger(value) && labels && Object.prototype.hasOwnProperty.call(labels, String(value))) {
+    const label = labels[String(value)]
+    if (typeof label === 'string' && label) return label
+  }
+  return value === null ? 'NULL' : String(value ?? '')
+}
