@@ -3,13 +3,24 @@ export function readModelSelection(storage) {
   if (!saved) return { provider: 'local', model: 'auto' }
   try {
     const value = JSON.parse(saved)
-    if (typeof value.model === 'string' && ['local', 'cloud', 'auto', 'gemini'].includes(value.provider)) return value
+    if (typeof value.model === 'string' && ['local', 'cloud', 'auto', 'gemini', 'custom', 'openai', 'anthropic'].includes(value.provider)) return value
   } catch (_) { /* Migrate the former plain local model id. */ }
   return { provider: 'local', model: saved }
 }
 
 export function saveModelSelection(storage, provider, model) {
   storage.setItem('selectedModel', JSON.stringify({ provider, model }))
+}
+
+export function activateModelProfile(profile, callbacks) {
+  // The atomic parent callback owns both values. Calling the legacy setters
+  // afterward would overwrite storage with values from their old render.
+  if (callbacks.onActivateConnection) {
+    callbacks.onActivateConnection(profile.provider, profile.model, profile.id)
+  } else {
+    callbacks.onProviderModeChange?.(profile.provider)
+    callbacks.onModelChange?.(profile.model)
+  }
 }
 
 export function modelMatchesProvider(item, provider) {

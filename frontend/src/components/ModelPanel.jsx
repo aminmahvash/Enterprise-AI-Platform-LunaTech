@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { activateModelProfile } from '../utils/modelSelection.js'
 import {
   listConnectionProfiles,
   createConnectionProfile,
@@ -260,9 +261,7 @@ export default function ModelPanel({
       setNoticeMsg(`اتصال «${prof.name}» (${prof.provider} · ${prof.model}) به‌عنوان مدل فعال گفتگو انتخاب شد.`)
 
       // Inform parent UI
-      onActivateConnection?.(prof.provider, prof.model, prof.id)
-      onProviderModeChange?.(prof.provider)
-      onModelChange?.(prof.model)
+      activateModelProfile(prof, { onActivateConnection, onProviderModeChange, onModelChange })
       await onConnectionSaved?.()
     } catch (err) {
       setErrorMsg(err.message || 'انتخاب پروفایل برای گفتگو ناموفق بود.')

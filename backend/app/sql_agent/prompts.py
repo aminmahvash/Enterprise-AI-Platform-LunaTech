@@ -71,8 +71,16 @@ def _render_catalog_schema(snapshot) -> str:
         metadata = spec.get('column_metadata', {})
         columns = ', '.join(c + (':' + metadata[c]['data_type'] if c in metadata else '') for c in spec['columns'])
         sql_name = (spec['schema'] + '.' if spec.get('schema') else '') + spec['physical_name']
-        lines.append(f"{key}: SQL={sql_name}; kind={spec.get('sql_object_kind', spec.get('kind', ''))}; {spec.get('note', '')}; "
+        lines.append(f"{key}: SQL={sql_name}; kind={spec.get('sql_object_kind', spec.get('kind', ''))}; "
                      f"id={spec.get('id_column', '')}; columns={columns}")
+        import json
+        semantic = spec.get('semantic', {})
+        if semantic:
+            # The same immutable source snapshot is used in generation/repair.
+            compact={k:v for k,v in semantic.items() if k!='column_meanings'}
+            lines.append('SEMANTICS=' + json.dumps(compact, ensure_ascii=False, default=lambda x: dict(x) if hasattr(x,'items') else list(x)))
+        if spec.get('id_column') and metadata.get(spec['id_column'],{}).get('is_nullable') is False:
+            lines.append('برای شمارش این منبع از COUNT_BIG(['+spec['id_column']+']) استفاده کن؛ ستون شناسه در metadata غیرتهی است.')
         if key == 'account' and 'AccountNumber' in spec['columns']:
             lines.append('راهنمای schema.md: شماره حساب/کد مشتری = AccountNumber. ستون درخواستی را در SELECT بیاور؛ نمونه‌ها مجوز حذف بخش سؤال نیستند.')
         codes = getattr(vocabulary, key.upper() + "_STATUS_CODES", None)

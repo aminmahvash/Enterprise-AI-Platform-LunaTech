@@ -231,11 +231,12 @@ class CrmContextContract(unittest.TestCase):
     def test_extra_customer_conditions_cannot_escape_into_unbound_generation(self):
         self.allow_provider = True
         self.override_query = 'SELECT TOP 1 IncidentId, TicketNumber, Title FROM dbo.Incident ORDER BY CreatedOn DESC, TicketNumber DESC'
-        for q in ('آخرین تیکت ساتین با اولویت بالا','آخرین تیکت نظری که عنوانش با پ شروع می‌شود'):
+        for q,reason in (('آخرین تیکت ساتین با اولویت بالا','role_ambiguous'),
+                         ('آخرین تیکت نظری که عنوانش با پ شروع می‌شود','role_ambiguous')):
             with patch.object(self.agent,'answer',wraps=self.agent.answer) as called:
                 _,r,_ = self.ask(question=q)
                 called.assert_not_called()
-                self.assertEqual(r['meta'].get('reason'),'customer_scope_unproven')
+                self.assertEqual(r['meta'].get('reason'),reason)
                 self.assertNotEqual(r['meta'].get('template_id'),'INCIDENT_LATEST_ENTITY_SQL')
         self.assert_no_model()
         self.executor.execute.assert_not_called()

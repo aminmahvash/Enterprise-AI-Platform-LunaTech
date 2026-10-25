@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readModelSelection, saveModelSelection, modelSelectionWarning, modelMatchesProvider } from '../src/utils/modelSelection.js'
+import { readModelSelection, saveModelSelection, activateModelProfile, modelSelectionWarning, modelMatchesProvider } from '../src/utils/modelSelection.js'
 import { geminiSyntheticHealth, readCloudConnection, saveCloudConnection } from '../src/services/api.js'
 const values = new Map()
 const storage = { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) }
@@ -9,6 +9,27 @@ values.set('selectedModel', 'A')
 assert.equal(readModelSelection(storage).model, 'A')
 saveModelSelection(storage, 'cloud', 'A')
 assert.deepEqual(readModelSelection(storage), { provider: 'cloud', model: 'A' })
+saveModelSelection(storage, 'custom', 'openai/gpt-oss-120b')
+assert.deepEqual(readModelSelection(storage), { provider: 'custom', model: 'openai/gpt-oss-120b' })
+const profile = { id: 'synthetic-profile', provider: 'custom', model: 'openai/gpt-oss-120b' }
+let atomicCalls = 0
+activateModelProfile(profile, {
+  onActivateConnection: (provider, model, id) => {
+    atomicCalls += 1
+    assert.equal(id, profile.id)
+    saveModelSelection(storage, provider, model)
+  },
+  onProviderModeChange: () => assert.fail('stale legacy provider setter ran after atomic activation'),
+  onModelChange: () => assert.fail('stale legacy model setter ran after atomic activation'),
+})
+assert.equal(atomicCalls, 1)
+assert.deepEqual(readModelSelection(storage), { provider: 'custom', model: profile.model })
+const legacyCalls = []
+activateModelProfile(profile, {
+  onProviderModeChange: (value) => legacyCalls.push(value),
+  onModelChange: (value) => legacyCalls.push(value),
+})
+assert.deepEqual(legacyCalls, ['custom', profile.model])
 assert.equal(modelSelectionWarning('local', 'A', models, 'ready'), '')
 assert.equal(modelSelectionWarning('cloud', 'B', models, 'ready').length > 0, true)
 assert.equal(modelSelectionWarning('local', 'missing', models, 'ready').length > 0, true)

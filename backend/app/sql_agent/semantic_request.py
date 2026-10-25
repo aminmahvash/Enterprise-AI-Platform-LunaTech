@@ -1,0 +1,363 @@
+"""Bounded, catalog-backed request semantics shared by dispatch and SQL checks.
+
+This module grants no source or relationship. Unknown business meanings stop
+before generation. SQL safety remains the responsibility of validator.py.
+"""
+from dataclasses import asdict, dataclass
+import json
+import re
+from collections.abc import Mapping
+
+
+def norm(text):
+    return ' '.join(str(text).translate(str.maketrans('يك۰۱۲۳۴۵۶۷۸۹', 'یک0123456789')).replace('\u200c',' ').split()).lower()
+
+
+def contains(text, word):
+    return re.search(r'(?<!\w)' + re.escape(norm(word)) + r'(?:\s*(?:ها|های|ان))?(?!\w)', text) is not None
+
+
+def entities(question, snapshot):
+    q = norm(question)
+    found = []
+    for key, spec in snapshot.sources.items():
+        semantics = spec.get('semantic', {})
+        aliases = (key, spec['physical_name'], *semantics.get('aliases_fa', ()))
+        hits = [m.start() for a in aliases for m in re.finditer(
+            r'(?<!\w)' + re.escape(norm(a)) + r'(?:\s*(?:ها|های|ان))?(?!\w)', q)]
+        if hits:
+            found.append((min(hits), key))
+    return tuple(key for _, key in sorted(found))
+
+
+@dataclass(frozen=True)
+class Predicate:
+    column: str
+    operator: str
+    values: tuple
+
+
+@dataclass(frozen=True)
+class SemanticRequest:
+    entity: str = ''
+    operation: str = ''
+    predicates: tuple = ()
+    grouping: tuple = ()
+    order_column: str = ''
+    limit: int | None = None
+    issue: str = ''
+    message: str = ''
+    slot: str = ''
+    unresolved_name: str = ''
+
+    def prompt(self):
+        """Only request constraints and approved identifiers; no result/history."""
+        return '\nREQUEST_CONTRACT=' + json.dumps(dict(entity=self.entity, operation=self.operation,
+            predicates=[asdict(p) for p in self.predicates],
+            grouping=self.grouping, order_column=self.order_column, limit=self.limit), ensure_ascii=False)
+
+
+def parse_request(question, snapshot):
+    surface = ' '.join(str(question).translate(str.maketrans('يك۰۱۲۳۴۵۶۷۸۹','یک0123456789')).replace('\u200c',' ').split())
+    q = norm(question)
+    targets = entities(q, snapshot)
+    if not targets:
+        for key, spec in snapshot.pending_entities.items():
+            if any(contains(q,a) for a in (key,*spec.get('aliases_fa',()))):
+                return SemanticRequest(entity=key,issue='entity_unsupported',message=spec['message_fa'])
+        return SemanticRequest()
+    key = targets[0]
+    spec = snapshot.sources[key]
+    semantic = spec.get('semantic', {})
+    columns = {c.lower():c for c in spec['columns']}
+    count = any(contains(q, w) for w in ('تعداد','چند','چندتا','شمارش','بشمار'))
+    operation = 'count' if count else 'list'
+    if any(contains(q,w) for w in ('جمع مبلغ','مجموع مبلغ','جمع','مجموع')):
+        operation = 'sum'
+    def stop(code, message, slot=''):
+        return SemanticRequest(key, operation, issue=code, message=message, slot=slot)
+    if spec.get('parent_required') and not any(r['from']==key or r['to']==key for r in snapshot.relationships):
+        return stop('relationship_unsupported','این منبع فقط همراه مرجع مرتبط مجاز است؛ رابطهٔ لازم در دامنهٔ فعلی فعال نیست.')
+    # A role is not a display-name column. No CustomerIdName/OwnerIdName
+    # fallback or invented polymorphic relationship can resolve an identity.
+    roles = semantic.get('roles', {})
+    role_match = re.search(r'(?<!\w)(مالک|مسئول|مشتری)(?!\w)(?:\s+.+|$)', q)
+    target_spans = [m.span() for a in (key,spec['physical_name'],*semantic.get('aliases_fa',()))
+        for m in re.finditer(r'(?<!\w)'+re.escape(norm(a))+r'(?:\s*(?:ها|های|ان))?(?!\w)',q)]
+    first_target_end = min(target_spans)[1]
+    if role_match and role_match.start() >= first_target_end:
+        role = roles.get(role_match[1])
+        if not role or not role.get('relationship') or not any(
+                r.get('name') == role['relationship'] for r in snapshot.relationships):
+            return stop('relationship_unsupported','نقش مشخص شد، اما رابطه و حل هویت این نقش در دامنهٔ مجاز فعال نیست؛ هیچ فیلتر یا شمارش کلی جایگزین نشد.')
+        # No approved generic resolver exists yet. Explicitly stop rather
+        # than interpreting a possibly duplicate display name as an identity.
+        return stop('resolver_unsupported','رابطه موجود است، اما حل یکتای نام برای این نقش در مسیر عمومی هنوز پشتیبانی نمی‌شود؛ هیچ خواندنی انجام نشد.')
+    if len(targets) > 1:
+        return stop('relationship_unsupported','این سؤال به چند موجودیت مربوط است؛ رابطه و دامنهٔ مجاز آن باید مشخص باشد. هیچ JOIN حدسی اجرا نشد.')
+    if contains(q,'من'):
+        return stop('identity_scope_unverified','نگاشت کاربر گفتگو به رکورد CRM برای «من» تأیید نشده است؛ دادهٔ همهٔ کاربران جایگزین نشد.')
+    if operation == 'sum':
+        amounts = semantic.get('amount_columns', {})
+        if not amounts or any(v.get('currency_basis') != 'approved_single_currency' for v in amounts.values()):
+            return stop('currency_unverified','ستون مبلغ و مبنای ارز/تبدیل برای جمع در این منبع تأیید نشده است؛ جمع چند ارز اجرا نشد.')
+    predicates = []
+    consumed = []
+    # Explicit title/name filters refer to this entity's own fields, not a
+    # related customer. Honorifics and user text are never rewritten.
+    name_column = semantic.get('name_column')
+    prefix = re.search(r'(نام|عنوان)(?:شان|ش|\s*ها)?\s+با\s+(?:حرف\s+|عبارت\s+)?(.+?)\s+شروع(?:\s|$)',surface,re.I)
+    exact = re.search(r'(?:با نام|یا نام)\s+[«\"](.+?)[»\"]',surface,re.I)
+    if prefix or exact:
+        match = prefix or exact
+        col = semantic.get('title_column') if prefix and prefix[1]=='عنوان' else name_column
+        if not col or col.lower() not in columns:
+            return stop('column_unsupported','ستون نام/عنوان لازم در منبع فعال مجاز نیست.')
+        value = prefix[2].strip(' «»\"\'') if prefix else exact[1]
+        if prefix and any(c in value for c in '%_['):
+            return stop('text_filter_ambiguous','مقدار فیلتر متنی شامل نویسهٔ ویژه است؛ مقدار دقیق را روشن کنید.')
+        predicates.append(Predicate(columns[col.lower()], 'prefix' if prefix else 'eq', (value,)))
+        consumed.append(match.span())
+    grouping = ()
+    group = re.search(r'(?:به تفکیک|بر اساس|براساس)\s+(.+)',q)
+    if group:
+        dimension = re.sub(r'\s+(?:را\s+)?(?:بشمار|بگو|نشان بده|نمایش بده)$','',group[1]).strip(' ؟?،,.')
+        binding = spec.get('crm_semantics',{}).get('grouping_columns',{}).get(dimension)
+        if binding is None and dimension in columns:
+            binding = columns[dimension]
+        if binding is None and dimension=='وضعیت':
+            options = [columns[c] for c in ('statecode','statuscode') if c in columns]
+            if len(options)==1:
+                binding=options[0]
+        if not binding or binding.lower() not in columns:
+            return stop('grouping_ambiguous','بُعد تفکیک تأیید نشده است؛ اگر هر دو ستون موجودند، StateCode یا StatusCode را صریح انتخاب کنید.','dimension')
+        grouping = (spec['physical_name'],columns[binding.lower()])
+        consumed.append(group.span())
+    # Status labels are scoped to this entity's observed metadata. Local
+    # vocabulary from another entity is never a business definition.
+    status_text = q
+    for start,end in sorted(consumed, reverse=True):
+        status_text=status_text[:start]+' '*(end-start)+status_text[end:]
+    matched = []
+    for column, info in spec.get('option_values',{}).items():
+        if column.lower() not in columns or info.get('status')!='observed_metadata_unambiguous':
+            continue
+        values = [v['value'] for v in info.get('values',()) if contains(status_text,v['label'])]
+        if values:
+            matched.append(Predicate(column,'in',tuple(sorted(set(values)))))
+    for alias, binding in semantic.get('status_aliases',{}).items():
+        if contains(status_text,alias):
+            column=binding['column']; values=tuple(binding['values'])
+            if column not in spec['columns']:
+                return stop('status_unverified','نگاشت وضعیت در ستون‌های فعال موجود نیست.')
+            matched.append(Predicate(column,'in',values))
+    if matched:
+        by_column = {}
+        for item in matched:
+            by_column.setdefault(item.column,set()).update(item.values)
+        if len(by_column)>1:
+            return stop('status_ambiguous','برچسب وضعیت به چند ستون مربوط است؛ ستون وضعیت را صریح مشخص کنید.','status')
+        predicates.extend(Predicate(c,'in',tuple(sorted(v))) for c,v in by_column.items())
+    elif (not re.search(r'\b(?:statecode|statuscode)\s*=\s*\d+',q)
+          and any(contains(status_text,w) for w in ('فعال','باز','بسته','برنده','پرداخت شده','منقضی','حل شده','تبدیل شده'))):
+        return stop('status_unverified','تعریف این وضعیت برای همین موجودیت در metadata/قرارداد مصوب موجود نیست؛ وضعیت یا کد معتبر را مشخص کنید.','status')
+    for field,operator,value in re.findall(r'\b([a-z][a-z0-9_]*)\s*(=|>=|<=|>|<)\s*(\d+(?:\.\d+)?)',q):
+        if field not in columns:
+            return stop('column_unsupported','ستون فیلتر صریح در منابع فعال مجاز نیست.')
+        predicates.append(Predicate(columns[field],operator,(value,)))
+    amount = re.search(r'مبلغ\s+(بیش از|کمتر از|حداقل|حداکثر)\s+(\d+(?:\.\d+)?)',q)
+    if amount:
+        candidates=semantic.get('amount_columns',{})
+        if len(candidates)!=1 or any(v.get('currency_basis')!='approved_single_currency' for v in candidates.values()):
+            return stop('currency_unverified','مبنای مبلغ و ارز این فیلتر تأیید نشده است؛ شرط حذف نشد.')
+        predicates.append(Predicate(next(iter(candidates)),{'بیش از':'>','کمتر از':'<','حداقل':'>=','حداکثر':'<='}[amount[1]],(amount[2],)))
+        if exact and contains(q,'یا'):
+            alternatives=tuple(p for p in predicates if p.operator!='in')
+            if len(alternatives)!=2:
+                return stop('filter_unsupported','گروه‌بندی منطقی شرط‌های این سؤال روشن نیست؛ شرط‌ها حذف نشدند.')
+            predicates=[p for p in predicates if p.operator=='in']+[Predicate('','any',alternatives)]
+    # Residual filter clauses cannot be delegated without a provable contract.
+    # Remove only constraints already represented above and known projection
+    # words; an unknown qualifier is NOT permission to read the whole source.
+    remainder=q
+    spans=list(consumed)
+    if amount:spans.append(amount.span())
+    spans.extend(m.span() for m in re.finditer(r'\b[a-z][a-z0-9_]*\s*(?:=|>=|<=|>|<)\s*\d+(?:\.\d+)?',q))
+    for start,end in sorted(spans,reverse=True):remainder=remainder[:start]+' '*(end-start)+remainder[end:]
+    for alias in (key,spec['physical_name'],*semantic.get('aliases_fa',())):
+        remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',remainder)
+    for info in spec.get('option_values',{}).values():
+        for item in info.get('values',()):
+            remainder=re.sub(r'(?<!\w)'+re.escape(norm(item['label']))+r'(?!\w)',' ',remainder)
+    for alias in semantic.get('status_aliases',{}):
+        remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',remainder)
+    remainder=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|یا|با|که|می|شود|کن|نشان|نمایش|بده|بگو|فهرست|لیست|داریم|است|نام|عنوان|شماره|کد|حساب|ستون|تلفن|اولویت|آخرین|اخرین|جدیدترین)(?!\w)',' ',remainder)
+    remainder=re.sub(r'[\s؟?،,.0-9]+',' ',remainder).strip()
+    remainder=re.sub(r'(?<!\w)(?:در|تاریخ|از|تا|این|هفته|ماه|روز|سال|اخیر|گذشته|امروز|دیروز|ثبت|ایجاد)(?!\w)',' ',remainder).strip()
+    has_clause=re.search(r'(?<!\w)(?:با|که|دارای|بدون|شامل|در)(?!\w)',q)
+    if (has_clause and remainder
+            and not all(token in columns for token in remainder.split())):
+        if first_target_end<=q.find(remainder)<has_clause.start():
+            return SemanticRequest(key,operation,issue='role_ambiguous',message='نام ذکرشده چه نقشی دارد: مالک، مشتری مرتبط یا نام خود رکورد؟ تمام شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=remainder)
+        return stop('filter_unsupported','بخشی از شرط سؤال در قرارداد قابل اثبات نیست؛ هیچ شرطی حذف و خواندن عمومی جایگزین نشد.')
+    # Calendar dates still use the existing timezone guard. Choosing a
+    # different date role must not silently become a CreatedOn filter.
+    if any(contains(q,w) for w in ('سررسید','صدور','بسته شدن','بسته شدن فرصت')):
+        return stop('date_role_unverified','فیلد و مبنای زمانی این نوع تاریخ در قرارداد فعلی تأیید نشده است؛ تاریخ ایجاد جایگزین نشد.')
+    latest = any(contains(q,w) for w in ('آخرین','اخرین','جدیدترین','آخر'))
+    order = semantic.get('created_column','') if latest else ''
+    if latest and order.lower() not in columns:
+        return stop('date_role_unverified','ستون مجاز و تأییدشده برای ترتیب آخرین رکورد در دسترس نیست.')
+    limit_match = re.search(r'(?:آخرین|اخرین|نمایش|فهرست)\s+(\d+)',q)
+    limit = int(limit_match[1]) if limit_match else None
+    if limit is None:
+        cardinals=dict(zip(('یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده'),range(1,11)))
+        match=re.search(r'(?:آخرین|اخرین|فهرست|نمایش)\s+('+'|'.join(cardinals)+r')(?!\w)',q)
+        if match:limit=cardinals[match[1]]
+    if limit is not None and (limit<=0 or limit>200):
+        return stop('limit_unsupported','تعداد نمایش باید بین ۱ و سقف مجاز نتیجه باشد.')
+    # A bare name after an entity/status is genuinely role-ambiguous. This
+    # conservative check never treats grouping or calendar words as names.
+    tail = q
+    for start,end in sorted(consumed,reverse=True):
+        tail=tail[:start]+' '*(end-start)+tail[end:]
+    for alias in sorted((key,spec['physical_name'],*semantic.get('aliases_fa',())),key=len,reverse=True):
+        tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',tail)
+    for info in spec.get('option_values',{}).values():
+        for value in info.get('values',()):
+            tail=re.sub(r'(?<!\w)'+re.escape(norm(value['label']))+r'(?!\w)',' ',tail)
+    for alias in semantic.get('status_aliases',{}):
+        tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',tail)
+    tail=tail.strip(' ؟?،,.')
+    bare = re.sub(r'(?<!\w)(?:فعال|باز|بسته|برنده|های|ها)(?!\w)',' ',tail).strip()
+    bare=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
+    bare=' '.join(bare.split()).strip(' ؟?،,.0123456789')
+    if limit is not None:
+        bare=re.sub(r'(?<!\w)(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?!\w)',' ',bare)
+    for word in ('ستون','نام','عنوان','شماره','کد','با','حساب','وضعیت','تلفن','اولویت',*columns):
+        bare=re.sub(r'(?<!\w)'+re.escape(word)+r'(?!\w)',' ',bare)
+    bare=' '.join(bare.split())
+    if bare and q.rfind(bare)>=first_target_end and not any(p.operator!='in' for p in predicates) and not grouping and not (prefix or exact) and not any(contains(bare,w) for w in (
+            'تاریخ','مبلغ','امروز','هفته','ماه','روز','سال','ثبت','پاسخ')):
+        if any(contains(bare,w) for w in ('که','شامل','دارای','بدون')):
+            return stop('filter_unsupported','صورت این شرط در قرارداد محدود فعلی قابل اثبات نیست؛ شرط حذف نشد و خواندن عمومی جایگزین نشد.')
+        return SemanticRequest(key,operation,issue='role_ambiguous',message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=bare)
+    return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit)
+
+
+def validate_semantics(sql, request, snapshot):
+    """Require predicates in the root WHERE, through Boolean implication.
+
+    Subquery/OR/literal tricks cannot stand in for an obligatory constraint.
+    The existing structural validator still checks all sources and joins.
+    """
+    if not request.entity:
+        return
+    from sqlglot import parse_one, exp
+    from app.sql_agent.validator import SqlValidationError
+    tree=parse_one(sql,read='tsql')
+    def reject():
+        raise SqlValidationError('SQL همهٔ قیود قرارداد درخواست را حفظ نکرده است.',rule_code='REQUEST_CONSTRAINT_REQUIRED')
+    spec=snapshot.sources[request.entity]
+    source=(tree.args.get('from_') or tree.args.get('from')) if isinstance(tree,exp.Select) else None
+    table=source.this if source else None
+    if not isinstance(table,exp.Table) or table.name.lower()!=spec['physical_name'].lower():
+        reject()
+    alias=table.alias_or_name.lower()
+    def column(node,name):
+        return isinstance(node,exp.Column) and node.name.lower()==name.lower() and node.table.lower() in ('',alias)
+    def code_domain(node,name):
+        if isinstance(node,(exp.Where,exp.Paren)):return code_domain(node.this,name)
+        if isinstance(node,(exp.And,exp.Or)):
+            a,b=(code_domain(n,name) for n in (node.this,node.expression))
+            if isinstance(node,exp.Or):return None if a is None or b is None else a|b
+            return b if a is None else a if b is None else a&b
+        if not isinstance(node,(exp.EQ,exp.In)) or not column(node.this,name):return None
+        values=node.expressions if isinstance(node,exp.In) else [node.expression]
+        if not values or any(not isinstance(v,exp.Literal) or v.is_string or not str(v.this).isdigit() for v in values):return None
+        return {int(v.this) for v in values}
+    def implies(node,p):
+        if isinstance(node,(exp.Where,exp.Paren)):
+            return implies(node.this,p)
+        if p.operator=='any':
+            if isinstance(node,exp.And):return any(implies(n,p) for n in (node.this,node.expression))
+            if not isinstance(node,exp.Or):return False
+            a,b=p.values
+            return ((implies(node.this,a) and implies(node.expression,b))
+                    or (implies(node.this,b) and implies(node.expression,a)))
+        if isinstance(node,(exp.And,exp.Or)):
+            parts=[implies(n,p) for n in (node.this,node.expression)]
+            return any(parts) if isinstance(node,exp.And) else all(parts)
+        if p.operator=='prefix':
+            return (isinstance(node,exp.Like) and column(node.this,p.column)
+                and isinstance(node.expression,(exp.Literal,exp.National))
+                and node.expression.this==p.values[0]+'%'
+                and (p.values[0].isascii() or isinstance(node.expression,exp.National)))
+        if p.operator=='eq':
+            return (isinstance(node,exp.EQ) and column(node.this,p.column)
+                and isinstance(node.expression,(exp.Literal,exp.National))
+                and node.expression.this==p.values[0]
+                and (str(p.values[0]).isascii() or isinstance(node.expression,exp.National)))
+        if p.operator=='in':
+            if not isinstance(node,(exp.EQ,exp.In)) or not column(node.this,p.column):return False
+            values=node.expressions if isinstance(node,exp.In) else [node.expression]
+            return (all(isinstance(v,exp.Literal) and not v.is_string and str(v.this).isdigit() for v in values)
+                    and {int(v.this) for v in values}==set(p.values))
+        comparison={'=':exp.EQ,'>':exp.GT,'<':exp.LT,'>=':exp.GTE,'<=':exp.LTE}.get(p.operator)
+        if comparison:
+            return (isinstance(node,comparison) and column(node.this,p.column)
+                    and isinstance(node.expression,exp.Literal) and not node.expression.is_string
+                    and node.expression.this==p.values[0])
+        return False
+    for predicate in request.predicates:
+        if predicate.operator=='in':
+            if code_domain(tree.args.get('where'),predicate.column)!=set(predicate.values):reject()
+        elif not implies(tree.args.get('where'),predicate):reject()
+    if request.operation=='count':
+        measures=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
+        if not tree.args.get('group') and any(p.find(exp.Count) for p in measures):
+            if any(not isinstance(p,exp.Count) for p in measures):reject()
+        for projection in tree.expressions:
+            value=projection.this if isinstance(projection,exp.Alias) else projection
+            if isinstance(value,exp.Count):
+                argument=value.this
+                if isinstance(argument,exp.Distinct):
+                    argument=argument.expressions[0] if len(argument.expressions)==1 else None
+                if not isinstance(argument,exp.Star) and not column(argument,spec.get('id_column','')):
+                    reject()
+    if request.operation=='sum':
+        amounts=spec.get('semantic',{}).get('amount_columns',{})
+        projected=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
+        if (len(amounts)!=1 or tree.args.get('joins') or
+                not any(isinstance(p,exp.Sum) and column(p.this,next(iter(amounts))) for p in projected)):
+            reject()
+    if request.limit:
+        limit=tree.args.get('limit')
+        if not limit or not isinstance(limit.expression,exp.Literal) or not str(limit.expression.this).isdigit() or int(limit.expression.this)>request.limit:
+            reject()
+    scalar = tree.expressions and all(e.find(exp.AggFunc) for e in tree.expressions) and not tree.args.get('group')
+    if request.order_column and not scalar:
+        order=tree.args.get('order')
+        first=order.expressions[0] if order and order.expressions else None
+        if first is None or not column(first.this,request.order_column) or not first.args.get('desc'):
+            reject()
+
+
+def valid_count_results(queries, results, request):
+    """A successful scalar COUNT has one non-null Python int, including zero."""
+    if request.operation!='count':return True
+    from sqlglot import parse_one,exp
+    for sql,result in zip(queries,results):
+        tree=parse_one(sql,read='tsql')
+        if tree.args.get('group'):continue
+        projections=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
+        positions=[i for i,p in enumerate(projections) if isinstance(p,exp.Count)]
+        if not positions:continue  # The independent latest-record result.
+        if (type(result.rows) is not list or len(result.rows)!=1
+                or not isinstance(result.rows[0],Mapping) or len(result.columns)!=len(projections)):
+            return False
+        for index in positions:
+            name=result.columns[index]
+            count=result.rows[0].get(name)
+            if type(count) is not int or count<0:return False
+    return True

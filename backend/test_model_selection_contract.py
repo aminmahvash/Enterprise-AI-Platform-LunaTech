@@ -185,12 +185,13 @@ class ModelSelectionContract(unittest.TestCase):
                 self.transport_failure = failure
                 before = len(self.wire)
                 _, result, events = self.ask(stream=stream)
-                self.assertEqual(result['meta']['status'], 'generation_failed')
+                expected_status = 'timeout' if failure == 'timeout' else 'generation_failed'
+                self.assertEqual(result['meta']['status'], expected_status)
                 self.assertIsNone(result['table'])
                 self.assertNotIn('PRIVATE_DRIVER_TEXT', str(result))
                 self.assertEqual(len(self.wire), before + 1)  # No format retry on infrastructure failure.
                 self.assertEqual(self.service._sessions.get(result['session_id']), [])
-                if events: self.assertEqual(events[-1]['status'], 'generation_failed')
+                if events: self.assertEqual(events[-1]['status'], expected_status)
         self.executor.execute.assert_not_called()
 
     def test_early_clarify_reports_requested_not_executed_model(self):

@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import sys
+import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -14,7 +15,7 @@ _measurement = ContextVar('crm_request_measurement', default=None)
 @contextmanager
 def measured_request(request_id):
     """Fresh counters per invocation; never shared between concurrent turns."""
-    counts = {'request_id':request_id,'llm_calls':0,'data_reads':0}
+    counts = {'request_id':request_id,'llm_calls':0,'data_reads':0,'external_model_attempts':0,'stage_ms':{}}
     token = _measurement.set(counts)
     try:
         yield counts
@@ -31,11 +32,31 @@ def event(request_id, name, **fields):
     if counts is not None and counts['request_id']==request_id:
         key = {'llm_called':'llm_calls','sql_execution_started':'data_reads'}.get(name)
         if key: counts[key] += 1
+        if name=='external_model_attempt':counts['external_model_attempts']+=1
+        if name=='stage_completed':
+            stage=fields['stage']
+            counts['stage_ms'][stage]=counts['stage_ms'].get(stage,0)+fields['elapsed_ms']
     logger.info('[CRM_TRACE] %s', json.dumps(
         {'request_id': request_id, 'event': name, **fields}, ensure_ascii=True))
 
 
+@contextmanager
+def stage_timer(request_id, stage):
+    started=time.perf_counter()
+    try:
+        yield
+    finally:
+        event(request_id,'stage_completed',stage=stage,elapsed_ms=round((time.perf_counter()-started)*1000,3))
+
+
+def external_model_attempt(provider, model):
+    counts=_measurement.get()
+    if counts is not None:
+        event(counts['request_id'],'external_model_attempt',provider=provider,model=model)
+
+
 SQL_VALIDATION_CODES = frozenset(('SQL_VALIDATION_REJECTED',
+    'REQUEST_CONSTRAINT_REQUIRED', 'GROUPING_DIMENSION_REQUIRED',
     'COUNT_PROJECTION_REQUIRED', 'SOURCE_NOT_ALLOWED', 'COLUMN_NOT_ALLOWED',
     'MULTI_SOURCE_NOT_APPROVED', 'NAMESPACE_NOT_ALLOWED', 'LEXICAL_REJECTED',
     'STATEMENT_SEPARATOR', 'PROJECTION_STAR', 'FUNCTION_NOT_ALLOWED',

@@ -227,6 +227,10 @@ class Settings(BaseSettings):
     # forwarded from the caller); these settings only bound token/attempt
     # budgets so CPU inference stays predictable.
     sql_agent_provider_mode: str = "auto"
+    # Separate from free-chat consent. Only a server-side approval can allow
+    # the selected cloud profile to receive the approved catalog + question.
+    # SQL rows, prior history and raw DB errors are never included.
+    sql_agent_cloud_schema_approved: bool = False
     sql_agent_sql_max_tokens: int = 400
     sql_agent_repair_max_tokens: int = 400
     # Statement timeout (seconds) for every SQL Server execution.

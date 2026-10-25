@@ -115,7 +115,7 @@ class CustomerCountContract(unittest.TestCase):
                              'تعداد تیکت‌های نام نمونه آزمایشی بیشتر طولانی'):
                 result, text, _ = self.ask(stream, question)
                 self.assertEqual(result['meta']['status'], 'clarify')
-                self.assertEqual(result['meta']['reason'], 'count_role_ambiguous')
+                self.assertEqual(result['meta']['reason'], 'role_ambiguous')
                 self.assertIn('مشتری', text)
                 self.assertIn('مالک', text)
         self.assertEqual(self.calls, [])
@@ -126,7 +126,7 @@ class CustomerCountContract(unittest.TestCase):
             for question in ('تعداد تیکت‌های مالک نمونه', 'تعداد تیکت‌های من'):
                 result, _, _ = self.ask(stream, question)
                 self.assertEqual(result['meta']['status'], 'unsupported')
-                self.assertEqual(result['meta']['reason'], 'owner_count_unverified')
+                self.assertEqual(result['meta']['reason'], 'identity_scope_unverified' if question.endswith('من') else 'relationship_unsupported')
                 self.assertFalse(result['meta']['query_executed'])
         self.assertEqual(self.calls, [])
         self.assert_no_model()
@@ -134,7 +134,7 @@ class CustomerCountContract(unittest.TestCase):
     def test_extra_customer_filter_is_not_dropped(self):
         for stream in (False, True):
             result, _, _ = self.ask(stream, 'تعداد تیکت‌های مشتری '+NAME+' با اولویت بالا')
-            self.assertEqual(result['meta']['reason'], 'customer_count_filter_unsupported')
+            self.assertEqual(result['meta']['reason'], 'relationship_unsupported')
             self.assertNotEqual(result['meta']['status'], 'done')
             self.assertFalse(result['meta']['query_executed'])
         self.assertEqual(self.calls, [])

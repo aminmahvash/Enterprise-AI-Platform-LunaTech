@@ -57,8 +57,8 @@ _CLARIFY_OK = '{"intent":"DATA","answer_type":"general","answer_fields":[],"sql"
 _R12_OK = '{"intent":"DATA","answer_type":"general","answer_fields":[],"sql":[],"clarify":"این داده در CRM موجود نیست"}'
 _MULTI_OK = (
     '{"intent":"DATA","answer_type":"list","answer_fields":["cnt","TicketNumber"],'
-    '"sql":["SELECT COUNT(*) AS cnt FROM incident WHERE CustomerIdName LIKE N\'%الف%\'",'
-    '"SELECT TOP 1 TicketNumber FROM incident WHERE CustomerIdName LIKE N\'%الف%\' ORDER BY CreatedOn DESC"],'
+    '"sql":["SELECT COUNT(*) AS cnt FROM incident",'
+    '"SELECT TOP 1 TicketNumber FROM incident ORDER BY CreatedOn DESC"],'
     '"clarify":null}'
 )
 _RECORD_OK = (
@@ -231,7 +231,9 @@ def test_intent_routing() -> int:
         _ok_result(["cnt"], [{"cnt": 12}]),
         _ok_result(["TicketNumber"], [{"TicketNumber": "CAS-00001-AAAAAA"}]),
     ])
-    result = run_agent(provider, executor, "برای مشتری الف تعداد و آخرین تیکت را بگو")
+    # Batch-shape regression, independent of disabled customer relations.
+    # Authorized GUID-bound customer fixtures live in customer_count_contract.
+    result = run_agent(provider, executor, "تعداد و آخرین تیکت را بگو")
     assert provider.calls == 1, f"(i) expected 1 LLM call, got {provider.calls}"
     assert len(executor.calls) == 2, f"(i) expected 2 SQL runs, got {len(executor.calls)}"
     assert "12" in result["answer"] and "CAS-00001-AAAAAA" in result["answer"], result["answer"]

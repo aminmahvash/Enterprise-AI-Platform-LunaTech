@@ -185,7 +185,9 @@
       },
       "sql_foreign_keys": [],
       "crm_semantics": {
-        "grouping_columns": {"وضعیت": "StateCode"},
+        "grouping_columns": {
+          "وضعیت": "StateCode"
+        },
         "record_permissions": "unconfirmed",
         "field_permissions": "unconfirmed",
         "optionsets": "unconfirmed",
@@ -238,6 +240,77 @@
             }
           ]
         }
+      },
+      "semantic": {
+        "label_fa": "تیکت",
+        "aliases_fa": [
+          "تیکت",
+          "تیکتها",
+          "کیس",
+          "اینسیدنت"
+        ],
+        "name_column": "Title",
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {
+          "مالک": {
+            "relationships": [
+              "incident_owner_systemuser"
+            ],
+            "resolution": "disabled_no_approved_resolver"
+          },
+          "مسئول": {
+            "relationships": [
+              "incident_owner_systemuser"
+            ],
+            "resolution": "disabled_no_approved_resolver"
+          },
+          "مشتری": {
+            "relationships": [
+              "incident_customer_account",
+              "incident_customer_contact"
+            ],
+            "resolution": "disabled_no_approved_resolver"
+          }
+        },
+        "column_meanings": {
+          "IncidentId": "شناسه تیکت",
+          "TicketNumber": "شماره تیکت",
+          "Title": "عنوان",
+          "Description": "متن آزاد؛ حساس بالقوه",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده",
+          "OwnerId": "شناسه مالک؛ نوع و حل نام نیازمند رابطه مصوب",
+          "OwnerIdName": "نام نمایشی مالک؛ اثبات هویت یکتا نیست",
+          "CustomerId": "شناسه lookup مشتری؛ رابطه غیرفعال",
+          "CustomerIdName": "نام نمایشی مشتری؛ اثبات هویت یکتا نیست",
+          "CustomerIdType": "کد نوع lookup؛ فقط طبق discriminator مصوب",
+          "SubjectIdName": "SubjectIdName؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "StateCode": "کد وضعیت کلی؛ برچسب فقط از metadata همین موجودیت",
+          "StatusCode": "کد وضعیت ثبت شده؛ برچسب فقط از metadata همین موجودیت",
+          "PriorityCode": "PriorityCode؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": "Title"
       }
     },
     "account": {
@@ -380,6 +453,56 @@
             }
           ]
         }
+      },
+      "semantic": {
+        "label_fa": "مشتری حقوقی",
+        "aliases_fa": [
+          "مشتری",
+          "مشتریان",
+          "شرکت",
+          "شرکتها",
+          "حساب",
+          "حسابها"
+        ],
+        "name_column": "Name",
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "AccountId": "AccountId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Name": "نام",
+          "AccountNumber": "AccountNumber؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Telephone1": "شماره تماس؛ حساس بالقوه",
+          "EMailAddress1": "نشانی ایمیل؛ حساس بالقوه",
+          "Address1_City": "Address1_City؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Address1_Line1": "Address1_Line1؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "StateCode": "کد وضعیت کلی؛ برچسب فقط از metadata همین موجودیت",
+          "OwnerId": "شناسه مالک؛ نوع و حل نام نیازمند رابطه مصوب",
+          "OwnerIdName": "نام نمایشی مالک؛ اثبات هویت یکتا نیست",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": null
       }
     },
     "contact": {
@@ -522,6 +645,55 @@
             }
           ]
         }
+      },
+      "semantic": {
+        "label_fa": "شخص",
+        "aliases_fa": [
+          "شخص",
+          "اشخاص",
+          "مخاطب",
+          "مخاطبان",
+          "مخاطبین"
+        ],
+        "name_column": "FullName",
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "ContactId": "ContactId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "FullName": "نام کامل",
+          "FirstName": "نام کوچک",
+          "LastName": "نام خانوادگی",
+          "EMailAddress1": "نشانی ایمیل؛ حساس بالقوه",
+          "Telephone1": "شماره تماس؛ حساس بالقوه",
+          "ParentCustomerId": "ParentCustomerId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "StateCode": "کد وضعیت کلی؛ برچسب فقط از metadata همین موجودیت",
+          "OwnerId": "شناسه مالک؛ نوع و حل نام نیازمند رابطه مصوب",
+          "OwnerIdName": "نام نمایشی مالک؛ اثبات هویت یکتا نیست",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": null
       }
     },
     "stringmap": {
@@ -600,7 +772,38 @@
         "currency": "unconfirmed"
       },
       "enabled": true,
-      "option_values": {}
+      "option_values": {},
+      "semantic": {
+        "label_fa": "برچسب گزینه",
+        "aliases_fa": [
+          "برچسب گزینه",
+          "برچسبهای گزینه"
+        ],
+        "name_column": "Value",
+        "created_column": "",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "StringMapId": "StringMapId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "ObjectTypeCode": "ObjectTypeCode؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "AttributeName": "AttributeName؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "AttributeValue": "AttributeValue؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Value": "Value؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "LangId": "LangId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده"
+        },
+        "date_fields": {},
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": null
+      }
     },
     "systemuser": {
       "physical_name": "SystemUser",
@@ -700,7 +903,52 @@
         "currency": "unconfirmed"
       },
       "enabled": true,
-      "option_values": {}
+      "option_values": {},
+      "semantic": {
+        "label_fa": "کاربر CRM",
+        "aliases_fa": [
+          "کاربر CRM",
+          "کاربران CRM",
+          "کارشناس",
+          "کارشناسان"
+        ],
+        "name_column": "FullName",
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "SystemUserId": "SystemUserId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "FullName": "نام کامل",
+          "DomainName": "نام دامنه کاربر؛ حساس بالقوه",
+          "InternalEMailAddress": "ایمیل داخلی؛ حساس بالقوه",
+          "IsDisabled": "IsDisabled؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "BusinessUnitId": "BusinessUnitId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Title": "عنوان",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": "Title"
+      }
     },
     "annotation": {
       "physical_name": "AnnotationBase",
@@ -826,7 +1074,50 @@
         "currency": "unconfirmed"
       },
       "enabled": true,
-      "option_values": {}
+      "option_values": {},
+      "semantic": {
+        "label_fa": "یادداشت",
+        "aliases_fa": [
+          "یادداشت",
+          "یادداشتها"
+        ],
+        "name_column": null,
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "AnnotationId": "AnnotationId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "ObjectId": "ObjectId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "ObjectTypeCode": "ObjectTypeCode؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Subject": "موضوع",
+          "NoteText": "متن یادداشت؛ حساس بالقوه",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "CreatedBy": "CreatedBy؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده",
+          "IsDocument": "IsDocument؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": "Subject"
+      }
     },
     "activitypointer": {
       "physical_name": "ActivityPointerBase",
@@ -1293,7 +1584,50 @@
         "currency": "unconfirmed"
       },
       "enabled": true,
-      "option_values": {}
+      "option_values": {},
+      "semantic": {
+        "label_fa": "فعالیت",
+        "aliases_fa": [
+          "فعالیت",
+          "فعالیتها"
+        ],
+        "name_column": null,
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "ActivityId": "ActivityId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "RegardingObjectId": "RegardingObjectId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "RegardingObjectTypeCode": "RegardingObjectTypeCode؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Subject": "موضوع",
+          "Description": "متن آزاد؛ حساس بالقوه",
+          "ActivityTypeCode": "ActivityTypeCode؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "OwnerId": "شناسه مالک؛ نوع و حل نام نیازمند رابطه مصوب",
+          "ModifiedOn": "زمان ویرایش؛ مبنای ذخیره تأیید نشده"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ModifiedOn": {
+            "role": "modification",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": "Subject"
+      }
     },
     "opportunity": {
       "physical_name": "OpportunityBase",
@@ -1528,6 +1862,72 @@
             }
           ]
         }
+      },
+      "semantic": {
+        "label_fa": "فرصت فروش",
+        "aliases_fa": [
+          "فرصت",
+          "فرصتها",
+          "فرصت فروش"
+        ],
+        "name_column": "Name",
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {
+          "مشتری": {
+            "relationships": [
+              "opportunity_customer_account"
+            ],
+            "resolution": "disabled_no_approved_resolver"
+          }
+        },
+        "column_meanings": {
+          "OpportunityId": "OpportunityId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Name": "نام",
+          "CustomerId": "شناسه lookup مشتری؛ رابطه غیرفعال",
+          "CustomerIdName": "نام نمایشی مشتری؛ اثبات هویت یکتا نیست",
+          "StatusCode": "کد وضعیت ثبت شده؛ برچسب فقط از metadata همین موجودیت",
+          "EstimatedValue": "مبلغ برآوردی؛ ارز و تبدیل تأیید نشده",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "ActualCloseDate": "تاریخ بسته شدن واقعی؛ مبنای ذخیره تأیید نشده",
+          "OwnerId": "شناسه مالک؛ نوع و حل نام نیازمند رابطه مصوب"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          },
+          "ActualCloseDate": {
+            "role": "actual_close",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {
+          "EstimatedValue": {
+            "currency_basis": "unconfirmed",
+            "currency_column": null
+          }
+        },
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "status_aliases": {
+          "باز": {
+            "column": "StatusCode",
+            "values": [
+              1,
+              2
+            ],
+            "basis": "existing_catalog_open_includes_paused"
+          }
+        },
+        "title_column": null
       }
     },
     "lead": {
@@ -1780,6 +2180,49 @@
             }
           ]
         }
+      },
+      "semantic": {
+        "label_fa": "سرنخ",
+        "aliases_fa": [
+          "سرنخ",
+          "سرنخها",
+          "لید",
+          "لیدها"
+        ],
+        "name_column": null,
+        "created_column": "CreatedOn",
+        "operations": [
+          "count",
+          "list",
+          "group"
+        ],
+        "roles": {},
+        "column_meanings": {
+          "LeadId": "LeadId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "FirstName": "نام کوچک",
+          "LastName": "نام خانوادگی",
+          "CompanyName": "CompanyName؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "Subject": "موضوع",
+          "StatusCode": "کد وضعیت ثبت شده؛ برچسب فقط از metadata همین موجودیت",
+          "StateCode": "کد وضعیت کلی؛ برچسب فقط از metadata همین موجودیت",
+          "CreatedOn": "زمان ایجاد؛ مبنای ذخیره تأیید نشده",
+          "QualifyingOpportunityId": "QualifyingOpportunityId؛ تعریف فنی ستون، بدون معنای کسب‌وکاری افزوده",
+          "CustomerId": "شناسه lookup مشتری؛ رابطه غیرفعال",
+          "CustomerIdName": "نام نمایشی مشتری؛ اثبات هویت یکتا نیست"
+        },
+        "date_fields": {
+          "CreatedOn": {
+            "role": "creation",
+            "storage_basis": "unconfirmed"
+          }
+        },
+        "amount_columns": {},
+        "known_limits": [
+          "single_operator_sql_grant_is_not_Dynamics_user_ACL",
+          "relationships_require_explicit_approval",
+          "calendar_basis_unconfirmed"
+        ],
+        "title_column": "Subject"
       }
     }
   },
@@ -79040,5 +79483,30 @@
     ],
     "attribute_metadata_scope": "existing_allowlist_and_named_business_fields",
     "solution_layers": "retained; effective layer not inferred"
+  },
+  "pending_entities": {
+    "invoice": {
+      "enabled": false,
+      "aliases_fa": [
+        "فاکتور",
+        "فاکتورها",
+        "صورتحساب"
+      ],
+      "evidence": "metadata_only_entities.invoice",
+      "selected_access_path": null,
+      "approved_columns": [],
+      "message_fa": "فاکتور در metadata صرفاً کشف شده است؛ مسیر خواندن، ستون‌ها، معنای وضعیت/ارز و مجوز آن هنوز تأیید نشده‌اند. هیچ منبعی فعال و هیچ جمعی اجرا نشد."
+    },
+    "contract": {
+      "enabled": false,
+      "aliases_fa": [
+        "قرارداد",
+        "قراردادها"
+      ],
+      "evidence": "no_approved_access_path_in_repository",
+      "selected_access_path": null,
+      "approved_columns": [],
+      "message_fa": "برای قرارداد، منبع واقعی و مسیر خواندن مصوب در کاتالوگ فعلی موجود نیست؛ نام جدول استاندارد فرض نشد و SQL اجرا نشد."
+    }
   }
 }

@@ -37,7 +37,7 @@ from app.services.hybrid_router import HybridRouter, TaskCategory
 # witnesses (delayed startup). Must be bounded and must not raise.
 _test_pump_hook = None
 from app.core.config import get_settings
-from app.providers.base import ModelProvider
+from app.providers.base import ModelProvider, ModelServiceError
 from app.services.incident_sql import disambiguate_entity, mask_meta, mask_rows, mask_secrets, _code_text, _normalize_for_match
 
 logger = logging.getLogger(__name__)
@@ -2830,24 +2830,17 @@ class ChatService:
                 if hasattr(ProviderFactory, 'create_from_profile'):
                     provider = ProviderFactory(self._settings).create_from_profile(connection_profile)
                 else:
-                    provider = self._router.get_selected_provider(
-                        provider_mode, TaskCategory.DEFAULT,
-                        model_override=model_override,
-                        question=question, has_image=bool(image_b64), file_count=file_count,
-                    )
+                    raise TypeError('Profile factory unavailable')
             except (TypeError, AttributeError):
-                provider = self._router.get_selected_provider(
-                    provider_mode, TaskCategory.DEFAULT,
-                    model_override=model_override,
-                    question=question, has_image=bool(image_b64), file_count=file_count,
-                )
+                raise ModelServiceError('PROFILE_UNAVAILABLE','پروفایل انتخاب‌شده قابل استفاده نیست؛ مدل دیگری جایگزین نشد.',503) from None
         else:
             provider = self._router.get_selected_provider(
                 provider_mode, TaskCategory.DEFAULT,
                 model_override=model_override,
                 question=question, has_image=bool(image_b64), file_count=file_count,
             )
-        budget = self._message_budget(session_id)
+        budget = ([] if getattr(provider,'name','local') in ('custom','openai','anthropic','gemini')
+                  else self._message_budget(session_id))
         messages = list(budget)
         if image_b64:
             # Vision models accept an image part on the user content.
@@ -3223,7 +3216,8 @@ class ChatService:
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile)
         rows = (result.table or {}).get('rows') or []
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
-                       'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads']}
+                       'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads'],
+                       'external_model_attempts':counts['external_model_attempts'],'stage_ms':counts['stage_ms']}
         event(rid,'response_contract',route=result.meta.get('route'),intent=result.meta.get('intent'),
               status=result.meta.get('status'),response_rows=len(rows),
               executor_rows=result.meta.get('row_count'),truncated=result.meta.get('truncated',False),
@@ -3242,7 +3236,38 @@ class ChatService:
 
         if self._cancel_requested(cancel_event):
             return self._cancelled_result(session_id, rid)
-        decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
+        from app.sql_agent.trace import stage_timer
+        with stage_timer(rid,'routing'):
+            decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
+        # The authorized catalog, not the ticket-only classifier vocabulary,
+        # decides whether a clear CRM question can use the generic pipeline.
+        from app.sql_agent.semantic_request import entities, parse_request
+        snapshot = None
+        if decision.route is not QuestionRoute.GENERAL:
+            snapshot, blocked = self._sql_agent_sources(session_id, rid, access_grant=principal.sql_grant)
+            if blocked is not None:
+                return blocked
+        context_before = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        pending = context_before.get('semantic_pending') or {}
+        from app.sql_agent.semantic_request import norm
+        reply = norm(question).strip(' ؟?')
+        continuation = None
+        if snapshot is not None and pending.get('catalog_version') == snapshot.catalog_version:
+            if pending.get('slot') == 'role' and reply in ('مالک','مشتری','مسئول','نام رکورد'):
+                continuation = (pending['question'] + '؛ نقش نام: ' + reply if reply != 'نام رکورد'
+                    else pending['question'].replace(pending['name'], 'با نام «'+pending['name']+'»'))
+            elif pending.get('slot') == 'dimension' and reply in ('statecode','statuscode','prioritycode'):
+                continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+reply,pending['question'])
+            elif pending.get('slot') == 'status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):
+                continuation = pending['question']+'؛ '+reply
+        if continuation:
+            question = continuation
+            decision = get_question_router().classify(question, history=None, allow_data_lookup=False)
+        elif pending:
+            # A new topic consumes no filters from the earlier question.
+            context_before.pop('semantic_pending',None)
+            self._sessions.commit_context(session_id,context_before,turn_version)
+        known_entities = entities(question,snapshot) if snapshot is not None else ()
         from app.sql_agent.trace import event, fingerprint
         from app.services.question_router import reference_question_kind, _norm
         context = _snapshot_context(self._sessions.get_conversation_context(session_id))
@@ -3256,7 +3281,8 @@ class ChatService:
                     rid or "-", decision.route.value)
         requested_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
         reference_kind = reference_question_kind(question)
-        if decision.route is QuestionRoute.CLARIFY and reference_kind is None:
+        if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities
+                and not parse_request(question,snapshot).issue):
             return ChatResult(
                 answer="لطفاً مشخص کنید چه اطلاعاتی از کدام بخش CRM می‌خواهید و چه فیلتری مدنظر است.",
                 kind="clarification", sources=[], session_id=session_id, provider='system', model='',
@@ -3284,10 +3310,9 @@ class ChatService:
             event(rid, 'response_source', source='system' if result.provider=='system' else 'general_model')
             return result
         # Do not enable the router's legacy SQL/Task/RAG handlers for this identity.
-        snapshot, blocked = self._sql_agent_sources(
-            session_id, rid, access_grant=principal.sql_grant)
-        if blocked is not None:
-            return blocked
+        if snapshot is None:
+            snapshot, blocked = self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
+            if blocked is not None:return blocked
         if decision.route in (QuestionRoute.DEFINITION, QuestionRoute.SCHEMA_OVERVIEW):
             answer = _definition_answer(question, snapshot=snapshot)
             return ChatResult(answer=answer, kind='definition', sources=[], session_id=session_id,
@@ -3310,6 +3335,20 @@ class ChatService:
                                     "query_executed": False, "request_id": rid,
                                     "provider": "system", "model": "", "requested_model": req_model},
                               provider="system", model="")
+        semantic_request = parse_request(question,snapshot) if prepared is None else None
+        if semantic_request and semantic_request.issue:
+            result = clarify(semantic_request.message)
+            status = ('clarify' if semantic_request.slot else 'unsupported')
+            result.meta.update(route='CLARIFY',status=status,reason=semantic_request.issue,
+                               source_type='structured_request',response_source='policy',sql_agent_invoked=False,
+                               entity=semantic_request.entity)
+            context_before.pop('semantic_pending',None)
+            if semantic_request.slot and status=='clarify':
+                context_before['semantic_pending'] = dict(question=question,slot=semantic_request.slot,
+                    name=semantic_request.unresolved_name,entity=semantic_request.entity,
+                    catalog_version=snapshot.catalog_version,source_request_id=rid)
+            self._sessions.commit_context(session_id,context_before,turn_version)
+            return result
         if prepared and prepared['method'] == 'clarify_open_incidents':
             result = clarify('منظورتان از «باز»، تیکت‌های «فعال» است؟ تعریف کسب‌وکاری «باز» هنوز تأیید نشده و شمارش اجرا نشد. برای شمارش وضعیت ثبت‌شدهٔ فعال بپرسید «چند تیکت فعال داریم؟».')
             result.meta.update(source_type='structured_request', response_source='policy', route='CLARIFY',
@@ -3317,7 +3356,7 @@ class ChatService:
                                reason='open_definition_unverified', sql_agent_invoked=False)
             event(rid, 'response_source', source='policy', status='clarify')
             return result
-        count_scope = (None if prepared and prepared['method'] in ('incident_status_summary', 'count_active_incidents')
+        count_scope = (None if (semantic_request and semantic_request.entity) or prepared and prepared['method'] in ('incident_status_summary', 'count_active_incidents')
                        else get_question_router().incident_count_scope(question, decision))
         if count_scope:
             role = count_scope['role']
@@ -3367,7 +3406,7 @@ class ChatService:
                 or getattr(time_filter,'preset','all') not in (None,'all')))
         if effective_range.start or selected_date:
             relevant = ([snapshot.sources[prepared['domain']]] if prepared and prepared['domain'] in snapshot.sources
-                        else [s for s in snapshot.sources.values() if 'CreatedOn' in s['columns']])
+                        else [snapshot.sources[k] for k in known_entities if 'CreatedOn' in snapshot.sources[k]['columns']])
             if (not effective_range.start or not relevant or
                     any(s.get('crm_semantics', {}).get('timezone') != 'UTC' for s in relevant) or
                     getattr(time_filter, 'field', None) not in (None, '', 'created_on')):
@@ -3386,6 +3425,8 @@ class ChatService:
                 session_id, result, turn_version, source_snapshot=snapshot)
             return result
         event(rid, 'sql_agent_dispatch', selected_route='SQL_AGENT')
+        if context_before.pop('semantic_pending',None) is not None:
+            self._sessions.commit_context(session_id,context_before,turn_version)
         result = self._maybe_answer_sql_agent(
             question, history, session_id, provider_mode=provider_mode,
             model_override=model_override or getattr(self._settings, 'ollama_model', ''), request_id=rid, cancel_event=cancel_event,
@@ -3778,13 +3819,16 @@ class ChatService:
         if blocked is not None:
             return blocked
 
-        # Scope Guard: do not dispatch to SQL Agent if the question references an unresolved customer entity
+        # Generic catalog semantics already handle roles without borrowing the
+        # legacy ticket/customer extractor. Keep that guard for legacy callers.
+        from app.sql_agent.semantic_request import entities
+        generic_request = bool(entities(question,snapshot))
         cand_cust = None
         from app.services.incident_sql import IncidentSqlService
         extracted = IncidentSqlService.extract_entity_candidate(question)
-        if extracted is not None and extracted[0] == "customer" and extracted[1]:
+        if not generic_request and extracted is not None and extracted[0] == "customer" and extracted[1]:
             cand_cust = extracted[1]
-        elif not extracted:
+        elif not generic_request and not extracted:
             from app.services.incident_sql import normalize_customer_name, _validate_candidate
             m = re.search(r"(?:مشتری|شرکت)\s+([^؟?]+)", question, re.IGNORECASE)
             if m:
@@ -3887,7 +3931,7 @@ class ChatService:
         answer = clarify or payload.get("answer") or ""
         valid_clarify = status == "clarify" and isinstance(clarify, str) and bool(clarify.strip()) and meta.get("query_executed") is False and valid_count and count == 0
         success = status == "done" and intent == "DATA" and meta.get("query_executed") is True and valid_count and not clarify and isinstance(answer, str) and bool(answer.strip())
-        if not success and not valid_clarify and status not in {"validation_rejected", "execution_failed", "generation_failed", "pipeline_failed", "empty_sql", "disabled"}:
+        if not success and not valid_clarify and status not in {"timeout", "unsupported", "validation_rejected", "execution_failed", "generation_failed", "pipeline_failed", "empty_sql", "disabled"}:
             answer = "پاسخ معتبر از SQL Agent دریافت نشد."
             meta = {**meta, "status": "pipeline_failed", "query_executed": False}
             clarify = None

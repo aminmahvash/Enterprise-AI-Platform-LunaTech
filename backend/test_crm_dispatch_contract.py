@@ -34,6 +34,12 @@ class CrmDispatchContract(unittest.TestCase):
         # metadata is unchanged; two physical status columns alone are ambiguous.
         sources['lead']['crm_semantics'] = dict(
             sources['lead'].get('crm_semantics', {}), grouping_columns={'وضعیت': 'StatusCode'})
+        # This state-isolation fixture explicitly authorizes its synthetic
+        # "open" definition; production's business definition stays unverified.
+        sources['incident']['semantic'] = dict(sources['incident'].get('semantic',{}),
+            status_aliases={'باز':{'column':'StateCode','values':[0],'basis':'synthetic_fixture_only'}})
+        sources['opportunity']['semantic'] = dict(sources['opportunity'].get('semantic',{}),
+            amount_columns={'EstimatedValue':{'currency_basis':'approved_single_currency','currency_column':None}})
         from dataclasses import replace
         fixture_snapshot = replace(snapshot, sources=sources)
         p = patch.object(catalog, 'get_active_sources', return_value=fixture_snapshot)
@@ -316,12 +322,10 @@ class CrmDispatchContract(unittest.TestCase):
         for stream in (False,True):
             with patch('app.services.company_360.Company360Service', side_effect=AssertionError('Legacy client forbidden')):
                 _, result, _ = self.ask(stream=stream, question='شرکت سینتتیک چند تیکت دارد؟')
-            self.assertEqual(result['kind'], 'clarification')  # Synthetic Account table is empty.
+            self.assertEqual(result['kind'], 'clarification')
             self.assertFalse(result['meta']['query_executed'])
-            sql, params = self.observed[-1]
-            self.assertIn('Account', sql)
-            self.assertIn('TOP 2', sql)
-            self.assertEqual(params, ['سینتتیک'])
+            self.assertEqual(result['meta']['reason'], 'relationship_unsupported')
+            self.assertEqual(self.observed, [])  # No approved edge: no lookup.
         self.assertEqual(self.wire, [])
 
     def test_explicit_requested_column_cannot_be_dropped(self):
@@ -350,8 +354,8 @@ class CrmDispatchContract(unittest.TestCase):
             self.assertEqual(result['meta']['status'], 'validation_rejected')
             self.executor.execute.assert_not_called()
         self.override_query = "SELECT TOP 20 Name FROM dbo.OpportunityBase WHERE StatusCode IN (1,2) AND (EstimatedValue>100 OR Name='SYNTHETIC_OPPORTUNITY_0') ORDER BY OpportunityId"
-        _, result, _ = self.ask(question='فرصت‌های باز با مبلغ بیش از 100 یا نام مصنوعی')
-        self.assertEqual(result['meta']['status'],'done')
+        _, result, _ = self.ask(question='فرصت‌های باز با مبلغ بیش از 100 یا نام «SYNTHETIC_OPPORTUNITY_0»')
+        self.assertEqual(result['meta']['status'],'done',result)
         self.executor.execute.assert_called_once()
 
     def test_model_cannot_transliterate_filter_or_change_latest_order(self):

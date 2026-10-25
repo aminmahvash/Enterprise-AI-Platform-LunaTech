@@ -86,10 +86,12 @@ class ActiveSourcesSnapshot:
     catalog_version: str = ""
     access_grant: PersonalSqlGrant | None = None
     entity_codes: Mapping[str, int] = field(default_factory=dict)
+    pending_entities: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     def __post_init__(self):
         object.__setattr__(self, "sources", _freeze(self.sources))
         object.__setattr__(self, "entity_codes", _freeze(self.entity_codes))
+        object.__setattr__(self, "pending_entities", _freeze(self.pending_entities))
         object.__setattr__(self, "relationships", _freeze(tuple(
             rel for rel in self.relationships if rel.get("pilot_enabled") is True)))
 
@@ -164,7 +166,8 @@ def get_active_sources() -> ActiveSourcesSnapshot:
             continue
         relations.append(rel)
     return ActiveSourcesSnapshot(sources, tuple(relations), str(base.get("catalog_version") or ""),
-                                 entity_codes=base.get("object_type_codes", {}))
+                                 entity_codes=base.get("object_type_codes", {}),
+                                 pending_entities=base.get('pending_entities', {}))
 
 
 def load_catalog() -> dict[str, Any]:

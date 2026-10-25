@@ -123,6 +123,8 @@ class OpenAIProvider(ModelProvider):
         from app.providers.base import ModelServiceError
         try:
             with httpx.Client(timeout=timeout, follow_redirects=False) as client:
+                from app.sql_agent.trace import external_model_attempt
+                external_model_attempt(self.name,self._model)
                 response = client.post(url, headers=headers, json=payload)
                 if response.status_code == 400 and "responses" in response.text.lower():
                     # Seamless support for OpenAI Responses API (e.g. gpt-5.6-sol on AgentRouter)
@@ -132,6 +134,7 @@ class OpenAIProvider(ModelProvider):
                         "input": payload.get("messages", []),
                         "max_output_tokens": payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048,
                     }
+                    external_model_attempt(self.name,self._model)
                     resp2 = client.post(responses_url, headers=headers, json=resp_payload)
                     if resp2.status_code == 200:
                         data2 = resp2.json()
@@ -205,7 +208,7 @@ class OpenAIProvider(ModelProvider):
             payload["max_tokens"] = completion_limit
         return payload
 
-    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None) -> ModelResponse:
+    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0) -> ModelResponse:
         from app.core.url_safety import build_openai_chat_url
         url = build_openai_chat_url(self._base_url)
         headers = {
@@ -218,17 +221,26 @@ class OpenAIProvider(ModelProvider):
         spec = ModelCatalog.get(chosen) if model is not None else self._spec
         limit = self._completion_limit(max_tokens)
         payload_messages = self._attach_image(messages, image_b64) if image_b64 else messages
-        data = self._post_chat(url, headers, self._payload(payload_messages, limit, chosen))
+        payload = self._payload(payload_messages, limit, chosen)
+        if json_mode:
+            payload['response_format'] = {'type':'json_object'}
+        data = self._post_chat(url, headers, payload, timeout=max(0.1,min(60.0,timeout_seconds)))
 
         content = _extract_content(data)
         usage = _extract_usage(data)
         if spec:
             usage = self._attach_cost(usage, spec)
         choice = (data.get("choices") or [{}])[0]
+        if json_mode:
+            from app.providers.base import ModelServiceError
+            if choice.get('finish_reason') not in (None,'stop') or (choice.get('message') or {}).get('refusal'):
+                raise ModelServiceError('MODEL_OUTPUT_INCOMPLETE','خروجی مدل کامل یا قابل استفاده نبود؛ SQL اجرا نشد.',502)
+            if not content.strip():
+                raise ModelServiceError('MODEL_OUTPUT_EMPTY','مدل خروجی متنی معتبری نداد؛ SQL اجرا نشد.',502)
 
         # Retry only for the specific reasoning-budget exhaustion condition.
         is_reasoning = self._is_reasoning_model()
-        if is_reasoning and self._is_reasoning_length_without_text(data, content):
+        if not json_mode and is_reasoning and self._is_reasoning_length_without_text(data, content):
             retry_limit = max(limit + 1, self._settings.reasoning_retry_completion_tokens)
             logger.warning(
                 "Reasoning budget exhausted without visible text; retrying once. "
@@ -280,7 +292,8 @@ class OpenAIProvider(ModelProvider):
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        return self._chat_completion(messages, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"))
+        return self._chat_completion(messages, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"),
+                                     json_mode=kwargs.get('json_mode',False),timeout_seconds=kwargs.get('timeout_seconds',60.0))
 
     def chat(
         self,
