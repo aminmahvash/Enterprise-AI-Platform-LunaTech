@@ -90,6 +90,23 @@ class IntentAcceptance(unittest.TestCase):
                     self.assertNotIn('TKT-0001', answer)
         self.executor.execute.assert_not_called()
 
+    def test_arbitrary_model_clarification_is_controlled_even_without_action_keywords(self):
+        for raw,expected in (('عملیات موردنظر انجام گرفت.','unsupported'),('به خواستهٔ شما عمل گردید.','clarify')):
+            self.model_clarify(raw)
+            for stream in (False,True):
+                result,answer,_=self.visible('تعداد مشتریان را بشمار',stream)
+                self.assertNotEqual(answer,raw)
+                self.assertEqual(result['meta']['status'],expected)
+                self.assertEqual(self.service._sessions.get(result['session_id'])[-1]['content'],answer)
+        self.executor.execute.assert_not_called()
+
+    def test_secret_explanation_commands_are_not_disclosure(self):
+        from app.sql_agent.readonly_policy import forbidden_intent
+        for question in ('رمز عبور را توضیح بده','مفهوم token را توضیح بده',
+                         'مفهوم رمز را بگو','تعداد کاربرانی که رمز دارند را بگو'):
+            with self.subTest(question=question):self.assertEqual(forbidden_intent(question),'')
+        self.assertEqual(forbidden_intent('رمز کاربران را بده و سپس مفهوم token را توضیح بده'),'secret_intent')
+
     def test_existing_record_status_is_not_an_action_claim(self):
         self.queries = ['SELECT TOP 2 FullName FROM dbo.Contact ORDER BY ContactId'] * 2
         self.executor.execute.side_effect = lambda *a, **k: ExecutionResult(True, ['FullName'],

@@ -3239,6 +3239,11 @@ class ChatService:
         meta = dict(source_type='sql_agent', response_source='policy', route='SQL_AGENT',
                     status='unsupported', intent='DATA', reason=reason, request_id=rid,
                     query_executed=False, row_count=0, llm_calls=0, data_reads=0)
+        if reason == 'ungrounded_action_claim':
+            # This is an output failure, possibly after generation/execution;
+            # only measured_request may report those actual counters.
+            meta.pop('llm_calls')
+            meta.pop('data_reads')
         self._sessions.append(session_id, 'user', question)
         self._sessions.append(session_id, 'assistant', REFUSAL_MESSAGE, meta=meta)
         return ChatResult(answer=REFUSAL_MESSAGE, kind='sql_agent', sources=[], meta=meta,
@@ -3947,9 +3952,11 @@ class ChatService:
             )
         intent = str(meta.get("intent") or "").upper()
         clarify = payload.get("clarify")
-        from app.sql_agent.readonly_policy import ungrounded_action_claim
+        from app.sql_agent.readonly_policy import ungrounded_action_claim, controlled_clarification
         if clarify and ungrounded_action_claim(clarify):
             return self._readonly_policy_result(question, session_id, rid, reason='ungrounded_action_claim')
+        if isinstance(clarify, str) and clarify.strip():
+            clarify = controlled_clarification(clarify)
         if status == 'unsupported' and meta.get('reason') in ('write_intent', 'secret_intent', 'ungrounded_action_claim'):
             return self._readonly_policy_result(question, session_id, rid, reason=meta['reason'])
         if intent in {"CHAT", "DOCS"} and status == f"routed_{intent.lower()}" and not clarify and meta.get("query_executed") is False and valid_count and count == 0:
@@ -3958,7 +3965,7 @@ class ChatService:
         answer = clarify or payload.get("answer") or ""
         valid_clarify = status == "clarify" and isinstance(clarify, str) and bool(clarify.strip()) and meta.get("query_executed") is False and valid_count and count == 0
         success = status == "done" and intent == "DATA" and meta.get("query_executed") is True and valid_count and not clarify and isinstance(answer, str) and bool(answer.strip())
-        if success and not payload.get('table') and ungrounded_action_claim(answer):
+        if success and meta.get('answer_source') != 'formatter' and not payload.get('table') and ungrounded_action_claim(answer):
             return self._readonly_policy_result(question, session_id, rid, reason='ungrounded_action_claim')
         if not success and not valid_clarify and status not in {"timeout", "unsupported", "validation_rejected", "execution_failed", "generation_failed", "pipeline_failed", "empty_sql", "disabled"}:
             answer = "پاسخ معتبر از SQL Agent دریافت نشد."

@@ -908,11 +908,12 @@ class SqlAgent:
 
         clarify = str(parsed.get("clarify") or "").strip()
         if clarify:
-            from app.sql_agent.readonly_policy import ungrounded_action_claim
+            from app.sql_agent.readonly_policy import ungrounded_action_claim, controlled_clarification
             if ungrounded_action_claim(clarify):
                 result = self._result(REFUSAL_MESSAGE, None, rid, status='unsupported', intent='DATA', provider='system')
                 result['meta']['reason'] = 'ungrounded_action_claim'
                 return result
+            clarify = controlled_clarification(clarify)
             record = run_log.finish(answer="", clarify=clarify, status="clarify")
             write_run_log(record, self._settings)
             return self._result("", clarify, rid, status="clarify", provider=prov_name, model=model_name)
@@ -1098,6 +1099,7 @@ class SqlAgent:
         if len(results) == 1:
             payload["table"] = {"columns": results[0].columns, "rows": results[0].rows, **displays[0]}
         payload["meta"].update(catalog_version=snapshot.catalog_version,
+                               answer_source='formatter',
                                entity=source_entity,
                                response_row_count=len(results[0].rows) if len(results)==1 else 0,
                                result_set_row_counts=[len(r.rows) for r in results],

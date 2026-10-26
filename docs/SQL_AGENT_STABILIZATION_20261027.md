@@ -122,4 +122,52 @@ storage, conversion, half-open boundaries and relevant calendar.
 
 ## Package 4
 
-Pending: investigate Q096 without inventing a cause or a passing reproduction.
+Status: **not reproduced**. No Q096 fix commit is claimed. The Review row 127,
+HTML reports, original SSE wire files and the linked
+`continuation-600/Q096-error-evidence.json` establish one SQL read, local model
+generation, no repair, then `stream_failed`/ParseError after the agent response
+source event. They do not provide the historical bounded SQL, result projection
+and exact stack needed to identify a parser operation. The request shape is an
+email lookup for a named contact; only a synthetic contact name was replayed.
+Current normal and SSE both stop that ambiguous form with clarify, 0 model and
+0 SQL calls. This is **not** evidence that the historical post-SQL failure is fixed.
+
+Separate synthetic controls (`test_sql_agent_response_processing_contract.py`):
+an explicit-name contact list with synthetic email projection finishes in both
+wrappers and commits context; an injected formatting ParseError after one SQL
+read returns pipeline_failed and leaves history empty; an injected producer
+exception emits SSE error with no done, ordinary HTTP 502, no leaked exception
+text, and releases the run registration/stream lease. `package4-final-controls`:
+3 methods/4 subtests, zero failures/errors/skips. These are generic controls,
+not a historical regression. Initial control fixtures used an unsupported
+natural email projection phrase and did not reach SQL; those failures are not
+claimed as a Q096 reproduction. The generic fixture was corrected to an
+already supported list request rather than expanding production scope.
+
+Required follow-up evidence: sanitized exact historical generated/bounded SQL,
+projection/result types and the stack identifying the failing parse call.
+
+## Package 1 final review follow-up
+
+Additional before/after evidence: `package1-review-red`, 9 methods/40 subtests,
+5 assertion failures, zero errors. Explanatory «رمز عبور را توضیح بده» and
+count-only secret metadata requests must not become disclosure intents. Model
+clarification is now a controlled local message (or one of the existing fixed
+safe clarification texts), never arbitrary model text. Explicit completion
+claims are unsupported; unknown wording is converted to a controlled clarify.
+The new test distinguishes these two valid non-success statuses rather than
+assuming every wording has to use clarify. Grounded formatter output carries
+its provenance so a valid multi-result record-state report is retained.
+Output failures do not invent zero model/read counts in history.
+
+After: `package1-review-green`, 46 methods/150 subtests across four suites,
+zero failures/errors/skips. This is a package 1 follow-up, not a Q096 fix.
+
+## Backlog outside the four fixes
+
+The generic control preparation observed an active column with a digit in its
+name (`EMailAddress1`) being reduced to `emailaddress` by residual numeric-token
+stripping, then rejected as filter_unsupported in a named-contact projection.
+The synthetic evidence is retained in package4-controls. No SQL ran; this is a
+projection-recognition limitation, not evidence of wrong CRM data. No source,
+column, relationship or parser exception was granted to make this control pass.
