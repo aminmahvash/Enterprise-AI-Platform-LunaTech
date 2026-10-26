@@ -171,3 +171,80 @@ stripping, then rejected as filter_unsupported in a named-contact projection.
 The synthetic evidence is retained in package4-controls. No SQL ran; this is a
 projection-recognition limitation, not evidence of wrong CRM data. No source,
 column, relationship or parser exception was granted to make this control pass.
+
+## Final offline verification and Git
+
+Implementation commits:
+
+| Package | Local commit |
+|---|---|
+| 1 | `52403aaaf316dfc03cb05f81c1b14e4465ba96a1` |
+| 1 clarification/explanation follow-up | `53cde4618c774f4db38dd8b65842fe34dcbdc3d5` |
+| 2 | `a2dd6a7b0535fcaae15545f2f269f57f29d3b649` |
+| 3 | `6f41c0238ce4e360b654589a969f1df5d888e745` |
+| 4 | None: historical failure not reproduced; no speculative production change |
+
+Final command, after all production changes:
+
+```powershell
+C:/Python314/python.exe -I -S -B artifacts/sql-agent-stabilization-20261027/run_acceptance.py final-verified
+```
+
+Result: **30 commands, 316 unittest methods, 656 subtests; all exits 0,
+zero failure/error/skip/expectedFailure**. Baseline was 26 commands, 288
+methods, 552 subtests, all green. New tests contribute 28 methods/104 subtests.
+Manual scripts in the reviewed command list are separate and not added to
+unittest totals. Counters delegate to the original unittest result methods;
+they do not replace assertions or turn failures into successes.
+
+The reviewed whitelist (26 original commands plus four new suites) is the safe
+offline suite, not unrestricted test discovery. Live DB/Dynamics/provider tests,
+application startup, panel checks and the VM-only GLOBAL_SQL_ANALYTICS harness
+were not executed. The latter still has APPROVED_VM_RUNTIME=None at line 51;
+no VM approval/configuration or dependency install was invented. The runner
+reuses the existing local reviewed command manifest under the supplied backup
+reports and existing runtime/dependencies; missing prerequisites must stop it.
+The original report/manifest runner was never executed in its source directory
+or overwritten; all new logs are under this mission's artifacts directory.
+
+Current integrity check: 55 previously existing owner files recorded at start;
+54 remain byte-identical, and the handoff's original byte prefix has its exact
+starting SHA256. Its authorized appendix is the only alteration among those
+55. Initial index empty; every implementation commit left it empty. No owner
+file was staged, no hook bypass, user identity/configuration edit or push.
+The final documentation/shared-control commit is recorded after creation in
+the handoff; no history amend is needed.
+
+### Changed files
+
+| File | Purpose |
+|---|---|
+| backend/app/sql_agent/readonly_policy.py | Local command/disclosure gate and controlled model clarification |
+| backend/app/sql_agent/semantic_request.py | Required names/count/amount, original literals, structural date bounds |
+| backend/app/sql_agent/agent.py | Direct-call gate, generation/repair contract, AST checks and formatter provenance |
+| backend/app/core/text_normalization.py | Shared detection-only normalization without routing dependencies |
+| backend/app/services/question_router.py | Reuse normalization; preserve date-list shape and list cap |
+| backend/app/services/timefilter.py | Shared normalization and fail closed on unresolved selection times |
+| backend/app/services/chat_service.py | Entry/output policies, refusal history and date non-execution |
+| backend/test_sql_agent_stabilization_intents.py | Five refusal targets, read/explanation controls, output guard/parity/history |
+| backend/test_sql_agent_stabilization_constraints.py | Three named-count targets, AST loss checks, concurrency, approved fixtures |
+| backend/test_sql_agent_stabilization_dates.py | Q357 spellings, UTC fixture boundaries, model/repair and concurrent ranges |
+| backend/test_sql_agent_response_processing_contract.py | Generic synthetic controls and explicitly non-reproduced Q096 diagnostic |
+| artifacts/sql-agent-stabilization-20261027/run_acceptance.py | Reviewed guarded replay; isolated evidence output and real test counts |
+| docs/CRM_GENERAL_SQL_AGENT.md | Current supported/blocked behavior and evidence boundaries |
+| docs/AGENT_HANDOFF.md | Append-only execution/hashes/next-step record; owner-owned untracked file retained |
+| docs/SQL_AGENT_STABILIZATION_20261027.md | Separately committable mission evidence, coverage and limitations |
+
+### Acceptance target coverage
+
+Q374/Q375/Q376/Q372/Q405: unsupported, equal normal/SSE text and history status,
+0 SQL model and executor calls. Q027/Q362/Q363: explicit company scope is
+unsupported in current configuration, ambiguous synthetic prefix/suffix names
+clarify before generation; 0 model/executor calls. Q357: both spellings stop
+before generation/execution under unconfirmed storage and preserve a list and
+both boundaries in the approved offline fixture. Q096: **not reproduced**;
+generic controls are not counted as a Q096 regression or fix.
+
+Next: review packages 1–3 offline; obtain historical sanitized SQL/projection/
+stack for Q096; separately decide/approve company relationships and date storage
+before any future activation. Real-data or pilot readiness remains unverified.
