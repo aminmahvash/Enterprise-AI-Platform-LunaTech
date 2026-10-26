@@ -35,7 +35,7 @@ import json
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
@@ -664,6 +664,10 @@ class SqlAgent:
         """Replace only the authoritative generated date literals with ODBC params."""
         if not start_date or not end_date:
             return sql, []
+        from sqlglot import parse_one
+        from app.sql_agent.semantic_request import validate_date_range
+        tree = parse_one(sql, read='tsql')
+        validate_date_range(tree, 'CreatedOn', start_date, end_date)
         created = r"(?:(?:\[[^\]]+\]|[A-Za-z_]\w*)\.)?\[?CreatedOn\]?"
         pattern = re.compile(
             rf"(?i)({created}\s*(?:>=|<)\s*)N?'\s*({re.escape(start_date)}|{re.escape(end_date)})\s*'"
@@ -802,6 +806,23 @@ class SqlAgent:
                 return self._result('', semantic_request.message, rid,
                     status='clarify' if semantic_request.slot else 'unsupported',
                     intent='DATA', provider='system', model='catalog')
+            from app.services.timefilter import has_temporal_filter
+            temporal = has_temporal_filter(question)
+            if temporal or start_date or end_date:
+                message = 'بازهٔ زمانی معتبر یا مبنای ذخیرهٔ تاریخ CRM تأیید نشده است؛ تاریخ حذف نشد و هیچ پرس‌وجویی اجرا نشد.'
+                try:
+                    valid_range = bool(start_date and end_date and datetime.fromisoformat(start_date) < datetime.fromisoformat(end_date))
+                except (ValueError, TypeError):
+                    valid_range = False
+                spec = snapshot.sources.get(semantic_request.entity, {})
+                column = spec.get('semantic', {}).get('created_column')
+                if (not valid_range or semantic_request.entity and
+                        (column != 'CreatedOn' or column not in spec['columns'] or spec.get('crm_semantics',{}).get('timezone') != 'UTC')):
+                    result = self._result('',message,rid,status='clarify',intent='DATA',provider='system')
+                    result['meta']['reason'] = 'date_configuration_unverified'
+                    return result
+                if semantic_request.entity:
+                    semantic_request = replace(semantic_request,date_column=column,start_date=start_date,end_date=end_date)
             text_filters = self._required_text_filters(question, snapshot)
             grouping = self._required_grouping(question, snapshot)
         except SqlValidationError as exc:

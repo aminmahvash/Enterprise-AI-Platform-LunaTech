@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
+from app.core.text_normalization import normalize_text
 
 
 TEHRAN = ZoneInfo("Asia/Tehran")
@@ -63,7 +64,23 @@ def tehran_today() -> date:
 
 
 def _norm(text: str) -> str:
-    return (text or "").translate(_TRANSLATE).lower().replace("\u200c", " ")
+    return normalize_text(text)
+
+
+def temporal_text(question):
+    q = _norm(question)
+    q = re.sub(r'[«"].+?[»"]', '', q)
+    q = re.sub(r'(?<!\w)(?:شرکت|مشتری)\s+(?:امروز|دیروز|فردا)(?!\w)', '', q)
+    if re.search(r'چیست|یعنی|مفهوم|تعریف',q) and not re.search(r'فهرست|نمایش|نشان|بشمار|چند|تعداد',q):
+        return ''
+    return q
+
+
+def has_temporal_filter(question):
+    q = temporal_text(question)
+    return bool(re.search(r'(?<!\w)(?:امروز|دیروز|فردا|پریروز|امسال|اخیرا|اخیراً|'
+        r'(?:این|هفته|ماه|سال|روز)\s+(?:هفته|ماه|سال|اخیر|گذشته|پیش|قبل)|'
+        r'\d+\s*روز\s*(?:اخیر|گذشته|قبل|پیش)|در این مدت)(?!\w)|\b20\d{2}(?:-\d{2}-\d{2})?\b',q))
 
 
 def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
@@ -288,16 +305,16 @@ def text_range(question: str, today: date | None = None, *, week_start: int = 5)
     today = today or tehran_today()
     if type(week_start) is not int or week_start not in range(7):
         raise ValueError("Invalid week start")
-    q = _norm(question)
+    q = temporal_text(question)
     tomorrow = today + timedelta(days=1)
     # Named-months ranges («از اول شهریور تا امروز») must win over a bare
     # «امروز»/«دیروز» token embedded inside the phrase.
-    named_month = jalali_month_range(question, today)
+    named_month = jalali_month_range(q, today)
     if named_month and named_month.start:
         return named_month
     if re.search(r"\bامروز\b", q):
         return EffectiveRange(today, tomorrow, "امروز", explicit=True)
-    if "دیروز" in q:
+    if re.search(r'(?<!\w)دیروز(?!\w)', q):
         return EffectiveRange(today - timedelta(days=1), today, "دیروز", explicit=True)
     # Specific rolling phrases must precede the calendar-period checks.
     if re.search(r"(?:یک|1)\s*هفته|هفته\s*اخیر|7\s*روز\s*(?:اخیر|گذشته)", q):
@@ -322,7 +339,7 @@ def text_range(question: str, today: date | None = None, *, week_start: int = 5)
     if year_match:
         year = int(year_match.group(1))
         return EffectiveRange(date(year, 1, 1), date(year + 1, 1, 1), f"سال {year}", explicit=True)
-    return EffectiveRange(None, None)
+    return EffectiveRange(None, None, needs_clarification=has_temporal_filter(question))
 
 
 def resolve_effective_range(
@@ -335,6 +352,8 @@ def resolve_effective_range(
 ) -> EffectiveRange:
     today = today or tehran_today()
     textual = text_range(question, today, week_start=week_start)
+    if textual.needs_clarification:
+        return textual
     if custom_start and custom_end:
         try:
             cs = custom_start if isinstance(custom_start, date) else date.fromisoformat(str(custom_start)[:10])

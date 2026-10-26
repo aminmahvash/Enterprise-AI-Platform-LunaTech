@@ -7,10 +7,11 @@ from dataclasses import asdict, dataclass
 import json
 import re
 from collections.abc import Mapping
+from app.core.text_normalization import normalize_text, original_fragment
 
 
 def norm(text):
-    return ' '.join(str(text).translate(str.maketrans('يك۰۱۲۳۴۵۶۷۸۹', 'یک0123456789')).replace('\u200c',' ').split()).lower()
+    return normalize_text(text)
 
 
 def contains(text, word):
@@ -56,16 +57,20 @@ class SemanticRequest:
     message: str = ''
     slot: str = ''
     unresolved_name: str = ''
+    date_column: str = ''
+    start_date: str = ''
+    end_date: str = ''
 
     def prompt(self):
         """Only request constraints and approved identifiers; no result/history."""
         return '\nREQUEST_CONTRACT=' + json.dumps(dict(entity=self.entity, operation=self.operation,
             predicates=[asdict(p) for p in self.predicates],
-            grouping=self.grouping, order_column=self.order_column, limit=self.limit), ensure_ascii=False)
+            grouping=self.grouping, order_column=self.order_column, limit=self.limit,
+            date_column=self.date_column, start_date=self.start_date, end_date=self.end_date), ensure_ascii=False)
 
 
 def parse_request(question, snapshot):
-    surface = ' '.join(str(question).translate(str.maketrans('يك۰۱۲۳۴۵۶۷۸۹','یک0123456789')).replace('\u200c',' ').split())
+    surface = normalize_text(question, lowercase=False)
     q = norm(question)
     targets = entities(q, snapshot)
     if not targets:
@@ -84,6 +89,10 @@ def parse_request(question, snapshot):
         operation = 'sum'
     def stop(code, message, slot=''):
         return SemanticRequest(key, operation, issue=code, message=message, slot=slot)
+    # An unconfigured financial measure is not a person's/company's name.
+    # Keep the established out-of-schema clarification without executing COUNT.
+    if contains(q, 'سود'):
+        return stop('metric_unsupported', 'این داده در CRM موجود نیست')
     if spec.get('parent_required') and not any(r['from']==key or r['to']==key for r in snapshot.relationships):
         return stop('relationship_unsupported','این منبع فقط همراه مرجع مرتبط مجاز است؛ رابطهٔ لازم در دامنهٔ فعلی فعال نیست.')
     # A role is not a display-name column. No CustomerIdName/OwnerIdName
@@ -122,6 +131,12 @@ def parse_request(question, snapshot):
         if not col or col.lower() not in columns:
             return stop('column_unsupported','ستون نام/عنوان لازم در منبع فعال مجاز نیست.')
         value = prefix[2].strip(' «»\"\'') if prefix else exact[1]
+        # Match grammar on normalized text, retain the user's literal value.
+        value = original_fragment(question, value)
+        if exact:
+            raw = re.search(r'(?:با|[یي]ا)[\s\u200c]+نام[\s\u200c]+[«\"](.+?)[»\"]',str(question),re.I)
+            if raw:
+                value = raw[1]
         if prefix and any(c in value for c in '%_['):
             return stop('text_filter_ambiguous','مقدار فیلتر متنی شامل نویسهٔ ویژه است؛ مقدار دقیق را روشن کنید.')
         predicates.append(Predicate(columns[col.lower()], 'prefix' if prefix else 'eq', (value,)))
@@ -206,7 +221,7 @@ def parse_request(question, snapshot):
     if (has_clause and remainder
             and not all(token in columns for token in remainder.split())):
         if first_target_end<=q.find(remainder)<has_clause.start():
-            return SemanticRequest(key,operation,issue='role_ambiguous',message='نام ذکرشده چه نقشی دارد: مالک، مشتری مرتبط یا نام خود رکورد؟ تمام شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=remainder)
+            return SemanticRequest(key,operation,issue='role_ambiguous',message='نام ذکرشده چه نقشی دارد: مالک، مشتری مرتبط یا نام خود رکورد؟ تمام شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=original_fragment(question,remainder))
         return stop('filter_unsupported','بخشی از شرط سؤال در قرارداد قابل اثبات نیست؛ هیچ شرطی حذف و خواندن عمومی جایگزین نشد.')
     # Calendar dates still use the existing timezone guard. Choosing a
     # different date role must not silently become a CreatedOn filter.
@@ -246,10 +261,10 @@ def parse_request(question, snapshot):
         bare=re.sub(r'(?<!\w)'+re.escape(word)+r'(?!\w)',' ',bare)
     bare=' '.join(bare.split())
     if bare and not any(p.operator!='in' for p in predicates) and not grouping and not (prefix or exact) and not any(contains(bare,w) for w in (
-            'تاریخ','مبلغ','امروز','هفته','ماه','روز','سال','ثبت','پاسخ')):
+            'تاریخ','مبلغ','امروز','دیروز','هفته','ماه','روز','سال','ثبت','پاسخ')):
         if any(contains(bare,w) for w in ('که','شامل','دارای','بدون')):
             return stop('filter_unsupported','صورت این شرط در قرارداد محدود فعلی قابل اثبات نیست؛ شرط حذف نشد و خواندن عمومی جایگزین نشد.')
-        return SemanticRequest(key,operation,issue='role_ambiguous',message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=bare)
+        return SemanticRequest(key,operation,issue='role_ambiguous',message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=original_fragment(question,bare))
     return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit)
 
 
@@ -321,6 +336,8 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         if predicate.operator=='in':
             if code_domain(tree.args.get('where'),predicate.column)!=set(predicate.values):reject()
         elif not implies(tree.args.get('where'),predicate):reject()
+    if request.date_column:
+        validate_date_range(tree, request.date_column, request.start_date, request.end_date)
     if request.operation=='count':
         measures=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
         if not any(isinstance(p,exp.Count) for p in measures) and not allow_list_for_mixed_count:
@@ -351,6 +368,25 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         first=order.expressions[0] if order and order.expressions else None
         if first is None or not column(first.this,request.order_column) or not first.args.get('desc'):
             reject()
+
+
+def validate_date_range(tree, column_name, start, end):
+    """Prove both half-open boundaries in the root WHERE, not SQL text."""
+    from sqlglot import exp
+    from app.sql_agent.validator import SqlValidationError
+    source = tree.args.get('from_') or tree.args.get('from') if isinstance(tree,exp.Select) else None
+    table = source.this if source else None
+    alias = table.alias_or_name.lower() if isinstance(table,exp.Table) else ''
+    def implies(node, kind, value):
+        if isinstance(node,(exp.Where,exp.Paren)):return implies(node.this,kind,value)
+        if isinstance(node,exp.And):return any(implies(n,kind,value) for n in (node.this,node.expression))
+        if isinstance(node,exp.Or):return all(implies(n,kind,value) for n in (node.this,node.expression))
+        return (isinstance(node,kind) and isinstance(node.this,exp.Column)
+            and node.this.name.lower()==column_name.lower() and node.this.table.lower() in ('',alias)
+            and isinstance(node.expression,(exp.Literal,exp.National)) and node.expression.this==value)
+    if (not alias or not start or not end or not implies(tree.args.get('where'),exp.GTE,start)
+            or not implies(tree.args.get('where'),exp.LT,end)):
+        raise SqlValidationError('بازهٔ زمانی اجباری در شرط اصلی SQL حفظ نشده است.',rule_code='DATE_RANGE_REQUIRED')
 
 
 def valid_count_results(queries, results, request):

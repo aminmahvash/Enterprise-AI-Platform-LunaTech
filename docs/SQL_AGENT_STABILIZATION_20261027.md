@@ -80,8 +80,46 @@ regressions: 46 methods/50 subtests passed in package2-final; only that fixture
 mistake failed there. Final focused verification also includes the no-name
 open-ticket fixture case.
 
-## Packages 3–4
+## Package 3
 
-Pending, in that order. Preserve names/count/status with AST checks, unify
-normalization and fail closed on unapproved dates, then investigate Q096
-without inventing a cause or a passing reproduction.
+Status: verified offline. Package 2 commit: `a2dd6a7b0535fcaae15545f2f269f57f29d3b649`.
+Routing, intent, semantic parsing and timefilter use the same dependency-free
+Persian normalization (ي/ى/ی, ك/ک, Persian/Arabic digits, spaces/ZWNJ and the
+previously supported Persian hyphens). No ة conversion. Original question and
+literal names remain unchanged, including Arabic letters/digits inside names.
+
+Q357: the Arabic spelling previously selected a date count template while
+timefilter missed yesterday. Both spellings now preserve list intent and the
+effective range; a date list no longer inherits a singular latest-record cap.
+The active production catalog still has unconfirmed storage timezone. Both
+variants therefore clarify with **zero model/SQL calls**. Only a synthetic
+UTC-approved fixture exercises actual bounded reads: CreatedOn, Tehran
+calendar-day boundaries converted to naive UTC, inclusive start/exclusive end.
+Today, yesterday and this month use the existing calendar contract; an
+unresolved phrase such as previous week stops instead of using an unfiltered
+query or a UI fallback. This does not activate a new production date basis.
+
+The immutable semantic request now carries the exact resolved date bounds;
+generation and repair receive that same object. Root WHERE Boolean implication
+must prove both boundaries. OR, missing/swapped/weakened boundaries fail before
+execution. The legacy parameter binder also proves the AST before replacing
+literals. Direct agent requests with unresolved/unapproved dates stop before
+the provider. Temporal words in quoted names, a company named «دیروز», and
+explanatory questions are not treated as record-selection dates.
+
+Before: `package3-red`, 7 methods/14 subtests, 14 assertion failures, zero errors.
+After: `package3-final`, 55 methods/168 subtests across five suites, zero
+failures/errors/skips, including fixed UTC instants around Tehran midnight,
+prepared fixture boundary rows and simultaneous requests with different ranges.
+An existing out-of-schema financial clarification regressed after the earlier
+bare-name tightening; its unsupported metric is now stopped with the existing
+out-of-schema message, never interpreted as a name or executed as COUNT.
+No old test assertion was changed or skipped.
+
+Owner decision needed before a production date read: whether yesterday means
+the previous Tehran day of record creation; confirm each date column, UTC/local
+storage, conversion, half-open boundaries and relevant calendar.
+
+## Package 4
+
+Pending: investigate Q096 without inventing a cause or a passing reproduction.

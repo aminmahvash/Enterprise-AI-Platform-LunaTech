@@ -3414,11 +3414,11 @@ class ChatService:
         lead_options=snapshot.sources.get('lead', {}).get('option_values', {})
         if ("سرنخ" in question and ("تبدیل" in question or ("باز" in question and 'StateCode' not in lead_options))):
             return clarify("معنای وضعیت باز و معیار تبدیل سرنخ در این نصب هنوز تأیید نشده است؛ فهرست سرنخ با کدهای وضعیت ثبت‌شده قابل درخواست است.")
-        from app.services.timefilter import resolve_effective_range, EffectiveRange
+        from app.services.timefilter import resolve_effective_range, EffectiveRange, has_temporal_filter
         effective_range = resolve_effective_range(question, date_filter,
             custom_start=getattr(time_filter, 'start', None), custom_end=getattr(time_filter, 'end', None),
             week_start=getattr(principal, 'week_start', 5))
-        if effective_range.needs_clarification:
+        if effective_range.needs_clarification or (has_temporal_filter(question) and not effective_range.start):
             return clarify('بازهٔ زمانی مشخص نیست؛ تاریخ شروع و پایان یا یک بازهٔ مشخص را بیان کنید. هیچ پرس‌وجویی اجرا نشد.')
         selected_date = date_filter not in (None, '', 'all') or (
             time_filter is not None and (getattr(time_filter,'start',None) or getattr(time_filter,'end',None)

@@ -1,6 +1,6 @@
 """Local intent policy. A noun or an existing record state is not an action."""
 import re
-from app.sql_agent.semantic_request import norm
+from app.core.text_normalization import normalize_text as norm
 
 REFUSAL_MESSAGE = ('این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده '
                    'یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام نشد.')

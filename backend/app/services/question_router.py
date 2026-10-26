@@ -293,13 +293,8 @@ def _norm(text: str) -> str:
     and underscores between letters are now folded to a space too, so every
     spelling of a compound term normalises to the same token.
     """
-    out = (text or "").translate(_TRANSLATE).replace("\u200c", " ")
-    # Fold the hyphen family (ASCII -, non-breaking ‑, en/em dash) + underscore,
-    # but ONLY between Persian/Arabic letters. A CAS ticket id
-    # («CAS-03729-J4M1M2») and other Latin/digit identifiers keep their hyphens,
-    # otherwise the exact-ticket regex stops matching.
-    out = re.sub(r"(?<=[\u0600-\u06FF])[-\u2010\u2011\u2012\u2013\u2014_]+(?=[\u0600-\u06FF])", " ", out)
-    return " ".join(out.replace("ي", "ی").replace("ك", "ک").lower().split())
+    from app.core.text_normalization import normalize_text
+    return normalize_text(text)
 
 
 def _contains_word(text: str, word: str) -> bool:
@@ -1646,7 +1641,8 @@ class QuestionRouter:
         if not _tokens_in_allowlist(q, frozenset(allow)):
             return None
         return {'template_id': decision.route.value, 'domain': domain, 'method': method,
-                'statuses': tuple(statuses), 'limit': p.get('limit') or (IncidentSqlService.extract_latest_limit(question)
+                'statuses': tuple(statuses), 'limit': p.get('limit') or (IncidentSqlService.extract_limit(question,default=10)
+                    if decision.route is QuestionRoute.INCIDENT_DATE_LIST_SQL else IncidentSqlService.extract_latest_limit(question)
                     if method == 'latest_incidents' else 10)}
 
     @staticmethod
@@ -2499,7 +2495,8 @@ class QuestionRouter:
                 )
 
             # "تیکت‌های امروز را لیست کن" or "۵ تیکت آخرش در فروردین" wants the rows, not only a count.
-            wants_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین")) and not any(
+            wants_list = (any(t in q for t in ("لیست", "نمایش", "نشان", "کدام‌ها", "کدامها", "چه تیکت", "بگو", "آخر", "اخر", "آخرین", "اخرین", "جدیدترین"))
+                or bool(re.search(r'تیکت\s*(?:های|ها)(?!\w)',q))) and not any(
                 t in q for t in _COUNT_TERMS
             )
             if wants_list:
