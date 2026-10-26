@@ -51,7 +51,36 @@ reproduction evidence. After: `package1-green` ran the new suite plus chat and
 general CRM regression: 38 methods, 108 subtests, zero failures/errors/skips.
 A final targeted run includes the added wrapper regression.
 
-## Packages 2–4
+## Package 2
+
+Status: verified offline. Package 1 commit: `52403aaaf316dfc03cb05f81c1b14e4465ba96a1`.
+Bare names before the entity no longer disappear. Unknown roles clarify before
+generation; explicit company/entity combinations fail closed on the existing
+unsupported relationship. Existing enabled synthetic customer-count relations
+still pass their original fixture tests; no production relationship changed.
+Count spelling variants share a semantic decision; monetary «چقدر» is SUM,
+subject to the existing currency gate. Root AST projections must contain COUNT
+for a count-only request. The previously supported count-plus-latest contract
+has an explicit bounded exception, checked by the existing batch shape rules.
+
+`package2-red` ran 6 methods/33 subtests, 12 assertion failures, zero errors.
+It reproduced a completed whole-source count after a prefix name, and missing
+count/amount distinctions. Name/status/count loss in generation and repair,
+Boolean/literal tricks, identical request/snapshot identity, and two concurrent
+requests with different filters are covered. These latter pre-existing guards
+were already passing and are retained, not described as new fixes.
+
+The initial amount test expected an unapproved currency, but its inherited
+fixture explicitly approves a single currency. That expectation was corrected
+and the same approved snapshot passed explicitly to the agent; COUNT is still
+asserted rejected for the SUM question. Neither production policy nor an
+assertion was relaxed to accept COUNT. `package2-final-verified`: 6 methods,
+33 subtests, zero failures/errors/skips. Related general/customer/limited
+regressions: 46 methods/50 subtests passed in package2-final; only that fixture
+mistake failed there. Final focused verification also includes the no-name
+open-ticket fixture case.
+
+## Packages 3–4
 
 Pending, in that order. Preserve names/count/status with AST checks, unify
 normalization and fail closed on unapproved dates, then investigate Q096

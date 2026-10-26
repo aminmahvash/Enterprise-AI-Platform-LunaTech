@@ -17,6 +17,13 @@ def contains(text, word):
     return re.search(r'(?<!\w)' + re.escape(norm(word)) + r'(?:\s*(?:ها|های|ان))?(?!\w)', text) is not None
 
 
+def is_count_request(question):
+    q = norm(question)
+    if any(contains(q, w) for w in ('تعداد','چند','چندتا','چند تا','چنتا','چندتاست','شمارش','بشمار')):
+        return True
+    return contains(q, 'چقدر') and not any(contains(q,w) for w in ('مبلغ','ارزش','هزینه','پول','جمع','مجموع'))
+
+
 def entities(question, snapshot):
     q = norm(question)
     found = []
@@ -70,9 +77,10 @@ def parse_request(question, snapshot):
     spec = snapshot.sources[key]
     semantic = spec.get('semantic', {})
     columns = {c.lower():c for c in spec['columns']}
-    count = any(contains(q, w) for w in ('تعداد','چند','چندتا','شمارش','بشمار'))
+    count = is_count_request(q)
     operation = 'count' if count else 'list'
-    if any(contains(q,w) for w in ('جمع مبلغ','مجموع مبلغ','جمع','مجموع')):
+    if (any(contains(q,w) for w in ('جمع مبلغ','مجموع مبلغ','جمع','مجموع')) or
+            contains(q,'چقدر') and any(contains(q,w) for w in ('مبلغ','ارزش','هزینه','پول'))):
         operation = 'sum'
     def stop(code, message, slot=''):
         return SemanticRequest(key, operation, issue=code, message=message, slot=slot)
@@ -230,14 +238,14 @@ def parse_request(question, snapshot):
         tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',tail)
     tail=tail.strip(' ؟?،,.')
     bare = re.sub(r'(?<!\w)(?:فعال|باز|بسته|برنده|های|ها)(?!\w)',' ',tail).strip()
-    bare=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
+    bare=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
     bare=' '.join(bare.split()).strip(' ؟?،,.0123456789')
     if limit is not None:
         bare=re.sub(r'(?<!\w)(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?!\w)',' ',bare)
     for word in ('ستون','نام','عنوان','شماره','کد','با','حساب','وضعیت','تلفن','اولویت',*columns):
         bare=re.sub(r'(?<!\w)'+re.escape(word)+r'(?!\w)',' ',bare)
     bare=' '.join(bare.split())
-    if bare and q.rfind(bare)>=first_target_end and not any(p.operator!='in' for p in predicates) and not grouping and not (prefix or exact) and not any(contains(bare,w) for w in (
+    if bare and not any(p.operator!='in' for p in predicates) and not grouping and not (prefix or exact) and not any(contains(bare,w) for w in (
             'تاریخ','مبلغ','امروز','هفته','ماه','روز','سال','ثبت','پاسخ')):
         if any(contains(bare,w) for w in ('که','شامل','دارای','بدون')):
             return stop('filter_unsupported','صورت این شرط در قرارداد محدود فعلی قابل اثبات نیست؛ شرط حذف نشد و خواندن عمومی جایگزین نشد.')
@@ -245,7 +253,7 @@ def parse_request(question, snapshot):
     return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit)
 
 
-def validate_semantics(sql, request, snapshot):
+def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=False):
     """Require predicates in the root WHERE, through Boolean implication.
 
     Subquery/OR/literal tricks cannot stand in for an obligatory constraint.
@@ -315,6 +323,8 @@ def validate_semantics(sql, request, snapshot):
         elif not implies(tree.args.get('where'),predicate):reject()
     if request.operation=='count':
         measures=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
+        if not any(isinstance(p,exp.Count) for p in measures) and not allow_list_for_mixed_count:
+            reject()
         if not tree.args.get('group') and any(p.find(exp.Count) for p in measures):
             if any(not isinstance(p,exp.Count) for p in measures):reject()
         for projection in tree.expressions:

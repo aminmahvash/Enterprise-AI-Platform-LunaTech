@@ -636,7 +636,8 @@ class SqlAgent:
                 validation_phase = 'question_contract'
                 if semantic_request is not None:
                     from app.sql_agent.semantic_request import validate_semantics
-                    validate_semantics(query, semantic_request, snapshot)
+                    validate_semantics(query, semantic_request, snapshot,
+                        allow_list_for_mixed_count=bool(len(question_contract)>8 and question_contract[8]))
                 if grouping and (len(queries) != 1 or not self._matches_grouping(tree, grouping)):
                     raise SqlValidationError('خروجی و GROUP BY با بُعد تفکیک درخواست‌شده تطبیق ندارند.',
                                              rule_code='GROUPING_DIMENSION_REQUIRED')
@@ -909,6 +910,7 @@ class SqlAgent:
         list_requested = not count_requested and (any(w in q for w in ('لیست','فهرست','نشان','نمایش')) or
             crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_PLURALS + crm_vocabulary.LEAD_PLURALS + ('تیکت ها','تیکت های','تیکتها','تیکتهای')))
         if semantic_request.entity:
+            count_requested = semantic_request.operation == 'count'
             list_requested = semantic_request.operation == 'list'
         requested_columns = set()
         if not count_requested:
@@ -928,6 +930,8 @@ class SqlAgent:
             latest_column = REGISTRY[domains[0]].created_column
         count_measure = any(crm_vocabulary.contains_word(q, w)
                             for w in ('تعداد','چند','چندتا','چقدر','بشمار','شمارش'))
+        if semantic_request.entity:
+            count_measure = semantic_request.operation == 'count'
         mixed_count_latest = bool(count_measure and latest_column and re.search(
             r'\b(?:تعداد|شمارش|چند|چندتا)\s+و\s+(?:آخرین|اخرین|آخر|جدیدترین)\b', q))
         question_contract = (domains[0] if len(domains)==1 else None, list_requested,
