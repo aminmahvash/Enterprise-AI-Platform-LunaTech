@@ -771,6 +771,13 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return self._result("", None, rid, status="cancelled")
 
+        from app.sql_agent.readonly_policy import forbidden_intent, REFUSAL_MESSAGE
+        reason = forbidden_intent(question)
+        if reason:
+            result = self._result(REFUSAL_MESSAGE, None, rid, status='unsupported', intent='DATA', provider='system')
+            result['meta']['reason'] = reason
+            return result
+
         if not self._settings.sql_agent_enabled:
             record = run_log.finish(answer=_FAILURE_MESSAGE, status="disabled")
             write_run_log(record, self._settings)
@@ -879,6 +886,11 @@ class SqlAgent:
 
         clarify = str(parsed.get("clarify") or "").strip()
         if clarify:
+            from app.sql_agent.readonly_policy import ungrounded_action_claim
+            if ungrounded_action_claim(clarify):
+                result = self._result(REFUSAL_MESSAGE, None, rid, status='unsupported', intent='DATA', provider='system')
+                result['meta']['reason'] = 'ungrounded_action_claim'
+                return result
             record = run_log.finish(answer="", clarify=clarify, status="clarify")
             write_run_log(record, self._settings)
             return self._result("", clarify, rid, status="clarify", provider=prov_name, model=model_name)

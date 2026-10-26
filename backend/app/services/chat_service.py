@@ -1731,8 +1731,11 @@ class SessionStore:
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
 
-    def append(self, session_id: str, role: str, content: str) -> None:
-        self.get(session_id).append({"role": role, "content": content})
+    def append(self, session_id: str, role: str, content: str, *, meta=None) -> None:
+        message = {"role": role, "content": content}
+        if meta is not None:
+            message['meta'] = dict(meta)
+        self.get(session_id).append(message)
 
     def last(self, session_id: str, limit: int = 8) -> list[dict[str, str]]:
         return self.get(session_id)[-limit:]
@@ -3228,6 +3231,19 @@ class ChatService:
               data_reads=counts['data_reads'],reference_entity=result.meta.get('reference_entity'))
         return result
 
+    def _readonly_policy_result(self, question, session_id, rid, *, reason=None):
+        from app.sql_agent.readonly_policy import forbidden_intent, REFUSAL_MESSAGE
+        reason = reason or forbidden_intent(question)
+        if not reason:
+            return None
+        meta = dict(source_type='sql_agent', response_source='policy', route='SQL_AGENT',
+                    status='unsupported', intent='DATA', reason=reason, request_id=rid,
+                    query_executed=False, row_count=0, llm_calls=0, data_reads=0)
+        self._sessions.append(session_id, 'user', question)
+        self._sessions.append(session_id, 'assistant', REFUSAL_MESSAGE, meta=meta)
+        return ChatResult(answer=REFUSAL_MESSAGE, kind='sql_agent', sources=[], meta=meta,
+                          session_id=session_id, provider='system', model='')
+
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None):
@@ -3236,6 +3252,9 @@ class ChatService:
 
         if self._cancel_requested(cancel_event):
             return self._cancelled_result(session_id, rid)
+        refused = self._readonly_policy_result(question, session_id, rid)
+        if refused is not None:
+            return refused
         from app.sql_agent.trace import stage_timer
         with stage_timer(rid,'routing'):
             decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
@@ -3815,6 +3834,9 @@ class ChatService:
                 session_id=session_id,
             )
 
+        refused = self._readonly_policy_result(question, session_id, rid)
+        if refused is not None:
+            return refused
         snapshot, blocked = self._sql_agent_sources(session_id, rid, snapshot=snapshot)
         if blocked is not None:
             return blocked
@@ -3925,12 +3947,19 @@ class ChatService:
             )
         intent = str(meta.get("intent") or "").upper()
         clarify = payload.get("clarify")
+        from app.sql_agent.readonly_policy import ungrounded_action_claim
+        if clarify and ungrounded_action_claim(clarify):
+            return self._readonly_policy_result(question, session_id, rid, reason='ungrounded_action_claim')
+        if status == 'unsupported' and meta.get('reason') in ('write_intent', 'secret_intent', 'ungrounded_action_claim'):
+            return self._readonly_policy_result(question, session_id, rid, reason=meta['reason'])
         if intent in {"CHAT", "DOCS"} and status == f"routed_{intent.lower()}" and not clarify and meta.get("query_executed") is False and valid_count and count == 0:
             return None
 
         answer = clarify or payload.get("answer") or ""
         valid_clarify = status == "clarify" and isinstance(clarify, str) and bool(clarify.strip()) and meta.get("query_executed") is False and valid_count and count == 0
         success = status == "done" and intent == "DATA" and meta.get("query_executed") is True and valid_count and not clarify and isinstance(answer, str) and bool(answer.strip())
+        if success and not payload.get('table') and ungrounded_action_claim(answer):
+            return self._readonly_policy_result(question, session_id, rid, reason='ungrounded_action_claim')
         if not success and not valid_clarify and status not in {"timeout", "unsupported", "validation_rejected", "execution_failed", "generation_failed", "pipeline_failed", "empty_sql", "disabled"}:
             answer = "پاسخ معتبر از SQL Agent دریافت نشد."
             meta = {**meta, "status": "pipeline_failed", "query_executed": False}
