@@ -211,8 +211,10 @@ class SqlAgent:
     ) -> dict[str, Any] | None:
         today_g, today_j = _today_context()
         prepared_at = time.perf_counter()
-        history_text = ('ندارد' if getattr(provider,'name','local') in ('custom','openai','anthropic','gemini')
-                        else self._history_text(session_id, history))
+        # Stored assistant text can contain CRM rows. Provider locality/name
+        # grants no payload exception; structured request constraints carry
+        # supported follow-ups, never a free-form conversation transcript.
+        history_text = 'ندارد'
         system = prompts.build_system_prompt(today_g, today_j, history_text, snapshot=snapshot)
         system += self._text_filter_prompt(text_filters)
         system += self._grouping_prompt(grouping)
@@ -1123,10 +1125,9 @@ class SqlAgent:
         """
         if snapshot.access_grant is not None:
             _catalog.require_pilot_data_access(snapshot)
-        # External repair receives a fixed failure class, never driver text,
-        # result rows, connection details or a DB-derived string.
-        repair_error = ('EXECUTION_FAILED: bounded read did not succeed; preserve the full request contract'
-                        if getattr(provider,'name','local') in ('custom','openai','anthropic','gemini') else failed_result.error)
+        # Every provider receives a fixed failure class. Driver error text can
+        # contain row values/connection details even for a local provider.
+        repair_error = 'EXECUTION_FAILED: bounded read did not succeed; preserve the full request contract'
         if start_date and end_date:
             repair_error += f"; preserve mandatory CreatedOn range [{start_date}, {end_date})"
         repaired = self._call_repair(provider, "\n".join(previous_sql), repair_error, run_log, cancel_event=cancel_event, snapshot=snapshot,

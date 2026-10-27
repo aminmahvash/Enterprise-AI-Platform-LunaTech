@@ -122,7 +122,7 @@ base = next(r for r in records if r['file'] == 'test_incident_customer_count_con
 extra = dict(base, file='test_sql_agent_grouping_contract.py', argv=list(base['argv']))
 extra['argv'][-1] = extra['argv'][-1].replace(base['file'], extra['file'])
 records.append(extra)
-for filename in ('test_local_pilot_read_projection.py', 'test_incident_status_templates.py', 'test_crm_general_contract.py', 'test_sql_limited_acceptance.py', 'test_sql_agent_stabilization_intents.py', 'test_sql_agent_stabilization_constraints.py', 'test_sql_agent_stabilization_dates.py', 'test_sql_agent_response_processing_contract.py', 'test_sql_agent_finding_a.py', 'test_sql_agent_finding_b.py', 'test_sql_agent_finding_c.py', 'test_sql_agent_finding_d.py', 'test_sql_agent_finding_e.py'):
+for filename in ('test_local_pilot_read_projection.py', 'test_incident_status_templates.py', 'test_crm_general_contract.py', 'test_sql_limited_acceptance.py', 'test_sql_agent_stabilization_intents.py', 'test_sql_agent_stabilization_constraints.py', 'test_sql_agent_stabilization_dates.py', 'test_sql_agent_response_processing_contract.py', 'test_sql_agent_finding_a.py', 'test_sql_agent_finding_b.py', 'test_sql_agent_finding_c.py', 'test_sql_agent_finding_d.py', 'test_sql_agent_finding_e.py', 'test_sql_agent_payload_boundary.py'):
     new = dict(base, file=filename, argv=list(base['argv']))
     new['argv'][-1] = new['argv'][-1].replace(base['file'], filename)
     records.append(new)
