@@ -776,10 +776,10 @@ class SqlAgent:
             write_run_log(record, self._settings)
             return self._result("", None, rid, status="cancelled")
 
-        from app.sql_agent.readonly_policy import forbidden_intent, REFUSAL_MESSAGE
-        reason = forbidden_intent(question)
+        from app.sql_agent.readonly_policy import policy_reason, policy_message, REFUSAL_MESSAGE
+        reason = policy_reason(question)
         if reason:
-            result = self._result(REFUSAL_MESSAGE, None, rid, status='unsupported', intent='DATA', provider='system')
+            result = self._result(policy_message(reason), None, rid, status='unsupported', intent='DATA', provider='system')
             result['meta']['reason'] = reason
             return result
 

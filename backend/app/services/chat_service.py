@@ -3232,8 +3232,8 @@ class ChatService:
         return result
 
     def _readonly_policy_result(self, question, session_id, rid, *, reason=None):
-        from app.sql_agent.readonly_policy import forbidden_intent, REFUSAL_MESSAGE
-        reason = reason or forbidden_intent(question)
+        from app.sql_agent.readonly_policy import policy_reason, policy_message
+        reason = reason or policy_reason(question)
         if not reason:
             return None
         meta = dict(source_type='sql_agent', response_source='policy', route='SQL_AGENT',
@@ -3244,9 +3244,10 @@ class ChatService:
             # only measured_request may report those actual counters.
             meta.pop('llm_calls')
             meta.pop('data_reads')
+        answer = policy_message(reason)
         self._sessions.append(session_id, 'user', question)
-        self._sessions.append(session_id, 'assistant', REFUSAL_MESSAGE, meta=meta)
-        return ChatResult(answer=REFUSAL_MESSAGE, kind='sql_agent', sources=[], meta=meta,
+        self._sessions.append(session_id, 'assistant', answer, meta=meta)
+        return ChatResult(answer=answer, kind='sql_agent', sources=[], meta=meta,
                           session_id=session_id, provider='system', model='')
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
