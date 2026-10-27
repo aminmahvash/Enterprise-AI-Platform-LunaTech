@@ -20,16 +20,51 @@ def normalize_text(text, *, lowercase=True):
     return ' '.join((value.lower() if lowercase else value).split())
 
 
-def original_fragment(text, fragment):
-    """Recover original spelling for a detection-only ambiguous-name slot."""
-    words = list(re.finditer(r'[^\s\u200c]+', str(text)))
-    target = normalize_text(fragment)
-    for i, first in enumerate(words):
-        for last in words[i:]:
-            candidate = str(text)[first.start():last.end()]
-            value = normalize_text(candidate).strip(' «»\"\'؟?،,.')
-            if value == target:
-                return candidate.strip(' «»\"\'؟?،,.')
-            if len(value) > len(target):
-                break
-    return fragment
+def normalize_with_offsets(text, *, lowercase=True):
+    """The detection policy plus spans into the original, unmodified string."""
+    raw = str(text or '')
+    value = raw.translate(_TRANSLATE).replace('\u200c', ' ')
+    spans = [(i, i+1) for i in range(len(value))]
+    parts, mapped, cursor = [], [], 0
+    for match in re.finditer(r'(?<=[\u0600-\u06FF])[-\u2010\u2011\u2012\u2013\u2014_]+(?=[\u0600-\u06FF])', value):
+        parts.extend(value[cursor:match.start()]);mapped.extend(spans[cursor:match.start()])
+        parts.append(' ');mapped.append((match.start(), match.end()));cursor=match.end()
+    parts.extend(value[cursor:]);mapped.extend(spans[cursor:])
+    if lowercase:
+        # Whole-string casing retains Python's contextual Unicode behavior.
+        folded=''.join(parts).lower()
+        mapped=[span for char,span in zip(parts,mapped) for _ in char.lower()]
+        parts=list(folded)
+    output, offsets, pending = [], [], None
+    for char, span in zip(parts, mapped):
+        if char.isspace():
+            pending = (pending[0] if pending else span[0], span[1])
+            continue
+        if pending and output:
+            output.append(' ');offsets.append(pending)
+        pending = None
+        output.append(char);offsets.append(span)
+    return ''.join(output), tuple(offsets)
+
+
+def original_span(text, start, end, *, lowercase=True):
+    """Extract a normalized match's value by offsets, never by rewriting it."""
+    _, offsets = normalize_with_offsets(text, lowercase=lowercase)
+    if start < 0 or end > len(offsets) or start >= end:return ''
+    return str(text)[offsets[start][0]:offsets[end-1][1]]
+
+
+def original_fragment(text, fragment, *, alef_equivalent=False):
+    """Recover a unique original value; ambiguity has no normalized fallback.
+
+    Alef equivalence is only for the existing legacy classifier's candidates.
+    It changes detection, never the returned literal.
+    """
+    value, offsets = normalize_with_offsets(text)
+    target = normalize_text(fragment).strip(' «»\"\'؟?،,.')
+    if alef_equivalent:
+        value=re.sub(r'\bآ','ا',value);target=re.sub(r'\bآ','ا',target)
+    if not target:return ''
+    candidates={str(text)[offsets[m.start()][0]:offsets[m.end()-1][1]]
+                for m in re.finditer(r'(?<!\w)'+re.escape(target)+r'(?!\w)',value)}
+    return next(iter(candidates)) if len(candidates)==1 else ''

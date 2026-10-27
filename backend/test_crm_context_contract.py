@@ -49,7 +49,7 @@ class CrmContextContract(unittest.TestCase):
             account, contact = str(UUID(int=101)),str(UUID(int=201))
             if not self.customer_absent:
                 insert('Account',dict(AccountId=account,Name='ساتین'))
-                insert('Contact',dict(ContactId=contact,FullName='نظری'))
+                insert('Contact',dict(ContactId=contact,FullName=getattr(self,'fixture_contact_literal','نظری')))
                 if self.duplicate_customer: insert('Contact',dict(ContactId=str(UUID(int=202)),FullName='ساتین'))
             for i in range(4):
                 insert('Incident',dict(IncidentId=str(UUID(int=1001+i)),TicketNumber='SYNTHETIC_'+str(i),
@@ -106,6 +106,9 @@ class CrmContextContract(unittest.TestCase):
             for q,expected,ctype in [('آخرین تیکت ساتین',1002,1),('اخرین تیکت آقای نظري چي بوده',1004,2),
                                      ('سلام، آخرین تیکت ساتین را بگو',1002,1)]:
                 self.observed.clear()
+                # This identity-binding test uses the exact original literal;
+                # spelling aliases are no longer invented by the resolver.
+                if ctype==2:self.fixture_contact_literal=q.split()[3]
                 with patch.object(catalog,'get_active_sources',return_value=snapshot):
                     _,r,e = self.ask(question=q,stream=stream)
                 self.assertEqual(r['meta']['template_id'],'INCIDENT_LATEST_ENTITY_SQL')

@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 import json
 import re
 from collections.abc import Mapping
-from app.core.text_normalization import normalize_text, original_fragment
+from app.core.text_normalization import normalize_text, original_fragment, original_span
 
 GROUPING_PATTERN = re.compile(r'(?<!\w)(?:به تفکیک|بر اساس|براساس|برای هر|هرکدام|گروه بندی|per)(?!\w)\s*(.*)')
 
@@ -136,13 +136,14 @@ def parse_request(question, snapshot):
         col = semantic.get('title_column') if prefix and prefix[1]=='عنوان' else name_column
         if not col or col.lower() not in columns:
             return stop('column_unsupported','ستون نام/عنوان لازم در منبع فعال مجاز نیست.')
-        value = prefix[2].strip(' «»\"\'') if prefix else exact[1]
-        # Match grammar on normalized text, retain the user's literal value.
-        value = original_fragment(question, value)
-        if exact:
-            raw = re.search(r'(?:با|[یي]ا)[\s\u200c]+نام[\s\u200c]+[«\"](.+?)[»\"]',str(question),re.I)
-            if raw:
-                value = raw[1]
+        # Grammar uses normalized text; literal boundaries map to original.
+        start,end = match.span(2 if prefix else 1)
+        trim = ' «»\"\'' if prefix else ''
+        while start<end and surface[start] in trim:start+=1
+        while end>start and surface[end-1] in trim:end-=1
+        value = original_span(question,start,end,lowercase=False)
+        if not value:
+            return stop('text_filter_ambiguous','مقدار اصلی نام قابل تفکیک نیست؛ هیچ فیلتر جایگزین نشد.')
         if prefix and any(c in value for c in '%_['):
             return stop('text_filter_ambiguous','مقدار فیلتر متنی شامل نویسهٔ ویژه است؛ مقدار دقیق را روشن کنید.')
         predicates.append(Predicate(columns[col.lower()], 'prefix' if prefix else 'eq', (value,)))

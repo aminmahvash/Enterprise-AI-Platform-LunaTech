@@ -301,13 +301,11 @@ class CatalogIncidentSqlService(IncidentSqlService):
         matches = []
         for edge,target,label,poly in resolved_edges:
             _, qualified, _ = self._mapping(edge['to'])
-            # Normalize only spelling variants of Persian/Arabic yeh and kaf.
-            # Values stay bound; no function or wildcard broadens name matching.
-            variants = tuple(dict.fromkeys((name,name.replace('ی','ي'),name.replace('ک','ك'),
-                                           name.replace('ی','ي').replace('ک','ك'))))
+            # Detection normalization grants no alternate record value. Bind
+            # only the original literal; collation remains the DB's policy.
             rows, _ = self._execute(f'SELECT TOP 2 {self._qi(target["id_column"])} AS customer_id, '
-                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} IN ({", ".join("?" for _ in variants)}) ORDER BY {self._qi(target["id_column"])}',
-                list(variants), edge['to'], 2)
+                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} = ? ORDER BY {self._qi(target["id_column"])}',
+                [name], edge['to'], 2)
             for row in rows:
                 cid = normalize_canonical_guid(row.get('customer_id'))
                 if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')

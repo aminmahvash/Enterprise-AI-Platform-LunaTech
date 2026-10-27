@@ -20,6 +20,7 @@ from enum import Enum
 from app.services import crm_vocabulary
 from app.services.incident_sql import IncidentSqlService, is_plausible_entity_name, OWNER_WORD_ALTS, _REFERRAL_RE, strip_grammatical_wrapper
 from app.services import timefilter
+from app.core.text_normalization import original_span, original_fragment
 
 # Control words that must never become customer names («نه»/«بله» route
 # through dialogue control, never entity resolution).
@@ -1439,6 +1440,20 @@ class QuestionRouter:
             decision = RouteDecision(QuestionRoute.INCIDENT_COUNT_SQL, 0.95, 'explicit incident total count')
         else:
             decision = self._classify(question, today=today, history=history, allow_data_lookup=allow_data_lookup)
+        # Legacy extractors classify on folded spelling. Restore literal
+        # values at the public boundary before a handler can bind them.
+        if decision.params and not decision.params.get('is_inherited_context'):
+            params=dict(decision.params)
+            for key in ('name','first','second'):
+                if not isinstance(params.get(key),str) or not params[key]:continue
+                raw=original_fragment(question,params[key],alef_equivalent=True)
+                if raw:
+                    params[key]=raw
+                elif not allow_data_lookup:
+                    decision=RouteDecision(QuestionRoute.CLARIFY,1.0,'original name literal is ambiguous')
+                    break
+            else:
+                decision=RouteDecision(decision.route,decision.confidence,decision.reason,params)
         # A bare singular domain plus an unexplained token does not express a
         # count or prove a customer identity. Never silently turn a typo into
         # a customer-scoped aggregate (applies to all such domain phrases).
@@ -1462,7 +1477,9 @@ class QuestionRouter:
         Honorifics are not customer/owner roles. Unknown conditions never get
         stripped from a name to fit the deliberately small customer template.
         """
-        q = _norm(question).strip('؟?!.،, ')
+        detected = _norm(question)
+        q = detected.strip('؟?!.،, ')
+        base = len(detected)-len(detected.lstrip('؟?!.،, '))
         match = re.fullmatch(
             r'(?:تعداد|شمارش|چند|چندتا|چه\s+تعداد)\s+(?:کل\s+)?'
             r'(?:تیکت|کیس|case|incident|اینسیدنت)(?:\s*(?:های|ها))?\s+(.+)', q)
@@ -1486,14 +1503,16 @@ class QuestionRouter:
             return {'role':'owner', 'name':'', 'eligible':False}
         if explicit:
             role = 'customer' if explicit[1] in ('مشتری','شرکت') else 'owner'
-            name = explicit[2].strip()
+            detected_name = explicit[2].strip()
+            name = original_span(question,base+match.start(1)+explicit.start(2),
+                                 base+match.start(1)+explicit.end(2))
         else:
             return {'role':'ambiguous', 'name':'', 'eligible':False}
         blocked = frozenset(('که با بدون برای در تا دارای وضعیت اولویت باز بسته امروز دیروز هفته ماه سال '
                              'پاسخ جواب اخیر این همین قبلی تفکیک من').split())
-        eligible = (bool(name) and len(name.split()) <= 4
-                    and not set(name.split()) & blocked
-                    and all(c.isalpha() or c.isspace() for c in name))
+        eligible = (bool(name) and len(detected_name.split()) <= 4
+                    and not set(detected_name.split()) & blocked
+                    and all(c.isalpha() or c.isspace() for c in detected_name))
         if any((decision.params or {}).get(k) for k in
                ('statuses','field','is_inherited_context','required_customer_scope')):
             eligible = False
@@ -1562,25 +1581,34 @@ class QuestionRouter:
                     'method':'count_customer_incidents', 'name':scope['name'], 'statuses':(), 'limit':1}
         # Reuse the latest-entity family, but an honorific does not decide
         # Account/Contact/owner. Execution must resolve both approved edges.
-        q = _norm(question).strip('؟?!.،, ')
+        detected = _norm(question)
+        q = detected.strip('؟?!.،, ')
+        base = len(detected)-len(detected.lstrip('؟?!.،, '))
         latest = re.fullmatch(r'(.*?)(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s+(.+)', q)
         if latest and (not latest[1].strip('،, ') or _GREETING_RE.fullmatch(latest[1].strip('،, '))):
             # Remove only a terminal request action, including an action-only
             # remainder. "را نشان بده" is never a customer identity.
             action = r'(?:(?:را|رو)\s+)?(?:بگو|بده|نمایش بده|نشان بده|نمایش دهید|نشان دهید)'
-            name = re.sub(r'(?:^|\s+)' + action + r'$', '', latest[2]).strip()
+            start,end=latest.span(2)
+            terminal=re.search(r'(?:^|\s+)'+action+r'$',q[start:end])
+            if terminal:end=start+terminal.start()
+            while end>start and q[end-1].isspace():end-=1
+            name=q[start:end]
             if not name and re.fullmatch(action, latest[2]):
                 return {'template_id':'INCIDENT_LATEST_SQL','domain':'incident',
                         'method':'latest_incidents','statuses':(),'limit':1}
-            name = re.sub(r'\s+(?:چی|چه)\s+(?:بوده|بود|هست|است)$', '', name).strip()
-            name = re.sub(r'^(?:مشتری|شرکت|آقای|اقای|خانم)\s+', '', name)
+            terminal=re.search(r'\s+(?:چی|چه)\s+(?:بوده|بود|هست|است)$',name)
+            if terminal:end=start+terminal.start()
+            prefix=re.match(r'^(?:مشتری|شرکت|آقای|اقای|خانم)\s+',q[start:end])
+            if prefix:start+=prefix.end()
+            name=q[start:end]
             # Unknown qualifiers stay in the complete question for SQL_AGENT.
             blocked = set(('که با از برای در تا دارای وضعیت اولویت باز بسته امروز دیروز هفته ماه سال '
                            'مسئول مالک مدیر پاسخ جواب عنوان نام شرح تعداد چند اخیر این همین قبلی').split())
             if (name and len(name.split()) <= 4 and not set(name.split()) & blocked
                     and all(c.isalpha() or c.isspace() for c in name)):
                 return {'template_id':'INCIDENT_LATEST_ENTITY_SQL','domain':'incident',
-                        'method':'latest_customer_incident','name':name,'statuses':(),'limit':1}
+                        'method':'latest_customer_incident','name':original_span(question,base+start,base+end),'statuses':(),'limit':1}
         routes = {
             QuestionRoute.INCIDENT_LATEST_SQL: ('incident', 'latest_incidents'),
             QuestionRoute.INCIDENT_N_LATEST_SQL: ('incident', 'latest_incidents'),

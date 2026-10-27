@@ -356,22 +356,11 @@ class SqlAgent:
     @staticmethod
     def _required_text_filters(question, snapshot):
         """Preserve an explicit name/title prefix, not a new SQL template."""
-        from app.services.question_router import _norm
-        from app.services.domain_registry import REGISTRY
-        from app.services import crm_vocabulary
-        q = _norm(question)
-        from app.sql_agent.semantic_request import entities
-        domains = list(entities(question, snapshot))
-        match = re.search(r'(نام|عنوان)(?:شان|ش|\s*ها)?\s+با\s+(?:حرف\s+|عبارت\s+)?(.+?)\s+شروع(?:\s|$)',
-                          question.replace('\u200c',' '), re.IGNORECASE)
-        if len(domains)!=1 or not match: return ()
-        column = snapshot.sources[domains[0]].get('semantic',{}).get(
-            'name_column' if match[1]=='نام' else 'title_column')
-        # Missing active metadata cannot be repaired by inventing a column.
-        if column not in snapshot.sources.get(domains[0],{}).get('columns',()):
-            raise SqlValidationError('ستون لازم برای شرط متنی در منابع فعال و مجاز این درخواست وجود ندارد.')
-        prefix = match[2].strip().strip('«»\'"')
-        return ((domains[0], column, prefix),)
+        from app.sql_agent.semantic_request import parse_request
+        request = parse_request(question,snapshot)
+        if request.issue:
+            raise SqlValidationError(request.message)
+        return tuple((request.entity,p.column,p.values[0]) for p in request.predicates if p.operator=='prefix')
 
     @staticmethod
     def _text_filter_prompt(filters):
