@@ -326,3 +326,33 @@ backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p tes
 - فایل سناریوهای پایلوت، startup پنل/مرورگر، restart سرویس، DB/Dynamics/Groq/API بیرونی و harness نامجاز GLOBAL_SQL_ANALYTICS اجرا نشدند. تنظیمات یا ابزار نصب نشد. push انجام نشد.
 
 تصمیم تازه‌ای برای بستن A–E لازم نیست. این نتیجه آمادگی بازبینی اصلاحات در تست ایزوله را نشان می‌دهد؛ صحت دادهٔ زنده، اعمال مجوزهای واقعی یا آمادگی پایلوت از آن نتیجه گرفته نمی‌شود.
+
+## ادامهٔ مأموریت SQL واقعی — checkpoint پنل و برچسب وضعیت
+این بخش مربوط به اجرای بعدیِ مجاز واقعی است؛ عبارت «انجام نشد» در سوابق A–E، محدود به همان مأموریت قبلی است و حذف نشده است. این ادامه از 299532c روی feature/crm-user-panel بازیابی شد؛ index خالی و سه tracked مالک و untrackedهای قبلی محفوظ بودند. رگرسیون ذخیره‌شدهٔ pilot-live-final-verified واقعاً 354 unittest/869 subtest در 38 فرمان سبز بود؛ در شروع تکرار نشد. سرویس موجود loopback متعلق به helper همین مأموریت بود و grant آن منقضی شده بود؛ فقط همان سرویس توسعه برای کد/build جدید و grant زمان‌دار همان اپراتور دوباره بارگذاری شد، بدون restart عملیاتی یا تغییر تنظیمات ماندگار.
+
+### اصلاح‌ها و شواهد قبل/بعد
+- commit 6aa9aea: router مرجع نامشخص/آخرین تیکت، وضعیت history، برچسب StatusCode همان محیط و مرز transcript در general شخصی، همراه تست‌ها و عضویت suite در runner. فایل تازه test_sql_agent_missing_record_scope.py چهار method است: وضعیت بدون شناسه 4 failure رفتاری، qualifier آخرین 4 failure و history وضعیت 2 failure پیش از اصلاح‌های مربوط داشتند؛ اکنون سبز است. تست Account-only با assert وضعیت history تقویت شد.
+- test_sql_agent_status_label_resolution.py اکنون شش method است. در نخستین اجرای سه method، دو failure برچسب و دو failure منع history مدل محلی، و دو KeyError برای metadata قرارداد تازه ثبت شد؛ KeyError شاهد مستقل باگ تاریخی نیست. آزمون پیشنهاد پاسخ محاوره‌ای جدا یک failure generation_failed→unsupported داشت؛ آزمون لغو هنگام metadata جدا یک failure done→cancelled داشت. اکنون هر شش method سبزند. آزمون زبان/فیلد/cache درخواست‌محلی و fallback متعارض/ناموجود نیز سبز است. مدل/SQL مرز مصنوعی‌اند؛ router/service/API/validator مسیر واقعی‌اند.
+- آزمون قبلی CrmContextContract، به‌دلیل lookup واقعی جدید metadata، به‌جای یک read اکنون دو read و bind دقیق [entity, statuscode, language] را assert می‌کند؛ نه حذف assertion و نه نادیده‌گرفتن فراخوانی اضافه. fixture فاقد StringMap هنوز fallback و partial دارد.
+- commit 6a75499: ModelPanel + modelSelection و check متناظر. helper انتخاب پروفایل فعال ابتدا با رفتار قبلیِ نوشتن مجدد آزموده شد: یک assertion failure؛ پس از پرهیز از persistence برای همان پروفایل، سبز. انتخاب Groq از دکمه جدید در پنل واقعاً مشاهده شد، بدون تغییر پروفایل ذخیره‌شده.
+
+### راستی‌آزمایی پایانی
+فرمان کامل پس از آخرین اصلاح cancellation:
+`C:/Python314/python.exe -I -S -B artifacts/sql-agent-stabilization-20261027/run_acceptance.py pilot-panel-final-verified`
+نتیجه: 39/39 فرمان exit=0 و guard_ok؛ 360 unittest و 875 subtest، صفر failure/error/skip. اجرای قبلی pilot-panel-final با 359/875 سبز بود، ولی پیش از افزودن کنترل لغو جدید؛ اجرای آخر جای آن را به‌عنوان آخرین رگرسیون گرفت. نتیجه‌ها و logهای غیرحساس در همان پوشه phase ثبت‌اند. runner کلی همچنان manifest بیرونی دارد؛ suite تازه مستقیم با unittest استاندارد اجرا شد:
+`backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_status_label_resolution.py`
+شش method OK؛ test_crm_context_contract.py نیز مستقیم 16 method OK شد. تست‌های هم‌زمانی، grant/snapshot، allowlist، timeout و cleanup موجود در مجموعه کامل سبزند.
+
+frontend: `node scripts/model-selection-checks.mjs`، `node scripts/simulated-checks.mjs` و `node scripts/auth-contract-checks.mjs` پاس؛ شبیه‌سازی 26 check، شاهد login واقعی نیست. build موجود با `npm run build -- --outDir C:/LunatechBackup/sql-agent-live-20261027-114535/frontend-verified` پاس شد؛ خروجی قبلی frontend/dist پاک/بازنویسی نشد و خروجی build داخل پوشه خصوصی مأموریت سرو شد. نصب یا دانلود انجام نشد.
+
+### محیط واقعی محدود و مرز پذیرش
+حسابرسی دوباره metadata-only هویت/مجوز مؤثر فقط‌خواندنی و SELECT1 پاس، 387ms؛ هیچ SQL نوشتنی امتحان نشد. StringMap فعال همان اتصال نگاشت Incident/StatusCode فارسی را داشت؛ خواندن API جدید لازم نشد و catalog/allowlist تغییر نکرد. دو پاسخ normal/SSE با مرجع مستقل همان محیط و history تطبیق داشتند: صفر مدل، دو executor read، 343/329ms؛ مقایسه با نمایش همان رکورد در CRM با زبان معلوم هنوز pending است. عدد کد به‌تنهایی، زبان فارسی سؤال یا برچسب موجودیت دیگر، مرجع معنا نیست.
+
+پنل موجود از loopback تا backend/SQL: آخرین تیکت، وضعیت برچسب‌دار، شمارش با Groq فعلی، نتیجه خالی با literal ساختگی و مرجع مستقل، روشن‌سازی بدون شناسه، توقف امروز/دیروز، و رد اسرار مشاهده شدند. پیام پایان و برگشت بین گفتگوها در همان اجرای پنل بررسی شد؛ در چهار session آزمایشی، آخرین متن و وضعیت server-history مطابق بود. frontend متنی از SSE استفاده می‌کند؛ normal جدا از API واقعی آزموده شد. refresh پنل و restart این helper history حافظه‌ای را حفظ نمی‌کنند؛ ورود واقعی/SSO و پایداری history تأیید نشده و از trusted principal تک‌اپراتور نتیجه‌گیری چندکاربره نمی‌شود. خطای واقعی پاسخ قدیمی و MISSION_EXPIRED مشاهده شدند؛ خطای تازه DB/شبکه در پنل نهایی عمداً با query سنگین یا تغییر اتصال ایجاد نشد. مدیریت خطا/timeout/SSE/cancellation در تست ایزوله سبز، جای این شاهد زنده را نمی‌گیرد.
+
+CSV نهایی محلی با آخرین وضعیت هر id و بدون سؤال/SQL/ردیف CRM ثبت شد؛ 79 ردیف تلاش/بازطبقه‌بندی قبلی جدا در پوشه خصوصی حفظ شدند. 32 ردیف ضروری فایل سناریو: 9 pass، 2 fail، 15 blocked، 6 unverified؛ 12 فاز بعد out_of_scope و اجرا نشدند. همراه smokeهای جدا، CSV جمعاً 60 ردیف دارد: 25 pass، 2 fail، 15 blocked، 6 unverified، 12 out_of_scope. شکست اولیه generation در تفکیک و ابهام/آخرین پیش از اصلاح از archive حذف نشدند. 11 نمونه داده‌ای موفقِ آخرین تلاش‌های CSV: میانه 2390ms، بیشینه 17981ms؛ مرجع ظرفیت/بار عملیاتی نیست.
+
+### محدودیت و قدم بعد
+امروز/دیروز به‌دلیل نبود شاهد مبنای زمانی view غیرفعال؛ شرکت Opportunity غیرفعال؛ Account مستقیم Incident فقط دامنه اپراتور همین مأموریت. دو ردیف exact-ticket status/owner با انتظار مثبت هنوز fail و قابلیت‌های متوقف/فاقد مرجع پاس اعلام نشدند. Q096 بازتولیدنشده است. اعتبار زبان نمایش CRM و تطبیق همان رکورد، ورود واقعی و پذیرش همه requiredها بازند؛ آمادگی نهایی پایلوت اعلام نمی‌شود. اقدام بعد برای برچسب: شاهد نمایش همان رکورد در CRM با زبان معلوم؛ برای پذیرش کل: تعیین تکلیف ردیف‌های fail/blocked بدون گسترش خودکار دامنه.
+
+سه وضعیت جدا: گزارش‌شده در گذشته؛ تأییدشده در تست ایزوله؛ تأییدشده در محیط واقعی محدود SQL/backend/پنل برای سناریوهای بالا. تأیید نهایی محیط Dynamics/ACL/همه سناریوها/تحویل پایلوت انجام نشد. داده واقعی یا خروجی تفصیلی خصوصی در این مستند کپی نشده است.
