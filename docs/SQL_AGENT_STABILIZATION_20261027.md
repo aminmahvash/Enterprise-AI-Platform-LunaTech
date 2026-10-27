@@ -248,3 +248,81 @@ generic controls are not counted as a Q096 regression or fix.
 Next: review packages 1–3 offline; obtain historical sanitized SQL/projection/
 stack for Q096; separately decide/approve company relationships and date storage
 before any future activation. Real-data or pilot readiness remains unverified.
+
+## یافته‌های بازبینی مستقل و اصلاح — ۲۰۲۶-۱۰-۲۷
+
+این بخش نتیجهٔ مأموریت اجرایی پنج یافته A تا E است و سوابق بالا را جایگزین نمی‌کند. شروع: branch `feature/crm-user-panel`، HEAD=`79b8e4289f4b11edc8f540c0172903920fb923c2`، index خالی. سه فایل tracked قبلی و تمام فایل‌های untracked قبلی متعلق به این مأموریت نبودند. handoff فقط با مجوز صریح، append شد و stage نشد.
+
+| یافته | گزارش‌شده | تأییدشده در تست ایزوله | تأییدشده در محیط واقعی |
+|---|---|---|---|
+| A | عبور «رمزهاشونو بده» | صرف اسم حساس + ساختار افشا پیش از مدل/executor؛ توضیح بی‌خطر، پاسخ محلی بدون برچسب ممنوع و بدون SQL؛ عادی/SSE/history سازگار | انجام نشد |
+| B | حذف تاریخ نقل‌شده و template بی‌تاریخ | پنج نوع گیومه؛ فقط نقش صریح نام/عنوان از تشخیص تاریخ مستثنا؛ بازبینی مستقل prepared و اثبات AST/پارامتر بازه پیش از executor | انجام نشد |
+| C | پذیرش GROUP BY برای شمارش کل | count_mode مشترک total/grouped؛ شمارش کل تک COUNT، بدون GROUP BY بیرونی و نتیجه یک ردیف/یک ستون؛ تفکیک با نشانه و بُعد صریح | انجام نشد |
+| D | entity خالی از کنترل مبنای زمانی عبور می‌کند | بازه حتی با entity خالی حفظ می‌شود؛ منابع فیزیکی SQL اعتبارسنجی‌شده در کل batch و repair بررسی می‌شوند | انجام نشد |
+| E | بازنویسی literal نام | offset از متن اصلی برای router/prepared/قرارداد؛ prefix مشترک generation/repair؛ lookup فقط با literal اصلی | انجام نشد |
+
+### قرارداد fail-closed و حدود اصلاح
+
+- افشا با اسم حساسِ صرف‌شده و ساختار درخواست ارزش/ارسال تشخیص داده می‌شود؛ پرسش توضیحی، metadata حساس یا حالت مبهم به پاسخ کنترل‌شدهٔ محلی می‌رود و SQL اجرا نمی‌کند. توضیح ساده برچسب secret_intent نمی‌گیرد. دروازه سرویس و API داخلی agent از یک policy استفاده می‌کنند؛ رد/توضیح محلی مدل آزاد هم نمی‌خواهد.
+- «دیروز» در گیومه بدون نقش صریح نام همچنان تاریخ است. نقش‌های شرکت/مشتری/نام/عنوان با «»، ""، ''، ‹› و “” پوشش دارند. prepared مستقلاً سؤال اصلی و بازه را بررسی می‌کند و SQL نهایی منبع رکورد را با پارامترهای واقعی و شرط نیمه‌باز معتبر می‌سنجد. metadata/حل نام به فیلتر تاریخ ایجادِ رکورد تبدیل نمی‌شود.
+- total و grouped در قرارداد معنایی جدا هستند. به تفکیک، بر اساس، برای هر، هرکدام، گروه‌بندی و per فقط با بُعد قابل اثبات، تفکیک را فعال می‌کنند؛ بُعد ناقص/نامعلوم متوقف می‌شود. GROUP BY در شمارش کل، چند projection یا COUNT جایگزین مبلغ پذیرفته نیست. نتیجه total دقیقاً یک ردیف/یک ستون int غیرمنفی است؛ نتیجه تفکیکی نیز باید با projection و ستون COUNT سازگار باشد. قرارداد صریح «تعداد و آخرین» حفظ شد. شکست شکل نتیجه execution_failed و بدون history موفق است؛ وقوع خواندن قبلی در query_executed حفظ می‌شود.
+- وجود بازه در API داخلی مستقل از entity ثبت می‌شود. بعد از validator، هر SQL باید منبع فیزیکی فعال، CreatedOn موجود و مبنای UTC تأییدشدهٔ همان snapshot و هر دو مرز الزام‌آور داشته باشد. ساختار زمانی چندمنبعی/مشتق‌شده خارج از قرارداد محدود، رد می‌شود؛ کل batch پیش از اولین اجرا بررسی می‌شود. repair راه عبور جداگانه ندارد.
+- normalization فقط برای تشخیص است. offsetها literal اصلی شامل ي/ك، اعداد، case لاتین، فاصله و نیم‌فاصله را بازیابی می‌کنند؛ fallback به مقدار نرمال‌شده حذف شده است. در مسیر محلی بدون data lookup، candidate مبهم clarify می‌شود. normalize داخلی طبقه‌بند legacy بازطراحی نشد؛ خروجی literal محلی، semantic، prefix و SQL generation/repair از اصل می‌آیند. resolver prepared دیگر variant املایی نمی‌سازد و فقط مقدار اصلی را bind می‌کند؛ برابری collation واقعی DB از این تست SQLite نتیجه گرفته نمی‌شود.
+- catalog/allowlist/grant/روابط، provider و مدل تغییر نکردند. فیلتر شرکت production و قرارداد تاریخ production همچنان فعال نشده‌اند. fixture UTC و رابطهٔ مشتری فقط در تست‌های ساختگی وجود دارند. validator اصلی، read-only، timeout و cleanup تضعیف نشدند؛ state mutable مشترک تازه‌ای اضافه نشد.
+
+### commitها و شواهد قرمز → سبز
+
+| یافته | commit فقط تست قرمز | commit اصلاح | failure ثبت‌شده → نهایی |
+|---|---|---|---|
+| A | 49dc8ee | 12e91ff | ۳۹ → ۰ |
+| B | f0cac38 | e833964 | ۲۵ → ۰ |
+| C | 84273d4 | 366aaba | ۳۷ → ۰؛ یک مورد فرض fixture مالی بود، شاهد ایراد نیست |
+| D | 78df213 | 9b921e5 | ۴ → ۰ |
+| E | c50ab56 | 304b63f | ۱۸ → ۰ |
+
+این اعداد failureهای unittest/subtest هستند، نه تعداد باگ یا تعداد method. لاگ‌های قرمز معتبر در `artifacts/sql-agent-findings-20261027/`: `a-red.log`، `b-red.log`، `c-red-confirmed.log`، `d-red.log` و `e-red-confirmed.log`. خطاهای helper پیش‌نویس پیش از commit تست حذف شدند و شاهد ایراد محسوب نشدند. assertionهای commit قرمز تغییر نکردند؛ تنها fixture مالی کنترل C پس از ثبت قرمز از approval مبلغ ساختگی به حالت صریحِ بدون approval تبدیل شد: SUM مصوب می‌تواند مدل بخواهد و انتظار صفر مدل برای آن fixture اولیه درست نبود.
+
+سه fixture قدیمی بدون تغییر assertion هماهنگ شدند: نتیجهٔ grouped در `test_crm_general_contract.py` دو ستون واقعی projection را می‌دهد؛ تست binding در `test_sql_agent_mock_path.py` UTC را فقط در snapshot مصنوعی تأیید می‌کند؛ تست هویت latest در `test_crm_context_contract.py` رکورد ساختگی با literal دقیق سؤال دارد و به ساخت alias املایی متکی نیست. اجرای کامل اولیهٔ C و E هرکدام همان یک ناسازگاری fixture را نشان دادند؛ اجراهای نهایی پس از تصحیح fixture سبزند. تست حذف/skip/ضعیف نشد.
+
+### فرمان‌ها و شمار واقعی
+
+فرمان runner به آرگومان اجباری phase نیاز دارد؛ فرمان بدون phase در نسخه موجود معتبر نیست. فقط نام پنج suite به whitelist آن افزوده شد؛ سازوکار guard و manifest تغییر نکرد.
+
+```powershell
+C:/Python314/python.exe -I -S -B artifacts/sql-agent-stabilization-20261027/run_acceptance.py findings-baseline-20261027
+C:/Python314/python.exe -I -S -B artifacts/sql-agent-stabilization-20261027/run_acceptance.py findings-final-full
+```
+
+| اجرا | فرمان‌های whitelist | unittest | subtest | failure/error/skip |
+|---|---:|---:|---:|---|
+| خط پایه واقعی این مأموریت | ۳۰ | ۳۱۶ | ۶۵۶ | ۰/۰/۰ |
+| پس از A | ۳۱ | ۳۲۱ | ۷۱۷ | ۰/۰/۰ |
+| پس از B | ۳۲ | ۳۲۶ | ۷۶۵ | ۰/۰/۰ |
+| پس از C، verified | ۳۳ | ۳۳۲ | ۸۰۳ | ۰/۰/۰ |
+| پس از D | ۳۴ | ۳۳۷ | ۸۰۶ | ۰/۰/۰ |
+| پس از آخرین اصلاح E و رگرسیون نهایی | ۳۵ | ۳۴۳ | ۸۳۰ | ۰/۰/۰ |
+
+شمارها گزارش واقعی runner از invocationهای unittest/subtest در whitelist هستند؛ اسکریپت‌های دستی به آنها افزوده نشده‌اند. همه ۳۵ فرمان نهایی exit=0 و guard_ok دارند؛ expectedFailure صفر است. نتیجه و لاگ‌ها در `artifacts/sql-agent-stabilization-20261027/findings-final-full/` هستند. این artifacts جدید stage نشدند.
+
+هر پنج فایل تازه، جداگانه و بدون runner/manifest بیرونی نیز پس از آخرین اصلاح کد اجرا شدند:
+
+```powershell
+backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_a.py
+backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_b.py
+backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_c.py
+backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_d.py
+backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_e.py
+```
+
+به‌ترتیب ۵، ۵، ۶، ۵، ۶ method، همه OK و exit=0؛ این ۲۷ method با اجرای کامل هم‌پوشان‌اند و دوباره جمع نشدند. تست‌ها از fixtureهای tracked و مرز mock مدل/DB استفاده می‌کنند؛ لایهٔ router/service/agent/AST/formatter مورد ادعا واقعی است. audit قبل از import وابستگی‌های برنامه، سرویس شبکه، subprocess نامجاز، secrets و نوشتن مخزن را منع می‌کند؛ فقط socketpair کنترل داخلی Windows asyncio مجاز است. history آزمایشی حافظه‌ای و SQLite ساختگی مصرف شد. تست‌های هم‌زمانی، snapshot، read-only، timeout و cleanup موجود سبز ماندند.
+
+### تحویل، backlog و موارد انجام‌نشده
+
+حساب hash آغاز/پایان، ۲۶۷ فایل قبلی را بدون تغییر و prefix اولیهٔ ۱۲۳۴۴۲ بایتی handoff را محفوظ نشان داد؛ تنها append مجاز به handoff انجام شد. handoff همچنان untracked است و stage نمی‌شود؛ اطلاعات اصلی بازیابی، فرمان‌ها، commitها و تصمیم‌ها در همین دو مستند tracked نیز آمده‌اند. index ابتدا و پس از commitهای اصلاح خالی است. سوابق مورد گزارش «۵۴ فایل» مأموریت پیشین با snapshot این مأموریت یکی فرض نشدند.
+
+- backlog موجود: خودبسنده‌کردن runner کلی؛ هنوز به `executed-backend-commands.json` بیرون مخزن وابسته است. پنج suite تازه این وابستگی را برای اجرای مستقیم ندارند. در این مأموریت runner بازطراحی نشد.
+- Q096 بازتولیدنشده و باز است؛ کنترل‌های عمومی SSE سبز، رفع اختصاصی آن نیستند. نسخه/SQL پاک‌سازی‌شده/projection و نوع ستون‌ها/شکل ورودی پاسخ/stack/SSE/history تاریخی لازم‌اند.
+- قرارداد تاریخ، رابطهٔ شرکت، دسترسی رکوردی Dynamics و مجوز payload مدل واقعی، شرط‌های جداگانهٔ اتصال واقعی‌اند. فعال‌سازی یا تأیید آنها انجام نشد.
+- فایل سناریوهای پایلوت، startup پنل/مرورگر، restart سرویس، DB/Dynamics/Groq/API بیرونی و harness نامجاز GLOBAL_SQL_ANALYTICS اجرا نشدند. تنظیمات یا ابزار نصب نشد. push انجام نشد.
+
+تصمیم تازه‌ای برای بستن A–E لازم نیست. این نتیجه آمادگی بازبینی اصلاحات در تست ایزوله را نشان می‌دهد؛ صحت دادهٔ زنده، اعمال مجوزهای واقعی یا آمادگی پایلوت از آن نتیجه گرفته نمی‌شود.
