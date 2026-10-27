@@ -463,7 +463,8 @@ class SqlAgent:
         from app.services import crm_vocabulary as vocabulary
         from app.services.domain_registry import REGISTRY
         q = _norm(question)
-        match = re.search(r'\b(?:به تفکیک|بر اساس|براساس)\s+(.+)', q)
+        from app.sql_agent.semantic_request import GROUPING_PATTERN
+        match = GROUPING_PATTERN.search(q)
         if match is None:
             return ()
         dimension = match[1].strip(' ؟?،,.')
@@ -1037,7 +1038,7 @@ class SqlAgent:
         from app.sql_agent.semantic_request import valid_count_results
         if not valid_count_results(bounded_sql,results,semantic_request):
             return self._result('ساختار نتیجهٔ شمارش معتبر نبود؛ شمارش صفر یا موفقیت اعلام نشد.',None,rid,
-                status='execution_failed',intent=intent,provider=prov_name,model=model_name)
+                status='execution_failed',intent=intent,provider=prov_name,model=model_name,generated_sqls=bounded_sql)
         # Output labels come from validated physical sources, never a guessed
         # name fragment in the user's question (e.g. a misspelled plural).
         from sqlglot import parse_one, exp

@@ -9,6 +9,8 @@ import re
 from collections.abc import Mapping
 from app.core.text_normalization import normalize_text, original_fragment
 
+GROUPING_PATTERN = re.compile(r'(?<!\w)(?:به تفکیک|بر اساس|براساس|برای هر|هرکدام|گروه بندی|per)(?!\w)\s*(.*)')
+
 
 def norm(text):
     return normalize_text(text)
@@ -61,9 +63,13 @@ class SemanticRequest:
     start_date: str = ''
     end_date: str = ''
 
+    @property
+    def count_mode(self):
+        return ('grouped' if self.grouping else 'total') if self.operation == 'count' else ''
+
     def prompt(self):
         """Only request constraints and approved identifiers; no result/history."""
-        return '\nREQUEST_CONTRACT=' + json.dumps(dict(entity=self.entity, operation=self.operation,
+        return '\nREQUEST_CONTRACT=' + json.dumps(dict(entity=self.entity, operation=self.operation, count_mode=self.count_mode,
             predicates=[asdict(p) for p in self.predicates],
             grouping=self.grouping, order_column=self.order_column, limit=self.limit,
             date_column=self.date_column, start_date=self.start_date, end_date=self.end_date), ensure_ascii=False)
@@ -142,7 +148,7 @@ def parse_request(question, snapshot):
         predicates.append(Predicate(columns[col.lower()], 'prefix' if prefix else 'eq', (value,)))
         consumed.append(match.span())
     grouping = ()
-    group = re.search(r'(?:به تفکیک|بر اساس|براساس)\s+(.+)',q)
+    group = GROUPING_PATTERN.search(q)
     if group:
         dimension = re.sub(r'\s+(?:را\s+)?(?:بشمار|بگو|نشان بده|نمایش بده)$','',group[1]).strip(' ؟?،,.')
         binding = spec.get('crm_semantics',{}).get('grouping_columns',{}).get(dimension)
@@ -340,10 +346,16 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         validate_date_range(tree, request.date_column, request.start_date, request.end_date)
     if request.operation=='count':
         measures=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
-        if not any(isinstance(p,exp.Count) for p in measures) and not allow_list_for_mixed_count:
+        counts=[p for p in measures if isinstance(p,exp.Count)]
+        if not counts and not allow_list_for_mixed_count:
             reject()
-        if not tree.args.get('group') and any(p.find(exp.Count) for p in measures):
-            if any(not isinstance(p,exp.Count) for p in measures):reject()
+        if request.count_mode=='total':
+            if tree.args.get('group') or counts and (len(counts)!=1 or len(measures)!=1):reject()
+        else:
+            # The same outer, untransformed dimension must determine the
+            # result, including during repair. Never infer a grouping intent.
+            from app.sql_agent.agent import SqlAgent
+            if not SqlAgent._matches_grouping(tree,request.grouping) or len(counts)!=1:reject()
         for projection in tree.expressions:
             value=projection.this if isinstance(projection,exp.Alias) else projection
             if isinstance(value,exp.Count):
@@ -404,20 +416,27 @@ def validate_date_range(tree, column_name, start, end, *, parameters=None):
 
 
 def valid_count_results(queries, results, request):
-    """A successful scalar COUNT has one non-null Python int, including zero."""
+    """Check scalar/grouped result shape; SQL success alone is insufficient."""
     if request.operation!='count':return True
     from sqlglot import parse_one,exp
+    if len(queries)!=len(results):return False
+    seen_count=False
     for sql,result in zip(queries,results):
         tree=parse_one(sql,read='tsql')
-        if tree.args.get('group'):continue
         projections=[p.this if isinstance(p,exp.Alias) else p for p in tree.expressions]
         positions=[i for i,p in enumerate(projections) if isinstance(p,exp.Count)]
-        if not positions:continue  # The independent latest-record result.
-        if (type(result.rows) is not list or len(result.rows)!=1
-                or not isinstance(result.rows[0],Mapping) or len(result.columns)!=len(projections)):
+        if not positions:
+            if request.order_column and len(queries)==2:continue  # Validated count + latest batch.
             return False
-        for index in positions:
-            name=result.columns[index]
-            count=result.rows[0].get(name)
-            if type(count) is not int or count<0:return False
-    return True
+        seen_count=True
+        if (type(result.rows) is not list or len(result.columns)!=len(projections)
+                or len(set(result.columns))!=len(result.columns)):
+            return False
+        if request.count_mode=='total' and (tree.args.get('group') or len(projections)!=1 or len(result.rows)!=1):
+            return False
+        for row in result.rows:
+            if not isinstance(row,Mapping) or set(row)!=set(result.columns):return False
+            for index in positions:
+                count=row[result.columns[index]]
+                if type(count) is not int or count<0:return False
+    return seen_count

@@ -1,6 +1,9 @@
 """Finding C: scalar versus explicitly grouped counts, real HTTP/agent/AST."""
 import unittest
+from dataclasses import replace
+from unittest.mock import patch
 import test_sql_agent_finding_a as support
+from app.sql_agent import catalog
 from app.sql_agent.executor import ExecutionResult
 
 TOTAL = 'SELECT COUNT(*) AS n FROM dbo.Contact'
@@ -90,7 +93,13 @@ class CountShapeFinding(support.OfflineFixture, unittest.TestCase):
             self.assert_terminal(result, answer, events, 'done', 1, 1)
             self.assertEqual(result['meta']['answer_type'], 'count')
             self.reset_spies([TOTAL])
-            result, answer, events = self.visible('مبلغ فرصت‌ها چقدر است؟', stream)
+            snapshot = catalog.get_active_sources()
+            sources = {k: dict(v) for k, v in snapshot.sources.items()}
+            sources['opportunity']['semantic'] = dict(sources['opportunity']['semantic'], amount_columns={})
+            # Make the existing fixture's financial approval explicitly absent.
+            # A valid approved SUM would legitimately call the model.
+            with patch.object(catalog, 'get_active_sources', return_value=replace(snapshot, sources=sources)):
+                result, answer, events = self.visible('مبلغ فرصت‌ها چقدر است؟', stream)
             self.assertNotEqual(result['meta']['status'], 'done')
             self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
 

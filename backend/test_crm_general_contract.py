@@ -267,6 +267,10 @@ class GeneralCrmContract(unittest.TestCase):
         self.assertNotEqual(result['meta']['status'],'done')
 
     def test_ambiguous_dimension_continuation_preserves_entity_and_filter(self):
+        # The grouped projection has two columns; the old generic scalar
+        # executor fake did not represent the SQL this continuation validates.
+        self.executor.execute.side_effect=lambda *a,**k: ExecutionResult(True,['StateCode','n'],
+            [{'StateCode':0,'n':7}],False,'',1)
         original=catalog.get_active_sources()
         sources={k:dict(v) for k,v in original.sources.items()}
         sources['lead']['crm_semantics']=dict(sources['lead']['crm_semantics'],grouping_columns={})
