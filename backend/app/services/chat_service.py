@@ -2826,6 +2826,7 @@ class ChatService:
         file_count: int = 0,
         request_id: str = '',
         connection_profile: dict | None = None,
+        current_message_only: bool = False,
     ) -> ChatResult:
         if connection_profile and connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
             try:
@@ -2842,7 +2843,7 @@ class ChatService:
                 model_override=model_override,
                 question=question, has_image=bool(image_b64), file_count=file_count,
             )
-        budget = ([] if getattr(provider,'name','local') in ('custom','openai','anthropic','gemini')
+        budget = ([] if current_message_only or getattr(provider,'name','local') in ('custom','openai','anthropic','gemini')
                   else self._message_budget(session_id))
         messages = list(budget)
         if image_b64:
@@ -3328,7 +3329,7 @@ class ChatService:
                 result = self._answer_general(
                     question, history, session_id, max_tokens=self._max_tokens_for_question(question, max_tokens),
                     provider_mode=provider_mode, model_override=model_override, request_id=rid,
-                    connection_profile=connection_profile)
+                    connection_profile=connection_profile, current_message_only=True)
             result.meta = {**(result.meta or {}), "source_type": "general", "route": "GENERAL",
                            "status": "done", "query_executed": False, "request_id": rid,
                            "requested_model": requested_model}
@@ -3349,7 +3350,8 @@ class ChatService:
         from app.sql_agent.trace import event, fingerprint
         from app.services.question_router import _norm
         prepared = get_question_router().match_prepared(question, decision,
-            status_templates=getattr(self._settings, 'pilot_incident_status_templates', False))
+            status_templates=getattr(self._settings, 'pilot_incident_status_templates', False),
+            account_customer=any(r['name']=='incident_customer_account' for r in snapshot.relationships))
         event(rid, 'template_match' if prepared else 'template_miss',
               template_id=prepared['template_id'] if prepared else None,
               selected_route=decision.route.value, input_hash=fingerprint(question), normalized_hash=fingerprint(_norm(question)))
@@ -3481,7 +3483,10 @@ class ChatService:
         else:
             meta.update(reference_entity='incident', reference_hash=fingerprint(record_id),
                         reference_request_id=reference.get('source_request_id'))
-            if kind == 'reply':
+            if kind == 'reply_guidance':
+                reason, answer = 'reply_guidance_unavailable', 'در این اجرای محدود، پیشنهاد خودکار پاسخ یا راه‌حل از دادهٔ تیکت پشتیبانی نمی‌شود؛ از عنوان یا کد وضعیت راه‌حل حدس نمی‌زنم. دادهٔ تیکت به مدل ارسال نمی‌شود. می‌توانید شرح ثبت‌شده یا وضعیت همین تیکت را بخواهید.'
+                meta['status'] = 'unsupported'
+            elif kind == 'reply':
                 # Existing catalog explicitly disables both possible parent
                 # edges; Email is metadata-only. A note is not proof of reply.
                 reason, answer = 'reply_source_unverified', 'مرجع، همان تیکت نمایش‌داده‌شدهٔ قبلی است. منبع و معیار «پاسخ به مشتری» در این نصب تأیید نشده است؛ یادداشت داخلی یا فعالیت تکمیل‌شده را پاسخ قطعی نمی‌دانم. هیچ خواندنی برای پاسخ انجام نشد.'
@@ -3509,37 +3514,59 @@ class ChatService:
                 else:
                     try:
                         if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
-                        service = CatalogIncidentSqlService(self._settings,snapshot,self._sql_agent()._executor,rid)
+                        service = CatalogIncidentSqlService(self._settings,snapshot,self._sql_agent()._executor,rid,
+                            cancel_event=cancel_event)
                         rows, details = service.incident_record(record_id,selected)
                         if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
                         # Guard again before publishing after an awaited read.
                         require_pilot_data_access(snapshot)
                         reason = 'reference_read' if rows else 'reference_not_found'
-                        lines = []
+                        lines, value_labels, label_context = [], {}, []
+                        label_complete = True
+                        metadata_reads = 0
                         for col in selected:
                             if not rows: break
                             value = rows[0].get(col)
                             if col in ('StateCode','StatusCode'):
-                                info = source.get('option_values',{}).get(col,{})
-                                label = next((v['label'] for v in info.get('values',()) if v['value']==value),None) if info.get('status')=='observed_metadata_unambiguous' else None
+                                from app.sql_agent.formatter import approved_option_labels
+                                labels = approved_option_labels(source, col)
+                                lang_id = source.get('option_values',{}).get(col,{}).get('language_id')
+                                if value is not None and value not in labels:
+                                    metadata_reads += 1
+                                    try:
+                                        labels, lang_id = service.record_option_labels('incident', col)
+                                    except Exception:
+                                        # A metadata failure is not evidence that CRM has no label.
+                                        labels = {}
+                                label = labels.get(value) if type(value) is int else None
+                                label_complete &= value is None or label is not None
+                                label_context.append({'entity':'incident','field':col,'language_id':lang_id})
+                                if label:
+                                    value_labels[col] = {str(value):label+' (کد '+str(value)+')'}
                                 name = 'وضعیت کلی' if col=='StateCode' else 'دلیل وضعیت'
-                                lines.append(f'{name} ({col}): '+('NULL (ثبت نشده)' if value is None else str(value))+(' — '+label if label else '؛ برچسب معتبر در کاتالوگ موجود نیست.'))
+                                lines.append(f'{name} ({col}): '+('NULL (ثبت نشده)' if value is None else str(value))+(' — '+label if label else '؛ برچسب معتبر در زبان انتخاب‌شده بازیابی نشد؛ کد اصلی نمایش داده شد.'))
                             else:
                                 lines.append(('شناسهٔ مالک فعلی' if col=='OwnerId' else 'نام ثبت‌شدهٔ مالک فعلی')+': '+('NULL' if value is None else str(value)))
                         if kind=='owner' and rows:
                             lines.append('نوع مالک (کاربر یا تیم) و مسئول تاریخی از این فیلدها احراز نشده است.')
+                        if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
+                        require_pilot_data_access(snapshot)
                         from datetime import datetime, timezone
                         observed = datetime.now(timezone.utc).isoformat()
                         answer = '\n'.join(lines)+f'\nمنشأ: خواندن تازهٔ همان شناسهٔ تیکت، زمان UTC: {observed}.' if rows else 'خواندن موفق بود؛ تیکت مرجع در دامنهٔ مجاز این درخواست یافت نشد.'
                         meta.update(details,source_type='prepared_sql',response_source='prepared_sql',
                             template_id='INCIDENT_REFERENCE_'+kind.upper(),status='done',intent='DATA',
-                            row_count=len(rows),data_reads=1,observed_at=observed,reason=reason)
+                            row_count=len(rows),data_reads=1+metadata_reads,observed_at=observed,reason=reason)
+                        if kind=='status':
+                            meta.update(label_resolution='complete' if label_complete else 'partial',
+                                label_language_id=source.get('option_values',{}).get('StateCode',{}).get('language_id'),
+                                label_context=label_context)
                         # This projection is narrower than the original record;
                         # retain the reference and original explanation fields.
                         self._sessions.append(session_id,'user',question)
-                        self._sessions.append(session_id,'assistant',answer)
+                        self._sessions.append(session_id,'assistant',answer,meta={'status':'done','source_type':'prepared_sql'})
                         return ChatResult(answer=answer,kind='prepared_sql',sources=[],session_id=session_id,
-                            table={'columns':list(rows[0]) if rows else [],'rows':rows},meta=meta,provider='system',model='template')
+                            table={'columns':list(rows[0]) if rows else [],'rows':rows,'value_labels':value_labels},meta=meta,provider='system',model='template')
                     except Exception:
                         reason, answer = 'structured_execution_failed', 'خواندن تیکت مرجع انجام نشد؛ خطای مجوز، اتصال یا مهلت اجرا را بررسی کنید. نتیجهٔ قبلی جایگزین وضعیت فعلی نشد.'
                         meta.update(status='execution_failed',intent='DATA',source_type='prepared_sql',data_reads=1)
@@ -3642,14 +3669,14 @@ class ChatService:
                 if match['method']=='latest_customer_incident' and rows:
                     answer = 'آخرین تیکت مشتریِ منطبق با نام ثبت‌شده؛ مرتب‌سازی بر اساس زمان ثبت و شناسه.\n'+answer
             meta.update(details, status='done', query_executed=True, row_count=len(rows), response_row_count=len(rows))
-            meta.update(llm_calls=0,data_reads=details.get('data_reads', 3 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1),
+            meta.update(llm_calls=0,data_reads=details.get('data_reads', details.get('lookup_count',2)+1 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1),
                         context_projection={alias:column for alias,column in service._mapping(match['domain'])[2].items()})
             if effective_range.start:
                 meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,
                                            'label':effective_range.label, 'storage_timezone':'UTC', 'display_timezone':'Asia/Tehran'}
             if details.get('truncated'): answer += '\nنتیجه محدود شده است؛ این فهرست کل داده نیست.'
             self._sessions.append(session_id, 'user', question)
-            self._sessions.append(session_id, 'assistant', answer)
+            self._sessions.append(session_id, 'assistant', answer, meta={'status':'done','source_type':'prepared_sql'})
             event(rid, 'response_source', source='prepared_sql', status='done')
             return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows},
                               meta=meta, provider='system', model='template', session_id=session_id)
@@ -3996,7 +4023,7 @@ class ChatService:
         # busy/wait-timeout/cancelled) commits nothing.
         if answer and (valid_clarify or success):
             self._sessions.append(session_id, "user", question)
-            self._sessions.append(session_id, "assistant", answer)
+            self._sessions.append(session_id, "assistant", answer, meta={'status':status,'source_type':'sql_agent'})
         return ChatResult(
             answer=answer,
             kind="sql_agent",

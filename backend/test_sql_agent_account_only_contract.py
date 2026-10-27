@@ -30,6 +30,7 @@ class AccountOnlyContract(unittest.TestCase):
                     self.assertEqual(self.calls[-1][1], [fixture.ACCOUNT,1])
                     self.provider.assert_not_called();self.agent.answer.assert_not_called()
                     self.assertEqual(self.service._sessions.get(result['session_id'])[-1]['content'], answer)
+                    self.assertEqual(self.service._sessions.get(result['session_id'])[-1].get('meta',{}).get('status'),'done')
                     if terminal:self.assertEqual(terminal['status'],'done')
 
     def test_duplicate_missing_and_contact_only_name_never_read_tickets(self):

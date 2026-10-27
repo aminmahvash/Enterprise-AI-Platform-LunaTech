@@ -107,6 +107,29 @@ class CatalogIncidentSqlService(IncidentSqlService):
         self._executor, self._request_id = executor, request_id
         self._cancel_event = cancel_event
         self._required_range, self._range_source = required_range, range_source
+        # Request-local only: never reuse metadata across connection environments,
+        # entities, fields or languages. No credentials enter response metadata.
+        self._label_cache = {}
+
+    def record_option_labels(self, entity, column):
+        from hashlib import sha256
+        from app.sql_agent.formatter import approved_option_labels
+        if entity != 'incident' or column not in ('StateCode', 'StatusCode'):
+            return {}, None
+        spec = self._snapshot.sources.get(entity, {})
+        language = spec.get('option_values', {}).get('StateCode', {})
+        lang_id = language.get('language_id')
+        if language.get('status') != 'observed_metadata_unambiguous' or type(lang_id) is not int:
+            return {}, None
+        environment = sha256(str(getattr(self._settings, 'sql_agent_readonly_dsn', '')).encode()).digest()
+        key = (environment, self._snapshot.catalog_version, entity, column, lang_id)
+        if key not in self._label_cache:
+            labels = approved_option_labels(spec, column)
+            info = spec.get('option_values', {}).get(column, {})
+            if not labels or info.get('language_id') != lang_id:
+                labels, _ = self._incident_status_labels(column)
+            self._label_cache[key] = (labels, lang_id)
+        return self._label_cache[key]
 
     def _check_cancelled(self):
         if self._cancel_event is not None and self._cancel_event.is_set():

@@ -214,7 +214,16 @@ _DEFINITION_BLOCKERS = (
 def reference_question_kind(question: str) -> str | None:
     """Recognize record anaphora; identity must come from server context."""
     q = _norm(question)
-    possessive_reply = any(_contains_word(q, word) for word in ('جوابش','پاسخش','جوابشون','پاسخشون'))
+    bare_field = re.fullmatch(
+        r'(وضعیت|مالک|مسئول)\s+(?:تیکت|کیس|اینسیدنت|incident)'
+        r'(?:\s+(?:(?:را|رو)\s+)?(?:بگو|نشان بده|نمایش بده|چیست|چیه))?[؟?!.،, ]*', q)
+    if bare_field:
+        # A singular field without an identifier is a context reference,
+        # never permission to select an arbitrary record from the source.
+        return 'status' if bare_field[1]=='وضعیت' else 'owner'
+    possessive_reply = any(_contains_word(q, word) for word in ('جوابش','پاسخش','جوابشون','پاسخشون','جوابشو','پاسخشو'))
+    if possessive_reply and any(_contains_word(q, word) for word in ('بدم','بدهم','بنویسم')):
+        return 'reply_guidance'
     pointed_record = any(_contains_word(q, prefix+' '+subject)
         for prefix in ('این','همین','آن','اون')
         for subject in ('تیکت','کیس','اینسیدنت','incident','رکورد','مورد')) or any(
@@ -1489,7 +1498,7 @@ class QuestionRouter:
             eligible=(0<len(value)<=200 and len(value.split())<=4 and not set(value.split()) & blocked
                       and all(c.isalnum() or c.isspace() or c in "-_'%[]." for c in value))
             return {'role':'customer','name':original_span(question,base+company_first.start(1),base+company_first.end(1)),
-                    'eligible':eligible}
+                    'eligible':eligible,'company_first':True}
         match = re.fullmatch(
             r'(?:تعداد|شمارش|چند|چندتا|چه\s+تعداد)\s+(?:کل\s+)?'
             r'(?:تیکت|کیس|case|incident|اینسیدنت)(?:\s*(?:های|ها))?\s+(.+)', q)
@@ -1574,7 +1583,8 @@ class QuestionRouter:
                 'status_dimension': 'reason' if reason else 'state' if state or active else 'default',
                 'statuses': (), 'limit': 1 if active else 100}
 
-    def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False) -> dict | None:
+    def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False,
+                       account_customer: bool = False) -> dict | None:
         """Admit existing whole-source tools only when every word is covered.
 
         Unknown conditions/order/aggregation stay intact on the SQL-agent path;
@@ -1587,6 +1597,7 @@ class QuestionRouter:
                 return status
         scope = self.incident_count_scope(question, decision)
         if scope and scope['role']=='customer' and scope['eligible']:
+            if scope.get('company_first') and not account_customer:return None
             return {'template_id':'INCIDENT_CUSTOMER_COUNT_SQL', 'domain':'incident',
                     'method':'count_customer_incidents', 'name':scope['name'], 'statuses':(), 'limit':1}
         # Reuse the latest-entity family, but an honorific does not decide
@@ -1594,6 +1605,9 @@ class QuestionRouter:
         detected = _norm(question)
         q = detected.strip('؟?!.،, ')
         base = len(detected)-len(detected.lstrip('؟?!.،, '))
+        if re.fullmatch(r'(?:آخرین|اخرین|جدیدترین)\s+(?:تیکت|کیس|incident)\s+ثبت\s+شده\s+(?:کدام است|کدام|چیست|چیه|کدامه)',q):
+            return {'template_id':'INCIDENT_LATEST_SQL','domain':'incident',
+                    'method':'latest_incidents','statuses':(),'limit':1}
         latest = re.fullmatch(r'(.*?)(?:آخرین|اخرین|جدیدترین|جدید ترین)\s+(?:تیکت|کیس|case)\s+(.+)', q)
         if latest and (not latest[1].strip('،, ') or _GREETING_RE.fullmatch(latest[1].strip('،, '))):
             # Remove only a terminal request action, including an action-only

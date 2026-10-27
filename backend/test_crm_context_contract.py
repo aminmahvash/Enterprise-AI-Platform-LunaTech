@@ -163,9 +163,12 @@ class CrmContextContract(unittest.TestCase):
                 _,r,e = self.ask(question='وضعیتش چیست؟',session_id=sid,stream=stream)
                 self.assertEqual(r['meta']['status'],'done')
                 self.assertEqual(r['meta']['reference_request_id'],origin)
-                self.assertEqual(self.executor.execute.call_count,1)
-                self.assertEqual((r['meta']['llm_calls'],r['meta']['data_reads']),(0,1))
-                self.assertEqual(self.observed[-1][1],[str(UUID(int=1002))])
+                # One bound record read + one same-environment StatusCode metadata
+                # read; this fixture has no StringMap rows, so fallback is honest.
+                self.assertEqual(self.executor.execute.call_count,2)
+                self.assertEqual((r['meta']['llm_calls'],r['meta']['data_reads']),(0,2))
+                self.assertEqual(self.observed[-2][1],[str(UUID(int=1002))])
+                self.assertEqual(self.observed[-1][1],[112,'statuscode',1065])
                 self.assertIn('StateCode',self.text(r,e,stream))
                 self.assertIn('StatusCode',self.text(r,e,stream))
                 self.assertIn('برچسب',self.text(r,e,stream))  # StatusCode metadata unverified.
