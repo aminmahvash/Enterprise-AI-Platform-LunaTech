@@ -127,5 +127,24 @@ class StatusLabelResolution(unittest.TestCase):
         self.assertFalse(result.table)
         self.assertEqual(self.service._sessions.get(sid), before)
 
+    def test_missing_dynamics_locale_is_visible_and_not_reported_as_base_language_fallback(self):
+        for stream in (False, True):
+            with self.subTest(stream=stream):
+                _, first, _ = self.ask(question='آخرین تیکت', stream=stream)
+                self.executor.reset_mock(); self.wire.clear()
+                _, result, events = self.ask(question='وضعیتش چیه؟', session_id=first['session_id'], stream=stream)
+                answer = ''.join(e['content'] for e in events if e['type']=='token') if stream else result['answer']
+                self.assertEqual(result['meta'].get('label_language_resolution'), 'unverified')
+                self.assertIs(result['meta'].get('base_language_fallback'), False)
+                self.assertIn('فارسی (1065)', answer)
+                self.assertIn('زبان رابط کاربر Dynamics', answer)
+                self.assertIn('هنوز تأیید نشده', answer)
+                self.assertIn('fallback تأییدشده', answer)
+                self.assertEqual(result['meta']['label_resolution'], 'complete')  # Code coverage only.
+                self.assertEqual((result['meta']['llm_calls'],result['meta']['data_reads']), (0,2))
+                self.assertEqual(self.executor.execute.call_count,2); self.assertEqual(self.wire,[])
+                self.assertEqual(self.service._sessions.get(first['session_id'])[-1]['content'], answer)
+                if events:self.assertEqual(events[-1]['status'],'done')
+
 
 if __name__ == '__main__': unittest.main()

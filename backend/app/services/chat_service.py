@@ -3549,6 +3549,14 @@ class ChatService:
                                 lines.append(('شناسهٔ مالک فعلی' if col=='OwnerId' else 'نام ثبت‌شدهٔ مالک فعلی')+': '+('NULL' if value is None else str(value)))
                         if kind=='owner' and rows:
                             lines.append('نوع مالک (کاربر یا تیم) و مسئول تاریخی از این فیلدها احراز نشده است.')
+                        if kind=='status' and rows:
+                            catalog_language = source.get('option_values',{}).get('StateCode',{}).get('language_id')
+                            language_name = {1065:'فارسی',1033:'انگلیسی'}.get(catalog_language,'نامعلوم')
+                            # StringMap label presence proves neither enabled languages,
+                            # the organization's base language nor this user's UI locale.
+                            lines.append(f'زبان برچسب‌های کاتالوگ این نصب: {language_name} ({catalog_language}). '
+                                'زبان رابط کاربر Dynamics، زبان پایه و زبان‌های فعال محیط هنوز تأیید نشده‌اند؛ '
+                                'این نمایش، fallback تأییدشدهٔ زبان پایه نیست.')
                         if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
                         require_pilot_data_access(snapshot)
                         from datetime import datetime, timezone
@@ -3560,6 +3568,7 @@ class ChatService:
                         if kind=='status':
                             meta.update(label_resolution='complete' if label_complete else 'partial',
                                 label_language_id=source.get('option_values',{}).get('StateCode',{}).get('language_id'),
+                                label_language_resolution='unverified',base_language_fallback=False,
                                 label_context=label_context)
                         # This projection is narrower than the original record;
                         # retain the reference and original explanation fields.
