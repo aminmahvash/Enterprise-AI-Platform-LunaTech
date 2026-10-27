@@ -203,7 +203,14 @@ class MockPath(unittest.TestCase):
         self.select('account')
         sql = "SELECT Name FROM Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01'"
         agent, provider, executor = self.make([response(sql)], [self.ok(1)])
-        result = agent.answer('پرسش بازه‌دار', start_date='2026-01-01', end_date='2026-02-01')
+        # Parameter binding is tested with an explicitly approved synthetic
+        # time basis. Production's unconfirmed basis must no longer execute.
+        from dataclasses import replace
+        snapshot=catalog.get_active_sources()
+        sources={k:dict(v) for k,v in snapshot.sources.items()}
+        sources['account']['crm_semantics']=dict(sources['account']['crm_semantics'],timezone='UTC')
+        result = agent.answer('پرسش بازه‌دار', start_date='2026-01-01', end_date='2026-02-01',
+                              snapshot=replace(snapshot,sources=sources))
         self.assertEqual(result['meta']['status'], 'done')
         executed, params = executor.execute.call_args.args
         self.assertEqual(params, ['2026-01-01', '2026-02-01'])

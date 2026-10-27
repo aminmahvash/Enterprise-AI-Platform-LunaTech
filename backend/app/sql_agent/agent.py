@@ -636,9 +636,10 @@ class SqlAgent:
                 )
                 validation_phase = 'question_contract'
                 if semantic_request is not None:
-                    from app.sql_agent.semantic_request import validate_semantics
+                    from app.sql_agent.semantic_request import validate_semantics, validate_temporal_sources
                     validate_semantics(query, semantic_request, snapshot,
                         allow_list_for_mixed_count=bool(len(question_contract)>8 and question_contract[8]))
+                    validate_temporal_sources(validated, semantic_request, snapshot)
                 if grouping and (len(queries) != 1 or not self._matches_grouping(tree, grouping)):
                     raise SqlValidationError('خروجی و GROUP BY با بُعد تفکیک درخواست‌شده تطبیق ندارند.',
                                              rule_code='GROUPING_DIMENSION_REQUIRED')
@@ -822,8 +823,11 @@ class SqlAgent:
                     result = self._result('',message,rid,status='clarify',intent='DATA',provider='system')
                     result['meta']['reason'] = 'date_configuration_unverified'
                     return result
-                if semantic_request.entity:
-                    semantic_request = replace(semantic_request,date_column=column,start_date=start_date,end_date=end_date)
+                # Preserve the range even if entity recognition is empty.
+                # Physical SQL sources are checked after structural validation
+                # in both generation and repair, before any batch execution.
+                semantic_request = replace(semantic_request,date_column=column if semantic_request.entity else '',
+                                           start_date=start_date,end_date=end_date)
             text_filters = self._required_text_filters(question, snapshot)
             grouping = self._required_grouping(question, snapshot)
         except SqlValidationError as exc:

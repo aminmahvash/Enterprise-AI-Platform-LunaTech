@@ -415,6 +415,32 @@ def validate_date_range(tree, column_name, start, end, *, parameters=None):
         raise SqlValidationError('بازهٔ زمانی اجباری در شرط اصلی SQL حفظ نشده است.',rule_code='DATE_RANGE_REQUIRED')
 
 
+def validate_temporal_sources(sql, request, snapshot):
+    """Date authorization belongs to the validated physical source, not NLP.
+
+    Only the existing single-source creation-date contract is supported here.
+    Unknown/derived sources and unapproved time bases cannot supply a default.
+    This is called for every query before the whole batch may execute.
+    """
+    if not (request.start_date or request.end_date):return
+    from sqlglot import parse_one, exp
+    from app.sql_agent.validator import SqlValidationError
+    tree = parse_one(sql, read='tsql')
+    tables = list(tree.find_all(exp.Table))
+    def reject():
+        raise SqlValidationError('مبنای زمانی منابع SQL تأیید نشده است؛ هیچ بازه‌ای حذف نشد.',
+                                 rule_code='DATE_CONFIGURATION_UNVERIFIED')
+    if (not isinstance(tree, exp.Select) or len(tables)!=1 or tree.args.get('joins')
+            or tree.args.get('with_') or tree.args.get('with')):reject()
+    spec = next((s for s in snapshot.sources.values()
+                 if s['physical_name'].lower()==tables[0].name.lower()), None)
+    if spec is None:reject()
+    column = spec.get('semantic', {}).get('created_column')
+    if (column!='CreatedOn' or column not in spec['columns']
+            or spec.get('crm_semantics', {}).get('timezone')!='UTC'):reject()
+    validate_date_range(tree, column, request.start_date, request.end_date)
+
+
 def valid_count_results(queries, results, request):
     """Check scalar/grouped result shape; SQL success alone is insufficient."""
     if request.operation!='count':return True
