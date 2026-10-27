@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { activateModelProfile } from '../utils/modelSelection.js'
+import { applyChatProfile } from '../utils/modelSelection.js'
 import {
   listConnectionProfiles,
   createConnectionProfile,
@@ -255,13 +255,12 @@ export default function ModelPanel({
 
   const applyActiveProfile = async (prof) => {
     try {
-      const res = await selectConnectionProfile(prof.id)
-      setProfiles(res.profiles || [])
+      const res = await applyChatProfile(prof, activeProfileId, selectConnectionProfile,
+        { onActivateConnection, onProviderModeChange, onModelChange })
+      if (res) setProfiles(res.profiles || [])
       setActiveProfileId(prof.id)
       setNoticeMsg(`اتصال «${prof.name}» (${prof.provider} · ${prof.model}) به‌عنوان مدل فعال گفتگو انتخاب شد.`)
 
-      // Inform parent UI
-      activateModelProfile(prof, { onActivateConnection, onProviderModeChange, onModelChange })
       await onConnectionSaved?.()
     } catch (err) {
       setErrorMsg(err.message || 'انتخاب پروفایل برای گفتگو ناموفق بود.')
@@ -323,18 +322,9 @@ export default function ModelPanel({
               {activeProfile.model}
             </span>
           </div>
-          <span
-            style={{
-              background: '#dcfce7',
-              color: '#166534',
-              borderRadius: '999px',
-              padding: '3px 10px',
-              fontSize: '11px',
-              fontWeight: 700,
-            }}
-          >
-            ✓ فعال
-          </span>
+          <button type="button" className="btn btn-primary" onClick={() => handleSelectForChat(activeProfile)}>
+            استفاده در این گفتگو
+          </button>
         </div>
       )}
 

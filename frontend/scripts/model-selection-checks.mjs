@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readModelSelection, saveModelSelection, activateModelProfile, modelSelectionWarning, modelMatchesProvider } from '../src/utils/modelSelection.js'
+import { readModelSelection, saveModelSelection, activateModelProfile, applyChatProfile, modelSelectionWarning, modelMatchesProvider } from '../src/utils/modelSelection.js'
 import { geminiSyntheticHealth, readCloudConnection, saveCloudConnection } from '../src/services/api.js'
 const values = new Map()
 const storage = { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) }
@@ -12,6 +12,15 @@ assert.deepEqual(readModelSelection(storage), { provider: 'cloud', model: 'A' })
 saveModelSelection(storage, 'custom', 'openai/gpt-oss-120b')
 assert.deepEqual(readModelSelection(storage), { provider: 'custom', model: 'openai/gpt-oss-120b' })
 const profile = { id: 'synthetic-profile', provider: 'custom', model: 'openai/gpt-oss-120b' }
+let persistentSelections = 0
+let requestSelections = 0
+const chooseProfile = async () => { persistentSelections++; return { profiles: [profile] } }
+await applyChatProfile(profile, profile.id, chooseProfile, { onActivateConnection: () => { requestSelections++ } })
+assert.equal(persistentSelections, 0, 'Reusing the existing active profile must not write persistent settings')
+assert.equal(requestSelections, 1)
+await applyChatProfile(profile, 'another-profile', chooseProfile, { onActivateConnection: () => { requestSelections++ } })
+assert.equal(persistentSelections, 1)
+assert.equal(requestSelections, 2)
 let atomicCalls = 0
 activateModelProfile(profile, {
   onActivateConnection: (provider, model, id) => {

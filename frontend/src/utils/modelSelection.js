@@ -23,6 +23,12 @@ export function activateModelProfile(profile, callbacks) {
   }
 }
 
+export async function applyChatProfile(profile, activeProfileId, selectProfile, callbacks) {
+  const result = profile.id === activeProfileId ? null : await selectProfile(profile.id)
+  activateModelProfile(profile, callbacks)
+  return result
+}
+
 export function modelMatchesProvider(item, provider) {
   return (provider === 'auto' && item.provider !== 'gemini') || (provider === 'cloud'
     ? item.provider === 'openai'
