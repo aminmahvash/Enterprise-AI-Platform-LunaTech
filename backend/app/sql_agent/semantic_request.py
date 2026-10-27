@@ -370,10 +370,24 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
             reject()
 
 
-def validate_date_range(tree, column_name, start, end):
+def validate_date_range(tree, column_name, start, end, *, parameters=None):
     """Prove both half-open boundaries in the root WHERE, not SQL text."""
     from sqlglot import exp
     from app.sql_agent.validator import SqlValidationError
+    if parameters is not None and tree is not None:
+        values = iter(parameters)
+        def bind(node):
+            if isinstance(node, exp.Placeholder):
+                try:
+                    value = next(values)
+                except StopIteration:
+                    raise SqlValidationError('پارامتر بازهٔ زمانی ناقص است.',rule_code='DATE_RANGE_REQUIRED') from None
+                return exp.Literal.string(value.isoformat() if hasattr(value,'isoformat') else str(value))
+            return node
+        tree = tree.transform(bind, copy=True)
+        sentinel = object()
+        if next(values, sentinel) is not sentinel:
+            raise SqlValidationError('پارامتر SQL با بازهٔ درخواست تطبیق ندارد.',rule_code='DATE_RANGE_REQUIRED')
     source = tree.args.get('from_') or tree.args.get('from') if isinstance(tree,exp.Select) else None
     table = source.this if source else None
     alias = table.alias_or_name.lower() if isinstance(table,exp.Table) else ''

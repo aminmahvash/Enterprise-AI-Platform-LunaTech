@@ -2,6 +2,16 @@
 import re
 
 _TRANSLATE = str.maketrans('يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'ییک01234567890123456789')
+QUOTED_TEXT = re.compile(r'«[^»]*»|"[^"]*"|\'[^\']*\'|‹[^›]*›|“[^”]*”')
+
+
+def quote_aware_detection(text):
+    """Only explicit name/title roles hide quotations; other quotes keep text."""
+    def replace(match):
+        if re.search(r'(?<!\w)(?:با\s+نام|نام|عنوان|شرکت|مشتری)\s*$', text[:match.start()]):
+            return ' ' * len(match[0])
+        return match[0][1:-1]
+    return QUOTED_TEXT.sub(replace, text)
 
 
 def normalize_text(text, *, lowercase=True):

@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-from app.core.text_normalization import normalize_text
+from app.core.text_normalization import normalize_text, quote_aware_detection
 
 
 TEHRAN = ZoneInfo("Asia/Tehran")
@@ -69,7 +69,7 @@ def _norm(text: str) -> str:
 
 def temporal_text(question):
     q = _norm(question)
-    q = re.sub(r'[«"].+?[»"]', '', q)
+    q = quote_aware_detection(q)
     q = re.sub(r'(?<!\w)(?:شرکت|مشتری)\s+(?:امروز|دیروز|فردا)(?!\w)', '', q)
     if re.search(r'چیست|یعنی|مفهوم|تعریف',q) and not re.search(r'فهرست|نمایش|نشان|بشمار|چند|تعداد',q):
         return ''

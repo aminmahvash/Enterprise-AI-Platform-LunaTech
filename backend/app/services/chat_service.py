@@ -3570,6 +3570,14 @@ class ChatService:
             if self._cancel_requested(cancel_event): return self._cancelled_result(session_id, rid)
             spec = snapshot.sources.get(match['domain'])
             if spec is None: raise CatalogConfigError('این داده در این نصب فعال نیست.')
+            from app.services.timefilter import has_temporal_filter
+            date_required = bool(has_temporal_filter(question) or effective_range.start or effective_range.end)
+            if date_required and (not effective_range.start or not effective_range.end
+                    or effective_range.start >= effective_range.end
+                    or spec.get('crm_semantics', {}).get('timezone') != 'UTC'):
+                meta.update(status='clarify', reason='date_configuration_unverified', llm_calls=0, data_reads=0)
+                return ChatResult(answer='بازهٔ زمانی معتبر یا مبنای ذخیرهٔ تاریخ CRM تأیید نشده است؛ هیچ پرس‌وجویی اجرا نشد.',
+                    kind='clarification', sources=[], session_id=session_id, meta=meta, provider='system', model='')
             if match['method']=='latest_incidents' and 'CreatedOn' not in spec['columns']:
                 raise CatalogConfigError('ستون تاریخ ثبت در این نصب فعال نیست.')
             statuses = list(match['statuses'])
@@ -3579,7 +3587,8 @@ class ChatService:
                 if info.get('status') != 'observed_metadata_unambiguous' or not set(statuses) <= verified:
                     raise CatalogConfigError('معنای وضعیت این قالب در metadata نصب تأیید نشده است.')
             service = CatalogIncidentSqlService(self._settings, snapshot, self._sql_agent()._executor, rid,
-                                               cancel_event=cancel_event)
+                cancel_event=cancel_event, range_source=match['domain'],
+                required_range=(effective_range.start_iso,effective_range.end_iso) if date_required else None)
             args = [effective_range.start, effective_range.end]
             if match['domain'] != 'incident': args.insert(0, statuses or None)
             if meta['answer_type'] == 'list': args.insert(1 if match['domain'] != 'incident' else 0,

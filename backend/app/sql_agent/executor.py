@@ -101,10 +101,12 @@ class CatalogIncidentSqlService(IncidentSqlService):
     No legacy schema discovery, connection, customer cache or admin client.
     Every prepared statement passes the SQL-agent validator and data grant.
     """
-    def __init__(self, settings, snapshot, executor, request_id, *, cancel_event=None):
+    def __init__(self, settings, snapshot, executor, request_id, *, cancel_event=None,
+                 required_range=None, range_source=None):
         self._settings, self._snapshot = settings, snapshot
         self._executor, self._request_id = executor, request_id
         self._cancel_event = cancel_event
+        self._required_range, self._range_source = required_range, range_source
 
     def _check_cancelled(self):
         if self._cancel_event is not None and self._cancel_event.is_set():
@@ -352,6 +354,13 @@ class CatalogIncidentSqlService(IncidentSqlService):
             bounded = validate_and_bound(sql, snapshot=self._snapshot,
                 max_rows=min(max_rows, self._settings.sql_agent_max_rows),
                 max_length=self._settings.sql_agent_max_sql_length)
+            if self._required_range:
+                from sqlglot import parse_one, exp
+                from app.sql_agent.semantic_request import validate_date_range
+                tree = parse_one(bounded, read='tsql')
+                target = self._snapshot.sources[self._range_source]['physical_name'].lower()
+                if any(t.name.lower() == target for t in tree.find_all(exp.Table)):
+                    validate_date_range(tree, 'CreatedOn', *self._required_range, parameters=params)
         except SqlValidationError as exc:
             validation_rejected(self._request_id, exc)
             raise
