@@ -50,9 +50,11 @@ class PersonalSqlGrant:
     catalog_version: str
     sources: tuple[tuple[str, tuple[str, ...]], ...]
     expires_at: datetime
+    approved_contracts: tuple[str, ...] = ()
 
     def __post_init__(self):
         object.__setattr__(self, "sources", tuple((name, tuple(cols)) for name, cols in self.sources))
+        object.__setattr__(self, "approved_contracts", tuple(self.approved_contracts))
 
 
 def require_pilot_data_access(snapshot=None) -> None:
@@ -94,6 +96,34 @@ class ActiveSourcesSnapshot:
         object.__setattr__(self, "pending_entities", _freeze(self.pending_entities))
         object.__setattr__(self, "relationships", _freeze(tuple(
             rel for rel in self.relationships if rel.get("pilot_enabled") is True)))
+
+
+def with_approved_contracts(snapshot):
+    """Apply an expiring server-side owner approval to an existing edge only.
+
+    This never changes the persisted catalog, source/column grants or another
+    request. The sole pilot contract here is direct Incident -> Account.
+    """
+    grant = snapshot.access_grant
+    contracts = getattr(grant, 'approved_contracts', ())
+    if not contracts:return snapshot
+    require_pilot_data_access(snapshot)
+    if set(contracts) != {'incident_customer_account'}:
+        raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+    edge = next((r for r in load_catalog()['relationships'] if r['name']=='incident_customer_account'), None)
+    if edge is None:raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+    left,right = snapshot.sources.get('incident',{}),snapshot.sources.get('account',{})
+    poly = edge.get('polymorphic',{})
+    if (edge.get('from')!='incident' or edge.get('to')!='account'
+            or edge.get('from_column') not in left.get('columns',())
+            or edge.get('to_column') != right.get('id_column')
+            or edge.get('to_column') not in right.get('columns',())
+            or poly.get('from_type_column') not in left.get('columns',())
+            or not str(poly.get('to_type_value','')).isdigit()):
+        raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+    from dataclasses import replace
+    others=tuple(r for r in snapshot.relationships if not (r['from']=='incident' and r['from_column']==edge['from_column']))
+    return replace(snapshot,relationships=others+(dict(edge,pilot_enabled=True),))
 
 
 def _unique_pairs(pairs):

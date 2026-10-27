@@ -280,7 +280,8 @@ class CatalogIncidentSqlService(IncidentSqlService):
         from app.services.incident_sql import normalize_canonical_guid
         edges = [r for r in self._snapshot.relationships if r['from']=='incident'
                  and r['from_column']=='CustomerId' and r['to'] in ('account','contact')]
-        if {r['to'] for r in edges} != {'account','contact'} or len(edges)!=2:
+        targets = {r['to'] for r in edges}
+        if targets not in ({'account'}, {'account','contact'}) or len(edges)!=len(targets):
             return None, {'resolution':'customer_relationship_unverified'}
         if self._settings.sql_agent_max_rows < 2:
             return None, {'resolution':'customer_resolution_limit_unverified'}
@@ -311,8 +312,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
                 if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
                 matches.append((cid,int(poly['to_type_value']),row['name']))
         if len(matches)!=1:
-            return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found'}
-        return matches[0], {'resolution':'unique'}
+            return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found',
+                          'lookup_count':len(resolved_edges)}
+        return matches[0], {'resolution':'unique','lookup_count':len(resolved_edges)}
 
     def count_customer_incidents(self, name, start_date=None, end_date=None):
         from app.sql_agent.catalog import CatalogConfigError

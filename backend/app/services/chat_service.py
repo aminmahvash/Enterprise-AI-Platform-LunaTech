@@ -3613,7 +3613,7 @@ class ChatService:
                     if resolution == 'customer_ambiguous' and match['method']=='count_customer_incidents':
                         messages[resolution] = 'چند مشتری مجاز با این نام پیدا شد؛ این قالب انتخاب بین مشتریان هم‌نام را پشتیبانی نمی‌کند. نام یکتای ثبت‌شده لازم است و هیچ شمارشی اجرا نشد.'
                     meta.update(status='unsupported' if unsupported else 'clarify',
-                        intent='CLARIFY',reason=resolution,llm_calls=0,data_reads=0 if unsupported else 2)
+                        intent='CLARIFY',reason=resolution,llm_calls=0,data_reads=0 if unsupported else details['lookup_count'])
                     return ChatResult(answer=messages[resolution],kind='clarification',sources=[],session_id=session_id,
                         meta=meta,provider='system',model='template')
             else:
@@ -3685,6 +3685,7 @@ class ChatService:
                 # Source selection and panel login do not authorize CRM rows.
                 # Stop before canonical lookup as well as agent generation.
                 catalog.require_pilot_data_access(snapshot)
+                snapshot = catalog.with_approved_contracts(snapshot)
             if not message and customer_lookup:
                 account = snapshot.sources.get("account")
                 # The existing canonical lookup reads exactly these columns.

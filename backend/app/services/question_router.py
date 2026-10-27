@@ -1480,6 +1480,16 @@ class QuestionRouter:
         detected = _norm(question)
         q = detected.strip('؟?!.،, ')
         base = len(detected)-len(detected.lstrip('؟?!.،, '))
+        company_first = re.fullmatch(
+            r'(?:شرکت|مشتری)\s+(.+?)\s+(?:چندتا|چند تا|چنتا|چند)\s+'
+            r'(?:تیکت|کیس|incident)(?:\s*(?:های|ها))?(?:\s+(?:دارد|داره|دارند|دارن|داریم|است|هست|بگو|بشمار))?', q)
+        if company_first:
+            value=company_first[1]
+            blocked=set('که با بدون برای در تا دارای وضعیت اولویت باز بسته هفته ماه سال پاسخ جواب اخیر تفکیک'.split())
+            eligible=(0<len(value)<=200 and len(value.split())<=4 and not set(value.split()) & blocked
+                      and all(c.isalnum() or c.isspace() or c in "-_'%[]." for c in value))
+            return {'role':'customer','name':original_span(question,base+company_first.start(1),base+company_first.end(1)),
+                    'eligible':eligible}
         match = re.fullmatch(
             r'(?:تعداد|شمارش|چند|چندتا|چه\s+تعداد)\s+(?:کل\s+)?'
             r'(?:تیکت|کیس|case|incident|اینسیدنت)(?:\s*(?:های|ها))?\s+(.+)', q)
@@ -1512,7 +1522,7 @@ class QuestionRouter:
                              'پاسخ جواب اخیر این همین قبلی تفکیک من').split())
         eligible = (bool(name) and len(detected_name.split()) <= 4
                     and not set(detected_name.split()) & blocked
-                    and all(c.isalpha() or c.isspace() for c in detected_name))
+                    and all(c.isalnum() or c.isspace() or c in "-_'%[]." for c in detected_name))
         if any((decision.params or {}).get(k) for k in
                ('statuses','field','is_inherited_context','required_customer_scope')):
             eligible = False
