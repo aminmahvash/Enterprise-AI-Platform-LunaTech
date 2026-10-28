@@ -3787,7 +3787,7 @@ class ChatService:
                 if match['method'] == 'count_active_incidents':
                     answer = f"بر اساس وضعیت کلی تیکت‌ها؛ تعداد تیکت‌های فعال در دامنهٔ مجاز: {value}. برچسب «فعال» از نگاشت فارسی معتبر خوانده شد."
                 elif match['method'] == 'count_open_incidents':
-                    answer = f"تعداد تیکت‌های باز در دامنهٔ مجاز: {value}؛ مطابق قرارداد مالک، StateCode=0 و شامل تمام دلایل وضعیت آن است."
+                    answer = f"تعداد تیکت‌های {match.get('state_label','باز')} در دامنهٔ مجاز: {value}؛ مطابق قرارداد مالک، StateCode=0 و شامل تمام دلایل وضعیت آن است."
             else:
                 rows = value
                 columns = list(rows[0]) if rows else []

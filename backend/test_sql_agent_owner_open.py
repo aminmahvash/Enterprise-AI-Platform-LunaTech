@@ -15,7 +15,9 @@ class OwnerOpen(unittest.TestCase):
     execute=company.OwnerCompany.execute
 
     def test_open_count_and_list_apply_state_zero_in_normal_and_sse(self):
-        for question,count in (('چند تیکت باز داریم؟',True),('تیکت‌های باز را نشان بده',False)):
+        for question,count in (('چند تیکت باز داریم؟',True),('چنتا تیکت باز داریم؟',True),
+                               ('تیکت‌های باز چندتاست؟',True),('تیکت‌های باز را نشان بده',False),
+                               ('چند تیکت فعال داریم؟',True),('تیکت‌های فعال را نشان بده',False)):
             for stream in (False,True):
                 with self.subTest(question=question,stream=stream):
                     self.calls.clear();r,a,t=self.ask(stream,question)

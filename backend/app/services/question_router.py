@@ -1554,7 +1554,7 @@ class QuestionRouter:
         return {'role':role, 'name':name, 'eligible':eligible}
 
     @staticmethod
-    def _match_incident_status(question: str) -> dict | None:
+    def _match_incident_status(question: str, *, owner_open: bool = False) -> dict | None:
         """Whole-request coverage for the local pilot's approved status reads.
 
         A bound/list size, named scope, calendar or extra condition is not
@@ -1566,16 +1566,18 @@ class QuestionRouter:
         if not set(words) & subjects:
             return None
         common = set(('تیکت تیکتها تیکتهای کیس اینسیدنت incident ها های تعداد شمارش چند چندتا '
-                      'چقدر چه تا کل همه تمام را رو لطفا لطفاً داریم دارد هست هستند است '
+                      'چقدر چنتا چندتاست بشمار چه تا کل همه تمام را رو لطفا لطفاً داریم دارد هست هستند است '
                       'چیه چیست چطوره چطور چگونه چندتاست تاست وضعیت وضع وضعیتها وضعیتهای '
                       'کلی دلیل دلایل جزئیات به تفکیک بر اساس حسب جداگانه برای هر '
                       'نمایش نشان بده بدهید دهید بگو کن کنید فهرست لیست است؟ statecode statuscode').split())
         active = 'فعال' in words
         unverified_open = 'باز' in words
+        from app.sql_agent.semantic_request import is_count_request
+        requested_count=is_count_request(q)
         if active or unverified_open:
             if active and unverified_open:
                 return None
-            if active and not set(words) & {'تعداد', 'شمارش', 'چند', 'چندتا', 'چقدر'}:
+            if active and not requested_count and not owner_open:
                 return None
             if set(words) & {'تفکیک', 'هر', 'جداگانه'}:
                 return None
@@ -1588,13 +1590,14 @@ class QuestionRouter:
         state = bool(set(words) & {'کلی', 'statecode'})
         if (reason and state) or ((active or unverified_open) and reason):
             return None
-        if unverified_open:
+        if unverified_open or (owner_open and active):
             # D1 explicitly defines open=StateCode0. The executor checks the
             # current snapshot before using that owner-approved contract.
-            count = bool(set(words) & {'تعداد','شمارش','چند','چندتا','چقدر'})
+            count = requested_count
             return {'template_id': 'INCIDENT_OPEN_COUNT_SQL' if count else 'INCIDENT_OPEN_LIST_SQL',
                     'domain':'incident','method':'count_open_incidents' if count else 'list_open_incidents',
-                    'status_dimension':'state','statuses':(),'limit':1 if count else 10}
+                    'status_dimension':'state','statuses':(),'limit':1 if count else 10,
+                    'state_label':'فعال' if active else 'باز'}
         return {'template_id': 'INCIDENT_ACTIVE_COUNT_SQL' if active else 'INCIDENT_STATUS_SUMMARY_SQL',
                 'domain': 'incident', 'method': 'count_active_incidents' if active else 'incident_status_summary',
                 'status_dimension': 'reason' if reason else 'state' if state or active else 'default',
@@ -1645,7 +1648,7 @@ class QuestionRouter:
         if company is not None:
             return company
         if status_templates or owner_open:
-            status = self._match_incident_status(question)
+            status = self._match_incident_status(question,owner_open=owner_open)
             if status is not None and (status_templates or status['method'] in ('count_open_incidents','list_open_incidents')):
                 return status
         scope = self.incident_count_scope(question, decision)
