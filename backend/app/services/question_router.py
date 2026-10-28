@@ -1613,8 +1613,8 @@ class QuestionRouter:
             r'شرکت\s+'+name+r'\s+'+count+r'\s+'+entity+
             r'(?:\s+(?P<state>باز|فعال))?(?:\s+(?:دارد|داره|دارند|دارن|داریم|است|هست))?',
             r'(?:(?P<count>تعداد|شمارش|چندتا|چند تا|چنتا|چند)\s+)?(?:فهرست\s+)?'+entity+
-            r'(?:\s+(?P<state>باز|فعال))?\s+شرکت\s+'+name+
-            r'(?:\s+(?:را\s+)?(?:نشان بده|نمایش بده|بگو|بشمار))?')
+            r'(?:\s+(?P<state>باز|فعال))?\s+(?:برای\s+)?شرکت\s+'+name+
+            r'(?:\s+(?:(?:را|رو)\s+)?(?:نشان بده|نمایش بده|بگو|بشمار|داریم|دارد|داره))?')
         for index, pattern in enumerate(patterns):
             match = re.fullmatch(pattern, q)
             if match is None: continue

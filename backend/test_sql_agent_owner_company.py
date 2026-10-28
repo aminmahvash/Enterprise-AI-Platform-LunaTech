@@ -41,6 +41,7 @@ class OwnerCompany(unittest.TestCase):
     def test_company_before_and_after_entity_preserves_typed_open_count(self):
         for question in ('شرکت '+fixture.NAME+' چند تیکت باز داره؟',
                          'تعداد تیکت‌های باز شرکت '+fixture.NAME,
+                         'چند تیکت باز برای شرکت '+fixture.NAME+' داریم؟',
                          'شرکت «'+fixture.NAME+'» چنتا تیکت فعال دارد؟'):
             for stream in (False,True):
                 with self.subTest(question=question,stream=stream):self.check(question,stream)
