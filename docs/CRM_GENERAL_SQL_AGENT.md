@@ -523,3 +523,12 @@ scalar مبلغ صریح فقط فیلد دارای ستون مجاز و declara
 نخستین رگرسیون پایان ۴۱۹ method/۹۴۳ subtest پنج شکست واقعی dispatch مالی داشت؛ اصلاح scalar admission بدون تغییر assertion قبلی آن را رفع کرد. اجرای نهایی روی کد `18bb79a`، phase=`owner-core-final-verified-20261028`: **۴۷ فرمان، ۴۲۰ unittest/۹۵۱ subtest، صفر failure/error/skip** و همه guardها سبز. ۱۱ ضروری قبلاً pass باقیمانده پس از D7 نیز روی کد نهایی در normal/SSE پاس شدند. تست کامل در شروع تکرار نشد؛ اجرای نهایی دوم به دلیل شکست و اصلاح واقعی لازم بود.
 
 ضروری جاری ۲۶ ردیف است: ۱۶ pass، صفر fail، هفت blocked، سه unverified؛ شش خروج صریح D5/D7 و aggregate اختیاری جدا ثبت‌اند، نه pass. تاریخ، company Opportunity، مرجع سه ردیف شرکت/ابهام و ورود/دسترسی مالک مانع‌اند. نتیجه **B: آماده نیست**؛ فریز، پنل، چندکاربره و Q096 تأیید نشده‌اند. هیچ بهینه‌سازی سرعت، تغییر allowlist/catalog/validator/SQL grant یا تنظیم پایدار انجام نشد.
+
+
+## دور پنل تک‌مالک — قرارداد O2 و تکمیل history عمومی محلی
+
+جزئیات canonical و C1–C5 در [SQL_AGENT_OWNER_PANEL_FINAL_20261028.md](SQL_AGENT_OWNER_PANEL_FINAL_20261028.md) است. O2 اکنون timezone کسب‌وکار را Tehran تعیین می‌کند، اما semantics CreatedOn همان view همچنان نامعلوم است و تاریخ فعال نشد. این ماه و سایر نسبی‌ها در owner pilot پیش از query متوقف‌اند (069dce6). history سلام/احوالپرسی/قابلیت‌ها اکنون پس از تعیین وضعیت، دقیقاً یک‌بار و اتمیک با متن/وضعیت نهایی ذخیره می‌شود؛ storage failure موفقیت نیست (2f58d24).
+
+دو جایگزین O3 با نام-۱ مجاز، مستقل از وضعیت اصل‌ها در SQL واقعی normal/SSE پاس شدند. رابطه Opportunity به دلیل metadata ناکافی فعال نشد و allowlist تغییری ندارد. هویت معتبر انسانی در backend وجود ندارد؛ adapter تست ثابت و history حافظه‌ای خصوصی، ورود واقعی یا ACL Dynamics نیستند. E1 به guard provider رسید و اجرا نشد؛ صفر provider واقعی، بدون تغییر Groq/openai/gpt-oss-120b یا مرز داده. پنل آزموده نشد و نتیجه B است.
+
+رگرسیون پایان روی2f58d24:۴۸فرمان/۴۳۰unittest/۹۷۲subtest، صفر failure/error/skip. تست هم‌زمانی، snapshot/repair و timeout/cleanup قبلی سبزند؛ تست مخرب/فشار/timeout عمدی روی CRM انجام نشد. شمار ضروری جاری۲۵=۱۸pass/۶blocked/۱unverified است؛ شواهد قبلی و خروج‌های صریح جدا نگه داشته شدند. Q096 و RAG شروع نشدند.
