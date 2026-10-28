@@ -1599,6 +1599,39 @@ class QuestionRouter:
                 'status_dimension': 'reason' if reason else 'state' if state or active else 'default',
                 'statuses': (), 'limit': 1 if active else 100}
 
+    @staticmethod
+    def _match_incident_company(question):
+        """Closed D4 company forms; extract the bound literal from original text."""
+        detected = _norm(question)
+        q = detected.strip('؟?!.،, ')
+        base = len(detected) - len(detected.lstrip('؟?!.،, '))
+        entity = r'(?:تیکت|کیس|incident)(?:\s*(?:های|ها))?'
+        name = r'(?P<name>«[^»]+»|"[^"]+"|‹[^›]+›|“[^”]+”|.+?)'
+        count = r'(?:چندتا|چند تا|چنتا|چند)'
+        patterns = (
+            r'شرکت\s+'+name+r'\s+'+count+r'\s+'+entity+
+            r'(?:\s+(?P<state>باز|فعال))?(?:\s+(?:دارد|داره|دارند|دارن|داریم|است|هست))?',
+            r'(?:(?P<count>تعداد|شمارش|چندتا|چند تا|چنتا|چند)\s+)?(?:فهرست\s+)?'+entity+
+            r'(?:\s+(?P<state>باز|فعال))?\s+شرکت\s+'+name+
+            r'(?:\s+(?:را\s+)?(?:نشان بده|نمایش بده|بگو|بشمار))?')
+        for index, pattern in enumerate(patterns):
+            match = re.fullmatch(pattern, q)
+            if match is None: continue
+            start,end = match.span('name')
+            quoted = q[start] in '«"‹“' and q[end-1] in '»"›”'
+            if quoted: start,end = start+1,end-1
+            else:
+                blocked = set('با بدون که در از برای دارای وضعیت اولویت امروز دیروز هفته ماه سال باز فعال بسته'.split())
+                if set(q[start:end].split()) & blocked: return None
+            literal = original_span(question,base+start,base+end)
+            if not literal or len(literal)>200 or any(ord(c)<32 for c in literal): return None
+            is_count = index == 0 or bool(match.groupdict().get('count'))
+            return dict(template_id='INCIDENT_CUSTOMER_COUNT_SQL' if is_count else 'INCIDENT_COMPANY_LIST_SQL',
+                        domain='incident',method='count_customer_incidents' if is_count else 'list_customer_incidents',
+                        name=literal,statuses=(),limit=1 if is_count else 10,
+                        account_only=True,open_only=bool(match.groupdict().get('state')))
+        return None
+
     def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False,
                        account_customer: bool = False) -> dict | None:
         """Admit existing whole-source tools only when every word is covered.
@@ -1607,6 +1640,9 @@ class QuestionRouter:
         a broad classifier verdict alone never authorizes a simpler template.
         This does not authorize the legacy customer-discovery/admin client.
         """
+        company = self._match_incident_company(question) if account_customer else None
+        if company is not None:
+            return company
         if status_templates:
             status = self._match_incident_status(question)
             if status is not None:

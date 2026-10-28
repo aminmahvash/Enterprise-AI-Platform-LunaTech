@@ -3446,7 +3446,8 @@ class ChatService:
                                reason='open_definition_unverified', sql_agent_invoked=False)
             event(rid, 'response_source', source='policy', status='clarify')
             return result
-        count_scope = (None if (semantic_request and semantic_request.entity) or prepared and prepared['method'] in ('incident_status_summary', 'count_active_incidents')
+        count_scope = (None if (semantic_request and semantic_request.entity) or prepared and (
+                       prepared.get('account_only') or prepared['method'] in ('incident_status_summary', 'count_active_incidents'))
                        else get_question_router().incident_count_scope(question, decision))
         if count_scope:
             role = count_scope['role']
@@ -3511,6 +3512,8 @@ class ChatService:
             effective_range = EffectiveRange(utc_boundary(effective_range.start), utc_boundary(effective_range.end), effective_range.label, explicit=True)
         if prepared is not None:
             result = self._prepared_sql_answer(prepared, snapshot, question, session_id, rid, effective_range, cancel_event)
+            if result.meta.get('status') in ('clarify','unsupported'):
+                self._defer_policy_history(result)
             result.meta['context_status'] = self._commit_conversation_context(
                 session_id, result, turn_version, source_snapshot=snapshot)
             return result
@@ -3709,8 +3712,11 @@ class ChatService:
                                                                  dimension=match['status_dimension'])
             elif match['method'] == 'count_active_incidents':
                 value, details = service.count_active_incidents(effective_range.start, effective_range.end)
-            elif match['method'] in ('latest_customer_incident','count_customer_incidents'):
-                value, details = getattr(service,match['method'])(match['name'],effective_range.start,effective_range.end)
+            elif match['method'] in ('latest_customer_incident','count_customer_incidents','list_customer_incidents'):
+                options = ({'account_only':True,'open_only':match.get('open_only',False)}
+                           if match.get('account_only') else {})
+                if match['method']=='list_customer_incidents':options['limit']=match['limit']
+                value, details = getattr(service,match['method'])(match['name'],effective_range.start,effective_range.end,**options)
                 resolution = details['resolution']
                 from app.sql_agent.trace import fingerprint
                 event(rid,'customer_resolution',outcome=resolution,
@@ -3723,10 +3729,15 @@ class ChatService:
                     unsupported = resolution in ('customer_relationship_unverified','customer_resolution_limit_unverified')
                     if resolution == 'customer_ambiguous' and match['method']=='count_customer_incidents':
                         messages[resolution] = 'چند مشتری مجاز با این نام پیدا شد؛ این قالب انتخاب بین مشتریان هم‌نام را پشتیبانی نمی‌کند. نام یکتای ثبت‌شده لازم است و هیچ شمارشی اجرا نشد.'
+                    if match.get('account_only') and resolution=='customer_not_found':
+                        messages[resolution]='شرکتی با این نام پیدا نشد؛ هیچ پرس‌وجوی اصلی تیکت اجرا نشد.'
                     meta.update(status='unsupported' if unsupported else 'clarify',
                         intent='CLARIFY',reason=resolution,llm_calls=0,data_reads=0 if unsupported else details['lookup_count'])
+                    meta.update(lookup_executed=not unsupported, business_query_executed=False)
+                    choices=details.get('candidates',[]) if resolution=='customer_ambiguous' else []
                     return ChatResult(answer=messages[resolution],kind='clarification',sources=[],session_id=session_id,
-                        meta=meta,provider='system',model='template')
+                        meta=meta,provider='system',model='template',
+                        table={'columns':['account_id','name'],'rows':choices} if choices else None)
             else:
                 value, details = getattr(service, match['method'])(*args)
             if self._cancel_requested(cancel_event): return self._cancelled_result(session_id, rid)
@@ -3753,7 +3764,7 @@ class ChatService:
                 if match['method']=='latest_customer_incident' and rows:
                     answer = 'آخرین تیکت مشتریِ منطبق با نام ثبت‌شده؛ مرتب‌سازی بر اساس زمان ثبت و شناسه.\n'+answer
             meta.update(details, status='done', query_executed=True, row_count=len(rows), response_row_count=len(rows))
-            meta.update(llm_calls=0,data_reads=details.get('data_reads', details.get('lookup_count',2)+1 if match['method'] in ('latest_customer_incident','count_customer_incidents') else 1),
+            meta.update(llm_calls=0,data_reads=details.get('data_reads', details.get('lookup_count',2)+1 if match['method'] in ('latest_customer_incident','count_customer_incidents','list_customer_incidents') else 1),
                         context_projection={alias:column for alias,column in service._mapping(match['domain'])[2].items()})
             if effective_range.start:
                 meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,

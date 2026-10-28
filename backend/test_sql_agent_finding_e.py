@@ -83,10 +83,15 @@ class LiteralContractFinding(support.OfflineFixture, unittest.TestCase):
     def test_production_customer_relationship_remains_disabled(self):
         for stream in (False, True):
             self.reset_spies()
-            result, answer, events = self.visible('تعداد تیکت‌های مشتری نمونه كيان', stream)
+            question='تعداد تیکت‌های مشتری نمونه كيان'
+            result, answer, events = self.visible(question, stream)
             self.assertEqual(result['meta']['status'], 'unsupported', result)
             self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
-            self.assertEqual(self.service._sessions.get(result['session_id']), [])
+            history=self.service._sessions.get(result['session_id'])
+            self.assertEqual([m['role'] for m in history], ['user','assistant'])
+            self.assertEqual(history[0]['content'], question)
+            self.assertEqual(history[1]['content'], answer)
+            self.assertEqual(history[1]['meta']['status'], result['meta']['status'])
             if events:self.assertEqual(events[-1]['status'], 'unsupported')
 
 

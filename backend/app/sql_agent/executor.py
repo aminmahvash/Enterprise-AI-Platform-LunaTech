@@ -308,12 +308,14 @@ class CatalogIncidentSqlService(IncidentSqlService):
         return rows, {**meta,**details,'context_customer':canonical,
                       'context_customer_id':cid,'context_customer_type':ctype}
 
-    def _resolve_customer_reference(self, name, *, require_created=False):
+    def _resolve_customer_reference(self, name, *, require_created=False, account_only=False):
         """Share the existing exact, two-kind resolver; no display-name fallback."""
         from app.sql_agent.catalog import CatalogConfigError
         from app.services.incident_sql import normalize_canonical_guid
         edges = [r for r in self._snapshot.relationships if r['from']=='incident'
                  and r['from_column']=='CustomerId' and r['to'] in ('account','contact')]
+        if account_only:
+            edges = [edge for edge in edges if edge['to']=='account']
         targets = {r['to'] for r in edges}
         if targets not in ({'account'}, {'account','contact'}) or len(edges)!=len(targets):
             return None, {'resolution':'customer_relationship_unverified'}
@@ -347,17 +349,21 @@ class CatalogIncidentSqlService(IncidentSqlService):
                 matches.append((cid,int(poly['to_type_value']),row['name']))
         if len(matches)!=1:
             return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found',
-                          'lookup_count':len(resolved_edges)}
+                          'lookup_count':len(resolved_edges),
+                          **({'candidates':[{'account_id':m[0],'name':m[2]} for m in matches[:2]]}
+                             if account_only and matches else {})}
         return matches[0], {'resolution':'unique','lookup_count':len(resolved_edges)}
 
-    def count_customer_incidents(self, name, start_date=None, end_date=None):
+    def count_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=False, open_only=False):
         from app.sql_agent.catalog import CatalogConfigError
         _, _, columns = self._mapping('incident')
         spec = self._snapshot.sources['incident']
         if (columns.get('incident_id') != spec.get('id_column') or
                 spec.get('column_metadata', {}).get(columns.get('incident_id'), {}).get('is_nullable') is not False):
             raise CatalogConfigError('قرارداد ستون شناسهٔ غیرNULL برای شمارش تأیید نشده است.')
-        resolved, details = self._resolve_customer_reference(name)
+        from app.sql_agent.pilot_contracts import incident_open_code
+        state = incident_open_code(self._snapshot) if open_only else None
+        resolved, details = self._resolve_customer_reference(name,account_only=account_only)
         if resolved is None:
             return None, details
         cid, ctype, canonical = resolved
@@ -365,9 +371,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
         date_clause, date_params = self._date_clause(columns,start_date,end_date)
         sql = (f'SELECT COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] FROM {qualified} '
                f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
-               f'{date_clause}')
+               + (' AND [StateCode] = ?' if open_only else '') + date_clause)
         try:
-            rows, meta = self._execute(sql,[cid,ctype,*date_params],'incident',1)
+            rows, meta = self._execute(sql,[cid,ctype,*([state] if open_only else []),*date_params],'incident',1)
             valid = (isinstance(meta,dict) and meta.get('query_executed') is True
                      and isinstance(rows,list) and len(rows)==1 and isinstance(rows[0],dict)
                      and type(rows[0].get('total_count')) is int and rows[0]['total_count']>=0)
@@ -377,6 +383,22 @@ class CatalogIncidentSqlService(IncidentSqlService):
             raise ValueError('نتیجهٔ شمارش معتبر دریافت نشد.')
         return rows[0]['total_count'], {**meta,**details,'context_customer':canonical,
                       'context_customer_id':cid,'context_customer_type':ctype}
+
+    def list_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=True, open_only=False, limit=10):
+        from app.sql_agent.pilot_contracts import incident_open_code
+        state = incident_open_code(self._snapshot) if open_only else None
+        resolved, details = self._resolve_customer_reference(name,require_created=True,account_only=account_only)
+        if resolved is None:return [],details
+        cid,ctype,canonical=resolved
+        _,qualified,columns=self._mapping('incident')
+        date_clause,date_params=self._date_clause(columns,start_date,end_date)
+        limit=min(int(limit),self._settings.sql_agent_max_rows)
+        sql=(f'SELECT TOP {limit} {self._select_list(columns)} FROM {qualified} '
+             f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
+             + (' AND [StateCode] = ?' if open_only else '') + date_clause +
+             f' ORDER BY {self._qi(columns["created"])} DESC, {self._qi(columns["incident_id"])} DESC')
+        rows,meta=self._execute(sql,[cid,ctype,*([state] if open_only else []),*date_params],'incident',limit)
+        return rows,{**meta,**details,'context_customer':canonical,'context_customer_id':cid,'context_customer_type':ctype}
 
     def _execute(self, sql, params, table, max_rows):
         from app.sql_agent.catalog import require_pilot_data_access
