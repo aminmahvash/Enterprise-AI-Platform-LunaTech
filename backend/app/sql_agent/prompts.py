@@ -56,18 +56,37 @@ REPAIR_PROMPT_TEMPLATE = """کوئری(های) قبلی هنگام اجرا خط
 
 # Simple, non-.format() placeholder substitution: the prompts above contain
 # literal JSON braces that str.format() would (wrongly) try to interpret.
-def build_system_prompt(today_gregorian: str, today_jalali: str, history: str, *, snapshot) -> str:
+def request_source_keys(question, request, snapshot):
+    """Narrow only an unambiguous single-entity request; grant stays intact."""
+    from app.sql_agent.semantic_request import entities
+    if request is None or request.issue or not request.entity:
+        return None
+    keys = entities(question, snapshot)
+    return keys if keys == (request.entity,) else None
+
+
+def _prompt_sources(snapshot, source_keys):
+    if source_keys is None:
+        return snapshot.sources
+    selected = frozenset(source_keys)
+    if not selected or not selected <= snapshot.sources.keys():
+        raise ValueError('Invalid prompt source selection')
+    return {k: v for k, v in snapshot.sources.items() if k in selected}
+
+
+def build_system_prompt(today_gregorian: str, today_jalali: str, history: str, *, snapshot, source_keys=None) -> str:
     return (SQL_AGENT_SYSTEM_PROMPT
-            .replace("__SCHEMA__", _render_catalog_schema(snapshot))
-            .replace("__EXAMPLES__", "\n".join(q + " → " + sql for q, sql in rendered_examples(snapshot)))
+            .replace("__SCHEMA__", _render_catalog_schema(snapshot, source_keys))
+            .replace("__EXAMPLES__", "\n".join(q + " → " + sql for q, sql in rendered_examples(snapshot, source_keys)))
             .replace("__TODAY_GREGORIAN__", today_gregorian)
             .replace("__TODAY_JALALI__", today_jalali).replace("__HISTORY__", history))
 
 
-def _render_catalog_schema(snapshot) -> str:
+def _render_catalog_schema(snapshot, source_keys=None) -> str:
     from app.services import crm_vocabulary as vocabulary
     lines = []
-    for key, spec in snapshot.sources.items():
+    sources = _prompt_sources(snapshot, source_keys)
+    for key, spec in sources.items():
         metadata = spec.get('column_metadata', {})
         columns = ', '.join(c + (':' + metadata[c]['data_type'] if c in metadata else '') for c in spec['columns'])
         sql_name = (spec['schema'] + '.' if spec.get('schema') else '') + spec['physical_name']
@@ -97,16 +116,19 @@ def _render_catalog_schema(snapshot) -> str:
             if set(codes)==observed:
                 lines.append('قرارداد بازِ فرصت در این نصب، شامل همهٔ حالت‌های باز و متوقف است: StatusCode IN (' +
                              ','.join(map(str,codes)) + '). این مجموعه را به یک کد تقلیل نده.')
-    if any(spec.get('crm_semantics') for spec in snapshot.sources.values()):
+    if any(spec.get('crm_semantics') for spec in sources.values()):
         lines.append("معیار پاسخ‌نگرفته، timezone، SLA و تبدیل سرنخ تأیید نشده؛ در سؤال وابسته به آن‌ها clarify بده. کد وضعیت فقط طبق metadata نمایش‌داده‌شده؛ معنی عملیاتی جدید نساز.")
     for rel in snapshot.relationships:
+        if rel['from'] not in sources or rel['to'] not in sources:
+            continue
         lines.append(f"JOIN {rel['from']}.{rel['from_column']}={rel['to']}.{rel['to_column']}; "
                      f"type={dict(rel['polymorphic']) if rel.get('polymorphic') else ''}")
     return "\n".join(lines)
 
 
-def rendered_examples(snapshot) -> list[tuple[str, str]]:
+def rendered_examples(snapshot, source_keys=None) -> list[tuple[str, str]]:
     """Examples are admitted only with every declared source/column/edge."""
+    sources = _prompt_sources(snapshot, source_keys)
     examples = [
         ("تعداد مشتریان سازمانی را بشمار", {"account": []}, None,
          "SELECT COUNT(*) AS n FROM {account}"),
@@ -128,8 +150,8 @@ def rendered_examples(snapshot) -> list[tuple[str, str]]:
         ("فعالیت‌های مرتبط با تیکت", {"incident": ["IncidentId"], "activitypointer": ["Subject", "RegardingObjectId", "RegardingObjectTypeCode"]},
          "activitypointer_regarding_incident", "SELECT TOP 5 a.Subject FROM {activitypointer} a JOIN {incident} i ON a.RegardingObjectId=i.IncidentId WHERE a.RegardingObjectTypeCode={activity_type}"),
     ]
-    relations = {r["name"]: r for r in snapshot.relationships}
-    lead = snapshot.sources.get('lead', {})
+    relations = {r["name"]: r for r in snapshot.relationships if r['from'] in sources and r['to'] in sources}
+    lead = sources.get('lead', {})
     state = lead.get('option_values', {}).get('StateCode', {})
     opened = [v['value'] for v in state.get('values', ()) if v['label'].strip().lower() in ('باز','open')]
     if (state.get('status')=='observed_metadata_unambiguous' and len(opened)==1 and type(opened[0]) is int
@@ -137,10 +159,10 @@ def rendered_examples(snapshot) -> list[tuple[str, str]]:
         examples.insert(2,("پنج سرنخ باز با عنوان و کد وضعیت", {'lead':['LeadId','Subject','StateCode']}, None,
             'SELECT TOP 5 LeadId, Subject, StateCode FROM {lead} WHERE StateCode='+str(opened[0])+' ORDER BY LeadId'))
     names = {key: (spec['schema'] + '.' if spec.get('schema') else '') + spec["physical_name"]
-             for key, spec in snapshot.sources.items()}
+             for key, spec in sources.items()}
     result = []
     for question, dependencies, edge, sql in examples:
-        if any(key not in snapshot.sources or not set(cols) <= set(snapshot.sources[key]["columns"])
+        if any(key not in sources or not set(cols) <= set(sources[key]["columns"])
                for key, cols in dependencies.items()) or (edge and edge not in relations):
             continue
         substitutions = dict(names)

@@ -130,6 +130,10 @@ filename = 'test_sql_agent_groq_connections.py'
 new = dict(base, file=filename, argv=list(base['argv']))
 new['argv'][-1] = new['argv'][-1].replace(base['file'], filename)
 records.append(new)
+filename = 'test_sql_agent_prompt_scope.py'
+new = dict(base, file=filename, argv=list(base['argv']))
+new['argv'][-1] = new['argv'][-1].replace(base['file'], filename)
+records.append(new)
 filename = 'test_cancel_contract.py'
 new = dict(base, file=filename, argv=list(base['argv']))
 new['argv'][-1] = new['argv'][-1].replace(base['file'], filename)
