@@ -1732,10 +1732,27 @@ class SessionStore:
         return self._sessions.setdefault(session_id, [])
 
     def append(self, session_id: str, role: str, content: str, *, meta=None) -> None:
-        message = {"role": role, "content": content}
-        if meta is not None:
-            message['meta'] = dict(meta)
-        self.get(session_id).append(message)
+        with self._lock_for(session_id):
+            message = {"role": role, "content": content}
+            if meta is not None:
+                message['meta'] = dict(meta)
+            self.get(session_id).append(message)
+
+    def append_exchange(self, session_id: str, question: str, answer: str, *, meta=None) -> None:
+        """Use the existing append path; publish the pair or preserve history.
+
+        The session RLock also protects ordinary append calls, so rolling back
+        this pair cannot remove another request's messages.
+        """
+        with self._lock_for(session_id):
+            messages = self.get(session_id)
+            before = len(messages)
+            try:
+                self.append(session_id, 'user', question)
+                self.append(session_id, 'assistant', answer, meta=meta)
+            except Exception:
+                del messages[before:]
+                raise
 
     def last(self, session_id: str, limit: int = 8) -> list[dict[str, str]]:
         return self.get(session_id)[-limit:]
@@ -3218,6 +3235,9 @@ class ChatService:
             result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile)
+            if getattr(result, '_policy_history_pending', False):
+                result._policy_history_pending = False
+                result = self._persist_policy_history(question, result)
         rows = (result.table or {}).get('rows') or []
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
                        'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads'],
@@ -3230,6 +3250,29 @@ class ChatService:
         event(rid,'dispatch_outcome',route=result.meta.get('route'),reason=result.meta.get('reason'),
               response_source=result.meta.get('response_source'),llm_calls=counts['llm_calls'],
               data_reads=counts['data_reads'],reference_entity=result.meta.get('reference_entity'))
+        return result
+
+    @staticmethod
+    def _defer_policy_history(result):
+        # Request-local marker, never response metadata or a shared cache.
+        if (result.meta or {}).get('status') in ('clarify', 'unsupported'):
+            result._policy_history_pending = True
+        return result
+
+    def _persist_policy_history(self, question, result, *, history_meta=None):
+        meta = result.meta or {}
+        if history_meta is None:
+            history_meta = {'status': meta['status'], 'source_type': meta.get('source_type', 'sql_agent')}
+        try:
+            self._sessions.append_exchange(result.session_id, question, result.answer, meta=history_meta)
+        except Exception as exc:
+            logger.warning('[HISTORY] write_failed request_id=%s error_type=%s',
+                           meta.get('request_id'), type(exc).__name__)
+            return ChatResult(answer='ثبت این پاسخ در سابقه انجام نشد؛ سابقهٔ گفتگو به‌روز نشده است.',
+                kind='sql_agent', sources=[], session_id=result.session_id, provider='system', model='',
+                meta={'status': 'pipeline_failed', 'code': 'HISTORY_WRITE_FAILED',
+                      'source_type': 'sql_agent', 'request_id': meta.get('request_id'),
+                      'query_executed': False})
         return result
 
     def _readonly_policy_result(self, question, session_id, rid, *, reason=None):
@@ -3246,10 +3289,9 @@ class ChatService:
             meta.pop('llm_calls')
             meta.pop('data_reads')
         answer = policy_message(reason)
-        self._sessions.append(session_id, 'user', question)
-        self._sessions.append(session_id, 'assistant', answer, meta=meta)
-        return ChatResult(answer=answer, kind='sql_agent', sources=[], meta=meta,
-                          session_id=session_id, provider='system', model='')
+        result = ChatResult(answer=answer, kind='sql_agent', sources=[], meta=meta,
+                            session_id=session_id, provider='system', model='')
+        return self._persist_policy_history(question, result, history_meta=meta)
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
@@ -3312,15 +3354,15 @@ class ChatService:
                 snapshot, blocked = self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
                 if blocked is not None:return blocked
             if self._settings.sql_agent_max_rows < 2:
-                return ChatResult(answer='سقف خواندن فعلی برای احراز یکتایی شمارهٔ تیکت کافی نیست؛ هیچ پرس‌وجویی اجرا نشد.',
+                return self._defer_policy_history(ChatResult(answer='سقف خواندن فعلی برای احراز یکتایی شمارهٔ تیکت کافی نیست؛ هیچ پرس‌وجویی اجرا نشد.',
                     kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
-                    meta={'status':'clarify','reason':'ticket_lookup_bound_insufficient','query_executed':False,'request_id':rid})
+                    meta={'status':'clarify','reason':'ticket_lookup_bound_insufficient','query_executed':False,'request_id':rid}))
             record_range = self._resolve_range(question,date_filter,session_id,turn_version,time_filter=time_filter)
             if (not ticket_field['complete'] or record_range.start or record_range.empty
                     or record_range.needs_clarification):
-                return ChatResult(answer='قیود اضافی یا فیلتر زمانی این درخواست تأیید نشده است؛ هیچ قیدی حذف و هیچ پرس‌وجویی اجرا نشد.',
+                return self._defer_policy_history(ChatResult(answer='قیود اضافی یا فیلتر زمانی این درخواست تأیید نشده است؛ هیچ قیدی حذف و هیچ پرس‌وجویی اجرا نشد.',
                     kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
-                    meta={'status':'clarify','reason':'ticket_field_scope_unverified','query_executed':False,'request_id':rid})
+                    meta={'status':'clarify','reason':'ticket_field_scope_unverified','query_executed':False,'request_id':rid}))
             result = self._personal_record_followup(ticket_field['kind'],
                 {'entity':'incident','catalog_version':snapshot.catalog_version},snapshot,session_id,rid,
                 question=question,cancel_event=cancel_event,ticket_number=ticket_field['ticket'])
@@ -3330,11 +3372,11 @@ class ChatService:
         reference_kind = reference_question_kind(question)
         if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities
                 and not parse_request(question,snapshot).issue):
-            return ChatResult(
+            return self._defer_policy_history(ChatResult(
                 answer="لطفاً مشخص کنید چه اطلاعاتی از کدام بخش CRM می‌خواهید و چه فیلتری مدنظر است.",
                 kind="clarification", sources=[], session_id=session_id, provider='system', model='',
                 meta={"source_type": "general", "route": "CLARIFY", "status": "clarify",
-                      "query_executed": False, "request_id": rid, "requested_model": requested_model})
+                      "query_executed": False, "request_id": rid, "requested_model": requested_model}))
         if decision.route is QuestionRoute.GENERAL and reference_kind is None:
             if decision.reason in ('greeting','wellbeing') or _is_capability_question(question, decision):
                 greeting = decision.reason in ('greeting','wellbeing')
@@ -3378,11 +3420,11 @@ class ChatService:
               selected_route=decision.route.value, input_hash=fingerprint(question), normalized_hash=fingerprint(_norm(question)))
         req_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
         def clarify(message):
-            return ChatResult(answer=message, kind="clarification", sources=[], session_id=session_id,
+            return self._defer_policy_history(ChatResult(answer=message, kind="clarification", sources=[], session_id=session_id,
                               meta={"source_type": "sql_agent", "status": "clarify",
                                     "query_executed": False, "request_id": rid,
                                     "provider": "system", "model": "", "requested_model": req_model},
-                              provider="system", model="")
+                              provider="system", model=""))
         semantic_request = parse_request(question,snapshot) if prepared is None else None
         if semantic_request and semantic_request.issue:
             result = clarify(semantic_request.message)
@@ -3620,8 +3662,8 @@ class ChatService:
         if meta['status']=='done':
             self._sessions.append(session_id,'user',question)
             self._sessions.append(session_id,'assistant',answer)
-        return ChatResult(answer=answer,kind='record_context' if meta['status']=='done' else 'clarification',sources=[],session_id=session_id,
-                          meta=meta,provider='system',model='catalog')
+        return self._defer_policy_history(ChatResult(answer=answer,kind='record_context' if meta['status']=='done' else 'clarification',sources=[],session_id=session_id,
+                          meta=meta,provider='system',model='catalog'))
 
     def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event):
         """Existing prepared builders with request-local authorization/validation."""
@@ -4063,10 +4105,10 @@ class ChatService:
         # ``clarify`` prompts and ``done`` DATA answers commit; every other
         # status (generation/execution/validation failures, empty_sql,
         # busy/wait-timeout/cancelled) commits nothing.
-        if answer and (valid_clarify or success):
+        if answer and success:
             self._sessions.append(session_id, "user", question)
             self._sessions.append(session_id, "assistant", answer, meta={'status':status,'source_type':'sql_agent'})
-        return ChatResult(
+        result = ChatResult(
             answer=answer,
             kind="sql_agent",
             sources=[],
@@ -4077,6 +4119,10 @@ class ChatService:
             provider=str(meta.get("provider") or (model_override and "local") or ""),
             model=str(meta.get("model") or model_override or ""),
         )
+        if answer and valid_clarify:
+            return self._persist_policy_history(question, result,
+                history_meta={'status': status, 'source_type': 'sql_agent'})
+        return self._defer_policy_history(result)
 
     def _answer_incident_topic_search(
         self,
