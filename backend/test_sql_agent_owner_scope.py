@@ -55,6 +55,17 @@ class OwnerScope(support.OfflineFixture,unittest.TestCase):
         self.assertEqual(r['meta']['status'],'clarify',r)
         self.assertEqual(r['meta']['reason'],'date_configuration_unverified')
         self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
+
+    def test_existing_status_filtered_count_is_not_a_whole_source_count(self):
+        for stream in (False,True):
+            self.reset_spies();self.executor.execute.side_effect=self.execute_fixture
+            r,a,e=self.visible('چند فرصت باز داریم؟',stream)
+            self.assertEqual(r['meta']['status'],'done',r)
+            self.assertEqual(r['meta']['answer_type'],'count')
+            self.assertEqual(r['table']['rows'],[{'total_count':7}])
+            self.assertEqual(self.executor.execute.call_count,1)
+            self.assertEqual(self.executor.execute.call_args.args[1],[1,2])
+            self.provider.generate.assert_not_called()
         self.reset_spies();r,a,e=self.visible('تعداد تیکتهای امروز',False)
         self.assertEqual(r['meta']['status'],'clarify',r)
         self.assertEqual(r['meta']['reason'],'date_configuration_unverified')
