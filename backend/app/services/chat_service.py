@@ -3402,6 +3402,17 @@ class ChatService:
         if snapshot is None:
             snapshot, blocked = self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
             if blocked is not None:return blocked
+        from app.sql_agent.amount_request import answer_amount
+        from app.sql_agent.executor import PreparedReadCancelled
+        try:
+            amount=answer_amount(question,reference,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+        except PreparedReadCancelled:
+            return self._cancelled_result(session_id,rid)
+        if amount is not None:
+            result=ChatResult(session_id=session_id,**amount)
+            result._policy_history_pending=True
+            result.meta['context_status']='unchanged'
+            return result
         if decision.route in (QuestionRoute.DEFINITION, QuestionRoute.SCHEMA_OVERVIEW):
             answer = _definition_answer(question, snapshot=snapshot)
             return ChatResult(answer=answer, kind='definition', sources=[], session_id=session_id,

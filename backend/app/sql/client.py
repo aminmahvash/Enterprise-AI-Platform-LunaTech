@@ -104,6 +104,10 @@ class SqlClient:
         self._ping_cache: tuple[float, dict] | None = None
         self._ping_lock = threading.Lock()
 
+    @staticmethod
+    def _result_value(value):
+        return _coerce(value)
+
     # ------------------------------------------------------------------ config
     def _resolve_driver(self) -> str:
         explicit = (self._settings.sql_driver or "").strip()
@@ -209,7 +213,7 @@ class SqlClient:
                 if not chunk:
                     break
                 for row in chunk:
-                    rows.append({col: _coerce(row[i]) for i, col in enumerate(cols)})
+                    rows.append({col: self._result_value(row[i]) for i, col in enumerate(cols)})
             logger.info("[SQL] Records fetched: %d", len(rows))
             return rows
         finally:
@@ -267,7 +271,7 @@ class SqlClient:
                     if limit is not None and len(rows) >= limit:
                         truncated = True
                         break
-                    rows.append({col: _coerce(row[i]) for i, col in enumerate(cols)})
+                    rows.append({col: self._result_value(row[i]) for i, col in enumerate(cols)})
                 if limit is not None and len(rows) >= limit:
                     truncated = True
                     break
@@ -515,9 +519,13 @@ def verify_execution_connection(conn, settings: Settings) -> None:
         except Exception:
             logger.warning('[SQL] execution permission cursor cleanup failed')
 
-
 class SqlAgentReadOnlyClient(SqlClient):
     """SQL_AGENT never falls back to the administrative project connection."""
+
+    @staticmethod
+    def _result_value(value):
+        from decimal import Decimal
+        return format(value,'f') if isinstance(value,Decimal) else _coerce(value)
 
     def _connect(self):
         import pyodbc
