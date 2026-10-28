@@ -5,14 +5,7 @@ through verbatim (no estimation).
 """
 
 import logging
-import atexit
-import hashlib
-import os
-import threading
-from contextlib import contextmanager
-from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Iterator
-from urllib.parse import urlsplit
 
 import httpx
 
@@ -21,15 +14,6 @@ from app.providers.base import ModelProvider, ModelResponse, StreamChunk
 from app.providers.model_catalog import ModelCatalog, ModelSpec
 
 logger = logging.getLogger(__name__)
-
-
-class _NoProviderCookies(DefaultCookiePolicy):
-    """Generation is stateless; a pooled connection must not retain cookies."""
-    def set_ok(self, cookie, request):
-        return False
-
-    def return_ok(self, cookie, request):
-        return False
 
 
 def _extract_usage(data: dict[str, Any]) -> dict[str, int] | None:
@@ -84,52 +68,6 @@ def _extract_content(data: dict[str, Any]) -> str:
 
 class OpenAIProvider(ModelProvider):
     name = "openai"
-    _clients = {}
-    _clients_lock = threading.Lock()
-    _max_shared_clients = 8
-
-    @classmethod
-    def close_shared_clients(cls):
-        """Process shutdown/test cleanup, never per request or pool eviction."""
-        with cls._clients_lock:
-            clients = list(cls._clients.values())
-            cls._clients.clear()
-        for client in clients:
-            client.close()
-
-    @contextmanager
-    def _generation_http_client(self, timeout):
-        # Keep other providers' lifecycles unchanged. Authorization headers,
-        # payloads and timeouts remain request-local even on a shared socket.
-        if urlsplit(self._base_url).hostname != 'api.groq.com':
-            with httpx.Client(timeout=timeout, follow_redirects=False) as client:
-                yield client
-            return
-        environment = tuple((k, os.environ.get(k, '')) for k in (
-            'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
-            'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy',
-            'SSL_CERT_FILE', 'SSL_CERT_DIR'))
-        key = (os.getpid(), self._base_url,
-               hashlib.sha256(self._api_key.encode()).digest(),
-               hashlib.sha256(repr(environment).encode()).digest(), id(httpx.Client))
-        with self._clients_lock:
-            client = self._clients.get(key)
-            if client is not None and client.is_closed:
-                del self._clients[key]
-                client = None
-            shared = client is not None or len(self._clients) < self._max_shared_clients
-            if client is None:
-                client = httpx.Client(timeout=60.0, follow_redirects=False,
-                    limits=httpx.Limits(keepalive_expiry=90.0),
-                    cookies=CookieJar(policy=_NoProviderCookies()))
-                if shared:
-                    self._clients[key] = client
-        try:
-            yield client
-        finally:
-            # A full cache uses a temporary client; no active lease is evicted.
-            if not shared:
-                client.close()
 
     def __init__(
         self,
@@ -184,10 +122,10 @@ class OpenAIProvider(ModelProvider):
     def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
         from app.providers.base import ModelServiceError
         try:
-            with self._generation_http_client(timeout) as client:
+            with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                 from app.sql_agent.trace import external_model_attempt
                 external_model_attempt(self.name,self._model)
-                response = client.post(url, headers=headers, json=payload, timeout=timeout)
+                response = client.post(url, headers=headers, json=payload)
                 if response.status_code == 400 and "responses" in response.text.lower():
                     # Seamless support for OpenAI Responses API (e.g. gpt-5.6-sol on AgentRouter)
                     responses_url = url.replace("/chat/completions", "/responses")
@@ -197,7 +135,7 @@ class OpenAIProvider(ModelProvider):
                         "max_output_tokens": payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048,
                     }
                     external_model_attempt(self.name,self._model)
-                    resp2 = client.post(responses_url, headers=headers, json=resp_payload, timeout=timeout)
+                    resp2 = client.post(responses_url, headers=headers, json=resp_payload)
                     if resp2.status_code == 200:
                         data2 = resp2.json()
                         out_text = ""
@@ -438,6 +376,3 @@ class OpenAIProvider(ModelProvider):
             resp.raise_for_status()
             data = resp.json()
         return [item["embedding"] for item in data["data"]]
-
-
-atexit.register(OpenAIProvider.close_shared_clients)
