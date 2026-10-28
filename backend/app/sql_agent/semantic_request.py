@@ -175,6 +175,15 @@ def parse_request(question, snapshot):
         values = [v['value'] for v in info.get('values',()) if contains(status_text,v['label'])]
         if values:
             matched.append(Predicate(column,'in',tuple(sorted(set(values)))))
+            if column.lower() in ('statecode', 'statuscode'):
+                for item in info.get('values', ()):
+                    if item['value'] in values:
+                        # Only a suffix attached to an already installation-
+                        # verified status. Explicit names are masked in
+                        # status_text; unknown names and negation stay intact.
+                        pattern = (r'(?<!\w)' + re.escape(norm(item['label'])) +
+                                   r'(?!\w)\s+شده(?:\s+(?:است|اند))?(?!\w)')
+                        consumed.extend(m.span() for m in re.finditer(pattern, status_text))
     for alias, binding in semantic.get('status_aliases',{}).items():
         if contains(status_text,alias):
             column=binding['column']; values=tuple(binding['values'])
