@@ -7,7 +7,7 @@ import json
 import unittest
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 import test_sql_agent_owner_company as company
 from app.core.auth import Principal, get_current_principal, get_authorized_principal
@@ -76,6 +76,40 @@ class OwnerDateScope(unittest.TestCase):
             self.assertEqual(len(self.calls), 2)
             self.assertEqual(self.calls[0][1], ['دیروز'])
             self.provider.assert_not_called(); self.agent.answer.assert_not_called()
+
+    def test_general_synthetic_greeting_uses_one_final_history_pair(self):
+        self.principal.auth_source = 'explicit_owner_single_operator'
+        for question in ('سلام', 'حالت چطوره؟', 'چه کارهایی می توانی انجام بدهی؟'):
+            for stream in (False, True):
+                with self.subTest(question=question, stream=stream):
+                    self.calls.clear()
+                    result, answer, terminal = self.ask(stream, question)
+                    self.assertEqual(result['meta']['status'], 'done', result)
+                    self.assertEqual(result['meta']['route'], 'GENERAL')
+                    self.assertEqual(self.calls, [])
+                    self.provider.assert_not_called(); self.agent.answer.assert_not_called()
+                    history = self.service._sessions.get(result['session_id'])
+                    self.assertEqual([m['role'] for m in history], ['user','assistant'])
+                    self.assertEqual(history[-1]['content'], answer)
+                    self.assertEqual(history[-1].get('meta',{}).get('status'), 'done')
+                    if terminal:self.assertEqual(terminal['status'], 'done')
+
+    def test_general_store_failure_is_explicit_and_atomic(self):
+        self.principal.auth_source = 'explicit_owner_single_operator'
+        original = self.service._sessions.append
+        def broken(session_id, role, content, **kwargs):
+            original(session_id, role, content, **kwargs)
+            if role == 'assistant': raise RuntimeError('SYNTHETIC_STORAGE_FAILURE')
+        for stream in (False, True):
+            with patch.object(self.service._sessions, 'append', side_effect=broken):
+                result, answer, terminal = self.ask(stream, 'سلام')
+            self.assertEqual(result['meta']['status'], 'pipeline_failed', result)
+            self.assertEqual(result['meta']['code'], 'HISTORY_WRITE_FAILED')
+            self.assertEqual(self.service._sessions.get(result['session_id']), [])
+            self.assertNotIn('SYNTHETIC_STORAGE_FAILURE', answer)
+            self.assertEqual(self.calls, [])
+            self.provider.assert_not_called(); self.agent.answer.assert_not_called()
+            if terminal:self.assertEqual(terminal['status'], 'pipeline_failed')
 
 
 class AuthorizationBoundary(unittest.TestCase):

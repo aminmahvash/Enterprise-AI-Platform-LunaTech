@@ -3395,10 +3395,9 @@ class ChatService:
                           if decision.reason=='wellbeing' else
                           "سلام! من دستیار فارسی CRM لوناتک هستم. سؤال خود را دربارهٔ اطلاعات مجاز CRM بپرسید."
                           if greeting else _format_capabilities_answer(local_sql_only=True))
-                self._sessions.append(session_id, "user", question)
-                self._sessions.append(session_id, "assistant", answer)
                 result = ChatResult(answer=answer, kind="general", sources=[], session_id=session_id,
                                     provider="system", model="catalog", meta={"category": decision.reason if greeting else "capabilities"})
+                result._policy_history_pending = True
             else:
                 if owner_scope:
                     return owner_stop('provider_payload_unverified',PAYLOAD_MESSAGE)
