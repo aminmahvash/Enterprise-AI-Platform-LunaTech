@@ -3348,6 +3348,13 @@ class ChatService:
         logger.info("[CHAT] local_dispatch request_id=%s classifier_route=%s",
                     rid or "-", decision.route.value)
         requested_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
+        from app.sql_agent.owner_scope import owner_scope_active, request_stop, PAYLOAD_MESSAGE
+        owner_scope=owner_scope_active(principal)
+        def owner_stop(reason,message):
+            return self._defer_policy_history(ChatResult(answer=message,kind='clarification',sources=[],
+                session_id=session_id,provider='system',model='',meta={'source_type':'owner_scope',
+                'status':'unsupported','reason':reason,'query_executed':False,'request_id':rid,
+                'llm_calls':0,'data_reads':0,'sql_agent_invoked':False}))
         ticket_field = explicit_ticket_field_request(question)
         if ticket_field:
             if snapshot is None:
@@ -3389,6 +3396,8 @@ class ChatService:
                 result = ChatResult(answer=answer, kind="general", sources=[], session_id=session_id,
                                     provider="system", model="catalog", meta={"category": decision.reason if greeting else "capabilities"})
             else:
+                if owner_scope:
+                    return owner_stop('provider_payload_unverified',PAYLOAD_MESSAGE)
                 result = self._answer_general(
                     question, history, session_id, max_tokens=self._max_tokens_for_question(question, max_tokens),
                     provider_mode=provider_mode, model_override=model_override, request_id=rid,
@@ -3450,6 +3459,14 @@ class ChatService:
                     catalog_version=snapshot.catalog_version,source_request_id=rid)
             self._sessions.commit_context(session_id,context_before,turn_version)
             return result
+        if owner_scope:
+            from app.services.timefilter import has_temporal_filter
+            temporal_scope=bool(has_temporal_filter(question) or date_filter not in (None,'','all') or
+                time_filter is not None and (getattr(time_filter,'start',None) or getattr(time_filter,'end',None) or
+                                            getattr(time_filter,'preset','all') not in (None,'all')))
+            stopped=None if temporal_scope else request_stop(semantic_request,prepared)
+            if stopped is not None:
+                return owner_stop(*stopped)
         if prepared and prepared['method'] == 'clarify_open_incidents':
             result = clarify('منظورتان از «باز»، تیکت‌های «فعال» است؟ تعریف کسب‌وکاری «باز» هنوز تأیید نشده و شمارش اجرا نشد. برای شمارش وضعیت ثبت‌شدهٔ فعال بپرسید «چند تیکت فعال داریم؟».')
             result.meta.update(source_type='structured_request', response_source='policy', route='CLARIFY',
@@ -3528,6 +3545,8 @@ class ChatService:
             result.meta['context_status'] = self._commit_conversation_context(
                 session_id, result, turn_version, source_snapshot=snapshot)
             return result
+        if owner_scope:
+            return owner_stop('provider_payload_unverified',PAYLOAD_MESSAGE)
         event(rid, 'sql_agent_dispatch', selected_route='SQL_AGENT')
         if context_before.pop('semantic_pending',None) is not None:
             self._sessions.commit_context(session_id,context_before,turn_version)
