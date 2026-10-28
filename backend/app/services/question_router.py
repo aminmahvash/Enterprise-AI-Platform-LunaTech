@@ -1569,13 +1569,13 @@ class QuestionRouter:
                       'چقدر چه تا کل همه تمام را رو لطفا لطفاً داریم دارد هست هستند است '
                       'چیه چیست چطوره چطور چگونه چندتاست تاست وضعیت وضع وضعیتها وضعیتهای '
                       'کلی دلیل دلایل جزئیات به تفکیک بر اساس حسب جداگانه برای هر '
-                      'نمایش نشان بده بدهید دهید بگو کن کنید است؟ statecode statuscode').split())
+                      'نمایش نشان بده بدهید دهید بگو کن کنید فهرست لیست است؟ statecode statuscode').split())
         active = 'فعال' in words
         unverified_open = 'باز' in words
         if active or unverified_open:
             if active and unverified_open:
                 return None
-            if not set(words) & {'تعداد', 'شمارش', 'چند', 'چندتا', 'چقدر'}:
+            if active and not set(words) & {'تعداد', 'شمارش', 'چند', 'چندتا', 'چقدر'}:
                 return None
             if set(words) & {'تفکیک', 'هر', 'جداگانه'}:
                 return None
@@ -1589,11 +1589,12 @@ class QuestionRouter:
         if (reason and state) or ((active or unverified_open) and reason):
             return None
         if unverified_open:
-            # Observing the label "active" is not business approval that
-            # "open" means that state. This match authorizes clarification only.
-            return {'template_id': 'INCIDENT_OPEN_DEFINITION_CLARIFY',
-                    'domain': 'incident', 'method': 'clarify_open_incidents',
-                    'status_dimension': 'state', 'statuses': (), 'limit': 0}
+            # D1 explicitly defines open=StateCode0. The executor checks the
+            # current snapshot before using that owner-approved contract.
+            count = bool(set(words) & {'تعداد','شمارش','چند','چندتا','چقدر'})
+            return {'template_id': 'INCIDENT_OPEN_COUNT_SQL' if count else 'INCIDENT_OPEN_LIST_SQL',
+                    'domain':'incident','method':'count_open_incidents' if count else 'list_open_incidents',
+                    'status_dimension':'state','statuses':(),'limit':1 if count else 10}
         return {'template_id': 'INCIDENT_ACTIVE_COUNT_SQL' if active else 'INCIDENT_STATUS_SUMMARY_SQL',
                 'domain': 'incident', 'method': 'count_active_incidents' if active else 'incident_status_summary',
                 'status_dimension': 'reason' if reason else 'state' if state or active else 'default',

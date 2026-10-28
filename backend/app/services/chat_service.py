@@ -3447,7 +3447,7 @@ class ChatService:
             event(rid, 'response_source', source='policy', status='clarify')
             return result
         count_scope = (None if (semantic_request and semantic_request.entity) or prepared and (
-                       prepared.get('account_only') or prepared['method'] in ('incident_status_summary', 'count_active_incidents'))
+                       prepared.get('account_only') or prepared['method'] in ('incident_status_summary', 'count_active_incidents','count_open_incidents','list_open_incidents'))
                        else get_question_router().incident_count_scope(question, decision))
         if count_scope:
             role = count_scope['role']
@@ -3756,6 +3756,8 @@ class ChatService:
                           else f"تعداد {label}: {value}")
                 if match['method'] == 'count_active_incidents':
                     answer = f"بر اساس وضعیت کلی تیکت‌ها؛ تعداد تیکت‌های فعال در دامنهٔ مجاز: {value}. برچسب «فعال» از نگاشت فارسی معتبر خوانده شد."
+                elif match['method'] == 'count_open_incidents':
+                    answer = f"تعداد تیکت‌های باز در دامنهٔ مجاز: {value}؛ مطابق قرارداد مالک، StateCode=0 و شامل تمام دلایل وضعیت آن است."
             else:
                 rows = value
                 columns = list(rows[0]) if rows else []

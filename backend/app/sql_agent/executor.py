@@ -265,6 +265,27 @@ class CatalogIncidentSqlService(IncidentSqlService):
         return self._status_count(rows, meta), {**meta, 'status_column': column, 'active_status_code': active[0],
                                                'label_language_id': lang_id, 'data_reads': 2}
 
+    def count_open_incidents(self, start_date=None, end_date=None):
+        from app.sql_agent.pilot_contracts import incident_open_code
+        state=incident_open_code(self._snapshot)
+        _,qualified,columns=self._incident_status_contract('state')
+        clause,params=self._date_clause(columns,start_date,end_date)
+        rows,meta=self._execute(f'SELECT COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] '
+            f'FROM {qualified} WHERE [StateCode] = ?'+clause,[state,*params],'incident',1)
+        return self._status_count(rows,meta),{**meta,'open_status_code':state,'data_reads':1}
+
+    def list_open_incidents(self, limit=10, start_date=None, end_date=None):
+        from app.sql_agent.pilot_contracts import incident_open_code
+        state=incident_open_code(self._snapshot)
+        _,qualified,columns=self._mapping('incident')
+        clause,params=self._date_clause(columns,start_date,end_date)
+        limit=min(int(limit),self._settings.sql_agent_max_rows)
+        rows,meta=self._execute(f'SELECT TOP {limit} {self._select_list(columns)} FROM {qualified} '
+            f'WHERE [StateCode] = ?'+clause+
+            f' ORDER BY {self._qi(columns["created"])} DESC,{self._qi(columns["incident_id"])} DESC',
+            [state,*params],'incident',limit)
+        return rows,{**meta,'open_status_code':state,'data_reads':1}
+
     def incident_record(self, record_id, fields, *, ticket_number=None):
         """Existing record read by bound PK or exact business key; no owner JOIN.
 

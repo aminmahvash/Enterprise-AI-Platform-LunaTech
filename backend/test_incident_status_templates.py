@@ -114,22 +114,24 @@ class IncidentStatusTemplates(unittest.TestCase):
             if terminal: self.assertEqual(terminal['status'], 'done')
         self.assert_no_model()
 
-    def test_open_requires_business_definition_normal_and_sse_without_reads(self):
+    def test_owner_open_definition_uses_numeric_state_without_label_join(self):
         for stream in (False, True):
             for question in ('چند تیکت باز داریم؟', 'تعداد تیکت‌های باز',
                              'شمارش تیکت های باز را بگو'):
                 with self.subTest(stream=stream, question=question):
+                    self.calls.clear()
                     result, text, terminal = self.ask(stream, question)
-                    self.assertEqual(result['meta']['status'], 'clarify')
-                    self.assertEqual(result['meta']['reason'], 'open_definition_unverified')
-                    self.assertFalse(result['meta']['query_executed'])
-                    self.assertFalse((result.get('table') or {}).get('rows'))
-                    self.assertIn('تعریف کسب‌وکاری', text)
-                    self.assertIn('فعال', text)
+                    self.assertEqual(result['meta']['status'], 'done')
+                    self.assertTrue(result['meta']['query_executed'])
+                    self.assertEqual(result['table']['rows'],[{'total_count':2}])
+                    self.assertEqual(len(self.calls),1)
+                    self.assertEqual(self.calls[0][1],[0])
+                    self.assertIn('[StateCode] = ?',self.calls[0][0])
+                    self.assertNotIn('JOIN',self.calls[0][0])
+                    self.assertNotIn('StringMap',self.calls[0][0])
                     if terminal:
-                        self.assertEqual(terminal['status'], 'clarify')
+                        self.assertEqual(terminal['status'], 'done')
                         self.assertFalse(terminal.get('cancelled'))
-        self.assertEqual(self.calls, [])
         self.assert_no_model()
 
     def test_open_template_does_not_discard_other_conditions(self):

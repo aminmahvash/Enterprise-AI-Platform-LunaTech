@@ -169,6 +169,13 @@ def parse_request(question, snapshot):
     for start,end in sorted(consumed, reverse=True):
         status_text=status_text[:start]+' '*(end-start)+status_text[end:]
     matched = []
+    if key == 'incident' and contains(status_text, 'باز'):
+        from app.sql_agent.pilot_contracts import incident_open_code
+        from app.sql_agent.catalog import CatalogConfigError
+        try:
+            matched.append(Predicate('StateCode','in',(incident_open_code(snapshot),)))
+        except CatalogConfigError as exc:
+            return stop('status_unverified',str(exc),'status')
     for column, info in spec.get('option_values',{}).items():
         if column.lower() not in columns or info.get('status')!='observed_metadata_unambiguous':
             continue
