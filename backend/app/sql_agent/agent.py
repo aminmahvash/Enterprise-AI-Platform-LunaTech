@@ -261,6 +261,11 @@ class SqlAgent:
                 )
         except ModelServiceError as exc:
             if exc.code!='REQUEST_DEADLINE':run_log.add_llm_call()
+            if exc.code == 'MODEL_JSON_INVALID':
+                # Reuse the existing malformed-JSON correction slot. Both the
+                # first call and its one format retry return through the same
+                # ceiling; no SDK retry, extra repair or larger budget is added.
+                return None
             raise
         except (ProviderBusy, ProviderWaitTimeout, ProviderCancelled):
             raise

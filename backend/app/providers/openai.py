@@ -126,6 +126,19 @@ class OpenAIProvider(ModelProvider):
                 from app.sql_agent.trace import external_model_attempt
                 external_model_attempt(self.name,self._model)
                 response = client.post(url, headers=headers, json=payload)
+                if (response.status_code == 400 and
+                        (payload.get('response_format') or {}).get('type') == 'json_object'):
+                    # A structured generation rejection is not a transport or
+                    # quota failure. Preserve only its fixed class; never send
+                    # failed_generation, error text or provider internals back.
+                    try:
+                        body = response.json()
+                        error = body.get('error') if isinstance(body, dict) else None
+                    except ValueError:
+                        error = None
+                    if isinstance(error, dict) and error.get('code') == 'json_validate_failed':
+                        raise ModelServiceError('MODEL_JSON_INVALID',
+                            'ساختار JSON خروجی مدل معتبر نبود.', 400)
                 if response.status_code == 400 and "responses" in response.text.lower():
                     # Seamless support for OpenAI Responses API (e.g. gpt-5.6-sol on AgentRouter)
                     responses_url = url.replace("/chat/completions", "/responses")
