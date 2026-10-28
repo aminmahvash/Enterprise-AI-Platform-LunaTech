@@ -3295,7 +3295,7 @@ class ChatService:
             self._sessions.commit_context(session_id,context_before,turn_version)
         known_entities = entities(question,snapshot) if snapshot is not None else ()
         from app.sql_agent.trace import event, fingerprint
-        from app.services.question_router import reference_question_kind, _norm
+        from app.services.question_router import reference_question_kind, explicit_ticket_field_request, _norm
         context = _snapshot_context(self._sessions.get_conversation_context(session_id))
         reference = context.get('last_record') or {}
         event(rid, 'semantic_context', session_hash=fingerprint(session_id), input_hash=fingerprint(question),
@@ -3306,6 +3306,27 @@ class ChatService:
         logger.info("[CHAT] local_dispatch request_id=%s classifier_route=%s",
                     rid or "-", decision.route.value)
         requested_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
+        ticket_field = explicit_ticket_field_request(question)
+        if ticket_field:
+            if snapshot is None:
+                snapshot, blocked = self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
+                if blocked is not None:return blocked
+            if self._settings.sql_agent_max_rows < 2:
+                return ChatResult(answer='سقف خواندن فعلی برای احراز یکتایی شمارهٔ تیکت کافی نیست؛ هیچ پرس‌وجویی اجرا نشد.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
+                    meta={'status':'clarify','reason':'ticket_lookup_bound_insufficient','query_executed':False,'request_id':rid})
+            record_range = self._resolve_range(question,date_filter,session_id,turn_version,time_filter=time_filter)
+            if (not ticket_field['complete'] or record_range.start or record_range.empty
+                    or record_range.needs_clarification):
+                return ChatResult(answer='قیود اضافی یا فیلتر زمانی این درخواست تأیید نشده است؛ هیچ قیدی حذف و هیچ پرس‌وجویی اجرا نشد.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
+                    meta={'status':'clarify','reason':'ticket_field_scope_unverified','query_executed':False,'request_id':rid})
+            result = self._personal_record_followup(ticket_field['kind'],
+                {'entity':'incident','catalog_version':snapshot.catalog_version},snapshot,session_id,rid,
+                question=question,cancel_event=cancel_event,ticket_number=ticket_field['ticket'])
+            result.meta['conversation_context_commit'] = self._commit_conversation_context(
+                session_id,result,turn_version,source_snapshot=snapshot)
+            return result
         reference_kind = reference_question_kind(question)
         if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities
                 and not parse_request(question,snapshot).issue):
@@ -3464,7 +3485,8 @@ class ChatService:
             session_id, result, turn_version, source_snapshot=snapshot)
         return result
 
-    def _personal_record_followup(self, kind, reference, snapshot, session_id, rid, *, question='', cancel_event=None):
+    def _personal_record_followup(self, kind, reference, snapshot, session_id, rid, *, question='', cancel_event=None,
+                                  ticket_number=None):
         """No text-history identity, unscoped SQL or guessed reply relationship."""
         from app.sql_agent.trace import event, fingerprint
         from app.sql_agent.catalog import require_pilot_data_access
@@ -3475,13 +3497,13 @@ class ChatService:
                 'query_executed':False,'request_id':rid,'llm_calls':0,'data_reads':0}
         source = snapshot.sources.get(reference.get('entity'))
         record_id = normalize_canonical_guid(reference.get('id')) if reference.get('id') else None
-        if not record_id or reference.get('entity') != 'incident':
+        if not (record_id or ticket_number) or reference.get('entity') != 'incident':
             reason, answer = 'reference_missing', 'تیکت مرجع مشخص نیست؛ ابتدا یک تیکت مشخص را نمایش دهید یا شناسهٔ آن را بیان کنید.'
         elif (source is None or source.get('id_column') not in source['columns']
                 or reference.get('catalog_version') != snapshot.catalog_version):
             reason, answer = 'reference_not_authorized', 'منبع یا ستون شناسهٔ تیکت مرجع در دامنهٔ مجاز این درخواست فعال نیست؛ هیچ رکوردی خوانده نشد.'
         else:
-            meta.update(reference_entity='incident', reference_hash=fingerprint(record_id),
+            meta.update(reference_entity='incident', reference_hash=fingerprint(record_id or ticket_number),
                         reference_request_id=reference.get('source_request_id'))
             if kind == 'reply_guidance':
                 reason, answer = 'reply_guidance_unavailable', 'در این اجرای محدود، پیشنهاد خودکار پاسخ یا راه‌حل از دادهٔ تیکت پشتیبانی نمی‌شود؛ از عنوان یا کد وضعیت راه‌حل حدس نمی‌زنم. دادهٔ تیکت به مدل ارسال نمی‌شود. می‌توانید شرح ثبت‌شده یا وضعیت همین تیکت را بخواهید.'
@@ -3516,10 +3538,18 @@ class ChatService:
                         if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
                         service = CatalogIncidentSqlService(self._settings,snapshot,self._sql_agent()._executor,rid,
                             cancel_event=cancel_event)
-                        rows, details = service.incident_record(record_id,selected)
+                        rows, details = service.incident_record(record_id,selected,ticket_number=ticket_number)
                         if self._cancel_requested(cancel_event): return self._cancelled_result(session_id,rid)
                         # Guard again before publishing after an awaited read.
                         require_pilot_data_access(snapshot)
+                        if ticket_number is not None and len(rows)>1:
+                            answer = 'این شماره به بیش از یک تیکت مربوط است؛ شناسهٔ یکتای تیکت را مشخص کنید. هیچ رکوردی به‌جای دیگری انتخاب نشد.'
+                            meta.update(details,status='clarify',reason='ticket_number_ambiguous',row_count=0,
+                                source_type='prepared_sql',data_reads=1)
+                            self._sessions.append(session_id,'user',question)
+                            self._sessions.append(session_id,'assistant',answer,meta={'status':'clarify','source_type':'prepared_sql'})
+                            return ChatResult(answer=answer,kind='clarification',sources=[],session_id=session_id,
+                                meta=meta,provider='system',model='template')
                         reason = 'reference_read' if rows else 'reference_not_found'
                         lines, value_labels, label_context = [], {}, []
                         label_complete = True
@@ -3565,6 +3595,9 @@ class ChatService:
                         meta.update(details,source_type='prepared_sql',response_source='prepared_sql',
                             template_id='INCIDENT_REFERENCE_'+kind.upper(),status='done',intent='DATA',
                             row_count=len(rows),data_reads=1+metadata_reads,observed_at=observed,reason=reason)
+                        if ticket_number is not None:
+                            meta.update(entity='incident',answer_type='list',
+                                context_projection={c:c for c in rows[0]} if rows else {})
                         if kind=='status':
                             meta.update(label_resolution='complete' if label_complete else 'partial',
                                 label_language_id=source.get('option_values',{}).get('StateCode',{}).get('language_id'),

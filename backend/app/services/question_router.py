@@ -211,6 +211,22 @@ _DEFINITION_BLOCKERS = (
 )
 
 
+def explicit_ticket_field_request(question):
+    """Closed grammar for existing ticket-field reads; retain the original key.
+
+    A recognized prefix with extra constraints is deliberately incomplete,
+    never permission to drop those constraints and read the current record.
+    """
+    from app.core.text_normalization import original_span
+    q = _norm(question)
+    match = re.match(r'(وضعیت|مالک|مسئول)\s+(?:تیکت|کیس|incident)\s+'
+        r'(?P<ticket>(?:cas|tkt)-[a-z0-9]+(?:-[a-z0-9]+)*)(?P<tail>.*)$',q)
+    if not match:return None
+    complete = re.fullmatch(r'\s*(?:(?:را|رو)\s+)?(?:چیست|چیه|کیست|کیه|بگو|نشان بده|نمایش بده)?[؟?!.،, ]*',match['tail']) is not None
+    return {'kind':'status' if match[1]=='وضعیت' else 'owner',
+        'ticket':original_span(question,*match.span('ticket')),'complete':complete}
+
+
 def reference_question_kind(question: str) -> str | None:
     """Recognize record anaphora; identity must come from server context."""
     q = _norm(question)
@@ -2879,7 +2895,7 @@ class QuestionRouter:
         # data ask owned by the SQL routes, and a short verbose fragment
         # («به صورت کامل توضیح بده») is a re-render/slot-fill request -- never
         # a fresh general-knowledge answer.
-        crm_words = ["تیکت", "فرصت", "سرنخ", "مشتری", "فاکتور", "تماس", "لید", "اینسیدنت", "رکورد", "جدول", "case", "اشخاص", "شخص", "مخاطب", "حساب"]
+        crm_words = ["تیکت", "فرصت", "سرنخ", "مشتری", "شرکت", "فاکتور", "تماس", "لید", "اینسیدنت", "رکورد", "جدول", "case", "اشخاص", "شخص", "مخاطب", "حساب"]
         domain_words = ("پروژه", "سیستم", "گزارش", "اپلیکیشن", "نرم افزار", "پایگاه داده", "داشبورد")
         _short_verbose = bool(_VERBOSE_MARKER_RE.search(q)) and len(q.split()) <= _FOLLOWUP_MAX_WORDS
         if (

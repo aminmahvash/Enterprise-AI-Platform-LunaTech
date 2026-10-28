@@ -265,18 +265,29 @@ class CatalogIncidentSqlService(IncidentSqlService):
         return self._status_count(rows, meta), {**meta, 'status_column': column, 'active_status_code': active[0],
                                                'label_language_id': lang_id, 'data_reads': 2}
 
-    def incident_record(self, record_id, fields):
-        """One authorized incident, bound by its canonical PK; no owner JOIN."""
+    def incident_record(self, record_id, fields, *, ticket_number=None):
+        """Existing record read by bound PK or exact business key; no owner JOIN.
+
+        A business key admits two rows solely to detect ambiguity; the service
+        must clarify instead of publishing either row when it is not unique.
+        """
         from app.services.incident_sql import normalize_canonical_guid
         from app.sql_agent.catalog import CatalogConfigError
         spec = self._snapshot.sources.get('incident', {})
         record_id = normalize_canonical_guid(record_id)
-        if not record_id or not spec.get('id_column') or any(c not in spec['columns'] for c in fields):
+        if not spec.get('id_column') or any(c not in spec['columns'] for c in fields):
             raise CatalogConfigError('ستون یا شناسهٔ مرجع در دامنهٔ فعال نیست.')
+        key, value, bound = spec['id_column'], record_id, 1
+        if ticket_number is not None:
+            if ('TicketNumber' not in spec['columns'] or not isinstance(ticket_number,str)
+                    or not 0 < len(ticket_number) <= 200 or self._settings.sql_agent_max_rows < 2):
+                raise CatalogConfigError('شمارهٔ تیکت در دامنهٔ فعال معتبر نیست.')
+            key, value, bound = 'TicketNumber', ticket_number, 2
+        if not value:raise CatalogConfigError('شناسهٔ مرجع معتبر نیست.')
         _, qualified, _ = self._mapping('incident')
-        projection = ', '.join(self._qi(c) for c in dict.fromkeys((spec['id_column'], *fields)))
-        return self._execute(f'SELECT TOP 1 {projection} FROM {qualified} WHERE {self._qi(spec["id_column"])} = ?',
-                             [record_id], 'incident', 1)
+        projection = ', '.join(self._qi(c) for c in dict.fromkeys((spec['id_column'], key, *fields)))
+        return self._execute(f'SELECT TOP {bound} {projection} FROM {qualified} WHERE {self._qi(key)} = ? '
+                             f'ORDER BY {self._qi(spec["id_column"])}', [value], 'incident', bound)
 
     def latest_customer_incident(self, name, start_date=None, end_date=None):
         """Resolve both approved customer kinds before a bound latest read.
