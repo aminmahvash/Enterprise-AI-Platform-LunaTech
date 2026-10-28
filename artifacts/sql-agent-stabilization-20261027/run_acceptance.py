@@ -155,6 +155,9 @@ new = dict(base, file=filename, argv=list(base['argv']))
 new['argv'][-1] = new['argv'][-1].replace(base['file'], filename)
 records.append(new)
 selection = sys.argv[2:]
+new = dict(base, file='test_sql_agent_owner_final_contract.py', argv=list(base['argv']))
+new['argv'][-1] = new['argv'][-1].replace(base['file'], new['file'])
+records.append(new)
 if selection:
     assert set(selection) <= {r['file'] for r in records}
     records = [r for r in records if r['file'] in selection]

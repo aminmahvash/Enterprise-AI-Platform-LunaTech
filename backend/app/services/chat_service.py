@@ -3348,13 +3348,17 @@ class ChatService:
         logger.info("[CHAT] local_dispatch request_id=%s classifier_route=%s",
                     rid or "-", decision.route.value)
         requested_model = str(model_override or getattr(self._settings, 'ollama_model', ''))
-        from app.sql_agent.owner_scope import owner_scope_active, request_stop, PAYLOAD_MESSAGE
+        from app.sql_agent.owner_scope import owner_scope_active, request_stop, temporal_stop, PAYLOAD_MESSAGE
         owner_scope=owner_scope_active(principal)
         def owner_stop(reason,message):
             return self._defer_policy_history(ChatResult(answer=message,kind='clarification',sources=[],
                 session_id=session_id,provider='system',model='',meta={'source_type':'owner_scope',
                 'status':'unsupported','reason':reason,'query_executed':False,'request_id':rid,
                 'llm_calls':0,'data_reads':0,'sql_agent_invoked':False}))
+        if owner_scope:
+            temporal_rejection = temporal_stop(question, date_filter, time_filter)
+            if temporal_rejection:
+                return owner_stop(*temporal_rejection)
         ticket_field = explicit_ticket_field_request(question)
         if ticket_field:
             if snapshot is None:
