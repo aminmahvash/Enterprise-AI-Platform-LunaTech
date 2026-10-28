@@ -14,6 +14,8 @@ def answer_amount(question, reference, snapshot, settings, executor, request_id,
     q=normalize_text(question)
     if not re.search(r'(?<!\w)مبلغ(?!\w)',q):return None
     if not ('فرصت' in q or reference.get('entity')=='opportunity'):return None
+    if re.search(r'(?<!\w)(?:بیش|بیشتر|کمتر|حداقل|حداکثر)(?!\w)|[<>]',q):
+        return None  # Existing financial predicates retain semantic/AST validation.
     if any(re.search(r'(?<!\w)'+w+r'(?!\w)',q) for w in ('جمع','مجموع','میانگین','sum','avg')):
         return None  # Existing aggregation/currency guards retain their scope.
     meta=dict(source_type='record_amount',response_source='record_amount',entity='opportunity',
