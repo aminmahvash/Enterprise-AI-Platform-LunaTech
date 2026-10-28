@@ -14,7 +14,11 @@ class MissingRecordScope(support.OfflineFixture, unittest.TestCase):
                     self.assertEqual(result['meta']['status'],'clarify',result)
                     self.assertFalse(result['meta']['query_executed'])
                     self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
-                    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+                    history = self.service._sessions.get(result['session_id'])
+                    self.assertEqual([item['role'] for item in history], ['user', 'assistant'])
+                    self.assertEqual(history[0]['content'], question)
+                    self.assertEqual(history[1]['content'], answer)
+                    self.assertEqual(history[1]['meta']['status'], 'clarify')
                     if events:self.assertEqual(events[-1]['status'],'clarify')
 
     def test_plural_explicit_record_and_distribution_requests_are_not_bare_references(self):

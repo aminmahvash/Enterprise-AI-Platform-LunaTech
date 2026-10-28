@@ -32,7 +32,11 @@ class QuotedDateFinding(support.OfflineFixture, unittest.TestCase):
                         self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
                         self.assertEqual(result['meta']['status'],'clarify')
                         self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
-                        self.assertEqual(self.service._sessions.get(result['session_id']),[])
+                        history = self.service._sessions.get(result['session_id'])
+                        self.assertEqual([item['role'] for item in history], ['user', 'assistant'])
+                        self.assertEqual(history[0]['content'], noun+' '+left+'دیروز'+right+' را نشان بده')
+                        self.assertEqual(history[1]['content'], answer)
+                        self.assertEqual(history[1]['meta']['status'], 'clarify')
                         if stream:self.assertEqual(events[-1]['status'],'clarify')
                         if baseline is None:baseline=answer
                         self.assertEqual(answer,baseline)

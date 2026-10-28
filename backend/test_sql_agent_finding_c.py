@@ -72,7 +72,14 @@ class CountShapeFinding(support.OfflineFixture, unittest.TestCase):
                     self.assertIn(result['meta']['status'], ('clarify', 'validation_rejected'), result)
                     self.assertEqual(self.provider.generate.call_count, models)
                     self.executor.execute.assert_not_called()
-                    self.assertEqual(self.service._sessions.get(result['session_id']), [])
+                    history = self.service._sessions.get(result['session_id'])
+                    if models == 0:
+                        self.assertEqual([item['role'] for item in history], ['user', 'assistant'])
+                        self.assertEqual(history[0]['content'], question)
+                        self.assertEqual(history[1]['content'], answer)
+                        self.assertEqual(history[1]['meta']['status'], 'clarify')
+                    else:
+                        self.assertEqual(history, [])
                     if events:self.assertEqual(events[-1]['status'], result['meta']['status'])
 
     def test_repair_cannot_change_total_into_groups(self):
