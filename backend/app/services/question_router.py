@@ -1634,7 +1634,7 @@ class QuestionRouter:
         return None
 
     def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False,
-                       account_customer: bool = False) -> dict | None:
+                       account_customer: bool = False, owner_open: bool = False) -> dict | None:
         """Admit existing whole-source tools only when every word is covered.
 
         Unknown conditions/order/aggregation stay intact on the SQL-agent path;
@@ -1644,9 +1644,9 @@ class QuestionRouter:
         company = self._match_incident_company(question) if account_customer else None
         if company is not None:
             return company
-        if status_templates:
+        if status_templates or owner_open:
             status = self._match_incident_status(question)
-            if status is not None:
+            if status is not None and (status_templates or status['method'] in ('count_open_incidents','list_open_incidents')):
                 return status
         scope = self.incident_count_scope(question, decision)
         if scope and scope['role']=='customer' and scope['eligible']:

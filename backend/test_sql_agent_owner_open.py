@@ -9,7 +9,8 @@ from app.sql_agent.semantic_request import parse_request
 class OwnerOpen(unittest.TestCase):
     def setUp(self):
         company.OwnerCompany.setUp(self)
-        self.settings.pilot_incident_status_templates=True
+        self.settings.pilot_incident_status_templates=False
+        self.principal.auth_source='explicit_owner_single_operator'
     ask=company.OwnerCompany.ask
     execute=company.OwnerCompany.execute
 

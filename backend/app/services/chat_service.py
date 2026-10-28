@@ -3434,7 +3434,7 @@ class ChatService:
         from app.services.question_router import _norm
         prepared = get_question_router().match_prepared(question, decision,
             status_templates=getattr(self._settings, 'pilot_incident_status_templates', False),
-            account_customer=any(r['name']=='incident_customer_account' for r in snapshot.relationships))
+            account_customer=any(r['name']=='incident_customer_account' for r in snapshot.relationships),owner_open=owner_scope)
         event(rid, 'template_match' if prepared else 'template_miss',
               template_id=prepared['template_id'] if prepared else None,
               selected_route=decision.route.value, input_hash=fingerprint(question), normalized_hash=fingerprint(_norm(question)))
