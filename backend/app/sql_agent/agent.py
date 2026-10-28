@@ -215,8 +215,7 @@ class SqlAgent:
         # grants no payload exception; structured request constraints carry
         # supported follow-ups, never a free-form conversation transcript.
         history_text = 'ندارد'
-        system = prompts.build_system_prompt(today_g, today_j, history_text, snapshot=snapshot,
-            source_keys=prompts.request_source_keys(question, semantic_request, snapshot))
+        system = prompts.build_system_prompt(today_g, today_j, history_text, snapshot=snapshot)
         system += self._text_filter_prompt(text_filters)
         system += self._grouping_prompt(grouping)
         if semantic_request is not None:
@@ -301,8 +300,7 @@ class SqlAgent:
                      cancel_event=None, *, snapshot, text_filters=(), grouping=(), semantic_request=None) -> dict[str, Any] | None:
         prompt = prompts.build_repair_prompt(sql_text, error)
         today_g, today_j = _today_context()
-        system = prompts.build_system_prompt(today_g, today_j, "ندارد", snapshot=snapshot,
-            source_keys=prompts.request_source_keys(run_log.question, semantic_request, snapshot))
+        system = prompts.build_system_prompt(today_g, today_j, "ندارد", snapshot=snapshot)
         system += self._text_filter_prompt(text_filters)
         system += self._grouping_prompt(grouping)
         if semantic_request is not None:
