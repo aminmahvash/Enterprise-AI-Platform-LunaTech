@@ -30,7 +30,8 @@ def answer_amount(question, reference, snapshot, settings, executor, request_id,
         return reply('مبلغ برآوردی را می‌خواهید یا مبلغ واقعی؟ هیچ فیلدی به‌طور پیش‌فرض انتخاب نشد.','amount_field_ambiguous')
     field='EstimatedValue' if estimated else 'ActualValue'
     spec=snapshot.sources.get('opportunity',{})
-    if field not in spec.get('columns',()):
+    if (field not in spec.get('columns',()) or
+            field not in spec.get('semantic',{}).get('amount_columns',{})):
         return reply('فیلد مبلغ درخواستی در منابع مجاز فعلی موجود نیست؛ مبلغ برآوردی یا پایه جایگزین نشد.',
                      'amount_column_unavailable','unsupported')
     ids=GUID.findall(q)

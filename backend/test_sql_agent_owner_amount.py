@@ -65,6 +65,8 @@ class OwnerAmount(support.OfflineFixture, unittest.TestCase):
     def test_actual_field_in_explicit_offline_allowlist_is_not_replaced_by_estimate(self):
         snapshot=catalog.get_active_sources();sources={k:dict(v) for k,v in snapshot.sources.items()}
         sources['opportunity']['columns']=tuple(sources['opportunity']['columns'])+('ActualValue',)
+        sources['opportunity']['semantic']=dict(sources['opportunity']['semantic'],amount_columns={
+            **sources['opportunity']['semantic']['amount_columns'],'ActualValue':{'currency_basis':'unconfirmed'}})
         self.reset_spies()
         self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(True,['OpportunityId','ActualValue'],
             [{'OpportunityId':RECORD,'ActualValue':'12.3400'}],False,'',1)
@@ -74,6 +76,16 @@ class OwnerAmount(support.OfflineFixture, unittest.TestCase):
         self.assertEqual(r['table']['rows'][0]['ActualValue'],'12.3400')
         self.assertNotIn('EstimatedValue',self.executor.execute.call_args.args[0])
         self.provider.generate.assert_not_called()
+
+    def test_allowlisted_but_undeclared_amount_field_still_stops(self):
+        snapshot=catalog.get_active_sources();sources={k:dict(v) for k,v in snapshot.sources.items()}
+        sources['opportunity']['columns']=tuple(sources['opportunity']['columns'])+('ActualValue',)
+        self.reset_spies()
+        with patch.object(catalog,'get_active_sources',return_value=replace(snapshot,sources=sources)):
+            r,a,e=self.visible(self.question('واقعی'),False)
+        self.assertEqual(r['meta']['status'],'unsupported',r)
+        self.assertEqual(r['meta']['reason'],'amount_column_unavailable')
+        self.executor.execute.assert_not_called();self.provider.generate.assert_not_called()
 
     def test_execution_failure_empty_result_and_float_are_not_conflated(self):
         cases=((ExecutionResult(False,[],[],False,'synthetic failure',1),'execution_failed'),
