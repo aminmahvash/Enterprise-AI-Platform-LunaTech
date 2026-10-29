@@ -108,7 +108,7 @@ def with_approved_contracts(snapshot):
     contracts = getattr(grant, 'approved_contracts', ())
     if not contracts:return snapshot
     require_pilot_data_access(snapshot)
-    allowed={'incident_customer_account','standalone_annotation','standalone_activitypointer'}
+    allowed={'incident_customer_account','standalone_annotation','standalone_activitypointer','lead_qualifying_opportunity_link'}
     if not set(contracts)<=allowed:
         raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
     from dataclasses import replace

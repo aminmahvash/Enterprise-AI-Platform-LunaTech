@@ -176,7 +176,7 @@ records.append(new)
 new = dict(base, file='test_sql_agent_owner_final_contract.py', argv=list(base['argv']))
 new['argv'][-1] = new['argv'][-1].replace(base['file'], new['file'])
 records.append(new)
-for filename in ('test_sql_agent_role_continuation.py','test_sql_agent_owner_model_choices.py'):
+for filename in ('test_sql_agent_role_continuation.py','test_sql_agent_owner_model_choices.py','test_sql_agent_linked_leads.py'):
     new=dict(base,file=filename,argv=list(base['argv']))
     new['argv'][-1]=new['argv'][-1].replace(base['file'],filename)
     records.append(new)

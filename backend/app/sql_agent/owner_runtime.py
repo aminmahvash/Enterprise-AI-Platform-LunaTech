@@ -157,7 +157,7 @@ def build_runtime(port=18001):
     snapshot=get_active_sources()
     grant=PersonalSqlGrant('LunaGroup_MSCRM',snapshot.catalog_version,
         tuple((f"{s['schema']}.{s['physical_name']}",tuple(s['columns'])) for s in snapshot.sources.values()),
-        expiry,approved_contracts=('incident_customer_account','standalone_annotation','standalone_activitypointer'))
+        expiry,approved_contracts=('incident_customer_account','standalone_annotation','standalone_activitypointer','lead_qualifying_opportunity_link'))
     @dataclass(frozen=True)
     class LocalOwner(Principal):
         sql_grant: object = None

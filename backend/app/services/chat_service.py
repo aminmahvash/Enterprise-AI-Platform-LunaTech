@@ -3477,11 +3477,14 @@ class ChatService:
                 original_role=original_span(question,a,b)
                 if original_role:question=question.replace(original_role,'شرکت',1)
             try:
-                owned=answer_owner(question,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+                from app.sql_agent.linked_leads import answer_linked_leads
+                owned=answer_linked_leads(question,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+                if owned is None:
+                    owned=answer_owner(question,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
             except PreparedReadCancelled:
                 return self._cancelled_result(session_id,rid)
             except Exception:
-                owned=dict(answer='خواندن تیکت‌های مالک انجام نشد؛ خطای اعتبارسنجی، اتصال یا مهلت اجرا رخ داد.',
+                owned=dict(answer='خواندن اطلاعات CRM انجام نشد؛ خطای اعتبارسنجی، اتصال یا مهلت اجرا رخ داد.',
                     kind='prepared_sql_unavailable',sources=[],provider='system',model='',
                     meta={'status':'execution_failed','source_type':'prepared_sql','query_executed':False,'request_id':rid})
             if owned is not None:
