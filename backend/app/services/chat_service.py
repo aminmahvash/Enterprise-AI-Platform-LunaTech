@@ -3324,8 +3324,10 @@ class ChatService:
         # The authorized catalog, not the ticket-only classifier vocabulary,
         # decides whether a clear CRM question can use the generic pipeline.
         from app.sql_agent.semantic_request import entities, parse_request
+        context_before = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        pending = context_before.get('semantic_pending') or {}
         snapshot = None
-        if decision.route is not QuestionRoute.GENERAL or re.search(r'(?:چیست|چیه|یعنی چه|یعنی چی|توضیح بده)[؟?!.،, ]*$',question):
+        if pending or decision.route is not QuestionRoute.GENERAL or re.search(r'(?:چیست|چیه|یعنی چه|یعنی چی|توضیح بده)[؟?!.،, ]*$',question):
             snapshot, blocked = self._sql_agent_sources(session_id, rid, access_grant=principal.sql_grant)
             if blocked is not None:
                 return blocked
@@ -3337,11 +3339,17 @@ class ChatService:
         pending = context_before.get('semantic_pending') or {}
         from app.sql_agent.semantic_request import norm
         reply = norm(question).strip(' ؟?')
+        if not pending and reply in ('مالک','مشتری','مسئول','نام رکورد'):
+            return self._defer_policy_history(ChatResult(answer='لطفاً سؤال کامل و نام موردنظر را بنویسید؛ سؤال نام‌داری برای ادامه در این گفتگو ندارم.',
+                kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                meta={'status':'clarify','reason':'role_without_question','query_executed':False,'llm_calls':0,'data_reads':0,'request_id':rid}))
         continuation = None
         if snapshot is not None and pending.get('catalog_version') == snapshot.catalog_version:
             if pending.get('slot') == 'role' and reply in ('مالک','مشتری','مسئول','نام رکورد'):
-                continuation = (pending['question'] + '؛ نقش نام: ' + reply if reply != 'نام رکورد'
-                    else pending['question'].replace(pending['name'], 'با نام «'+pending['name']+'»'))
+                name=pending.get('name','')
+                if name and pending['question'].count(name)==1:
+                    role='شرکت' if reply=='مشتری' else 'با نام' if reply=='نام رکورد' else reply
+                    continuation=pending['question'].replace(name,role+' «'+name+'»',1)
             elif pending.get('slot') == 'dimension' and reply in ('statecode','statuscode','prioritycode'):
                 continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+reply,pending['question'])
             elif pending.get('slot') == 'status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):
@@ -3454,6 +3462,28 @@ class ChatService:
         if reference_kind is not None:
             return self._personal_record_followup(reference_kind, reference, snapshot, session_id, rid,
                                                   question=question, cancel_event=cancel_event)
+        if owner_scope and getattr(principal,'catalog_questions',False):
+            from app.sql_agent.local_role_read import incident_role,answer_owner
+            from app.core.text_normalization import original_span
+            scope=incident_role(question)
+            if scope and scope['role']=='مشتری':
+                a,b=scope['role_span']
+                original_role=original_span(question,a,b)
+                if original_role:question=question.replace(original_role,'شرکت',1)
+            try:
+                owned=answer_owner(question,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+            except PreparedReadCancelled:
+                return self._cancelled_result(session_id,rid)
+            except Exception:
+                owned=dict(answer='خواندن تیکت‌های مالک انجام نشد؛ خطای اعتبارسنجی، اتصال یا مهلت اجرا رخ داد.',
+                    kind='prepared_sql_unavailable',sources=[],provider='system',model='',
+                    meta={'status':'execution_failed','source_type':'prepared_sql','query_executed':False,'request_id':rid})
+            if owned is not None:
+                result=ChatResult(session_id=session_id,**owned)
+                result._policy_history_pending=True
+                context_before.pop('semantic_pending',None)
+                self._sessions.commit_context(session_id,context_before,turn_version)
+                return result
         from app.sql_agent.trace import event, fingerprint
         from app.services.question_router import _norm
         prepared = get_question_router().match_prepared(question, decision,
@@ -3481,6 +3511,8 @@ class ChatService:
                 context_before['semantic_pending'] = dict(question=question,slot=semantic_request.slot,
                     name=semantic_request.unresolved_name,entity=semantic_request.entity,
                     catalog_version=snapshot.catalog_version,source_request_id=rid)
+                if semantic_request.slot=='role':
+                    result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
             self._sessions.commit_context(session_id,context_before,turn_version)
             return result
         from app.services.timefilter import has_temporal_filter

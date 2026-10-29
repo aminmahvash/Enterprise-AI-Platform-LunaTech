@@ -51,3 +51,15 @@ test('long CRM text can be expanded safely and null is readable', () => {
   assert.doesNotMatch(html, /<img src=x/)
   assert.match(html, /&lt;img/)
 })
+
+test('only the current clarification offers bounded role choices', () => {
+  const message={role:'assistant',status:'done',content:'نقش نام؟',meta:{status:'clarify',clarification_options:['مشتری','مالک','نام رکورد','UNTRUSTED_CHOICE']}}
+  const props={selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all'}
+  const html=render('ChatPanel.jsx',{...props,messages:[message]})
+  assert.match(html,/aria-label="انتخاب نقش نام"/)
+  assert.match(html,/>مشتری<\/button>/)
+  assert.match(html,/>مالک<\/button>/)
+  assert.doesNotMatch(html,/UNTRUSTED_CHOICE/)
+  const old=render('ChatPanel.jsx',{...props,messages:[message,{role:'user',content:'موضوع دیگر'}]})
+  assert.doesNotMatch(old,/aria-label="انتخاب نقش نام"/)
+})

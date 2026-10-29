@@ -298,6 +298,14 @@ export default function ChatPanel({
               </div>
               {showResultTable(m) && <DataTable table={m.table} />}
               {resultRowSummary(m) && <div className="usage">{resultRowSummary(m)}</div>}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
+                <div className="clarification-options" aria-label="انتخاب نقش نام">
+                  {m.meta.clarification_options.filter(v => ['مشتری','مالک','نام رکورد'].includes(v)).map(value => (
+                    <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                      onClick={() => submit(value)}>{value}</button>
+                  ))}
+                </div>
+              )}
               {status === STATUS.STREAMING && (
                 <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
               )}
@@ -319,7 +327,7 @@ export default function ChatPanel({
                       className={`answer-model answer-model-${badge.type}`}
                       title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
                     >
-                      {badge.text}
+                      {m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed ? 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل' : badge.text}
                     </span>
                   )}
                   {requested && badge.type === 'model' && requested !== badge.text && (
