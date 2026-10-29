@@ -185,6 +185,7 @@ def parse_request(question, snapshot):
         from app.sql_agent.catalog import CatalogConfigError
         try:
             matched.append(Predicate('StateCode','in',(incident_open_code(snapshot),)))
+            consumed.extend(m.span() for m in re.finditer(r'(?<!\w)باز(?!\w)',status_text))
         except CatalogConfigError as exc:
             return stop('status_unverified',str(exc),'status')
     for column, info in spec.get('option_values',{}).items():
@@ -212,7 +213,7 @@ def parse_request(question, snapshot):
         by_column = {}
         for item in matched:
             by_column.setdefault(item.column,set()).update(item.values)
-        if len(by_column)>1:
+        if {'StateCode','StatusCode'}.issubset(by_column):
             return stop('status_ambiguous','برچسب وضعیت به چند ستون مربوط است؛ ستون وضعیت را صریح مشخص کنید.','status')
         predicates.extend(Predicate(c,'in',tuple(sorted(v))) for c,v in by_column.items())
     elif (not re.search(r'\b(?:statecode|statuscode)\s*=\s*\d+',q)

@@ -215,5 +215,34 @@ class CatalogQuestions(old.support.OfflineFixture,unittest.TestCase):
             self.assertEqual(result['meta'].get('label_language_id'),1065)
             self.provider.generate.assert_not_called()
 
+    def test_open_plus_priority_is_a_conjunction_not_status_ambiguity(self):
+        import sqlite3,sqlglot
+        def execute(sql,params=None):
+            with sqlite3.connect(':memory:') as db:
+                db.execute("ATTACH DATABASE ':memory:' AS dbo")
+                db.execute('CREATE TABLE dbo.Incident (IncidentId INTEGER,StateCode INTEGER,PriorityCode INTEGER)')
+                db.executemany('INSERT INTO dbo.Incident VALUES (?,?,?)',[(1,0,1),(2,0,2),(3,1,1)])
+                cur=db.execute(sqlglot.parse_one(sql,read='tsql').sql(dialect='sqlite'),params or [])
+                columns=[c[0] for c in cur.description]
+                return ExecutionResult(True,columns,[dict(zip(columns,row)) for row in cur.fetchall()],False,'',1)
+        for q in ('چند تیکت باز با اولویت بالا داریم؟','چند تیکت فعال با اولویت بالا داریم؟'):
+            for stream in (False,True):
+                with self.subTest(question=q,stream=stream):
+                    self.reset_spies(['SELECT COUNT(*) AS n FROM dbo.Incident WHERE StateCode=0 AND PriorityCode=1'])
+                    self.executor.execute.side_effect=execute
+                    result,answer,events=self.visible(q,stream)
+                    self.assertEqual(result['meta']['status'],'done',result)
+                    self.assertEqual(result['table']['rows'],[{'n':1}])
+                    self.assertEqual(self.provider.generate.call_count,1)
+                    self.assertEqual(self.executor.execute.call_count,1)
+
+    def test_model_cannot_drop_either_open_or_priority_from_compound_filter(self):
+        for where in ('StateCode=0','PriorityCode=1'):
+            for stream in (False,True):
+                self.reset_spies(['SELECT COUNT(*) AS n FROM dbo.Incident WHERE '+where])
+                result,answer,events=self.visible('چند تیکت باز با اولویت بالا داریم؟',stream)
+                self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                self.provider.generate.assert_called_once();self.executor.execute.assert_not_called()
+
 
 if __name__=='__main__':unittest.main()
