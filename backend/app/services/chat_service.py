@@ -3548,7 +3548,12 @@ class ChatService:
             result.meta['context_status'] = self._commit_conversation_context(
                 session_id, result, turn_version, source_snapshot=snapshot)
             return result
-        if owner_scope:
+        from app.sql_agent.owner_scope import public_sql_question
+        if owner_scope and not public_sql_question(principal, question):
+            if getattr(principal,'auth_source','')=='local_owner_session':
+                return owner_stop('local_public_question_required',
+                    'ارسال به مدل در این پایلوت فقط برای پرسش‌های عمومی آزمایشیِ نمونه مجاز است؛ '
+                    'از نمونهٔ «تعداد تیکتهای باز به تفکیک StateCode» استفاده کنید. هیچ مدل یا پرس‌وجویی اجرا نشد.')
             return owner_stop('provider_payload_unverified',PAYLOAD_MESSAGE)
         event(rid, 'sql_agent_dispatch', selected_route='SQL_AGENT')
         if context_before.pop('semantic_pending',None) is not None:

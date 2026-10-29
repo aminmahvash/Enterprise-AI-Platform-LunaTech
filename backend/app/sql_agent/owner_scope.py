@@ -9,6 +9,24 @@ def owner_scope_active(principal):
                 'explicit_owner_single_operator','local_vite_capability','explicit_loopback_entrypoint','local_owner_session'))
 
 
+PUBLIC_SQL_QUESTIONS = tuple(q+suffix for q in (
+    'تعداد تیکتهای باز به تفکیک StateCode', 'تعداد تیکت‌های باز به تفکیک StateCode',
+    'تیکتهای باز را به تفکیک StatusCode بشمار', 'تیکت‌های باز را به تفکیک StatusCode بشمار')
+    for suffix in ('','.','؟','?'))
+
+
+def public_sql_question(principal, question):
+    """P3: a closed public-question policy, not automatic PII sanitization.
+
+    Other questions may still use existing local prepared reads. They never
+    gain model egress merely by passing an entity or intent classifier.
+    """
+    if not owner_scope_active(principal) or principal.auth_source!='local_owner_session':return False
+    # Send only these public strings. Normalization must not hide additional
+    # characters/data in a string that would still be transmitted verbatim.
+    return question in PUBLIC_SQL_QUESTIONS
+
+
 def request_stop(request, prepared):
     """D5/D7; an approved data grant is not a query-cost approval."""
     if (prepared and prepared['method'] in ('count_incidents','count_opportunities','count_leads')

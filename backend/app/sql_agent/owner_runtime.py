@@ -150,7 +150,9 @@ def build_runtime(port=18001):
     def unavailable(*a,**k):raise ValueError('OUTSIDE_LOCAL_OWNER_SCOPE')
     service=ChatService(None,SimpleNamespace(list=lambda:[]),router,unavailable,unavailable)
     service._settings=settings
-    service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql))
-    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]))
+    from app.sql_agent.owner_provider import OwnerProviderFactory
+    provider_policy=OwnerProviderFactory(settings,profile)
+    service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
+    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),local_metrics=provider_policy.metrics)
     app=create_session_app(settings,principal,container,profile,expires_at=expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
     return app

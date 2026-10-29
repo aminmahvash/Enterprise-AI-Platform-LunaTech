@@ -156,10 +156,12 @@ class SqlAgent:
         settings: Settings | None = None,
         router: HybridRouter | None = None,
         executor: SqlExecutor | None = None,
+        profile_factory=None,
     ) -> None:
         self._settings = settings or get_settings()
         self._router = router or HybridRouter(self._settings)
         self._executor = executor or SqlExecutor(self._settings)
+        self._profile_factory = profile_factory
         # session_id -> "نیت: ... | سؤال قبل: ..." (in-memory; resets on restart)
         self._history: dict[str, str] = {}
 
@@ -834,8 +836,8 @@ class SqlAgent:
                     None,rid,status='unsupported',intent='DATA',provider='system',model='')
             try:
                 from app.providers.factory import ProviderFactory
-                if hasattr(ProviderFactory, 'create_from_profile'):
-                    provider = ProviderFactory(self._settings).create_from_profile(connection_profile)
+                if self._profile_factory is not None or hasattr(ProviderFactory, 'create_from_profile'):
+                    provider = (self._profile_factory or ProviderFactory(self._settings)).create_from_profile(connection_profile)
                 else:
                     raise TypeError('Profile factory unavailable')
             except (TypeError, AttributeError):
