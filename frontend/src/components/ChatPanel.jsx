@@ -198,7 +198,7 @@ export default function ChatPanel({
 
   const providerLabel = providerMode === 'gemini' ? 'Gemini · چت آزاد، فقط پیام جاری' : providerMode === 'local' ? 'محلی' : providerMode === 'cloud' ? 'ابری' : ({ custom: 'Custom', openai: 'OpenAI', anthropic: 'Anthropic' }[providerMode] || 'خودکار')
   const modelLabel = !model || model === 'auto' ? 'انتخاب خودکار' : model
-  const fileScopeLabel = selected.length === 0
+  const fileScopeLabel = ownerPilot ? 'منابع مجاز CRM' : selected.length === 0
     ? 'بدون فایل: گفتگوی عمومی'
     : (allFileCount > 0 && selected.length === allFileCount ? 'همه فایل‌ها' : `${selected.length} فایل انتخاب شده`)
 

@@ -3588,6 +3588,11 @@ class ChatService:
         from app.sql_agent.owner_scope import public_sql_question
         if owner_scope and not public_sql_question(principal, question, snapshot):
             if getattr(principal,'auth_source','')=='local_owner_session':
+                if getattr(principal,'catalog_questions',False):
+                    return owner_stop('catalog_request_unresolved',
+                        'بخشی از خواسته هنوز به موجودیت، ستون و فیلتر مشخص تبدیل نشده است. '
+                        'نام خود رکورد را مانند «با نام "شرکت نمونه"» داخل گیومه و نقش مشتری/مالک را صریح بیان کنید؛ '
+                        'هیچ شرطی حذف و متن ناشناخته به مدل ارسال نشد.')
                 return owner_stop('local_public_question_required',
                     'ارسال به مدل در این پایلوت فقط برای پرسش‌های عمومی آزمایشیِ نمونه مجاز است؛ '
                     'از نمونهٔ «تعداد تیکتهای باز به تفکیک StateCode» استفاده کنید. هیچ مدل یا پرس‌وجویی اجرا نشد.')

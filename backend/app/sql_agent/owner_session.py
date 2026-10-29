@@ -177,7 +177,10 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'data_access_ready':True,'sql_account_readonly':True,'date_filters_supported':False,
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
-                'examples':['تعداد تیکتهای باز به تفکیک StateCode','تیکتهای باز','سلام']}
+                'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',
+                    'فهرست اشخاص فعال','فهرست ۵ یادداشت','فهرست ۵ فعالیت','جدول‌ها را توضیح بده']
+                    if getattr(principal,'catalog_questions',False) else
+                    ['تعداد تیکتهای باز به تفکیک StateCode','تیکتهای باز','سلام'])}
 
     @app.get('/api/files')
     def files(current=Depends(get_authorized_principal)):return []
