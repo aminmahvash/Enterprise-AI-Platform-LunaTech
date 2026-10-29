@@ -11,8 +11,22 @@ import time
 import webbrowser
 import sys
 from datetime import datetime, timezone
+import atexit
 
 ROOT=Path(__file__).resolve().parent.parent
+
+
+def loopback_listener(port):
+    if type(port) is not int or not 18001<=port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
+    listener=socket.socket()
+    try:
+        if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):
+            listener.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        listener.bind(('127.0.0.1',port))
+    except OSError:
+        listener.close()
+        raise ValueError('LOCAL_PORT_IN_USE') from None
+    return listener
 
 
 def main():
@@ -25,9 +39,8 @@ def main():
     parser.add_argument('--port',type=int,default=18001)
     args=parser.parse_args()
     if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
-    with socket.socket() as probe:
-        try:probe.bind(('127.0.0.1',args.port))
-        except OSError:raise ValueError('LOCAL_PORT_IN_USE') from None
+    listener=loopback_listener(args.port)
+    atexit.register(listener.close)
     from app.sql_agent.owner_runtime import setup_config,build_runtime,load_config
     if args.setup or args.authorize_until:
         if not args.authorize_until:raise ValueError('EXPLICIT_AUTHORIZATION_END_REQUIRED')
@@ -51,6 +64,16 @@ def main():
         for _ in range(100):
             if server.should_exit:return
             if server.started:
+                try:
+                    import httpx
+                    with httpx.Client(trust_env=False,timeout=2) as local:
+                        check=local.get(f'http://127.0.0.1:{args.port}/api/local-owner/ready')
+                    ready=check.status_code==200 and check.json().get('ready') is True
+                except Exception:ready=False
+                if not ready:
+                    server.should_exit=True
+                    print('آماده‌بودن backend تأیید نشد؛ پنل باز نشد.',flush=True)
+                    return
                 token=None
                 try:
                     token=app.state.owner_sessions.issue_bootstrap()
@@ -65,8 +88,10 @@ def main():
         server.should_exit=True
         print('آماده‌شدن سرویس محلی تأیید نشد.',flush=True)
     threading.Thread(target=open_panel,daemon=True).start()
-    try:server.run()
-    finally:app.state.owner_sessions.close()
+    try:server.run(sockets=[listener])
+    finally:
+        app.state.owner_sessions.close()
+        listener.close()
 
 
 if __name__=='__main__':

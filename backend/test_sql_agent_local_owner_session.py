@@ -87,6 +87,22 @@ class Sessions(unittest.TestCase):
         self.assertEqual(client.metrics()['business_sql_calls'],16)
         self.assertEqual(other.metrics()['business_sql_calls'],0)
 
+    def test_launcher_holds_only_an_exclusive_loopback_listener(self):
+        import run_owner_pilot as launcher
+        listener=Mock()
+        with patch.object(launcher.socket,'socket',return_value=listener):
+            self.assertIs(launcher.loopback_listener(18001),listener)
+        listener.bind.assert_called_once_with(('127.0.0.1',18001))
+        if hasattr(launcher.socket,'SO_EXCLUSIVEADDRUSE'):
+            listener.setsockopt.assert_called_once_with(launcher.socket.SOL_SOCKET,launcher.socket.SO_EXCLUSIVEADDRUSE,1)
+        listener.close.assert_not_called()
+        for port in (0,80,65535):
+            with self.assertRaises(ValueError):launcher.loopback_listener(port)
+        listener.bind.side_effect=OSError('SYNTHETIC_BIND_FAILURE')
+        with patch.object(launcher.socket,'socket',return_value=listener):
+            with self.assertRaisesRegex(ValueError,'LOCAL_PORT_IN_USE'):launcher.loopback_listener(18001)
+        listener.close.assert_called_once()
+
 
 class SessionApi(unittest.TestCase):
     ask=company.OwnerCompany.ask
