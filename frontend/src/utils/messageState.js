@@ -13,10 +13,18 @@ export const STATUS = {
 }
 
 export function sqlAgentFailed(meta) {
+  if (meta?.source_type === 'general_chat') {
+    return !(meta.status === 'done' && meta.intent === 'GENERAL' && meta.query_executed === false)
+  }
   if (!['sql_agent', 'prepared_sql'].includes(meta?.source_type)) return false
   if (meta.status === 'clarify') return false
   return !(meta.status === 'done' && meta.intent === 'DATA' && meta.query_executed === true
     && Number.isInteger(meta.row_count) && meta.row_count >= 0)
+}
+
+export function settledStatus(meta, kind) {
+  if (meta?.status === 'cancelled' || kind === 'cancelled') return STATUS.CANCELLED
+  return sqlAgentFailed(meta) ? STATUS.ERROR : STATUS.DONE
 }
 
 export function showResultTable(message) {
@@ -123,7 +131,7 @@ export function applyDone(msg, event = {}) {
     ...msg,
     pending: false,
     streaming: false,
-    status: sqlAgentFailed(msg.meta) ? STATUS.ERROR : STATUS.DONE,
+    status: settledStatus(msg.meta, msg.kind),
     cancelled: false,
     usage: event.usage || null,
     generation: event.generation || null,

@@ -246,7 +246,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
                 </div>
                 <div className="env-row">
                   <span className="env-key">هویت تست:</span>
-                  <span className="env-val ltr">{pilotInfo?.identity || 'local_sql_test_operator'}</span>
+                  <span className="env-val ltr">{pilotInfo?.owner_session ? 'مالک محلی؛ نشست احرازشدهٔ سرور' : (pilotInfo?.identity || 'local_sql_test_operator')}</span>
                 </div>
                 <div className="env-row">
                   <span className="env-key">وضعیت اتصال داده:</span>
@@ -266,6 +266,12 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
                   <div className="env-row">
                     <span className="env-key">اعتبار نشست:</span>
                     <span className="env-val">{new Date(pilotInfo.expires_at).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })}</span>
+                  </div>
+                )}
+                {pilotInfo?.sql_authorized_until && (
+                  <div className="env-row">
+                    <span className="env-key">پایان مجوز SQL (مستقل از نشست):</span>
+                    <span className="env-val">{new Date(pilotInfo.sql_authorized_until).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })}</span>
                   </div>
                 )}
                 {pilotInfo?.scope && (

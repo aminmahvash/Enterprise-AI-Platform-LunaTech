@@ -61,3 +61,29 @@ class OwnerProviderFactory:
         if any(p!=matches[0] for p in matches):
             raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
         return dict(matches[0])
+
+    def create_general(self,current_message):
+        """The newly approved Groq-only current-message scope is independent
+        of, and cannot relax, the SQL generation guard above.
+        """
+        from urllib.parse import urlsplit
+        from app.services.current_message_intent import current_message_route,GENERAL_SYSTEM_PROMPT
+        url=urlsplit(self.profile.get('base_url',''))
+        if (url.scheme!='https' or url.hostname!='api.groq.com' or self.profile.get('provider') not in ('custom','openai')
+                or current_message_route(current_message)!='GENERAL_CHAT'):
+            raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','پیام عمومی یا پروفایل Groq این درخواست تأیید نشد.',403)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class CurrentMessage:
+            name=getattr(delegate,'name',policy.profile['provider'])
+            model=policy.profile['model']
+            def generate(self,prompt,**kwargs):
+                if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
+                        or set(kwargs)-{'system','max_tokens','timeout_seconds'}):
+                    with policy._lock:policy.blocked+=1
+                    raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','فقط پیام عمومی جاری و دستور ثابت قابل ارسال است.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
+                        raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                return delegate.generate(prompt,**kwargs)
+        return CurrentMessage()

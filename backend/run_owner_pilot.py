@@ -46,7 +46,7 @@ def main():
         if not args.authorize_until:raise ValueError('EXPLICIT_AUTHORIZATION_END_REQUIRED')
         setup_config(args.authorize_until)
     if datetime.now(timezone.utc)>=datetime.fromisoformat(load_config()['authorized_until']):
-        raise ValueError('AUTHORIZATION_EXPIRED')
+        print('مجوز SQL پایان یافته است؛ فقط گفتگوی عمومی فعال خواهد بود. تمدید خودکار انجام نمی‌شود.',flush=True)
     node=shutil.which('node')
     vite=ROOT/'frontend/node_modules/vite/bin/vite.js'
     if not node or not vite.is_file():raise ValueError('EXISTING_FRONTEND_DEPENDENCIES_REQUIRED')

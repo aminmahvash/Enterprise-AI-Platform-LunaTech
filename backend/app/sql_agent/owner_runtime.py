@@ -148,12 +148,14 @@ def build_runtime(port=18001):
     from app.sql_agent.owner_session import create_session_app
     config=load_config();settings=get_settings().model_copy(deep=True)
     expiry=datetime.fromisoformat(config['authorized_until'])
-    if datetime.now(timezone.utc)>=expiry:raise ValueError('AUTHORIZATION_EXPIRED')
+    sql_authorized=datetime.now(timezone.utc)<expiry
     pair,profile=existing_profile(settings)
     if (pair!=config['profile_owner'] or fingerprint(json.dumps(profile,sort_keys=True))!=config['profile_hash']
             or fingerprint(settings.sql_agent_readonly_dsn)!=config['dsn_hash'] or scope_fingerprint()!=config['scope_hash']):
         raise ValueError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
-    sql=OwnerReadOnlyClient(settings,expiry);connection=sql._connect();connection.close()
+    sql=OwnerReadOnlyClient(settings,expiry)
+    if sql_authorized:
+        connection=sql._connect();connection.close()
     snapshot=get_active_sources()
     grant=PersonalSqlGrant('LunaGroup_MSCRM',snapshot.catalog_version,
         tuple((f"{s['schema']}.{s['physical_name']}",tuple(s['columns'])) for s in snapshot.sources.values()),
@@ -163,6 +165,7 @@ def build_runtime(port=18001):
         sql_grant: object = None
         week_start: int = 5
         catalog_questions: bool = True
+        general_chat_enabled: bool = True
     principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant)
     settings.sql_agent_cloud_schema_approved=True
     settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,20)
@@ -182,11 +185,16 @@ def build_runtime(port=18001):
     from app.sql_agent.owner_provider import OwnerProviderFactory
     # The former five-call ceiling belonged to the demonstration, not normal
     # owner use. Existing per-request generation/repair/capacity limits remain.
-    prompt_snapshot=with_approved_contracts(replace(snapshot,access_grant=grant))
+    prompt_snapshot=replace(snapshot,access_grant=grant)
+    if sql_authorized:prompt_snapshot=with_approved_contracts(prompt_snapshot)
     provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:])
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,
+        sql_readonly_verified=sql_authorized,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
-    app=create_session_app(settings,principal,container,profile,expires_at=expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
+    # HTTP authentication is distinct from permission to execute SQL. The SQL
+    # grant/client retain the original fixed deadline even after relaunch.
+    session_expiry=datetime.now(timezone.utc)+timedelta(hours=4)
+    app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
     return app

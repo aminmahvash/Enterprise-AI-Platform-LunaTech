@@ -335,7 +335,9 @@ export default function ChatPanel({
                       className={`answer-model answer-model-${badge.type}`}
                       title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
                     >
-                      {m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed ? 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل' : badge.text}
+                      {m.meta?.source_type === 'general_chat' ? 'پاسخ مدل؛ بدون داده CRM'
+                        : m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed ? 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
+                        : m.meta?.source_type === 'sql_agent' && m.meta?.query_executed ? `خواندن داده CRM با SQL مدل · ${badge.text}` : badge.text}
                     </span>
                   )}
                   {requested && badge.type === 'model' && requested !== badge.text && (

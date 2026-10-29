@@ -10,6 +10,7 @@ import {
   finalizeStream,
   toError,
   sqlAgentFailed,
+  settledStatus,
 } from '../utils/messageState.js'
 
 export const DATE_FILTER_LABELS = {
@@ -187,7 +188,8 @@ export function useChat() {
         id: pendingId,
         content: answer || 'مدل پاسخی متنی برنگرداند. لطفاً دوباره تلاش کنید.',
         kind: data.kind,
-        status: sqlAgentFailed(data.meta) ? STATUS.ERROR : STATUS.DONE,
+        status: settledStatus(data.meta, data.kind),
+        cancelled: data.meta?.status === 'cancelled' || data.kind === 'cancelled',
         pending: false,
         streaming: false,
         sources: data.sources || [],

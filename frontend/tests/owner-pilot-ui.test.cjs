@@ -93,3 +93,22 @@ test('prepared owner success settles without retry/error controls; incomplete me
   assert.equal(sqlAgentFailed({...meta,intent:undefined}),true)
   assert.equal(sqlAgentFailed({...meta,status:'execution_failed'}),true)
 })
+
+test('GENERAL_CHAT success, failure and incomplete streams settle honestly', async () => {
+  const {createPending,applyMeta,applyChunk,applyDone,finalizeStream,settledStatus,STATUS}=await import('../src/utils/messageState.js')
+  const make=status=>applyChunk(applyMeta(createPending({requestId:'synthetic-general'}),{
+    kind:'general',provider:'custom',model:'fixture',meta:{source_type:'general_chat',route:'GENERAL_CHAT',
+      intent:'GENERAL',status,query_executed:false}}),'راهنمای عمومی ساختگی')
+  const success=applyDone(make('done'),{status:'done'})
+  assert.equal(success.status,STATUS.DONE);assert.equal(success.pending,false);assert.equal(success.streaming,false)
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',messages:[success]})
+  assert.match(html,/پاسخ مدل؛ بدون داده CRM/);assert.doesNotMatch(html,/متن خام خطا|تلاش مجدد/)
+  for (const status of ['generation_failed','timeout','pipeline_failed']) {
+    const failed=applyDone(make(status),{status})
+    assert.equal(failed.status,STATUS.ERROR);assert.equal(failed.pending,false);assert.equal(failed.streaming,false)
+  }
+  const partial=finalizeStream(make('done'),{doneReceived:false})
+  assert.equal(partial.status,STATUS.ERROR)
+  assert.equal(applyDone(partial,{status:'done'}).status,STATUS.ERROR)
+  assert.equal(settledStatus({status:'cancelled'},'cancelled'),STATUS.CANCELLED)
+})

@@ -174,9 +174,12 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
 
     @app.get('/api/local-pilot')
     def info(current=Depends(get_authorized_principal)):
+        sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',expires_at)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':profile['model'],
                 'provider':profile['provider'],'profile_id':profile['id'],'expires_at':expires_at.isoformat(),
-                'data_access_ready':True,'sql_account_readonly':True,'date_filters_supported':False,
+                'data_access_ready':sessions.clock()<sql_end,'sql_authorized_until':sql_end.isoformat(),
+                'sql_account_readonly':True if getattr(container,'sql_readonly_verified',False) else None,'date_filters_supported':False,
+                'general_chat_enabled':bool(getattr(principal,'general_chat_enabled',False)),
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
                 'model_choices':public_models(choices),

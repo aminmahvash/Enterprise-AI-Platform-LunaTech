@@ -1,0 +1,36 @@
+"""Local intent evidence only: never inspect records or delegate classification."""
+import re
+from app.core.text_normalization import normalize_text
+
+GENERAL_SYSTEM_PROMPT=(
+    'تو یک دستیار فارسی‌زبان برای راهنمایی Dynamics 365 و گفتگوی عمومی هستی. '
+    'در این مسیر به رکوردهای واقعی CRM و تاریخچه گفتگو دسترسی نداری. '
+    'آمار، نام مشتری و وضعیت واقعی سازمان را مشاهده‌شده معرفی نکن و عدد یا رکورد ساختگی نده. '
+    'اگر پاسخ به تنظیمات اختصاصی سازمان وابسته است این محدودیت را روشن بیان کن. '
+    'برای درخواست داده واقعی، نیاز به مسیر داده CRM را توضیح بده. پاسخ مرتبط و روشن بده.'
+)
+
+_ENTITY=r'(?:تیکت|کیس|سرنخ|فرصت|مشتری|شرکت|مخاطب|اشخاص|فعالیت|یادداشت|فاکتور|رکورد|سفارش|محصول|قرارداد|کاربر|مالک|مسئول|پرونده|وظیفه|تسک|انبار|incident|opportunity|lead|account|contact|systemuser|crm)'
+def current_message_route(text):
+    q=normalize_text(text).strip(' ؟?!.،,')
+    if not q:return 'CLARIFY'
+    if re.fullmatch(r'(?:(?:این|آن|همین|را|رو|بیشتر|کامل|لطفا|با جزئیات|توضیح|شرح|بده|بگو)\s*)+',q):return 'CLARIFY'
+    entity=bool(re.search(_ENTITY,q))
+    concept=bool(re.search(r'چیست|چیه|یعنی|چرا|مزایا|معایب|فواید|کاربرد|تفاوت|فرق(?:ی)?|تعریف|توضیح|شرح|معرفی|آموزش|راهنما|(?:درباره|در مورد|راجع به).+(?:بنویس|بگو)|what\b|why\b|explain\b|difference\b',q))
+    instructional=bool(re.search(r'چطور|چگونه|معمولا|معمولاً|به طور معمول|how\b',q))
+    data_action=bool(re.search(r'چند(?:تا| تا)?|تعداد|بشمار|شمارش|فهرست|لیست|آخرین|اخرین|جدیدترین|نشان بده|نمایش بده|آمار|\blist\b|\bcount\b|\blatest\b',q))
+    record_scope=bool(re.search(r'(?<!\w)(?:این|همین|آن|اون|قبلی|ما|سازمان ما)(?!\w)|ثبت شده|رکورد واقعی|داده واقعی|\b(?:tkt|cas)-|[0-9a-f]{8}-[0-9a-f-]{27,}|\bselect\b.+\bfrom\b',q))
+    named_scope=bool(re.search(r'(?:شرکت|مشتری|مالک)\s+(?!در\b|چیست\b|چیه\b|چه\b|یک\b|به\b|و\b|با\b|crm\b|داینامیکس\b|را\b|رو\b)\S+',q))
+    mixed=bool(concept and data_action and (not instructional or re.search(r'\s+(?:و|همچنین|بعد|سپس)\s+',q)))
+    if mixed:return 'CLARIFY'
+    if entity and record_scope:return 'DATA'
+    if entity and data_action and not instructional:return 'DATA'
+    if entity and (named_scope or re.search(r'وضعیت.+(?:بگو|بده|چیه|چیست)|(?:این|همین)\s*$',q)):
+        return 'CLARIFY' if concept or instructional else 'DATA'
+    # Inventory of the actual configured schema belongs to the local catalog.
+    if re.search(r'جدول\s*(?:ها|های)|کاتالوگ|schema|ستون های',q):return 'DATA'
+    if concept or instructional:return 'GENERAL_CHAT'
+    if not entity and not record_scope and not data_action and re.search(r'^(?:آیا|چه|کجا|کی|چه زمانی|چطور|چگونه|can\b|could\b|when\b|where\b)',q):return 'GENERAL_CHAT'
+    if re.search(r'^(?:سلام|درود|صبح بخیر|وقت بخیر|hi\b|hello\b)',q) and not (entity and data_action):return 'GENERAL_CHAT'
+    if not entity and re.search(r'خوبی|حالت|چطوری|ممنون|متشکر|جوک|داستان|بنویس|پیشنهاد|کمک|گفتگو|صحبت',q):return 'GENERAL_CHAT'
+    return 'DATA'

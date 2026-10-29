@@ -2175,7 +2175,7 @@ class ChatService:
         # a provided value is reused verbatim here. ``None`` (direct caller)
         # mints one fresh id. The shared "default" session no longer exists.
         session_id = resolve_service_session_id(session_id)
-        if provider_mode == 'gemini':
+        if provider_mode == 'gemini' and getattr(principal,'sql_grant',None) is None:
             return self._free_cloud_answer(question,session_id,rid,principal,model_override,cancel_event,
                                            file_ids,all_files,image_b64)
         # Accept one serialized turn: the version versions every structured
@@ -2858,7 +2858,47 @@ class ChatService:
         request_id: str = '',
         connection_profile: dict | None = None,
         current_message_only: bool = False,
+        owner_policy=None,
+        cancel_event=None,
     ) -> ChatResult:
+        if owner_policy is not None:
+            from app.services.current_message_intent import GENERAL_SYSTEM_PROMPT
+            from app.services.gates import ProviderBusy,ProviderWaitTimeout,ProviderCancelled
+            from app.sql_agent.trace import event,stage_timer
+            meta=dict(source_type='general_chat',route='GENERAL_CHAT',intent='GENERAL',status='done',
+                query_executed=False,history_sent=False,context_scope='current_message_only',request_id=request_id)
+            started=time.perf_counter()
+            try:
+                provider=owner_policy.create_general(question)
+                with provider_call('owner-general',cancel_event=cancel_event):
+                    remaining=float(self._settings.stream_buffer_timeout_seconds)-(time.perf_counter()-started)
+                    if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+                    event(request_id,'llm_called',stage='general_response')
+                    with stage_timer(request_id,'generation'):
+                        response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=max_tokens,
+                            timeout_seconds=remaining)
+                if self._cancel_requested(cancel_event):return self._cancelled_result(session_id,request_id)
+                if time.perf_counter()-started>=float(self._settings.stream_buffer_timeout_seconds):
+                    raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+                answer=(response.content or '').strip()
+                if not answer:raise ModelServiceError('GENERAL_EMPTY_RESPONSE','پاسخ متنی معتبر دریافت نشد.',502)
+                result=ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
+                    provider=response.provider or provider.name,model=response.model or provider.model,
+                    usage=response.usage,meta=meta)
+                result._policy_history_pending=True
+                return result
+            except ProviderCancelled:return self._cancelled_result(session_id,request_id)
+            except Exception as exc:
+                if self._cancel_requested(cancel_event):return self._cancelled_result(session_id,request_id)
+                code=getattr(exc,'code','GENERAL_PROVIDER_FAILED')
+                if not isinstance(code,str) or not re.fullmatch(r'[A-Za-z0-9_]{1,64}',code):code='GENERAL_PROVIDER_FAILED'
+                status=('timeout' if 'TIMEOUT' in code or 'DEADLINE' in code else
+                    'provider_busy' if isinstance(exc,ProviderBusy) else 'provider_wait_timeout' if isinstance(exc,ProviderWaitTimeout) else 'generation_failed')
+                answer=('مهلت دریافت پاسخ عمومی پایان یافت؛ پاسخ موفقی دریافت نشد.' if status=='timeout' else
+                    'دریافت پاسخ عمومی از Groq انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.')
+                return ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
+                    provider=owner_policy.profile['provider'],model=owner_policy.profile['model'],
+                    meta={**meta,'status':status,'code':code})
         if connection_profile and connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
             try:
                 from app.providers.factory import ProviderFactory
@@ -3318,9 +3358,36 @@ class ChatService:
         refused = self._readonly_policy_result(question, session_id, rid)
         if refused is not None:
             return refused
+        general_route=None
+        if getattr(principal,'general_chat_enabled',False) and getattr(principal,'auth_source','')=='local_owner_session':
+            from app.services.current_message_intent import current_message_route
+            general_route=current_message_route(question)
+            pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
+            if pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
+                general_route='DATA'
+            if general_route in ('GENERAL_CHAT','CLARIFY'):
+                context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                if context.pop('semantic_pending',None) is not None:
+                    self._sessions.commit_context(session_id,context,turn_version)
+            if general_route=='GENERAL_CHAT':
+                return self._answer_general(question,[],session_id,max_tokens=self._max_tokens_for_question(question,max_tokens),
+                    current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
+                    request_id=rid,cancel_event=cancel_event)
+            if general_route=='CLARIFY':
+                return self._defer_policy_history(ChatResult(answer='لطفاً سؤال عمومی و درخواست داده واقعی CRM را جدا بپرسید، یا رکورد و فیلتر موردنظر را روشن کنید؛ هیچ مدل یا SQL اجرا نشد.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                    meta={'status':'clarify','route':'CLARIFY','reason':'general_data_ambiguous','query_executed':False,'request_id':rid}))
+            from datetime import datetime,timezone
+            if datetime.now(timezone.utc)>=principal.sql_grant.expires_at:
+                return self._defer_policy_history(ChatResult(answer='مجوز زمانی اجرای SQL پایان یافته است؛ تمدید صریح مالک لازم است. گفتگوی عمومی همچنان قابل استفاده است.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                    meta={'status':'unsupported','route':'SQL_AGENT','reason':'sql_authorization_expired','query_executed':False,'request_id':rid}))
         from app.sql_agent.trace import stage_timer
         with stage_timer(rid,'routing'):
             decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
+        if general_route=='DATA' and decision.route is QuestionRoute.GENERAL:
+            from app.services.question_router import RouteDecision
+            decision=RouteDecision(QuestionRoute.SQL_AGENT,1.0,'current message requires data contract')
         # The authorized catalog, not the ticket-only classifier vocabulary,
         # decides whether a clear CRM question can use the generic pipeline.
         from app.sql_agent.semantic_request import entities, parse_request
@@ -9828,7 +9895,7 @@ class ChatService:
         from app.services.session_ids import resolve_service_session_id as _resolve_sid
 
         session_id = _resolve_sid(session_id)
-        if provider_mode == 'gemini':
+        if provider_mode == 'gemini' and getattr(principal,'sql_grant',None) is None:
             result=self._free_cloud_answer(question,session_id,rid,principal,model_override,cancel_event,
                                            file_ids,all_files)
             yield {'type':'meta','provider':result.provider,'model':result.model,'kind':result.kind,
