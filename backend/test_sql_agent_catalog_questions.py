@@ -193,5 +193,27 @@ class CatalogQuestions(old.support.OfflineFixture,unittest.TestCase):
             self.assertEqual(result['meta'].get('reason'),'reference_missing')
             self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
 
+    def test_prepared_open_list_resolves_missing_reason_label_from_same_environment_metadata(self):
+        import sqlglot
+        from sqlglot import exp
+        def execute(sql,params=None):
+            tree=sqlglot.parse_one(sql,read='tsql')
+            if any(t.name=='StringMapBase' for t in tree.find_all(exp.Table)):
+                self.assertEqual(params,[112,'statuscode',1065])
+                return ExecutionResult(True,['status_code','label','mapping_rows'],
+                    [{'status_code':1,'label':'دلیل وضعیت ساختگی','mapping_rows':1}],False,'',1)
+            source={'IncidentId':'00000000-0000-0000-0000-000000000001','TicketNumber':'TKT-0001',
+                    'Title':'عنوان ساختگی','StateCode':0,'StatusCode':1}
+            row={item.alias_or_name:source.get(item.this.name if isinstance(item,exp.Alias) else item.name) for item in tree.expressions}
+            return ExecutionResult(True,list(row),[row],False,'',1)
+        for stream in (False,True):
+            self.reset_spies();self.executor.execute.side_effect=execute
+            result,answer,events=self.visible('تیکتهای باز',stream)
+            self.assertEqual(result['meta']['status'],'done',result)
+            self.assertEqual(self.executor.execute.call_count,2)
+            self.assertIn('دلیل وضعیت ساختگی',result['table'].get('value_labels',{}).get('status',{}).get('1',''))
+            self.assertEqual(result['meta'].get('label_language_id'),1065)
+            self.provider.generate.assert_not_called()
+
 
 if __name__=='__main__':unittest.main()

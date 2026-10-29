@@ -3579,7 +3579,8 @@ class ChatService:
                 return datetime.combine(day, datetime.min.time(), ZoneInfo('Asia/Tehran')).astimezone(timezone.utc).replace(tzinfo=None)
             effective_range = EffectiveRange(utc_boundary(effective_range.start), utc_boundary(effective_range.end), effective_range.label, explicit=True)
         if prepared is not None:
-            result = self._prepared_sql_answer(prepared, snapshot, question, session_id, rid, effective_range, cancel_event)
+            result = self._prepared_sql_answer(prepared, snapshot, question, session_id, rid, effective_range, cancel_event,
+                resolve_option_labels=getattr(principal,'catalog_questions',False))
             if result.meta.get('status') in ('clarify','unsupported'):
                 self._defer_policy_history(result)
             result.meta['context_status'] = self._commit_conversation_context(
@@ -3765,7 +3766,7 @@ class ChatService:
         return self._defer_policy_history(ChatResult(answer=answer,kind='record_context' if meta['status']=='done' else 'clarification',sources=[],session_id=session_id,
                           meta=meta,provider='system',model='catalog'))
 
-    def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event):
+    def _prepared_sql_answer(self, match, snapshot, question, session_id, rid, effective_range, cancel_event, *, resolve_option_labels=False):
         """Existing prepared builders with request-local authorization/validation."""
         from app.sql_agent.executor import CatalogIncidentSqlService, IncidentStatusClarification, PreparedReadCancelled
         from app.sql_agent.trace import event
@@ -3869,8 +3870,27 @@ class ChatService:
                 meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,
                                            'label':effective_range.label, 'storage_timezone':'UTC', 'display_timezone':'Asia/Tehran'}
             if details.get('truncated'): answer += '\nنتیجه محدود شده است؛ این فهرست کل داده نیست.'
-            from app.sql_agent.formatter import prepared_display
-            display=prepared_display(columns,rows,spec,service._mapping(match['domain'])[2])
+            from app.sql_agent.formatter import prepared_display, approved_option_labels
+            projection=service._mapping(match['domain'])[2]
+            option_labels={}
+            if resolve_option_labels and match['domain']=='incident' and rows:
+                for alias,column in projection.items():
+                    if column not in ('StateCode','StatusCode') or alias not in columns:continue
+                    known=approved_option_labels(spec,column)
+                    if not any(row.get(alias) is not None and row[alias] not in known for row in rows):continue
+                    try:
+                        labels,language=service.record_option_labels('incident',column)
+                        option_labels[column]=labels
+                        meta['label_language_id']=language
+                        meta['label_resolution']='complete' if all(row.get(alias) is None or row[alias] in labels for row in rows) else 'partial'
+                    except PreparedReadCancelled:raise
+                    except Exception:
+                        meta.update(label_resolution='partial',label_lookup_failed=True)
+            display=prepared_display(columns,rows,spec,projection,option_labels)
+            if option_labels and meta.get('label_language_id'):
+                language_name={1065:'فارسی',1033:'انگلیسی'}.get(meta['label_language_id'],'کد زبان')
+                display['display_notes'].append('زبان نگاشت وضعیت: '+language_name+' ('+str(meta['label_language_id'])+')'+
+                    '؛ زبان رابط Dynamics و زبان پایه محیط از این خواندن احراز نمی‌شود.')
             self._sessions.append(session_id, 'user', question)
             self._sessions.append(session_id, 'assistant', answer, meta={'status':'done','source_type':'prepared_sql'})
             event(rid, 'response_source', source='prepared_sql', status='done')

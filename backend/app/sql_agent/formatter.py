@@ -160,7 +160,7 @@ def approved_option_labels(spec, column):
     return {code: label for code, label in labels.items() if code not in conflicts}
 
 
-def prepared_display(columns, rows, spec, projection):
+def prepared_display(columns, rows, spec, projection, option_labels=None):
     """Labels for a trusted prepared builder's existing projection mapping.
 
     Keep raw aliases, codes and values untouched. Never infer lineage from an
@@ -173,7 +173,7 @@ def prepared_display(columns, rows, spec, projection):
         headings[alias]=field_label(physical)
         if physical in ('CreatedOn','ModifiedOn'):
             headings[alias]+=' (مبنای زمان تأیید نشده)' if spec.get('crm_semantics',{}).get('timezone')!='UTC' else ''
-        labels=approved_option_labels(spec,physical)
+        labels=(option_labels or {}).get(physical,approved_option_labels(spec,physical))
         if physical in ('StateCode','StatusCode','PriorityCode'):
             mapped={str(row[alias]):labels[row[alias]]+' (کد '+str(row[alias])+')'
                     for row in rows if type(row.get(alias)) is int and row[alias] in labels}
