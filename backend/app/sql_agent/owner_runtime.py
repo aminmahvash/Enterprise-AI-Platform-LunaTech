@@ -162,6 +162,7 @@ def build_runtime(port=18001):
     class LocalOwner(Principal):
         sql_grant: object = None
         week_start: int = 5
+        catalog_questions: bool = True
     principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant)
     settings.sql_agent_cloud_schema_approved=True
     settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,20)
@@ -171,7 +172,9 @@ def build_runtime(port=18001):
     service=ChatService(None,SimpleNamespace(list=lambda:[]),router,unavailable,unavailable)
     service._settings=settings
     from app.sql_agent.owner_provider import OwnerProviderFactory
-    provider_policy=OwnerProviderFactory(settings,profile)
+    # The former five-call ceiling belonged to the demonstration, not normal
+    # owner use. Existing per-request generation/repair/capacity limits remain.
+    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=snapshot)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})

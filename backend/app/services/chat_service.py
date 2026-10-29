@@ -3549,7 +3549,7 @@ class ChatService:
                 session_id, result, turn_version, source_snapshot=snapshot)
             return result
         from app.sql_agent.owner_scope import public_sql_question
-        if owner_scope and not public_sql_question(principal, question):
+        if owner_scope and not public_sql_question(principal, question, snapshot):
             if getattr(principal,'auth_source','')=='local_owner_session':
                 return owner_stop('local_public_question_required',
                     'ارسال به مدل در این پایلوت فقط برای پرسش‌های عمومی آزمایشیِ نمونه مجاز است؛ '

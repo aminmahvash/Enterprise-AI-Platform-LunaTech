@@ -15,13 +15,57 @@ PUBLIC_SQL_QUESTIONS = tuple(q+suffix for q in (
     for suffix in ('','.','؟','?'))
 
 
-def public_sql_question(principal, question):
+def catalog_request(question, snapshot):
+    """A public, structural request; never forward free text or name literals.
+
+    This admits existing catalog semantics, not new sources/relationships.
+    Unknown words/filters stop instead of disappearing during canonicalization.
+    """
+    from app.sql_agent.semantic_request import parse_request, norm, contains
+    from app.sql_agent.readonly_policy import policy_reason
+    from app.services.timefilter import has_temporal_filter
+    if policy_reason(question) or has_temporal_filter(question):return None
+    req=parse_request(question,snapshot)
+    if req.issue or req.unresolved_name or req.entity not in snapshot.sources or req.operation not in ('list','count'):
+        return None
+    spec=snapshot.sources[req.entity]
+    if any(p.operator not in ('in','=') for p in req.predicates):return None
+    for p in req.predicates:
+        known={v['value'] for v in spec.get('option_values',{}).get(p.column,{}).get('values',())}
+        if not known or any(str(v) not in {str(k) for k in known} for v in p.values):return None
+    rest=norm(question)
+    phrases=[req.entity,spec['physical_name'],*spec.get('semantic',{}).get('aliases_fa',()),*spec['columns']]
+    phrases.extend(v['label'] for info in spec.get('option_values',{}).values() for v in info.get('values',()))
+    phrases.extend(spec.get('semantic',{}).get('status_aliases',{}))
+    for word in sorted(phrases,key=len,reverse=True):
+        rest=re.sub(r'(?<!\w)'+re.escape(norm(word))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',rest)
+    words=set(('ها های تعداد کل همه تمام چند چندتا چندتاست چنتا تا چقدر شمارش بشمار را رو و با که می شود کن کنید '
+               'نشان نمایش بده بدهید بگو فهرست لیست داریم دارد دارند داره دارن است هست هستند لطفا لطفاً '
+               'آخرین اخرین آخر اخر جدیدترین جدید ترین اخیر نام عنوان شماره کد ستون تلفن اولویت شرح توضیحات '
+               'به تفکیک بر اساس براساس برای هر هرکدام گروه بندی per باز فعال').split())
+    if any(t not in words and not t.isdecimal() for t in re.findall(r'\w+',rest)):return None
+    if any(ch in rest for ch in ('«','»','"',"'",';','؛','%','[',']','\\','\u200b')):return None
+    projection=[]
+    meanings={'نام':('Name','FullName'),'عنوان':('Title','Subject'),'شماره':('TicketNumber','AccountNumber'),
+              'شرح':('Description',),'توضیحات':('Description',),'تلفن':('Telephone1',)}
+    for label,columns in meanings.items():
+        if contains(norm(question),label):projection.extend(c for c in columns if c in spec['columns'])
+    projection.extend(c for c in spec['columns'] if contains(norm(question),c))
+    return dict(entity=req.entity,operation=req.operation,count_mode=req.count_mode,
+                predicates=[dict(column=p.column,operator=p.operator,values=list(p.values)) for p in req.predicates],
+                grouping=list(req.grouping),order_column=req.order_column,limit=req.limit,
+                projection=sorted(set(projection)))
+
+
+def public_sql_question(principal, question, snapshot=None):
     """P3: a closed public-question policy, not automatic PII sanitization.
 
     Other questions may still use existing local prepared reads. They never
     gain model egress merely by passing an entity or intent classifier.
     """
     if not owner_scope_active(principal) or principal.auth_source!='local_owner_session':return False
+    if getattr(principal,'catalog_questions',False) and snapshot is not None:
+        return catalog_request(question,snapshot) is not None
     # Send only these public strings. Normalization must not hide additional
     # characters/data in a string that would still be transmitted verbatim.
     return question in PUBLIC_SQL_QUESTIONS

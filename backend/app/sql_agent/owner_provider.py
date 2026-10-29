@@ -4,18 +4,20 @@ SQL/result-based repair prompts are outside P3's question/schema-only payload.
 The normal agent's repair budget/validation are unchanged for other entrypoints.
 """
 from threading import Lock
+import json
 from app.providers.base import ModelServiceError
 from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
         self.factory=factory
         self.profile=dict(profile)
         self.max_calls=max_calls
+        self.catalog_snapshot=catalog_snapshot
         self._lock=Lock()
         self.calls=0
         self.blocked=0
@@ -33,13 +35,20 @@ class OwnerProviderFactory:
             model=getattr(delegate,'model',profile['model'])
             def generate(self,prompt,**kwargs):
                 allowed={'system','max_tokens','json_mode','timeout_seconds'}
-                if (prompt not in PUBLIC_SQL_QUESTIONS or set(kwargs)-allowed
+                from app.sql_agent.owner_scope import catalog_request
+                contract=catalog_request(prompt,policy.catalog_snapshot) if policy.catalog_snapshot is not None else None
+                admitted=(contract is not None if policy.catalog_snapshot is not None else prompt in PUBLIC_SQL_QUESTIONS)
+                if (not admitted or set(kwargs)-allowed
                         or kwargs.get('json_mode') is not True or not isinstance(kwargs.get('system'),str)):
                     with policy._lock:policy.blocked+=1
                     raise ModelServiceError('LOCAL_PAYLOAD_BLOCKED','این payload یا repair در مجوز سؤال عمومی و schema نیست؛ به مدل ارسال نشد.')
                 with policy._lock:
-                    if policy.calls>=policy.max_calls:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
                         raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل این اجرای محلی تمام شد.')
                     policy.calls+=1
+                # Original question, names, history and CRM rows never cross
+                # this boundary. Only catalog identifiers and observed enums.
+                if contract is not None:
+                    prompt='CATALOG_REQUEST='+json.dumps(contract,ensure_ascii=False)
                 return delegate.generate(prompt,**kwargs)
         return Guarded()
