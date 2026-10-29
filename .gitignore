@@ -28,3 +28,5 @@ Thumbs.db
 .vscode/
 
 opencode.json
+# Dedicated reproducible local-owner panel build; existing dist is preserved.
+/frontend/dist-owner-pilot/

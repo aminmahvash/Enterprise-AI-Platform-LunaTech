@@ -1,0 +1,78 @@
+"""Explicit local-owner launcher. Never prints a bootstrap/session/credential."""
+import argparse
+import logging
+import os
+from pathlib import Path
+import socket
+import subprocess
+import shutil
+import threading
+import time
+import webbrowser
+import sys
+from datetime import datetime, timezone
+
+ROOT=Path(__file__).resolve().parent.parent
+
+
+def main():
+    sys.stdout.reconfigure(encoding='utf-8')
+    os.chdir(ROOT)
+    logging.disable(logging.CRITICAL)
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--setup',action='store_true')
+    parser.add_argument('--authorize-until',help='Explicit owner authorization end, ISO8601 with timezone, at most four hours')
+    parser.add_argument('--port',type=int,default=18001)
+    args=parser.parse_args()
+    if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
+    with socket.socket() as probe:
+        try:probe.bind(('127.0.0.1',args.port))
+        except OSError:raise ValueError('LOCAL_PORT_IN_USE') from None
+    from app.sql_agent.owner_runtime import setup_config,build_runtime,load_config
+    if args.setup or args.authorize_until:
+        if not args.authorize_until:raise ValueError('EXPLICIT_AUTHORIZATION_END_REQUIRED')
+        setup_config(args.authorize_until)
+    if datetime.now(timezone.utc)>=datetime.fromisoformat(load_config()['authorized_until']):
+        raise ValueError('AUTHORIZATION_EXPIRED')
+    node=shutil.which('node')
+    vite=ROOT/'frontend/node_modules/vite/bin/vite.js'
+    if not node or not vite.is_file():raise ValueError('EXISTING_FRONTEND_DEPENDENCIES_REQUIRED')
+    target=(ROOT/'frontend/dist-owner-pilot').resolve()
+    if target.parent!=(ROOT/'frontend').resolve():raise ValueError('INVALID_BUILD_TARGET')
+    env=dict(os.environ,VITE_API_BASE='/api')
+    built=subprocess.run([node,str(vite),'build','--outDir','dist-owner-pilot'],cwd=ROOT/'frontend',
+        env=env,capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW)
+    if built.returncode:raise ValueError('FRONTEND_BUILD_FAILED')
+    app=build_runtime(args.port)
+    import uvicorn
+    server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=args.port,workers=1,
+        proxy_headers=False,access_log=False,log_config=None))
+    def open_panel():
+        for _ in range(100):
+            if server.should_exit:return
+            if server.started:
+                token=None
+                try:
+                    token=app.state.owner_sessions.issue_bootstrap()
+                    opened=webbrowser.open(f'http://127.0.0.1:{args.port}/#owner-bootstrap={token}',new=2)
+                except Exception:opened=False
+                finally:token=None
+                print('پنل محلی آماده است؛ ورود یک‌بارمصرف در مرورگر باز شد.' if opened else
+                      'مرورگر باز نشد؛ launcher را متوقف و پس از تنظیم مرورگر پیش‌فرض دوباره اجرا کنید.',flush=True)
+                if not opened:server.should_exit=True
+                return
+            time.sleep(.1)
+        server.should_exit=True
+        print('آماده‌شدن سرویس محلی تأیید نشد.',flush=True)
+    threading.Thread(target=open_panel,daemon=True).start()
+    try:server.run()
+    finally:app.state.owner_sessions.close()
+
+
+if __name__=='__main__':
+    try:main()
+    except KeyboardInterrupt:pass
+    except Exception as exc:
+        code=str(exc) if isinstance(exc,ValueError) and str(exc).isascii() and str(exc).replace('_','').isalnum() else 'LOCAL_STARTUP_FAILED'
+        print('راه‌اندازی انجام نشد؛ کد: '+code)
+        raise SystemExit(1)

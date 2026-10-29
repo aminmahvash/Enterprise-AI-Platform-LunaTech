@@ -76,7 +76,12 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     localPilotInfo().then((info) => {
       if (!alive || !(info?.mock_mode || info?.local_test)) return
       setPilotInfo(info)
-      setDateFilter('all')
+      if (!info.owner_session) setDateFilter('all')
+      if (info.owner_session) {
+        setProviderMode(info.provider)
+        setModel(info.model)
+        return
+      }
       if (info.local_test && selectionRevision.current === 0 && !localStorage.getItem('selectedModel') && info.model) {
         setProviderMode('local')
         setModel(info.model)
@@ -162,6 +167,8 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           </div>
         )}
         <ChatPanel
+          ownerPilot={!!pilotInfo?.owner_session}
+          starterQuestions={pilotInfo?.owner_session ? pilotInfo.examples : undefined}
           selected={selected}
           allFileCount={readyCount}
           busy={busy}
@@ -202,12 +209,19 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         <div className="detail-body">
           {detailTab === 'filters' && (
             <FilterPanel
+              ownerPilot={!!pilotInfo?.owner_session}
               dateFilter={dateFilter}
               onChange={changeDateFilter}
               fileCount={selected.filter((f) => f.kind === 'text').length}
             />
           )}
-          {detailTab === 'model' && (
+          {detailTab === 'model' && pilotInfo?.owner_session && (
+            <div className="detail-section"><h3>پروفایل ثابت پایلوت</h3>
+              <p>{pilotInfo.provider} · {pilotInfo.model}</p>
+              <p>تغییر مدل، provider و credential در این اجرا مجاز نیست. فقط پرسش عمومی آزمایشی ارسال کنید.</p>
+            </div>
+          )}
+          {detailTab === 'model' && !pilotInfo?.owner_session && (
             <ModelPanel
               providerMode={providerMode}
               onProviderModeChange={changeProvider}

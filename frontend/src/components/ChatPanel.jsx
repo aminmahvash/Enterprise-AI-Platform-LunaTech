@@ -48,7 +48,7 @@ function extractErrorMessage(content) {
 
 export default function ChatPanel({
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
-  providerMode, model, onModelChange, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource,
+  providerMode, model, onModelChange, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot, starterQuestions,
 }) {
   const [question, setQuestion] = useState('')
   const [copiedId, setCopiedId] = useState(null)
@@ -251,7 +251,7 @@ export default function ChatPanel({
               <h3 className="starter-title">از کجا شروع کنم؟</h3>
               <p className="starter-sub">سؤال‌های واقعی زیر مستقیم به داده‌های CRM وصل‌اند:</p>
               <div className="starter-grid">
-                {STARTERS.map((s) => (
+                {(starterQuestions || STARTERS).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -449,7 +449,7 @@ export default function ChatPanel({
       )}
 
       <div className="chat-input">
-        <button type="button" className="icon-btn attach-btn" onClick={() => imageInputRef.current?.click()} disabled={busy} title="پیوست تصویر (مدل بینایی)">🖼</button>
+        <button type="button" className="icon-btn attach-btn" onClick={() => imageInputRef.current?.click()} disabled={busy || ownerPilot} title={ownerPilot ? 'تصویر و اسناد خارج از این پایلوت‌اند' : 'پیوست تصویر (مدل بینایی)'}>🖼</button>
         <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={onPickImage} aria-label="پیوست تصویر" />
         <textarea
           value={question}

@@ -6,7 +6,7 @@ import re
 def owner_scope_active(principal):
     return (isinstance(getattr(principal,'sql_grant',None),PersonalSqlGrant) and
             getattr(principal,'auth_source','') in (
-                'explicit_owner_single_operator','local_vite_capability','explicit_loopback_entrypoint'))
+                'explicit_owner_single_operator','local_vite_capability','explicit_loopback_entrypoint','local_owner_session'))
 
 
 def request_stop(request, prepared):
