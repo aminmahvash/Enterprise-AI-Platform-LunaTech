@@ -103,3 +103,9 @@ hashهای `.env`، سه فایل تغییرکردهٔ قبلی مالک، schem
 ```text
 C:/Python314/python.exe -I -S -B artifacts/sql-agent-stabilization-20261027/run_acceptance.py owner-success-contract-final-20261029
 ```
+
+## تکمیل چت عمومی پس از بازیابی کیفیت
+
+علت provider_payload_unverified سؤال عمومی، guard ورود owner در `_personal_sql_answer_impl` بود؛ خطای Groq یا SQL نبود. با مجوز تازه مالک، مسیر عمومی جاری از adapter موجود و فقط Groq پیش‌فرض پاسخ می‌گیرد. guard payload SQL خاموش نشد. تعریف موجودیت، درخواست داده و درخواست ترکیبی با تشخیص محلی مشترک normal/SSE تفکیک می‌شوند؛ history/نتیجه/نام قبلی به prompt عمومی اضافه نمی‌شوند. دو اصلاح محدود بعدی، توضیح رکورد دارای قید واقعی و وابستگی policy عمومی به مدل SQL انتخاب‌شده را پوشش می‌دهند. ورود HTTP از انقضای ثابت SQL جداست؛ SQL خودکار تمدید نمی‌شود.
+
+شاهد نسخه نهایی، تفکیک شکست fixture از قرمز رفتاری، اجرای واقعی Groq/SQL، رگرسیون و روش اجرای روزمره در [GENERAL_SQL_OWNER_ACCEPTANCE_20261029.md](GENERAL_SQL_OWNER_ACCEPTANCE_20261029.md) قرار دارد. شواهد تاریخی بالا پاک یا به نسخه تازه نسبت داده نشده‌اند. GENERAL جدید پاسخ ثابت یا mock معرفی‌شده به‌عنوان مدل نیست. پنل واردشده تا تأیید دستی مالک، پذیرفته‌شده اعلام نمی‌شود.
