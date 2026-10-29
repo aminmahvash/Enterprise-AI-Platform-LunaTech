@@ -3631,9 +3631,13 @@ class ChatService:
                 lines.append('منشأ: نتیجهٔ همان درخواست قبلی؛ زمان دریافت: '+str(reference.get('observed_at') or 'ثبت نشده')+'. این بازخوانی وضعیت فعلی نیست.')
                 reason, answer = 'reference_explained', '\n'.join(lines)
                 meta.update(status='done',intent='CONTEXT')
-            elif kind in ('status','owner'):
+            elif kind in ('status','owner','customer'):
                 from app.sql_agent.executor import CatalogIncidentSqlService
-                selected = [c for c in (('StateCode','StatusCode') if kind=='status' else ('OwnerId','OwnerIdName')) if c in source['columns']]
+                from app.sql_agent.formatter import field_label
+                fields={'status':('StateCode','StatusCode'),'owner':('OwnerId','OwnerIdName'),
+                        'customer':('CustomerIdName','CustomerIdType')}[kind]
+                selected = [c for c in fields if c in source['columns']]
+                if kind=='customer' and len(selected)!=len(fields):selected=[]
                 if not selected:
                     reason, answer = 'reference_field_not_active', 'ستون موردنیاز برای این تیکت در دامنهٔ فعال نیست؛ مرجع تیکت حفظ شد و فهرست عمومی خوانده نشد.'
                     meta['status'] = 'unsupported'
@@ -3679,6 +3683,18 @@ class ChatService:
                                     value_labels[col] = {str(value):label+' (کد '+str(value)+')'}
                                 name = 'وضعیت کلی' if col=='StateCode' else 'دلیل وضعیت'
                                 lines.append(f'{name} ({col}): '+('NULL (ثبت نشده)' if value is None else str(value))+(' — '+label if label else '؛ برچسب معتبر در زبان انتخاب‌شده بازیابی نشد؛ کد اصلی نمایش داده شد.'))
+                            elif kind=='customer':
+                                customer_type=rows[0].get('CustomerIdType')
+                                account_type=snapshot.entity_codes.get('account')
+                                contact_type=snapshot.entity_codes.get('contact')
+                                label=('شرکت' if type(customer_type) is int and customer_type==account_type else
+                                       'شخص' if type(customer_type) is int and customer_type==contact_type else 'نوع تأییدنشده')
+                                if col=='CustomerIdName':
+                                    lines.append('نام ثبت‌شدهٔ مشتری ('+label+'): '+('ثبت نشده' if value is None else str(value)))
+                                else:
+                                    lines.append('نوع مشتری ثبت‌شده: '+label)
+                                    if label=='شخص':lines.append('مشتری این تیکت شخص است؛ شرکت را از رابطهٔ شخص به شرکت حدس نمی‌زنم.')
+                                    if value is not None:value_labels[col]={str(value):label+' (کد '+str(value)+')'}
                             else:
                                 lines.append(('شناسهٔ مالک فعلی' if col=='OwnerId' else 'نام ثبت‌شدهٔ مالک فعلی')+': '+('NULL' if value is None else str(value)))
                         if kind=='owner' and rows:
@@ -3712,7 +3728,8 @@ class ChatService:
                         self._sessions.append(session_id,'user',question)
                         self._sessions.append(session_id,'assistant',answer,meta={'status':'done','source_type':'prepared_sql'})
                         return ChatResult(answer=answer,kind='prepared_sql',sources=[],session_id=session_id,
-                            table={'columns':list(rows[0]) if rows else [],'rows':rows,'value_labels':value_labels},meta=meta,provider='system',model='template')
+                            table={'columns':list(rows[0]) if rows else [],'rows':rows,'value_labels':value_labels,
+                                   'column_labels':{c:field_label(c) for c in rows[0]} if rows else {}},meta=meta,provider='system',model='template')
                     except Exception:
                         reason, answer = 'structured_execution_failed', 'خواندن تیکت مرجع انجام نشد؛ خطای مجوز، اتصال یا مهلت اجرا را بررسی کنید. نتیجهٔ قبلی جایگزین وضعیت فعلی نشد.'
                         meta.update(status='execution_failed',intent='DATA',source_type='prepared_sql',data_reads=1)

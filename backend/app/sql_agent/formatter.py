@@ -118,6 +118,7 @@ _FIELD_LABELS: dict[str, str] = {
     "modifiedon": "آخرین تغییر",
     "owneridname": "مالک",
     "customeridname": "مشتری",
+    "customeridtype": "نوع مشتری",
     "subjectidname": "موضوع",
     "statecode": "وضعیت کلی",
     "statuscode": "جزئیات وضعیت",

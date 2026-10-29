@@ -154,5 +154,44 @@ class CatalogQuestions(old.support.OfflineFixture,unittest.TestCase):
             self.assertEqual(snapshot.relationships,raw.relationships)
         self.assertTrue(raw.sources['annotation']['parent_required'])
 
+    def test_customer_followup_reads_only_the_referenced_ticket_locally(self):
+        import sqlglot
+        from sqlglot import exp
+        for kind,label,word in ((1,'شرکت نمونه','شرکت'),(2,'مخاطب نمونه','شخص')):
+            for stream in (False,True):
+                with self.subTest(customer_type=kind,stream=stream):
+                    self.reset_spies()
+                    fixture={'IncidentId':'00000000-0000-0000-0000-000000000001','TicketNumber':'TKT-0001',
+                        'Title':'عنوان ساختگی','Description':'شرح ساختگی','CreatedOn':'2026-10-29T00:00:00',
+                        'CustomerIdName':label,'CustomerIdType':kind,'StateCode':0,'StatusCode':1}
+                    def execute(sql,*args,**kwargs):
+                        tree=sqlglot.parse_one(sql,read='tsql');row={}
+                        for item in tree.expressions:
+                            physical=item.this.name if isinstance(item,exp.Alias) else item.name
+                            row[item.alias_or_name]=fixture.get(physical)
+                        return ExecutionResult(True,list(row),[row],False,'',1)
+                    self.executor.execute.side_effect=execute
+                    first,_,_=self.visible('آخرین تیکت',stream)
+                    sid=first['session_id']
+                    self.executor.execute.reset_mock()
+                    _,result,events=self.ask(question='از کدام شرکت هست؟',stream=stream,session_id=sid)
+                    answer=''.join(e.get('content','') for e in events if e['type']=='token') if stream else result['answer']
+                    self.assertEqual(result['meta']['status'],'done',result)
+                    self.assertIn(label,answer);self.assertIn(word,answer)
+                    self.assertEqual(self.executor.execute.call_count,1)
+                    sql,params=self.executor.execute.call_args.args
+                    self.assertIn('IncidentId',sql);self.assertNotIn('JOIN',sql)
+                    self.assertEqual(params,[fixture['IncidentId']])
+                    self.provider.generate.assert_not_called()
+                    self.assertEqual(len(self.service._sessions.get(sid)),4)
+
+    def test_customer_followup_without_a_record_does_not_query_arbitrary_ticket(self):
+        for stream in (False,True):
+            self.reset_spies()
+            result,answer,events=self.visible('از کدام شرکت هست؟',stream)
+            self.assertEqual(result['meta']['status'],'clarify',result)
+            self.assertEqual(result['meta'].get('reason'),'reference_missing')
+            self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
+
 
 if __name__=='__main__':unittest.main()

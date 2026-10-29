@@ -230,6 +230,8 @@ def explicit_ticket_field_request(question):
 def reference_question_kind(question: str) -> str | None:
     """Recognize record anaphora; identity must come from server context."""
     q = _norm(question)
+    if re.fullmatch(r'(?:(?:این|همین|آن|اون)\s+تیکت\s+)?(?:از|برای|مربوط به)\s+(?:کدام|چه)\s+(?:شرکت|مشتری)\s*(?:است|هست)?[؟?!.،, ]*',q):
+        return 'customer'
     bare_field = re.fullmatch(
         r'(وضعیت|مالک|مسئول)\s+(?:تیکت|کیس|اینسیدنت|incident)'
         r'(?:\s+(?:(?:را|رو)\s+)?(?:بگو|نشان بده|نمایش بده|چیست|چیه))?[؟?!.،, ]*', q)
