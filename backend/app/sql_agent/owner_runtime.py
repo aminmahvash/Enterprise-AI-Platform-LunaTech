@@ -167,6 +167,14 @@ def build_runtime(port=18001):
     settings.sql_agent_cloud_schema_approved=True
     settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,20)
     settings.sql_agent_log_path=str(config_path().parent/'metrics.jsonl')
+    from app.services.model_registry import ModelRegistry
+    from app.services.cloud_connection import CloudConnectionStore
+    from app.sql_agent.owner_models import model_choices,public_models
+    registry=ModelRegistry(settings)
+    state=CloudConnectionStore(settings)._read_state(principal)
+    profiles,model_notice=model_choices(settings,profile,state.get('profiles',[]) if state.get('consent_given') else [],registry)
+    local_names=[p['model'] for p in profiles if p['provider']=='local']
+    settings.pilot_allowed_models=','.join(sorted(set(settings.pilot_allowed_model_set)|set(local_names)))
     router=HybridRouter(settings)
     def unavailable(*a,**k):raise ValueError('OUTSIDE_LOCAL_OWNER_SCOPE')
     service=ChatService(None,SimpleNamespace(list=lambda:[]),router,unavailable,unavailable)
@@ -175,9 +183,10 @@ def build_runtime(port=18001):
     # The former five-call ceiling belonged to the demonstration, not normal
     # owner use. Existing per-request generation/repair/capacity limits remain.
     prompt_snapshot=with_approved_contracts(replace(snapshot,access_grant=grant))
-    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot)
+    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:])
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
-    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),
+    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
+        owner_profiles=profiles,owner_model_notice=model_notice,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
     app=create_session_app(settings,principal,container,profile,expires_at=expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
     return app

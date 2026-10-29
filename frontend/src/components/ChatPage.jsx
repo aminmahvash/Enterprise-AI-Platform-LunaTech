@@ -3,6 +3,7 @@ import AppSidebar from './AppSidebar.jsx'
 import ChatPanel from './ChatPanel.jsx'
 import FilterPanel from './FilterPanel.jsx'
 import ModelPanel from './ModelPanel.jsx'
+import OwnerModelPanel from './OwnerModelPanel.jsx'
 import FilesPanel from './FilesPanel.jsx'
 import KbPanel from './KbPanel.jsx'
 import SourceDetail from './SourceDetail.jsx'
@@ -80,6 +81,10 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
       if (info.owner_session) {
         setProviderMode(info.provider)
         setModel(info.model)
+        if (info.model_choices) {
+          setAvailableModels(info.model_choices)
+          setModelsStatus('ready')
+        }
         return
       }
       if (info.local_test && selectionRevision.current === 0 && !localStorage.getItem('selectedModel') && info.model) {
@@ -216,10 +221,8 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
             />
           )}
           {detailTab === 'model' && pilotInfo?.owner_session && (
-            <div className="detail-section"><h3>پروفایل ثابت پایلوت</h3>
-              <p>{pilotInfo.provider} · {pilotInfo.model}</p>
-              <p>تغییر مدل، provider و credential در این اجرا مجاز نیست. فقط پرسش عمومی آزمایشی ارسال کنید.</p>
-            </div>
+            <OwnerModelPanel choices={pilotInfo.model_choices} provider={providerMode} model={model}
+              notice={pilotInfo.model_notice} onChange={activateConnection} />
           )}
           {detailTab === 'model' && !pilotInfo?.owner_session && (
             <ModelPanel

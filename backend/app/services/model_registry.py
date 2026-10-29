@@ -112,6 +112,17 @@ class ModelRegistry:
         except ModelServiceError:
             return {}
 
+    def model_capabilities(self,name):
+        """Read installed model metadata only; never load/download a model."""
+        try:
+            with httpx.Client(timeout=OLLAMA_TAGS_TIMEOUT) as client:
+                response=client.post(self._settings.ollama_base_url.rstrip('/')+'/api/show',json={'model':name})
+                response.raise_for_status()
+                caps=response.json().get('capabilities')
+            return caps if isinstance(caps,list) and all(isinstance(c,str) for c in caps) else []
+        except Exception:
+            raise ModelServiceError('MODEL_METADATA_UNAVAILABLE','قابلیت تولید متن مدل محلی تأیید نشد.',503) from None
+
     def _cloud_status(self) -> tuple[bool, str]:
         if not getattr(self._settings, "openai_api_key", ""):
             return False, "کلید API ابری (OPENAI_API_KEY) تنظیم نشده است."

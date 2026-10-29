@@ -78,6 +78,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     from app.core.container import get_container
     from app.api import chat
     import json
+    from app.sql_agent.owner_models import public_models
     sessions = OwnerSessions(principal,expires_at,clock=clock)
     settings.pilot_dev_stub_auth = False
     settings.pilot_mode = True
@@ -88,6 +89,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     app.dependency_overrides[get_settings] = lambda:settings
     app.dependency_overrides[get_container] = lambda:container
     origin = f'http://127.0.0.1:{port}'
+    choices=getattr(container,'owner_profiles',None) or [profile]
     public = {'/api/local-owner/status','/api/local-owner/bootstrap','/api/local-owner/ready'}
     get_routes = {'/api/local-pilot','/api/files','/api/chat/models','/api/llm/connection/profiles'}
     post_routes = {'/api/chat','/api/chat/stream','/api/local-owner/logout'}
@@ -122,10 +124,10 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 try: payload=json.loads(body)
                 except (ValueError,TypeError):return denied(400,'Invalid request')
                 if not isinstance(payload,dict):return denied(400,'Invalid request')
-                if (payload.get('provider_mode') != profile['provider']
-                        or payload.get('model') not in (None,profile['model'])
-                        or payload.get('connection_id') not in (None,profile['id'])):
-                    return denied(400,'Use the existing configured provider and model')
+                if not any(payload.get('provider_mode')==p['provider']
+                        and payload.get('model') in (None,p['model'])
+                        and payload.get('connection_id') in (None,p['id']) for p in choices):
+                    return denied(400,'Select an existing approved model; unknown profiles are not executed')
                 if any(payload.get(k) for k in ('history','file_ids','all_files','image_b64')):
                     return denied(400,'History, documents and images are outside this local pilot')
         response = await call_next(request)
@@ -177,6 +179,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'data_access_ready':True,'sql_account_readonly':True,'date_filters_supported':False,
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
+                'model_choices':public_models(choices),
+                'model_notice':getattr(container,'owner_model_notice',''),
                 'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',
                     'فهرست اشخاص فعال','فهرست ۵ یادداشت','فهرست ۵ فعالیت','جدول‌ها را توضیح بده']
                     if getattr(principal,'catalog_questions',False) else
@@ -187,8 +191,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
 
     @app.get('/api/llm/connection/profiles')
     def profiles(current=Depends(get_authorized_principal)):
-        return {'profiles':[{'id':profile['id'],'name':'Existing provider','provider':profile['provider'],
-            'model':profile['model'],'enabled':True,'is_active':True,'key_present':True}],
+        return {'profiles':[{'id':p['id'],'name':'Existing provider','provider':p['provider'],
+            'model':p['model'],'enabled':True,'is_active':p['id']==profile['id'],'key_present':bool(p.get('api_key'))} for p in choices],
             'active_profile_id':profile['id'],'consent_given':True}
 
     app.include_router(chat.router,prefix='/api')

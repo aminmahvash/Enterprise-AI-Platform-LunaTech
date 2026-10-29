@@ -10,12 +10,13 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=()):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
         self.factory=factory
         self.profile=dict(profile)
+        self.profiles=tuple(dict(p) for p in (profile,*profiles))
         self.max_calls=max_calls
         self.catalog_snapshot=catalog_snapshot
         self._lock=Lock()
@@ -26,7 +27,7 @@ class OwnerProviderFactory:
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
 
     def create_from_profile(self, profile):
-        if dict(profile)!=self.profile:
+        if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
         delegate=self.factory.create_from_profile(profile)
         policy=self
@@ -52,3 +53,11 @@ class OwnerProviderFactory:
                     prompt='CATALOG_REQUEST='+json.dumps(contract,ensure_ascii=False)
                 return delegate.generate(prompt,**kwargs)
         return Guarded()
+
+    def select_profile(self,provider,model):
+        matches=[p for p in self.profiles if p['provider']==provider and p['model']==model]
+        if not matches:
+            raise ModelServiceError('PROFILE_UNAVAILABLE','مدل انتخاب‌شده در پروفایل‌های مجاز این اجرا موجود نیست؛ مدل دیگری جایگزین نشد.')
+        if any(p!=matches[0] for p in matches):
+            raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
+        return dict(matches[0])

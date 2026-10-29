@@ -830,8 +830,10 @@ class SqlAgent:
             grouping = self._required_grouping(question, snapshot)
         except SqlValidationError as exc:
             return self._result('',str(exc),rid,status='clarify',intent='DATA',provider='system',model='catalog')
-        if connection_profile and connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
-            if not getattr(self._settings,'sql_agent_cloud_schema_approved',False):
+        if connection_profile is None and self._profile_factory is not None and hasattr(self._profile_factory,'select_profile'):
+            connection_profile=self._profile_factory.select_profile(provider_mode,model_override)
+        if connection_profile and (self._profile_factory is not None or connection_profile.get('provider') in ('openai', 'anthropic', 'gemini', 'custom')):
+            if connection_profile.get('provider')!='local' and not getattr(self._settings,'sql_agent_cloud_schema_approved',False):
                 return self._result('ارسال schema مجاز و سؤال به پروفایل ابری هنوز در تنظیم سمت سرور تأیید نشده است؛ هیچ داده‌ای ارسال نشد.',
                     None,rid,status='unsupported',intent='DATA',provider='system',model='')
             try:

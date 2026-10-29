@@ -703,5 +703,8 @@ def list_models(
 ):
     # Uses the model registry which has NO dependency on Chroma/RAG, so model
     # listing keeps working even when those services are broken.
+    if getattr(container,'owner_profiles',None) is not None:
+        from app.sql_agent.owner_models import public_models
+        return {'models':public_models(container.owner_profiles)}
     from app.services.cloud_connection import connection_models
     return {"models": connection_models(container.model_registry.list(),settings,principal)}

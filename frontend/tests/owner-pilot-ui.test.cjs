@@ -63,3 +63,13 @@ test('only the current clarification offers bounded role choices', () => {
   const old=render('ChatPanel.jsx',{...props,messages:[message,{role:'user',content:'موضوع دیگر'}]})
   assert.doesNotMatch(old,/aria-label="انتخاب نقش نام"/)
 })
+
+test('owner model selector exposes configured choices and an honest local-service notice', () => {
+  const html=render('OwnerModelPanel.jsx',{provider:'custom',model:'fixture-groq',
+    choices:[{provider:'custom',id:'fixture-groq',available:true},{provider:'local',id:'fixture-local',available:false}],
+    notice:'سرویس محلی در دسترس نیست',onChange(){}})
+  assert.match(html,/fixture-groq/)
+  assert.match(html,/<option[^>]*disabled[^>]*>local/)
+  assert.match(html,/سرویس محلی در دسترس نیست/)
+  assert.doesNotMatch(html,/type="password"|api_key|bootstrap/)
+})
