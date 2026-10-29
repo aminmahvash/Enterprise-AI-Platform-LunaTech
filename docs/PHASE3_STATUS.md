@@ -58,3 +58,8 @@
 | `backend/test_step0_owner_bugs.py` | PASS | 0 failures |
 | `backend/test_phase3_stream.py` | PASS | 0 failures |
 | `backend/test_phase3_closure.py` | PASS | ALL PHASE3 CHECKS PASSED |
+
+## پیگیری owner GENERAL_CHAT — ۲۰۲۶-۱۰-۲۹
+BASE_COMMIT=ee8f9ce، branch=feature/crm-user-panel. دو اصلاح مستقل:97e36c4 بودجه عمومی/finish_reason،7d873f7 نمایش مدل واقعی در برابر انتخاب SQL. گزارش و وضعیت تفصیلی: docs/GENERAL_SQL_OWNER_ACCEPTANCE_20261029.md و checkpoint append در docs/AGENT_HANDOFF.md. سه تغییر tracked قبلی مالک حفظ‌اند؛ GENERAL فقط Groq/پیام جاری است، هیچ inference محلی یا SQL کسب‌وکاری برای این پیگیری برنامه‌ریزی نشد. تست هدف ۴۱ method/۸۲ subtest و UI: ۹ تست پاس؛ رگرسیون نهایی general-completion-final-20261029 روی7d873f7 در حال اجراست. قدم بعد: پایان شاهد زنده و رگرسیون، reload عادی launcher شناخته‌شده، ثبت نتایج واقعی و توقف.
+
+پیگیری کامل شد: نسخه اجرایی آزموده7d873f7؛ ۵۸ فایل/۵۰۸ unittest/۱۰۸۷ subtest، صفر failure/error/skip؛ UI: ۹ تست، simulated26، build46module پاس. normal/SSE عمومی واقعی با stop معتبر و صفر SQL پاس؛ Groq با درخواست انتخاب local نیز تأیید شد. ارزیابی ناقص خواننده اولیه SSE حفظ و در گزارش جداست. هیچ businessSQL تازه اجرا نشد؛ تاریخ و منابع تغییر نکردند. مرحله بعد فقط مشاهده نسخه تازه در پنل توسط مالک است؛ قابلیت بعدی خودکار شروع نمی‌شود.
