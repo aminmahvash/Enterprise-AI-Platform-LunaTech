@@ -121,5 +121,38 @@ class CatalogQuestions(old.support.OfflineFixture,unittest.TestCase):
                     self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
                     self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
 
+    def test_explicit_owner_approval_reads_standalone_existing_notes_and_activities(self):
+        from dataclasses import replace
+        self.principal.sql_grant=replace(self.principal.sql_grant,
+            approved_contracts=('standalone_annotation','standalone_activitypointer'))
+        for q,sql in (
+            ('فهرست ۲ یادداشت Subject','SELECT TOP 2 Subject FROM dbo.AnnotationBase ORDER BY AnnotationId'),
+            ('فهرست ۲ فعالیت Subject','SELECT TOP 2 Subject FROM dbo.ActivityPointerBase ORDER BY ActivityId')):
+            for stream in (False,True):
+                with self.subTest(question=q,stream=stream):
+                    self.reset_spies([sql])
+                    self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(True,['Subject'],[{'Subject':'شرح ساختگی'}],False,'',1)
+                    result,answer,events=self.visible(q,stream)
+                    self.assertEqual(result['meta']['status'],'done',result)
+                    self.assertEqual(self.provider.generate.call_count,1)
+                    self.assertEqual(self.executor.execute.call_count,1)
+                    self.assertNotIn('JOIN',self.executor.execute.call_args.args[0])
+
+    def test_standalone_approval_is_immutable_and_does_not_leak_to_other_requests(self):
+        from dataclasses import replace
+        from concurrent.futures import ThreadPoolExecutor
+        raw=catalog.get_active_sources()
+        approved=replace(raw,access_grant=replace(self.principal.sql_grant,
+            approved_contracts=('standalone_annotation','standalone_activitypointer')))
+        other=replace(raw,access_grant=self.principal.sql_grant)
+        def get(i):return catalog.with_approved_contracts(approved if i%2 else other)
+        with ThreadPoolExecutor(4) as pool:results=list(pool.map(get,range(12)))
+        for i,snapshot in enumerate(results):
+            for key in ('annotation','activitypointer'):
+                self.assertEqual(bool(snapshot.sources[key]['parent_required']),not bool(i%2))
+                self.assertEqual(snapshot.sources[key]['columns'],raw.sources[key]['columns'])
+            self.assertEqual(snapshot.relationships,raw.relationships)
+        self.assertTrue(raw.sources['annotation']['parent_required'])
+
 
 if __name__=='__main__':unittest.main()

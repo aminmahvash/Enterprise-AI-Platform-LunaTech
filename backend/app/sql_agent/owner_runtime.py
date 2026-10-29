@@ -1,7 +1,7 @@
 """Owner-local configuration: Windows DPAPI, pinned existing SQL/profile scope."""
 import ctypes
 from ctypes import wintypes as w
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone, timedelta
 import hashlib
 import json
@@ -139,7 +139,7 @@ def setup_config(until):
 def build_runtime(port=18001):
     from app.core.config import get_settings
     from app.core.auth import Principal
-    from app.sql_agent.catalog import get_active_sources, PersonalSqlGrant
+    from app.sql_agent.catalog import get_active_sources, PersonalSqlGrant, with_approved_contracts
     from app.sql.client import SqlAgentReadOnlyClient
     from app.sql_agent.executor import SqlExecutor
     from app.sql_agent.agent import SqlAgent
@@ -157,7 +157,7 @@ def build_runtime(port=18001):
     snapshot=get_active_sources()
     grant=PersonalSqlGrant('LunaGroup_MSCRM',snapshot.catalog_version,
         tuple((f"{s['schema']}.{s['physical_name']}",tuple(s['columns'])) for s in snapshot.sources.values()),
-        expiry,approved_contracts=('incident_customer_account',))
+        expiry,approved_contracts=('incident_customer_account','standalone_annotation','standalone_activitypointer'))
     @dataclass(frozen=True)
     class LocalOwner(Principal):
         sql_grant: object = None
@@ -174,7 +174,8 @@ def build_runtime(port=18001):
     from app.sql_agent.owner_provider import OwnerProviderFactory
     # The former five-call ceiling belonged to the demonstration, not normal
     # owner use. Existing per-request generation/repair/capacity limits remain.
-    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=snapshot)
+    prompt_snapshot=with_approved_contracts(replace(snapshot,access_grant=grant))
+    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})

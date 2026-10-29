@@ -99,17 +99,26 @@ class ActiveSourcesSnapshot:
 
 
 def with_approved_contracts(snapshot):
-    """Apply an expiring server-side owner approval to an existing edge only.
+    """Apply explicit expiring owner contracts to existing authorized sources.
 
     This never changes the persisted catalog, source/column grants or another
-    request. The sole pilot contract here is direct Incident -> Account.
+    request. Standalone note/activity reads do not enable a JOIN or attachment.
     """
     grant = snapshot.access_grant
     contracts = getattr(grant, 'approved_contracts', ())
     if not contracts:return snapshot
     require_pilot_data_access(snapshot)
-    if set(contracts) != {'incident_customer_account'}:
+    allowed={'incident_customer_account','standalone_annotation','standalone_activitypointer'}
+    if not set(contracts)<=allowed:
         raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+    from dataclasses import replace
+    sources=dict(snapshot.sources)
+    for key in ('annotation','activitypointer'):
+        if 'standalone_'+key in contracts:
+            if key not in sources:raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+            sources[key]={**sources[key],'parent_required':False}
+    snapshot=replace(snapshot,sources=sources)
+    if 'incident_customer_account' not in contracts:return snapshot
     edge = next((r for r in load_catalog()['relationships'] if r['name']=='incident_customer_account'), None)
     if edge is None:raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
     left,right = snapshot.sources.get('incident',{}),snapshot.sources.get('account',{})
@@ -121,7 +130,6 @@ def with_approved_contracts(snapshot):
             or poly.get('from_type_column') not in left.get('columns',())
             or not str(poly.get('to_type_value','')).isdigit()):
         raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
-    from dataclasses import replace
     others=tuple(r for r in snapshot.relationships if not (r['from']=='incident' and r['from_column']==edge['from_column']))
     return replace(snapshot,relationships=others+(dict(edge,pilot_enabled=True),))
 
