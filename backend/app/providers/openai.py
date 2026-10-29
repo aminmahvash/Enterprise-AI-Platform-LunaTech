@@ -282,7 +282,8 @@ class OpenAIProvider(ModelProvider):
                 list(data.keys()),
                 limit,
             )
-        return ModelResponse(content=content, usage=usage, provider=self.name, model=chosen)
+        return ModelResponse(content=content, usage=usage, provider=self.name, model=chosen,
+                             finish_reason=(data.get("choices") or [{}])[0].get("finish_reason"))
 
     @staticmethod
     def _attach_cost(usage: dict[str, int] | None, spec: ModelSpec | None) -> dict[str, Any] | None:

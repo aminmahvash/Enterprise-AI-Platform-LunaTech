@@ -35,7 +35,7 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
             api_key=p['api_key'],base_url=p['base_url'],provider_name=p['provider'])
         self.policy=OwnerProviderFactory(self.agent._settings,self.profile,factory=factory,catalog_snapshot=original,max_calls=None)
         self.agent._profile_factory=self.policy
-        self.post=patch.object(OpenAIProvider,'_post_chat',return_value={'choices':[{'message':{'content':'راهنمای عمومی ساختگی درباره Dynamics.'}}],
+        self.post=patch.object(OpenAIProvider,'_post_chat',return_value={'choices':[{'message':{'content':'راهنمای عمومی ساختگی درباره Dynamics.'},'finish_reason':'stop'}],
             'model':'fixture-model','usage':{'prompt_tokens':10,'completion_tokens':5,'total_tokens':15}}).start()
         self.addCleanup(patch.stopall)
 
@@ -149,7 +149,7 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event
         entered=Event();release=Event()
-        response={'choices':[{'message':{'content':'پاسخ عمومی ساختگی'}}]}
+        response={'choices':[{'message':{'content':'پاسخ عمومی ساختگی'},'finish_reason':'stop'}]}
         def delayed(*a,**kw):
             entered.set();self.assertTrue(release.wait(4));return response
         self.post.side_effect=delayed
@@ -172,7 +172,7 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         barrier=Barrier(2);payloads=[]
         def respond(url,headers,payload,**kw):
             payloads.append(payload['messages']);barrier.wait(timeout=5)
-            return {'choices':[{'message':{'content':'پاسخ عمومی ساختگی'}}]}
+            return {'choices':[{'message':{'content':'پاسخ عمومی ساختگی'},'finish_reason':'stop'}]}
         self.post.side_effect=respond
         questions=['داینامیکس را توضیح بده؛ CURRENT_A','Incident در Dynamics چه کاربردی دارد؟ CURRENT_B']
         with ThreadPoolExecutor(2) as pool:results=list(pool.map(lambda q:self.turn(q),questions))
@@ -211,6 +211,40 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
                 self.assertEqual(result.get('meta',{}).get('status'),'done',result)
                 self.assertEqual(result['model'],self.profile['model'])
         discover.assert_not_called()
+
+    def test_default_general_budget_is_separate_from_short_sql_default(self):
+        original=self.agent._settings.default_max_tokens
+        self.assertEqual(original,300)
+        for stream in (False,True):
+            self.post.reset_mock();self.reset_spies()
+            r,_=self.turn('داینامیکس را توضیح بده',stream)
+            self.assertEqual(r['meta']['status'],'done',r)
+            payload=self.post.call_args.args[2]
+            self.assertEqual(payload.get('max_tokens') or payload.get('max_completion_tokens'),2048)
+            self.assertEqual(self.agent._settings.default_max_tokens,original)
+            self.executor.execute.assert_not_called()
+            explicit=self.client.post('/api/chat/stream' if stream else '/api/chat',json={
+                'question':'داینامیکس را توضیح بده','provider_mode':'local','model':'ModelA:1','date_filter':'all','max_tokens':128})
+            self.assertEqual(explicit.status_code,200)
+            payload=self.post.call_args.args[2]
+            self.assertEqual(payload.get('max_tokens') or payload.get('max_completion_tokens'),128)
+
+    def test_truncated_general_is_not_success_or_success_history(self):
+        self.post.return_value={'choices':[{'message':{'content':'راهنمای ساختگی ناتمام | ستون'},'finish_reason':'length'}],
+            'model':'fixture-model','usage':{'prompt_tokens':187,'completion_tokens':300,'total_tokens':487,
+                'completion_tokens_details':{'reasoning_tokens':129}}}
+        for reason in ('length','content_filter',None):
+            self.post.return_value['choices'][0]['finish_reason']=reason
+            for stream in (False,True):
+                with self.subTest(reason=reason,stream=stream):
+                    self.post.reset_mock();self.reset_spies()
+                    r,events=self.turn('داینامیکس را توضیح بده',stream)
+                    self.assertEqual(r['meta']['status'],'generation_failed',r)
+                    self.assertEqual(r['meta']['code'],'GENERAL_OUTPUT_INCOMPLETE')
+                    answer=''.join(e.get('content','') for e in events if e.get('type')=='chunk') if stream else r['answer']
+                    self.assertNotIn('راهنمای ساختگی ناتمام',answer)
+                    self.assertEqual(self.service._sessions.get(r['session_id']),[])
+                    self.post.assert_called_once();self.executor.execute.assert_not_called()
 
     def test_expired_sql_launcher_builds_general_session_without_connect_or_renewal(self):
         from app.sql_agent import owner_runtime as runtime

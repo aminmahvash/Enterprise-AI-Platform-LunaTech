@@ -7,7 +7,7 @@ All settings are read from environment / .env files.
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 import math
@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     # Cloud simple-question budget. Short/direct answers for free-form asks.
     # Exposed as (none) / default; users can still override per request.
     default_max_tokens: int = 300
+    # Separate bounded budget for an explanatory public answer; SQL unchanged.
+    general_chat_max_tokens: int = Field(default=2048, ge=128, le=4096)
     # Budget for "complete/detailed" and heavy-analysis cloud answers. Raised
     # high enough that a genuinely comprehensive answer can actually be
     # produced instead of being cut off. Exposed as COMPLEX_TASK_MAX_TOKENS.

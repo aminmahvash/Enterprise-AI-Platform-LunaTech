@@ -33,6 +33,7 @@ class ModelResponse:
     usage: dict[str, int] | None = None
     provider: str = ""
     model: str = ""
+    finish_reason: str | None = None
 
 
 @dataclass

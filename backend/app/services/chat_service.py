@@ -2875,13 +2875,18 @@ class ChatService:
                     if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
                     event(request_id,'llm_called',stage='general_response')
                     with stage_timer(request_id,'generation'):
-                        response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=max_tokens,
+                        general_limit=int(getattr(self._settings,'general_chat_max_tokens',2048))
+                        output_limit=general_limit if max_tokens is None else max(1,min(max_tokens,general_limit))
+                        response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=output_limit,
                             timeout_seconds=remaining)
                 if self._cancel_requested(cancel_event):return self._cancelled_result(session_id,request_id)
                 if time.perf_counter()-started>=float(self._settings.stream_buffer_timeout_seconds):
                     raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
                 answer=(response.content or '').strip()
                 if not answer:raise ModelServiceError('GENERAL_EMPTY_RESPONSE','پاسخ متنی معتبر دریافت نشد.',502)
+                if response.finish_reason!='stop':
+                    raise ModelServiceError('GENERAL_OUTPUT_INCOMPLETE','پاسخ عمومی کامل دریافت نشد.',502)
+                meta.update(provider_service='Groq',finish_reason='stop',output_token_limit=output_limit)
                 result=ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
                     provider=response.provider or provider.name,model=response.model or provider.model,
                     usage=response.usage,meta=meta)
@@ -2894,7 +2899,8 @@ class ChatService:
                 if not isinstance(code,str) or not re.fullmatch(r'[A-Za-z0-9_]{1,64}',code):code='GENERAL_PROVIDER_FAILED'
                 status=('timeout' if 'TIMEOUT' in code or 'DEADLINE' in code else
                     'provider_busy' if isinstance(exc,ProviderBusy) else 'provider_wait_timeout' if isinstance(exc,ProviderWaitTimeout) else 'generation_failed')
-                answer=('مهلت دریافت پاسخ عمومی پایان یافت؛ پاسخ موفقی دریافت نشد.' if status=='timeout' else
+                answer=('پاسخ عمومی کامل دریافت نشد؛ متن ناتمام به‌عنوان پاسخ موفق ثبت نشد.' if code=='GENERAL_OUTPUT_INCOMPLETE' else
+                    'مهلت دریافت پاسخ عمومی پایان یافت؛ پاسخ موفقی دریافت نشد.' if status=='timeout' else
                     'دریافت پاسخ عمومی از Groq انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.')
                 return ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
                     provider=owner_policy.profile['provider'],model=owner_policy.profile['model'],
@@ -3370,7 +3376,7 @@ class ChatService:
                 if context.pop('semantic_pending',None) is not None:
                     self._sessions.commit_context(session_id,context,turn_version)
             if general_route=='GENERAL_CHAT':
-                return self._answer_general(question,[],session_id,max_tokens=self._max_tokens_for_question(question,max_tokens),
+                return self._answer_general(question,[],session_id,max_tokens=max_tokens,
                     current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
                     request_id=rid,cancel_event=cancel_event)
             if general_route=='CLARIFY':
