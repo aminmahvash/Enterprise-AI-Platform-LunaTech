@@ -40,6 +40,17 @@ def entities(question, snapshot):
     return tuple(key for _, key in sorted(found))
 
 
+def definition_entity(question,snapshot):
+    """Closed concept-only forms; no record references, filters or names."""
+    q=norm(question).strip(' ؟?!.،,')
+    for key,spec in snapshot.sources.items():
+        for alias in (key,spec['physical_name'],*spec.get('semantic',{}).get('aliases_fa',())):
+            if re.fullmatch(r'(?:(?:مفهوم|جدول|موجودیت)\s+)?'+re.escape(norm(alias))+
+                    r'\s+(?:چیست|چیه|یعنی چه|یعنی چی|را توضیح بده|رو توضیح بده)',q):
+                return key
+    return None
+
+
 @dataclass(frozen=True)
 class Predicate:
     column: str

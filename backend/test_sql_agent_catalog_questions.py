@@ -96,5 +96,30 @@ class CatalogQuestions(old.support.OfflineFixture,unittest.TestCase):
         self.assertEqual(factory.create_from_profile.return_value.generate.call_count,6)
         self.assertEqual(policy.metrics()['provider_calls'],6)
 
+    def test_schema_overview_describes_each_active_source_without_reading_records(self):
+        snapshot=catalog.get_active_sources()
+        for stream in (False,True):
+            self.reset_spies()
+            result,answer,events=self.visible('جدول‌ها را توضیح بده',stream)
+            self.assertEqual(result['meta']['status'],'done',result)
+            for key,spec in snapshot.sources.items():
+                self.assertIn(spec['physical_name'],answer,key)
+            self.assertIn('والد',answer)
+            self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
+            self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+
+    def test_entity_definitions_are_metadata_not_unscoped_record_queries(self):
+        for q,key in (('مشتری چیست؟','account'),('مخاطب چیه؟','contact'),
+                      ('کاربر CRM چیست؟','systemuser'),('یادداشت چیست؟','annotation'),
+                      ('فعالیت چیست؟','activitypointer'),('برچسب گزینه چیست؟','stringmap')):
+            for stream in (False,True):
+                with self.subTest(question=q,stream=stream):
+                    self.reset_spies()
+                    result,answer,events=self.visible(q,stream)
+                    self.assertEqual(result['meta']['status'],'done',result)
+                    self.assertEqual(result['meta']['source_type'],'definition')
+                    self.provider.generate.assert_not_called();self.executor.execute.assert_not_called()
+                    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+
 
 if __name__=='__main__':unittest.main()

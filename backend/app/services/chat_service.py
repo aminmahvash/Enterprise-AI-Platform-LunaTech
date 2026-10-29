@@ -720,12 +720,16 @@ def _definition_answer(question: str, *, snapshot=None) -> str:
         q = _norm(question)
         domain = next((key for key in ('incident','opportunity','lead')
             if any(crm_vocabulary.contains_word(q,_norm(alias)) for alias in REGISTRY[key].aliases)), None)
+        if domain is None:
+            from app.sql_agent.semantic_request import definition_entity
+            domain=definition_entity(question,snapshot)
         concepts = {'incident':'اینسیدنت یا تیکت، پروندهٔ یک درخواست یا مسئلهٔ پشتیبانی در CRM است؛ توضیح مفهوم به معنی خواندن رکوردها نیست.',
                     'opportunity':'فرصت فروش، یک موقعیت فروش در حال پیگیری در CRM است.',
                     'lead':'سرنخ فروش، یک مشتری یا تقاضای بالقوه برای بررسی اولیه است.'}
         if domain is None:
             return 'نام جدول یا موجودیت موردنظر را مشخص کنید؛ توضیح ساختار می‌خواهید یا نمایش رکوردها؟'
-        answer = concepts[domain]
+        answer = concepts.get(domain) or ('«'+snapshot.sources[domain].get('semantic',{}).get('label_fa',domain)+
+            '» یکی از موجودیت‌های ثبت‌شده در کاتالوگ این CRM است؛ این پاسخ معرفی ساختار است، نه خواندن رکوردها.')
         if any(w in q for w in ('جدول','ستون','ساختار','فیلد')):
             spec = snapshot.sources.get(domain)
             if spec is None or spec.get('metadata_status') != 'verified_visible_metadata':
@@ -756,7 +760,7 @@ def _definition_answer(question: str, *, snapshot=None) -> str:
     )
 
 
-def _format_schema_overview() -> str:
+def _format_schema_overview(snapshot=None) -> str:
     """Describe EVERY table in the schema catalog (item 6, no LLM).
 
     Previously «جدول‌ها را توضیح بده» answered with the single incident table.
@@ -764,6 +768,16 @@ def _format_schema_overview() -> str:
     catalog shows up here automatically instead of being silently omitted.
     """
     from app.sql_agent import catalog
+
+    if snapshot is not None:
+        lines=['منابع فعال در کاتالوگ این نصب:']
+        for key,spec in snapshot.sources.items():
+            parent=spec.get('parent_required') and not any(r['from']==key or r['to']==key for r in snapshot.relationships)
+            lines.append('• '+spec.get('semantic',{}).get('label_fa',key)+' ('+spec['physical_name']+') — '+
+                ('خواندن رکورد فقط با رابطهٔ تأییدشده به والد؛ این مسیر فعلاً فعال نیست.' if parent else
+                 'پرسش خواندنی در ستون‌ها و قیود مجاز؛ نام، تاریخ و رابطهٔ نامشخص حدس زده نمی‌شوند.'))
+        lines.append('ثبت metadata یک موجودیت به‌تنهایی به معنی فعال‌بودن خواندن آن نیست. هیچ رکوردی برای این معرفی خوانده نشد.')
+        return '\n'.join(lines)
 
     lines = ["جدول‌های CRM که این سامانه می‌شناسد:"]
     for key in catalog.table_names():
@@ -3311,10 +3325,14 @@ class ChatService:
         # decides whether a clear CRM question can use the generic pipeline.
         from app.sql_agent.semantic_request import entities, parse_request
         snapshot = None
-        if decision.route is not QuestionRoute.GENERAL:
+        if decision.route is not QuestionRoute.GENERAL or re.search(r'(?:چیست|چیه|یعنی چه|یعنی چی|توضیح بده)[؟?!.،, ]*$',question):
             snapshot, blocked = self._sql_agent_sources(session_id, rid, access_grant=principal.sql_grant)
             if blocked is not None:
                 return blocked
+            from app.sql_agent.semantic_request import definition_entity
+            if definition_entity(question,snapshot):
+                from app.services.question_router import RouteDecision
+                decision=RouteDecision(QuestionRoute.DEFINITION,1.0,'catalog concept only')
         context_before = _snapshot_context(self._sessions.get_conversation_context(session_id))
         pending = context_before.get('semantic_pending') or {}
         from app.sql_agent.semantic_request import norm
@@ -3426,10 +3444,13 @@ class ChatService:
             result.meta['context_status']='unchanged'
             return result
         if decision.route in (QuestionRoute.DEFINITION, QuestionRoute.SCHEMA_OVERVIEW):
-            answer = _definition_answer(question, snapshot=snapshot)
-            return ChatResult(answer=answer, kind='definition', sources=[], session_id=session_id,
+            answer = (_format_schema_overview(snapshot) if decision.route is QuestionRoute.SCHEMA_OVERVIEW
+                      else _definition_answer(question, snapshot=snapshot))
+            result=ChatResult(answer=answer, kind='definition', sources=[], session_id=session_id,
                 provider='system', model='catalog', meta={'source_type':'definition','route':decision.route.value,
                     'intent':'DEFINITION','status':'done','query_executed':False,'request_id':rid})
+            result._policy_history_pending=True
+            return result
         if reference_kind is not None:
             return self._personal_record_followup(reference_kind, reference, snapshot, session_id, rid,
                                                   question=question, cancel_event=cancel_event)
