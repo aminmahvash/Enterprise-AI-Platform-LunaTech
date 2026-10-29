@@ -88,7 +88,8 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         for q in ('Opportunity را توضیح بده و فرصت‌های شرکت نمونه را هم نشان بده.',
                   'تیکت را توضیح بده و آخرین پنج تیکت باز را نشان بده',
                   'وضعیت تیکت را بگو','مالک','این مشتری چند تیکت دارد؟',
-                  'سلام، تیکت‌های شرکت نمونه چندتاست؟'):
+                  'سلام، تیکت‌های شرکت نمونه چندتاست؟','تیکت‌های دیروز را توضیح بده',
+                  'تیکت‌های باز را توضیح بده','منابع شرکت ما را توضیح بده'):
             for stream in (False,True):
                 with self.subTest(q=q,stream=stream):
                     self.post.reset_mock();self.reset_spies()

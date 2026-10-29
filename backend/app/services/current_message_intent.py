@@ -19,11 +19,14 @@ def current_message_route(text):
     concept=bool(re.search(r'چیست|چیه|یعنی|چرا|مزایا|معایب|فواید|کاربرد|تفاوت|فرق(?:ی)?|تعریف|توضیح|شرح|معرفی|آموزش|راهنما|(?:درباره|در مورد|راجع به).+(?:بنویس|بگو)|what\b|why\b|explain\b|difference\b',q))
     instructional=bool(re.search(r'چطور|چگونه|معمولا|معمولاً|به طور معمول|how\b',q))
     data_action=bool(re.search(r'چند(?:تا| تا)?|تعداد|بشمار|شمارش|فهرست|لیست|آخرین|اخرین|جدیدترین|نشان بده|نمایش بده|آمار|\blist\b|\bcount\b|\blatest\b',q))
-    record_scope=bool(re.search(r'(?<!\w)(?:این|همین|آن|اون|قبلی|ما|سازمان ما)(?!\w)|ثبت شده|رکورد واقعی|داده واقعی|\b(?:tkt|cas)-|[0-9a-f]{8}-[0-9a-f-]{27,}|\bselect\b.+\bfrom\b',q))
+    record_scope=bool(re.search(r'(?<!\w)(?:این|همین|آن|اون|قبلی|ما|سازمان ما|امروز|دیروز)(?!\w)|این هفته|این ماه|ثبت شده|رکورد واقعی|داده واقعی|\b(?:tkt|cas)-|[0-9a-f]{8}-[0-9a-f-]{27,}|\bselect\b.+\bfrom\b',q))
     named_scope=bool(re.search(r'(?:شرکت|مشتری|مالک)\s+(?!در\b|چیست\b|چیه\b|چه\b|یک\b|به\b|و\b|با\b|crm\b|داینامیکس\b|را\b|رو\b)\S+',q))
     mixed=bool(concept and data_action and (not instructional or re.search(r'\s+(?:و|همچنین|بعد|سپس)\s+',q)))
     if mixed:return 'CLARIFY'
     if entity and record_scope:return 'DATA'
+    if (entity and re.search(_ENTITY+r'(?:\s*(?:های|ها))?\s+(?:باز|فعال|بسته|برنده)(?!\w)',q)
+            and not re.search(r'مفهوم|تعریف|معنی|کاربرد|تفاوت|فرق|در\s+(?:dynamics|crm|داینامیکس)',q)):
+        return 'DATA'
     if entity and data_action and not instructional:return 'DATA'
     if entity and (named_scope or re.search(r'وضعیت.+(?:بگو|بده|چیه|چیست)|(?:این|همین)\s*$',q)):
         return 'CLARIFY' if concept or instructional else 'DATA'
