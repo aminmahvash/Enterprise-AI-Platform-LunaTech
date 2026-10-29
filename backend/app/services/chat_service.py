@@ -3354,6 +3354,10 @@ class ChatService:
                 continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+reply,pending['question'])
             elif pending.get('slot') == 'status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):
                 continuation = pending['question']+'؛ '+reply
+            elif pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
+                name=pending.get('name','')
+                if name and pending['question'].count(name)==1:
+                    continuation=pending['question'].replace(name,question.strip(),1)
         if continuation:
             question = continuation
             context_before.pop('semantic_pending',None)
@@ -3484,6 +3488,9 @@ class ChatService:
                 result=ChatResult(session_id=session_id,**owned)
                 result._policy_history_pending=True
                 context_before.pop('semantic_pending',None)
+                if result.meta.get('name_options') and scope:
+                    context_before['semantic_pending']=dict(question=question,slot='owner_name',name=scope['name'],
+                        names=result.meta['name_options'],catalog_version=snapshot.catalog_version,source_request_id=rid)
                 self._sessions.commit_context(session_id,context_before,turn_version)
                 return result
         from app.sql_agent.trace import event, fingerprint

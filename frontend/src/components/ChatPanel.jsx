@@ -306,6 +306,14 @@ export default function ChatPanel({
                   ))}
                 </div>
               )}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.name_options) && (
+                <div className="clarification-options" aria-label="انتخاب نام کامل مالک">
+                  {m.meta.name_options.filter(v => typeof v === 'string').slice(0, 3).map(value => (
+                    <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                      onClick={() => submit(value)}>{value}</button>
+                  ))}
+                </div>
+              )}
               {status === STATUS.STREAMING && (
                 <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
               )}

@@ -14,6 +14,8 @@ class RoleContinuation(unittest.TestCase):
         self.principal.catalog_questions=True
         self.db_fixture.execute('UPDATE dbo.Incident SET OwnerId=?,OwnerIdName=?',
                                 (str(UUID(int=301)),'نمونه مالکیت'))
+        self.db_fixture.execute('CREATE TABLE dbo.SystemUser (SystemUserId TEXT,FullName TEXT)')
+        self.db_fixture.execute('INSERT INTO dbo.SystemUser VALUES (?,?)',(str(UUID(int=301)),'نمونه مالکیت'))
 
     def turn(self,q,stream=False,session=None):
         body=dict(question=q,provider_mode='local',model='ModelA:1',date_filter='all')
@@ -91,6 +93,34 @@ class RoleContinuation(unittest.TestCase):
         self.assertEqual(self.calls,[])
         self.turn('سلام',session=first['session_id'])
         self.turn('مشتری',session=first['session_id'])
+        self.assertEqual(self.calls,[])
+
+    def test_partial_honorific_offers_existing_names_and_requires_confirmation(self):
+        for stream in (False,True):
+            self.calls.clear()
+            first=self.turn('تعداد تیکت‌های باز خانم مالکیت',stream)
+            role=self.turn('مالک',stream,first['session_id'])
+            self.assertEqual(role['meta']['status'],'clarify',role)
+            self.assertEqual(role['meta'].get('name_options'),['نمونه مالکیت'])
+            self.assertEqual(len(self.calls),2)
+            self.assertTrue(all('COUNT' not in c[0] for c in self.calls))
+            answer=self.turn('نمونه مالکیت',stream,first['session_id'])
+            self.assertEqual(answer['meta']['status'],'done',answer)
+            self.assertEqual(answer['table']['rows'],[{'total_count':3}])
+            self.assertEqual(len(self.calls),4)
+            self.assertEqual(len(self.service._sessions.get(first['session_id'])),6)
+            self.provider.assert_not_called();self.agent.answer.assert_not_called()
+
+    def test_partial_owner_does_not_silently_choose_a_matching_user(self):
+        self.db_fixture.execute('INSERT INTO dbo.SystemUser VALUES (?,?)',(str(UUID(int=305)),'نام دیگر مالکیت'))
+        r=self.turn('تعداد تیکت‌های مالک خانم مالکیت')
+        self.assertEqual(r['meta']['status'],'clarify',r)
+        self.assertEqual(set(r['meta'].get('name_options',[])),{'نمونه مالکیت','نام دیگر مالکیت'})
+        self.assertEqual(len(self.calls),2)
+        self.assertTrue(all('COUNT' not in c[0] for c in self.calls))
+        self.calls.clear()
+        other=self.turn('نام دیگر مالکیت')
+        self.assertNotEqual(other['meta']['status'],'done')
         self.assertEqual(self.calls,[])
 
 

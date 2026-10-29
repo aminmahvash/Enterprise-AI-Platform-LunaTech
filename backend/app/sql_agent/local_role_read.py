@@ -36,6 +36,20 @@ def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
     if stripped!=name:names.append(stripped)
     owners,details=service._execute('SELECT DISTINCT TOP 2 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM '+source+
         ' WHERE [OwnerIdName] IN ('+','.join('?' for _ in names)+') AND [OwnerId] IS NOT NULL ORDER BY [OwnerId]',names,'incident',2)
+    # A surname/honorific is not an identity. Offer bounded existing full
+    # names for explicit confirmation, never silently pick one or count all.
+    users=snapshot.sources.get('systemuser',{})
+    if not owners and stripped!=name and {'SystemUserId','FullName'}<=set(users.get('columns',())):
+        _,user_source,_=service._mapping('systemuser')
+        escaped=''.join('\\'+c if c in '\\%_[' else c for c in stripped)
+        candidates,_=service._execute('SELECT TOP 3 [FullName] FROM '+user_source+
+            " WHERE [FullName] = ? OR [FullName] LIKE ? ESCAPE '\\' ORDER BY [FullName], [SystemUserId]",
+            [stripped,'% '+escaped],'systemuser',min(3,settings.sql_agent_max_rows))
+        names=list(dict.fromkeys(r['FullName'] for r in candidates if isinstance(r.get('FullName'),str) and r['FullName']))
+        if names:
+            return dict(answer='نام کامل مالک را از گزینه‌های محدود انتخاب کنید؛ شمارش اصلی هنوز اجرا نشده است.',
+                kind='clarification',sources=[],provider='system',model='',meta={**details,'status':'clarify',
+                'reason':'owner_name_confirmation','name_options':names,'llm_calls':0,'data_reads':2,'sql_agent_invoked':False})
     if len(owners)!=1:
         reason='owner_ambiguous' if owners else 'owner_not_found'
         return dict(answer=('این نام به چند مالک ثبت‌شده مربوط است؛ نام یا شناسه دقیق مالک را مشخص کنید.' if owners else
