@@ -30,5 +30,12 @@ class LatestLanguage(unittest.TestCase):
                 self.assertEqual(request.operation,'list')
                 self.assertEqual(request.limit,n)
 
+    def test_mixed_count_and_latest_does_not_apply_list_limit_to_count_query(self):
+        request=parse_request('تعداد و آخرین تیکت را بگو',self.current_snapshot)
+        self.assertEqual(request.issue,'')
+        self.assertEqual(request.operation,'count')
+        self.assertIsNone(request.limit)
+        self.assertEqual(request.order_column,'CreatedOn')
+
 
 if __name__=='__main__':unittest.main()

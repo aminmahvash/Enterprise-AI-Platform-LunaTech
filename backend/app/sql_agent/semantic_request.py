@@ -274,7 +274,7 @@ def parse_request(question, snapshot):
         cardinals=dict(zip(('یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده'),range(1,11)))
         match=re.search(r'(?:آخرین|اخرین|فهرست|نمایش)\s+('+'|'.join(cardinals)+r')(?!\w)',q)
         if match:limit=cardinals[match[1]]
-    if latest and limit is None:
+    if latest and limit is None and operation=='list':
         plural=False
         for alias in (key,spec['physical_name'],*semantic.get('aliases_fa',())):
             for match in re.finditer(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',q):
