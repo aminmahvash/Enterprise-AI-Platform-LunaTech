@@ -3483,11 +3483,27 @@ class ChatService:
                     catalog_version=snapshot.catalog_version,source_request_id=rid)
             self._sessions.commit_context(session_id,context_before,turn_version)
             return result
+        from app.services.timefilter import has_temporal_filter
+        temporal_scope=bool(has_temporal_filter(question) or date_filter not in (None,'','all') or
+            time_filter is not None and (getattr(time_filter,'start',None) or getattr(time_filter,'end',None) or
+                                        getattr(time_filter,'preset','all') not in (None,'all')))
+        if (owner_scope and getattr(principal,'catalog_questions',False) and semantic_request is not None
+                and not temporal_scope):
+            from app.sql_agent.local_name_read import answer_name_request
+            try:
+                named=answer_name_request(semantic_request,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+            except PreparedReadCancelled:
+                return self._cancelled_result(session_id,rid)
+            except Exception:
+                return ChatResult(answer='خواندن با فیلتر نام انجام نشد؛ خطای اعتبارسنجی، اتصال یا مهلت اجرا را بررسی کنید.',
+                    kind='prepared_sql_unavailable',sources=[],session_id=session_id,provider='system',model='',
+                    meta={'status':'execution_failed','source_type':'prepared_sql','query_executed':False,'request_id':rid})
+            if named is not None:
+                result=ChatResult(session_id=session_id,**named)
+                result._policy_history_pending=True
+                result.meta['context_status']=self._commit_conversation_context(session_id,result,turn_version,source_snapshot=snapshot)
+                return result
         if owner_scope:
-            from app.services.timefilter import has_temporal_filter
-            temporal_scope=bool(has_temporal_filter(question) or date_filter not in (None,'','all') or
-                time_filter is not None and (getattr(time_filter,'start',None) or getattr(time_filter,'end',None) or
-                                            getattr(time_filter,'preset','all') not in (None,'all')))
             stopped=None if temporal_scope else request_stop(semantic_request,prepared)
             if stopped is not None:
                 return owner_stop(*stopped)
