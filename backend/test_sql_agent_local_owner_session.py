@@ -63,7 +63,8 @@ class Sessions(unittest.TestCase):
     def test_sql_deadline_blocks_reads_and_closes_a_late_connection(self):
         from app.sql_agent.owner_runtime import OwnerReadOnlyClient
         from app.sql.client import SqlAgentReadOnlyClient
-        client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(seconds=1),clock=self.clock)
+        from app.core.config import Settings
+        client=OwnerReadOnlyClient(Settings(_env_file=None,sql_driver='synthetic-driver'),self.now+timedelta(seconds=1),clock=self.clock)
         connection=Mock()
         def connect():self.now+=timedelta(seconds=2);return connection
         with patch.object(SqlAgentReadOnlyClient,'_connect',side_effect=connect):
@@ -77,8 +78,10 @@ class Sessions(unittest.TestCase):
     def test_read_counter_is_atomic_and_different_clients_are_isolated(self):
         from app.sql_agent.owner_runtime import OwnerReadOnlyClient
         from app.sql.client import SqlAgentReadOnlyClient
-        client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(hours=1),clock=self.clock)
-        other=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(hours=1),clock=self.clock)
+        from app.core.config import Settings
+        settings=Settings(_env_file=None,sql_driver='synthetic-driver')
+        client=OwnerReadOnlyClient(settings,self.now+timedelta(hours=1),clock=self.clock)
+        other=OwnerReadOnlyClient(settings,self.now+timedelta(hours=1),clock=self.clock)
         with patch.object(SqlAgentReadOnlyClient,'exec_readonly',return_value={'rows':[]}):
             with ThreadPoolExecutor(8) as pool:list(pool.map(lambda _:client.exec_readonly('SELECT 1'),range(16)))
         self.assertEqual(client.metrics()['business_sql_calls'],16)
