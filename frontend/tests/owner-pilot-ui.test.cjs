@@ -112,3 +112,16 @@ test('GENERAL_CHAT success, failure and incomplete streams settle honestly', asy
   assert.equal(applyDone(partial,{status:'done'}).status,STATUS.ERROR)
   assert.equal(settledStatus({status:'cancelled'},'cancelled'),STATUS.CANCELLED)
 })
+
+test('general response shows actual Groq separately from requested SQL local model', () => {
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'local',model:'fixture-local',dateFilter:'all',messages:[{
+    role:'assistant',status:'done',kind:'general',content:'راهنمای عمومی ساختگی',provider:'custom',model:'fixture-groq',
+    requestSnapshot:{providerMode:'local',model:'fixture-local'},
+    meta:{source_type:'general_chat',route:'GENERAL_CHAT',intent:'GENERAL',status:'done',query_executed:false,provider_service:'Groq'},
+  }]})
+  assert.match(html,/اجراشده: Groq/)
+  assert.match(html,/fixture-groq/)
+  assert.match(html,/انتخاب بخش SQL: local/)
+  assert.match(html,/fixture-local/)
+  assert.doesNotMatch(html,/تلاش مجدد|متن خام خطا/)
+})
