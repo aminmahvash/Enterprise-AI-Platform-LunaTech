@@ -255,11 +255,20 @@ def parse_request(question, snapshot):
     if latest and order.lower() not in columns:
         return stop('date_role_unverified','ستون مجاز و تأییدشده برای ترتیب آخرین رکورد در دسترس نیست.')
     limit_match = re.search(r'(?:آخرین|اخرین|نمایش|فهرست)\s+(\d+)',q)
+    if not limit_match:
+        subjects='|'.join(re.escape(norm(a)) for a in (key,spec['physical_name'],*semantic.get('aliases_fa',())))
+        limit_match=re.search(r'(?<!\w)(\d+)\s+(?:تا\s+)?(?:'+subjects+r')(?!\w)',q)
     limit = int(limit_match[1]) if limit_match else None
     if limit is None:
         cardinals=dict(zip(('یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده'),range(1,11)))
         match=re.search(r'(?:آخرین|اخرین|فهرست|نمایش)\s+('+'|'.join(cardinals)+r')(?!\w)',q)
         if match:limit=cardinals[match[1]]
+    if latest and limit is None:
+        plural=False
+        for alias in (key,spec['physical_name'],*semantic.get('aliases_fa',())):
+            for match in re.finditer(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',q):
+                plural |= bool(re.search(r'(?:ها|های|ان|ین)(?:\s+crm)?$',match[0]) or match[0]=='اشخاص')
+        if not plural:limit=1
     if limit is not None and (limit<=0 or limit>200):
         return stop('limit_unsupported','تعداد نمایش باید بین ۱ و سقف مجاز نتیجه باشد.')
     # A bare name after an entity/status is genuinely role-ambiguous. This
