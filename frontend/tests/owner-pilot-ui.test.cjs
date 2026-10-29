@@ -73,3 +73,23 @@ test('owner model selector exposes configured choices and an honest local-servic
   assert.match(html,/سرویس محلی در دسترس نیست/)
   assert.doesNotMatch(html,/type="password"|api_key|bootstrap/)
 })
+
+test('prepared owner success settles without retry/error controls; incomplete metadata still fails closed', async () => {
+  const {createPending,applyMeta,applyChunk,applyDone,STATUS,sqlAgentFailed}=await import('../src/utils/messageState.js')
+  const meta={source_type:'prepared_sql',status:'done',intent:'DATA',query_executed:true,row_count:1,
+    answer_type:'count',response_source:'prepared_sql',template_id:'INCIDENT_OWNER_NAME_SQL'}
+  let message=createPending({requestId:'synthetic-owner-contract'})
+  message=applyMeta(message,{kind:'prepared_sql',provider:'system',model:'template',meta,
+    table:{columns:['total_count'],rows:[{total_count:3}]}})
+  message=applyChunk(message,'تعداد تیکت‌های این مالک: 3')
+  message=applyDone(message,{status:'done',request_id:'synthetic-owner-contract'})
+  assert.equal(message.status,STATUS.DONE)
+  assert.equal(message.pending,false)
+  assert.equal(message.streaming,false)
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',
+    model:'fixture',dateFilter:'all',messages:[message]})
+  assert.match(html,/تعداد تیکت‌های این مالک: 3/)
+  assert.doesNotMatch(html,/متن خام خطا|تلاش مجدد/)
+  assert.equal(sqlAgentFailed({...meta,intent:undefined}),true)
+  assert.equal(sqlAgentFailed({...meta,status:'execution_failed'}),true)
+})

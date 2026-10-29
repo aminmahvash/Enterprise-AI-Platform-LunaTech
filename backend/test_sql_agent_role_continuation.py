@@ -68,6 +68,24 @@ class RoleContinuation(unittest.TestCase):
             self.assertTrue(all('JOIN' not in c[0] for c in self.calls))
             self.provider.assert_not_called();self.agent.answer.assert_not_called()
 
+    def test_owner_success_has_the_complete_data_contract_used_by_the_panel(self):
+        for question in ('تعداد تیکت‌های باز مالک «نمونه مالکیت»',
+                         'تیکت‌های باز مالک «نمونه مالکیت» را نشان بده'):
+            for stream in (False,True):
+                with self.subTest(question=question,stream=stream):
+                    self.calls.clear()
+                    result=self.turn(question,stream)
+                    meta=result['meta']
+                    self.assertEqual(meta['status'],'done',result)
+                    self.assertEqual(meta.get('source_type'),'prepared_sql')
+                    self.assertEqual(meta.get('intent'),'DATA')
+                    self.assertIs(meta.get('query_executed'),True)
+                    self.assertIs(type(meta.get('row_count')),int)
+                    self.assertGreaterEqual(meta['row_count'],0)
+                    self.assertEqual(len(self.calls),2)
+                    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+                    self.provider.assert_not_called();self.agent.answer.assert_not_called()
+
     def test_owner_missing_duplicate_and_uncovered_filter_do_not_execute_count(self):
         for stream in (False,True):
             self.calls.clear()

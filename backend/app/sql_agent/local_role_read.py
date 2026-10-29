@@ -71,5 +71,5 @@ def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
     answer=('تعداد تیکت‌های این مالک: '+str(rows[0]['total_count']) if scope['count'] else str(len(rows))+' تیکت این مالک نمایش داده شد.')
     return dict(answer=answer,kind='prepared_sql',sources=[],provider='system',model='template',
         table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
-        meta={**details,'status':'done','llm_calls':0,'data_reads':2,'sql_agent_invoked':False,
+        meta={**details,'status':'done','intent':'DATA','llm_calls':0,'data_reads':2,'sql_agent_invoked':False,
               'answer_type':'count' if scope['count'] else 'list','template_id':'INCIDENT_OWNER_NAME_SQL','response_source':'prepared_sql'})
