@@ -2,9 +2,9 @@ import { dateFilterLabel } from '../hooks/useChat.js'
 
 // Wire rule (frozen contract v1.1.0 + implemented backend code): the panel
 // sends ONLY date_filter presets (7d|30d|90d|365d|all). time_filter (custom
-// start/end, field) is schema-valid but dropped in backend/app/api/chat.py,
-// so enabling it would fake filtering. Custom range + field stay disabled
-// with the reason until the backend wires time_filter into chat_service.
+// start/end, field) is not emitted by this panel. The API now forwards its
+// validated time_filter; that does not establish source time semantics.
+// The local owner pilot explicitly blocks unverified/unsupported ranges.
 const SUPPORTED = [
   { value: 'all', title: 'بدون محدودیت زمانی (در محدودهٔ مجاز سامانه)' },
   { value: '7d', title: '۷ روز اخیر' },
@@ -14,9 +14,9 @@ const SUPPORTED = [
 ]
 
 const REQUESTED_UNSUPPORTED = [
-  { value: 'today', title: 'امروز', reason: 'پریست today در قرارداد نیست (نزدیک‌ترین: 7d)؛ نیازمند backend.' },
+  { value: 'today', title: 'امروز', reason: 'پریست مستقل فعال نیست و مبنای زمانی منبع تأیید نشده؛ بازه دیگری جایگزین نمی‌شود.' },
   { value: 'month', title: 'ماه جاری', reason: 'پریست month در قرارداد نیست؛ نیازمند backend.' },
-  { value: 'custom', title: 'بازهٔ سفارشی (از تاریخ تا تاریخ)', reason: 'اسکیما time_filter را می‌پذیرد ولی api/chat.py آن را به سرویس نمی‌رساند؛ بازهٔ سفارشی فعلاً اعمال نمی‌شود. نیازمند backend.' },
+  { value: 'custom', title: 'بازهٔ سفارشی (از تاریخ تا تاریخ)', reason: 'این پنل کنترل شروع/پایان را ارسال نمی‌کند؛ پذیرش time_filter در API به معنی تأیید مبنای زمانی منبع نیست.' },
 ]
 
 // Date kinds from the contract mapping. The server picks the applicable one
@@ -29,36 +29,40 @@ const DATE_FIELDS = [
   { value: 'modified_on', title: 'تاریخ آخرین تغییر', entities: 'تیکت' },
 ]
 
-export default function FilterPanel({ dateFilter, onChange, fileCount }) {
+export default function FilterPanel({ dateFilter, onChange, fileCount, ownerPilot = false }) {
   const active = dateFilter || 'all'
   return (
     <div className="detail-section">
-      <h3 className="detail-title">فیلتر زمان (واقعی، سمت سرور)</h3>
+      <h3 className="detail-title">{ownerPilot ? 'فیلتر زمان — فعلاً مسدود در پایلوت' : 'فیلتر زمان (واقعی، سمت سرور)'}</h3>
+      {ownerPilot && <p className="warn-note">
+        امروز/دیروز تا تأیید مبنای تاریخ منبع اجرا نمی‌شوند؛ بازه‌های هفته، ماه و سال نیز در این پایلوت پشتیبانی نمی‌شوند.
+        {active !== 'all' && ' فیلتر قبلی شما هنوز انتخاب شده است و backend آن را رد می‌کند؛ برای سؤال بدون تاریخ، «بدون محدودیت زمانی» را صریحاً انتخاب کنید.'}
+      </p>}
       <p className="detail-note">
         فیلتر به هر دو مسیر <span className="ltr">ask</span> و <span className="ltr">stream</span> ارسال می‌شود.
-        مرز روزها <span className="ltr">Asia/Tehran</span> و بازه نیم‌باز است (روز پایانی کامل لحاظ می‌شود).
+        {ownerPilot ? 'انتخاب مسدود به‌صورت روشن رد می‌شود؛ فیلتر بی‌صدا حذف نخواهد شد.' :
+          'تفسیر بازه و مبنای تاریخ باید با قرارداد همان منبع در backend تطبیق داشته باشد.'}
       </p>
       <div className="radio-group" role="radiogroup" aria-label="بازه زمانی">
         {SUPPORTED.map((o) => (
           <label key={o.value} className={`radio-row ${active === o.value ? 'checked' : ''}`}>
             <input
+              disabled={ownerPilot && o.value !== 'all'}
               type="radio"
               name="date-filter"
               value={o.value}
               checked={active === o.value}
               onChange={() => onChange(o.value)}
             />
-            <span>{o.title}</span>
+            <span>{o.title}{ownerPilot && o.value !== 'all' ? ' — مسدود در پایلوت' : ''}</span>
           </label>
         ))}
       </div>
 
       <h4 className="detail-subtitle">نوع تاریخ (انتخاب با سرور)</h4>
       <p className="detail-note">
-        نوع تاریخ را سرور بر اساس موجودیت سؤال انتخاب می‌کند؛ انتخاب دستی تا
-        وقتی فیلد ساختاریافته به سرویس برسد غیرفعال است.
-        انتقال تاریخ در API میلادی <span className="ltr">ISO 8601</span> در منطقهٔ <span className="ltr">Asia/Tehran</span> است؛
-        روز پایانی کامل لحاظ می‌شود (نیم‌باز <span className="ltr">[start, end)</span>).
+        انتخاب دستی فیلد تاریخ در این پنل فعال نیست. دریافت فیلتر در API به‌تنهایی صحت فیلد یا تبدیل زمانی منبع را ثابت نمی‌کند.
+        قرارداد کسب‌وکار پایلوت <span className="ltr">Asia/Tehran</span> است؛ مبنای زمانی منبع هنوز تأیید نشده است.
       </p>
       <ul className="fixed-list">
         {DATE_FIELDS.map((f) => (
@@ -79,7 +83,7 @@ export default function FilterPanel({ dateFilter, onChange, fileCount }) {
       {REQUESTED_UNSUPPORTED.map((o) => (
         <div key={o.value} className="disabled-option" title={o.reason}>
           <span className="disabled-title">{o.title} — غیرفعال</span>
-          <span className="disabled-reason">{o.reason}</span>
+          <span className="disabled-reason">{ownerPilot ? (o.value === 'today' ? 'مبنای زمانی منبع هنوز تأیید نشده؛ جایگزین بدون فیلتر اجرا نمی‌شود.' : 'خارج از دامنه زمانی پایلوت؛ بدون اجرای SQL.') : o.reason}</span>
         </div>
       ))}
 
