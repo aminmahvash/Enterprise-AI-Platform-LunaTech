@@ -42,6 +42,7 @@ class RoleContinuation(unittest.TestCase):
                 self.assertEqual(self.calls[0][1],[data.NAME])
                 self.assertEqual(self.calls[-1][1],[data.ACCOUNT,1,0])
                 self.assertEqual(len(self.service._sessions.get(result['session_id'])),4)
+                self.assertFalse(self.service._sessions.get_conversation_context(result['session_id']).get('semantic_pending'))
                 self.provider.assert_not_called();self.agent.answer.assert_not_called()
 
     def test_explicit_customer_is_equivalent_to_company(self):

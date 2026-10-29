@@ -3356,6 +3356,8 @@ class ChatService:
                 continuation = pending['question']+'؛ '+reply
         if continuation:
             question = continuation
+            context_before.pop('semantic_pending',None)
+            self._sessions.commit_context(session_id,context_before,turn_version)
             decision = get_question_router().classify(question, history=None, allow_data_lookup=False)
         elif pending:
             # A new topic consumes no filters from the earlier question.
