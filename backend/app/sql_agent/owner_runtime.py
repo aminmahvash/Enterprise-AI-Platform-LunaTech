@@ -9,8 +9,39 @@ import os
 from pathlib import Path
 import subprocess
 from types import SimpleNamespace
+from threading import Lock
+from app.sql.client import SqlAgentReadOnlyClient
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
+    def __init__(self, settings, expires_at, *, clock=None):
+        super().__init__(settings)
+        self._expires_at=expires_at
+        self._clock=clock or (lambda:datetime.now(timezone.utc))
+        self._read_lock=Lock()
+        self._read_calls=0
+
+    def _authorized(self):
+        if self._clock()>=self._expires_at:raise PermissionError('AUTHORIZATION_EXPIRED')
+
+    def _connect(self):
+        self._authorized()
+        connection=super()._connect()
+        try:self._authorized()
+        except Exception:
+            connection.close()
+            raise
+        return connection
+
+    def exec_readonly(self,*args,**kwargs):
+        self._authorized()
+        with self._read_lock:self._read_calls+=1
+        return super().exec_readonly(*args,**kwargs)
+
+    def metrics(self):
+        with self._read_lock:return {'business_sql_calls':self._read_calls}
 
 
 def owner_sid():
@@ -122,18 +153,7 @@ def build_runtime(port=18001):
     if (pair!=config['profile_owner'] or fingerprint(json.dumps(profile,sort_keys=True))!=config['profile_hash']
             or fingerprint(settings.sql_agent_readonly_dsn)!=config['dsn_hash'] or scope_fingerprint()!=config['scope_hash']):
         raise ValueError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
-    class AuthorizedClient(SqlAgentReadOnlyClient):
-        def _connect(self):
-            if datetime.now(timezone.utc)>=expiry:raise PermissionError('AUTHORIZATION_EXPIRED')
-            connection=super()._connect()
-            if datetime.now(timezone.utc)>=expiry:
-                connection.close()
-                raise PermissionError('AUTHORIZATION_EXPIRED')
-            return connection
-        def exec_readonly(self,*args,**kwargs):
-            if datetime.now(timezone.utc)>=expiry:raise PermissionError('AUTHORIZATION_EXPIRED')
-            return super().exec_readonly(*args,**kwargs)
-    sql=AuthorizedClient(settings);connection=sql._connect();connection.close()
+    sql=OwnerReadOnlyClient(settings,expiry);connection=sql._connect();connection.close()
     snapshot=get_active_sources()
     grant=PersonalSqlGrant('LunaGroup_MSCRM',snapshot.catalog_version,
         tuple((f"{s['schema']}.{s['physical_name']}",tuple(s['columns'])) for s in snapshot.sources.values()),
@@ -153,6 +173,7 @@ def build_runtime(port=18001):
     from app.sql_agent.owner_provider import OwnerProviderFactory
     provider_policy=OwnerProviderFactory(settings,profile)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
-    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),local_metrics=provider_policy.metrics)
+    container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:[]),
+        local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
     app=create_session_app(settings,principal,container,profile,expires_at=expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
     return app

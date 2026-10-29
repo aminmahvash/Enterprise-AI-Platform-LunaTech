@@ -60,6 +60,30 @@ class Sessions(unittest.TestCase):
                 (root/'backend/app/sql_sources_config.json').write_text('{}')
                 self.assertNotEqual(absent,owner_runtime.scope_fingerprint())
 
+    def test_sql_deadline_blocks_reads_and_closes_a_late_connection(self):
+        from app.sql_agent.owner_runtime import OwnerReadOnlyClient
+        from app.sql.client import SqlAgentReadOnlyClient
+        client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(seconds=1),clock=self.clock)
+        connection=Mock()
+        def connect():self.now+=timedelta(seconds=2);return connection
+        with patch.object(SqlAgentReadOnlyClient,'_connect',side_effect=connect):
+            with self.assertRaises(PermissionError):client._connect()
+        connection.close.assert_called_once()
+        with patch.object(SqlAgentReadOnlyClient,'exec_readonly') as read:
+            with self.assertRaises(PermissionError):client.exec_readonly('SELECT 1')
+            read.assert_not_called()
+        self.assertEqual(client.metrics()['business_sql_calls'],0)
+
+    def test_read_counter_is_atomic_and_different_clients_are_isolated(self):
+        from app.sql_agent.owner_runtime import OwnerReadOnlyClient
+        from app.sql.client import SqlAgentReadOnlyClient
+        client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(hours=1),clock=self.clock)
+        other=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(hours=1),clock=self.clock)
+        with patch.object(SqlAgentReadOnlyClient,'exec_readonly',return_value={'rows':[]}):
+            with ThreadPoolExecutor(8) as pool:list(pool.map(lambda _:client.exec_readonly('SELECT 1'),range(16)))
+        self.assertEqual(client.metrics()['business_sql_calls'],16)
+        self.assertEqual(other.metrics()['business_sql_calls'],0)
+
 
 class SessionApi(unittest.TestCase):
     ask=company.OwnerCompany.ask
