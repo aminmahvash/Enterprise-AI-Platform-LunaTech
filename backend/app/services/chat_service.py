@@ -3810,10 +3810,12 @@ class ChatService:
                 meta['effective_range'] = {'start_date':effective_range.start_iso, 'end_date':effective_range.end_iso,
                                            'label':effective_range.label, 'storage_timezone':'UTC', 'display_timezone':'Asia/Tehran'}
             if details.get('truncated'): answer += '\nنتیجه محدود شده است؛ این فهرست کل داده نیست.'
+            from app.sql_agent.formatter import prepared_display
+            display=prepared_display(columns,rows,spec,service._mapping(match['domain'])[2])
             self._sessions.append(session_id, 'user', question)
             self._sessions.append(session_id, 'assistant', answer, meta={'status':'done','source_type':'prepared_sql'})
             event(rid, 'response_source', source='prepared_sql', status='done')
-            return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows},
+            return ChatResult(answer=answer, kind='prepared_sql', sources=[], table={'columns':columns,'rows':rows,**display},
                               meta=meta, provider='system', model='template', session_id=session_id)
         except PreparedReadCancelled:
             return self._cancelled_result(session_id, rid)

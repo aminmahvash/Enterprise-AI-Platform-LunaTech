@@ -501,12 +501,22 @@ function DataTable({ table }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {columns.map((c) => (
-                <td key={c}><span className="cell" dir="auto">{tableCellText(table, c, row[c])}</span></td>
+                <td key={c}><ResultCell table={table} column={c} value={row[c]} /></td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {(table.display_notes || []).map((note,i) => <p className="detail-note" key={i}>{note}</p>)}
     </div>
   )
+}
+
+function ResultCell({ table, column, value }) {
+  const text = value === null ? 'ثبت نشده' : tableCellText(table, column, value)
+  if (text.length > 160) return <details className="cell-detail" dir="auto">
+    <summary>{text.slice(0, 160)}… — متن کامل</summary>
+    <div>{text}</div>
+  </details>
+  return <span className="cell" dir="auto">{text}</span>
 }

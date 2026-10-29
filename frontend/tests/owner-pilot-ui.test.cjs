@@ -37,3 +37,17 @@ test('other entrypoints keep their existing date options', () => {
   const html = render('FilterPanel.jsx', { ownerPilot: false, dateFilter: 'all', fileCount: 0, onChange() {} })
   for (const input of html.match(/<input[^>]+>/g)) assert.doesNotMatch(input, /disabled/)
 })
+
+test('long CRM text can be expanded safely and null is readable', () => {
+  const html = render('ChatPanel.jsx', { selected: [], allFileCount: 0, busy: false,
+    providerMode: 'custom', model: 'fixture', dateFilter: 'all',
+    messages: [{ id: 'synthetic', role: 'assistant', status: 'done', content: 'نتیجه محدود',
+      meta: { status: 'done', query_executed: true, row_count: 1 },
+      table: { columns: ['description', 'owner'], column_labels: { description: 'شرح', owner: 'مالک' },
+        rows: [{ description: 'شرح ساختگی '.repeat(40) + '<img src=x onerror=alert(1)>', owner: null }] } }] })
+  assert.match(html, /<details class="cell-detail"/)
+  assert.match(html, /متن کامل/)
+  assert.match(html, /ثبت نشده/)
+  assert.doesNotMatch(html, /<img src=x/)
+  assert.match(html, /&lt;img/)
+})

@@ -465,6 +465,9 @@ button, input, select, textarea { font-family: inherit; }
 .data-table th, .data-table td { border: 1px solid var(--border); padding: 6px 10px; text-align: right; white-space: nowrap; }
 .data-table th { background: #f1f5f9; position: sticky; top: 0; }
 .data-table td .cell { display: inline-block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.data-table .cell-detail { white-space: pre-wrap; overflow-wrap: anywhere; width: 300px; }
+.data-table .cell-detail summary { cursor: pointer; }
+.data-table .cell-detail[open] div { padding-top: 8px; }
 
 /* ================= Detail drawer ================= */
 .drawer-backdrop { display: none; }

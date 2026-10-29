@@ -159,6 +159,30 @@ def approved_option_labels(spec, column):
     return {code: label for code, label in labels.items() if code not in conflicts}
 
 
+def prepared_display(columns, rows, spec, projection):
+    """Labels for a trusted prepared builder's existing projection mapping.
+
+    Keep raw aliases, codes and values untouched. Never infer lineage from an
+    arbitrary output alias or borrow another entity's option-set labels.
+    """
+    headings,values,notes={},{},[]
+    for alias in columns:
+        physical=projection.get(alias)
+        if physical not in spec['columns']:continue
+        headings[alias]=field_label(physical)
+        if physical in ('CreatedOn','ModifiedOn'):
+            headings[alias]+=' (مبنای زمان تأیید نشده)' if spec.get('crm_semantics',{}).get('timezone')!='UTC' else ''
+        labels=approved_option_labels(spec,physical)
+        if physical in ('StateCode','StatusCode','PriorityCode'):
+            mapped={str(row[alias]):labels[row[alias]]+' (کد '+str(row[alias])+')'
+                    for row in rows if type(row.get(alias)) is int and row[alias] in labels}
+            if mapped:values[alias]=mapped
+            if any(row.get(alias) is not None and row[alias] not in labels for row in rows):
+                headings[alias]+=' (کد)'
+                notes.append('برچسب معتبر برخی کدهای '+field_label(physical)+' در این پاسخ موجود نیست؛ کد اصلی نمایش داده می‌شود.')
+    return dict(column_labels=headings,value_labels=values,display_notes=notes)
+
+
 def result_display(sql: str, columns: list[str], rows: list[dict], snapshot) -> dict:
     """Supplement raw results using validated projection lineage, never aliases.
 
