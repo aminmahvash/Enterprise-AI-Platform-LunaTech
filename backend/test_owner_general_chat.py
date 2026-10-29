@@ -200,6 +200,18 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         self.assertEqual(messages[-1]['content'],q)
         self.assertEqual(len(messages),2)
 
+    def test_general_does_not_depend_on_selected_sql_model_discovery(self):
+        import app.api.chat as api
+        from app.services.model_registry import ModelRegistry
+        self.agent._settings.pilot_dynamic_local_models=True
+        self.app.dependency_overrides[api.get_settings]=lambda:self.agent._settings
+        with patch.object(ModelRegistry,'installed_models',side_effect=ModelServiceError('MODEL_SERVICE_UNAVAILABLE','synthetic offline')) as discover:
+            for stream in (False,True):
+                result,_=self.turn('داینامیکس را توضیح بده',stream)
+                self.assertEqual(result.get('meta',{}).get('status'),'done',result)
+                self.assertEqual(result['model'],self.profile['model'])
+        discover.assert_not_called()
+
     def test_expired_sql_launcher_builds_general_session_without_connect_or_renewal(self):
         from app.sql_agent import owner_runtime as runtime
         from app.core.container import get_container
