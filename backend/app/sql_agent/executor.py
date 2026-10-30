@@ -286,7 +286,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
             [state,*params],'incident',limit)
         return rows,{**meta,'open_status_code':state,'data_reads':1}
 
-    def incident_record(self, record_id, fields, *, ticket_number=None):
+    def incident_record(self, record_id, fields, *, ticket_number=None, detect_duplicate=False):
         """Existing record read by bound PK or exact business key; no owner JOIN.
 
         A business key admits two rows solely to detect ambiguity; the service
@@ -299,6 +299,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
         if not spec.get('id_column') or any(c not in spec['columns'] for c in fields):
             raise CatalogConfigError('ستون یا شناسهٔ مرجع در دامنهٔ فعال نیست.')
         key, value, bound = spec['id_column'], record_id, 1
+        if detect_duplicate:
+            if self._settings.sql_agent_max_rows<2:raise CatalogConfigError('سقف نتیجه برای تأیید یکتایی کافی نیست.')
+            bound=2
         if ticket_number is not None:
             if ('TicketNumber' not in spec['columns'] or not isinstance(ticket_number,str)
                     or not 0 < len(ticket_number) <= 200 or self._settings.sql_agent_max_rows < 2):
@@ -443,8 +446,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
             raise
         event(self._request_id, 'sql_validation_passed', **sql_shape(bounded, self._snapshot))
         self._check_cancelled()
-        event(self._request_id, 'sql_execution_started', **sql_shape(bounded, self._snapshot))
-        result = self._executor.execute(bounded, params)
+        from app.sql_agent.semantic_catalog import execute_authorized
+        result = execute_authorized(self._executor,self._snapshot,bounded,params,
+            on_admit=lambda:(self._check_cancelled(),event(self._request_id,'sql_execution_started',**sql_shape(bounded,self._snapshot))))
         event(self._request_id, 'sql_execution_completed' if result.ok else 'sql_execution_failed', rows=len(result.rows))
         # An already-admitted driver call retains its existing timeout/cleanup.
         # Once it returns, cancellation wins before result parsing or any next read.

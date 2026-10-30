@@ -6,6 +6,10 @@ def incident_open_code(snapshot):
     """D1: open is StateCode 0, only while the observed state map agrees."""
     spec = snapshot.sources.get('incident', {})
     info = spec.get('option_values', {}).get('StateCode', {})
+    approved=spec.get('semantic_catalog',{}).get('open_values')
+    if approved:
+        values=[v['value'] for v in info.get('values',()) if normalize_text(v['label'])=='فعال']
+        if len(approved)==1 and tuple(values)==tuple(approved):return approved[0]
     labels = {v['value']: normalize_text(v['label']) for v in info.get('values', ())}
     if ('StateCode' not in spec.get('columns', ()) or len(info.get('values', ())) != 3 or
             info.get('status') != 'observed_metadata_unambiguous' or

@@ -17,7 +17,7 @@ def norm(text):
 
 
 def contains(text, word):
-    return re.search(r'(?<!\w)' + re.escape(norm(word)) + r'(?:\s*(?:ها|های|ان))?(?!\w)', text) is not None
+    return re.search(r'(?<!\w)' + re.escape(norm(word)) + r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)', text) is not None
 
 
 def is_count_request(question):
@@ -34,7 +34,7 @@ def entities(question, snapshot):
         semantics = spec.get('semantic', {})
         aliases = (key, spec['physical_name'], *semantics.get('aliases_fa', ()))
         hits = [m.start() for a in aliases for m in re.finditer(
-            r'(?<!\w)' + re.escape(norm(a)) + r'(?:\s*(?:ها|های|ان))?(?!\w)', q)]
+            r'(?<!\w)' + re.escape(norm(a)) + r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)', q)]
         if hits:
             found.append((min(hits), key))
     return tuple(key for _, key in sorted(found))
@@ -73,6 +73,7 @@ class SemanticRequest:
     date_column: str = ''
     start_date: str = ''
     end_date: str = ''
+    sort_by: str = ''
 
     @property
     def count_mode(self):
@@ -83,7 +84,7 @@ class SemanticRequest:
         return '\nREQUEST_CONTRACT=' + json.dumps(dict(entity=self.entity, operation=self.operation, count_mode=self.count_mode,
             predicates=[asdict(p) for p in self.predicates],
             grouping=self.grouping, order_column=self.order_column, limit=self.limit,
-            date_column=self.date_column, start_date=self.start_date, end_date=self.end_date), ensure_ascii=False)
+            date_column=self.date_column, start_date=self.start_date, end_date=self.end_date,sort_by=self.sort_by), ensure_ascii=False)
 
 
 def parse_request(question, snapshot):
@@ -96,6 +97,8 @@ def parse_request(question, snapshot):
                 return SemanticRequest(entity=key,issue='entity_unsupported',message=spec['message_fa'])
         return SemanticRequest()
     key = targets[0]
+    if snapshot.chat_entities and key not in snapshot.chat_entities:
+        return SemanticRequest(key,issue='entity_unsupported',message='این موجودیت در کاتالوگ این دور فقط برای پیش‌نویس یا وابستگی تیکت است؛ خواندن مستقل آن فعال نیست.')
     spec = snapshot.sources[key]
     semantic = spec.get('semantic', {})
     columns = {c.lower():c for c in spec['columns']}
@@ -117,7 +120,7 @@ def parse_request(question, snapshot):
     roles = semantic.get('roles', {})
     role_match = re.search(r'(?<!\w)(مالک|مسئول|مشتری)(?!\w)(?:\s+.+|$)', q)
     target_spans = [m.span() for a in (key,spec['physical_name'],*semantic.get('aliases_fa',()))
-        for m in re.finditer(r'(?<!\w)'+re.escape(norm(a))+r'(?:\s*(?:ها|های|ان))?(?!\w)',q)]
+        for m in re.finditer(r'(?<!\w)'+re.escape(norm(a))+r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)',q)]
     first_target_end = min(target_spans)[1]
     if role_match and role_match.start() >= first_target_end:
         role = roles.get(role_match[1])
@@ -137,6 +140,15 @@ def parse_request(question, snapshot):
             return stop('currency_unverified','ستون مبلغ و مبنای ارز/تبدیل برای جمع در این منبع تأیید نشده است؛ جمع چند ارز اجرا نشد.')
     predicates = []
     consumed = []
+    unquoted=re.sub(r'«[^»]*»|"[^"]*"|\'[^\']*\'|‹[^›]*›|“[^”]*”',lambda m:' '*len(m[0]),q)
+    important=key=='incident' and contains(unquoted,'مهم')
+    if important:consumed.extend(m.span() for m in re.finditer(r'(?<!\w)مهم(?!\w)',unquoted))
+    sort_by=''
+    sorting=re.search(r'(?:را\s+)?(?:(?:بر اساس|براساس)\s+اولویت\s+(?:مرتب کن(?:ید)?|مرتب بده|مرتب سازی کن)|به ترتیب\s+اولویت(?:\s+(?:نشان بده|نمایش بده))?)(?!\w)',unquoted)
+    if sorting:
+        if 'prioritycode' not in columns:
+            return stop('sort_unverified','فیلد اولویت در کاتالوگ فعال نیست؛ مرتب‌سازی جایگزین نشد.','sort')
+        sort_by='priority';consumed.append(sorting.span())
     # Explicit title/name filters refer to this entity's own fields, not a
     # related customer. Honorifics and user text are never rewritten.
     name_column = semantic.get('name_column')
@@ -160,7 +172,9 @@ def parse_request(question, snapshot):
         predicates.append(Predicate(columns[col.lower()], 'prefix' if prefix else 'eq', (value,)))
         consumed.append(match.span())
     grouping = ()
-    group = GROUPING_PATTERN.search(q)
+    grouping_text=q
+    if sorting:grouping_text=q[:sorting.start()]+' '*len(sorting[0])+q[sorting.end():]
+    group = GROUPING_PATTERN.search(grouping_text)
     if group:
         dimension = re.sub(r'\s+(?:را\s+)?(?:بشمار|بگو|نشان بده|نمایش بده)$','',group[1]).strip(' ؟?،,.')
         binding = spec.get('crm_semantics',{}).get('grouping_columns',{}).get(dimension)
@@ -171,7 +185,7 @@ def parse_request(question, snapshot):
             if len(options)==1:
                 binding=options[0]
         if not binding or binding.lower() not in columns:
-            return stop('grouping_ambiguous','بُعد تفکیک تأیید نشده است؛ اگر هر دو ستون موجودند، StateCode یا StatusCode را صریح انتخاب کنید.','dimension')
+            return stop('grouping_ambiguous','منظورتان مرتب‌سازی فهرست است یا شمارش به تفکیک یک ویژگی؟ ویژگی موردنظر را روشن کنید.','dimension')
         grouping = (spec['physical_name'],columns[binding.lower()])
         consumed.append(group.span())
     # Status labels are scoped to this entity's observed metadata. Local
@@ -204,6 +218,7 @@ def parse_request(question, snapshot):
                                    r'(?!\w)\s+شده(?:\s+(?:است|اند))?(?!\w)')
                         consumed.extend(m.span() for m in re.finditer(pattern, status_text))
     for alias, binding in semantic.get('status_aliases',{}).items():
+        if key=='incident' and norm(alias)=='باز':continue # The verified entity-scoped contract above wins.
         if contains(status_text,alias):
             column=binding['column']; values=tuple(binding['values'])
             if column not in spec['columns']:
@@ -243,13 +258,13 @@ def parse_request(question, snapshot):
     spans.extend(m.span() for m in re.finditer(r'\b[a-z][a-z0-9_]*\s*(?:=|>=|<=|>|<)\s*\d+(?:\.\d+)?',q))
     for start,end in sorted(spans,reverse=True):remainder=remainder[:start]+' '*(end-start)+remainder[end:]
     for alias in (key,spec['physical_name'],*semantic.get('aliases_fa',())):
-        remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',remainder)
+        remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)',' ',remainder)
     for info in spec.get('option_values',{}).values():
         for item in info.get('values',()):
             remainder=re.sub(r'(?<!\w)'+re.escape(norm(item['label']))+r'(?!\w)',' ',remainder)
     for alias in semantic.get('status_aliases',{}):
         remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',remainder)
-    remainder=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|یا|با|که|می|شود|کن|نشان|نمایش|بده|بگو|فهرست|لیست|داریم|است|نام|عنوان|شماره|کد|حساب|ستون|تلفن|اولویت|آخرین|اخرین|جدیدترین)(?!\w)',' ',remainder)
+    remainder=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|هستند|هست|تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|یا|با|که|می|شود|کن|نشان|نمایش|بده|بگو|فهرست|لیست|داریم|است|نام|عنوان|شماره|کد|حساب|ستون|تلفن|اولویت|آخرین|اخرین|جدیدترین)(?!\w)',' ',remainder)
     remainder=re.sub(r'[\s؟?،,.0-9]+',' ',remainder).strip()
     remainder=re.sub(r'(?<!\w)(?:در|تاریخ|از|تا|این|هفته|ماه|روز|سال|اخیر|گذشته|امروز|دیروز|ثبت|ایجاد)(?!\w)',' ',remainder).strip()
     has_clause=re.search(r'(?<!\w)(?:با|که|دارای|بدون|شامل|در)(?!\w)',q)
@@ -278,7 +293,7 @@ def parse_request(question, snapshot):
     if latest and limit is None and operation=='list':
         plural=False
         for alias in (key,spec['physical_name'],*semantic.get('aliases_fa',())):
-            for match in re.finditer(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',q):
+            for match in re.finditer(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)',q):
                 plural |= bool(re.search(r'(?:ها|های|ان|ین)(?:\s+crm)?$',match[0]) or match[0]=='اشخاص')
         if not plural:limit=1
     if limit is not None and (limit<=0 or limit>200):
@@ -289,7 +304,7 @@ def parse_request(question, snapshot):
     for start,end in sorted(consumed,reverse=True):
         tail=tail[:start]+' '*(end-start)+tail[end:]
     for alias in sorted((key,spec['physical_name'],*semantic.get('aliases_fa',())),key=len,reverse=True):
-        tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',tail)
+        tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?:\s*(?:هایی|های|ها|ان))?(?!\w)',' ',tail)
     for info in spec.get('option_values',{}).values():
         for value in info.get('values',()):
             tail=re.sub(r'(?<!\w)'+re.escape(norm(value['label']))+r'(?!\w)',' ',tail)
@@ -297,7 +312,7 @@ def parse_request(question, snapshot):
         tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',tail)
     tail=tail.strip(' ؟?،,.')
     bare = re.sub(r'(?<!\w)(?:فعال|باز|بسته|برنده|های|ها)(?!\w)',' ',tail).strip()
-    bare=re.sub(r'(?<!\w)(?:تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
+    bare=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|که|تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
     bare=' '.join(bare.split()).strip(' ؟?،,.0123456789')
     if limit is not None:
         bare=re.sub(r'(?<!\w)(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?!\w)',' ',bare)
@@ -309,7 +324,10 @@ def parse_request(question, snapshot):
         if any(contains(bare,w) for w in ('که','شامل','دارای','بدون')):
             return stop('filter_unsupported','صورت این شرط در قرارداد محدود فعلی قابل اثبات نیست؛ شرط حذف نشد و خواندن عمومی جایگزین نشد.')
         return SemanticRequest(key,operation,issue='role_ambiguous',message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=original_fragment(question,bare))
-    return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit)
+    if important:
+        return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit,
+            issue='priority_confirmation',message='منظورتان تیکت‌های با اولویت بالاست؟ سایر شرط‌های همین درخواست حفظ می‌شوند.',slot='priority_confirmation',sort_by=sort_by)
+    return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit,sort_by=sort_by)
 
 
 def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=False):
@@ -418,6 +436,10 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         first=order.expressions[0] if order and order.expressions else None
         if first is None or not column(first.this,request.order_column) or not first.args.get('desc'):
             reject()
+    if request.sort_by:
+        from app.sql_agent.incident_natural import order_sql,policy_for
+        expected=parse_one('SELECT 1 ORDER BY '+order_sql(request,policy_for(snapshot)),read='tsql').args['order']
+        if not tree.args.get('order') or tree.args['order'].sql(normalize=True)!=expected.sql(normalize=True):reject()
 
 
 def validate_date_range(tree, column_name, start, end, *, parameters=None):

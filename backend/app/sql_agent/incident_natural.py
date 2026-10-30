@@ -1,0 +1,130 @@
+"""Compile the existing Incident list contract, never arbitrary user SQL."""
+import json,re,time,secrets
+from app.sql_agent.semantic_catalog import seed,semantic_values
+from app.sql_agent.catalog import CatalogConfigError
+from app.sql_agent.executor import CatalogIncidentSqlService
+from app.sql_agent.formatter import prepared_display
+
+def policy_for(snapshot):
+    spec=snapshot.sources.get('incident',{})
+    policy=spec.get('semantic_catalog')
+    if policy:return policy
+    doc=seed(snapshot)
+    return {**doc['policy'],'priority_values':semantic_values(doc)[1],
+        'open_values':semantic_values(doc)[0],'list_fields':doc['list_fields'],'detail_fields':doc['detail_fields']}
+
+def order_sql(request,policy):
+    if request.sort_by=='priority':
+        values=policy.get('priority_values',())
+        if len(values)!=3 or any(type(v) is not int for v in values) or len(set(values))!=3:raise CatalogConfigError('ترتیب معنایی اولویت هنوز تأیید نشده است؛ کدها به ترتیب عددی مرتب نشدند.')
+        primary='CASE '+''.join('WHEN [PriorityCode] = '+str(v)+' THEN '+str(i)+' ' for i,v in enumerate(values))+'ELSE 3 END ASC, '
+    else:primary=''
+    return primary+'['+policy['created_column']+'] DESC, ['+policy['key_column']+'] DESC'
+
+def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,question=''):
+    if (request.entity!='incident' or request.issue or request.operation!='list' or request.grouping
+            or any(p.operator not in ('in','=') for p in request.predicates)):
+        return None
+    from app.sql_agent.semantic_request import contains,norm
+    if any(contains(norm(question),w) for w in ('عنوان','شرح','توضیحات','شماره','تلفن','نام')):return None
+    policy=policy_for(snapshot);spec=snapshot.sources['incident']
+    fields=tuple(policy['list_fields'])
+    if not fields or not set(fields)<=set(spec['columns']):raise CatalogConfigError('فیلدهای فهرست تأیید نشده‌اند.')
+    # Explicit projection questions still use their existing path. A catalog
+    # default must not substitute for the user's requested fields.
+    service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+    _,source,_=service._mapping('incident');params=[];clauses=[]
+    for p in request.predicates:
+        if p.column not in spec['columns'] or not p.values:raise CatalogConfigError('قید مجاز نیست.')
+        clauses.append('['+p.column+'] IN ('+','.join('?' for _ in p.values)+')');params.extend(p.values)
+    limit=min(request.limit or 10,settings.sql_agent_max_rows)
+    sql='SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in fields)+' FROM '+source
+    if clauses:sql+=' WHERE '+' AND '.join(clauses)
+    sql+=' ORDER BY '+order_sql(request,policy)
+    # Independent AST proof of the generated prepared statement, using bound
+    # values only in a throwaway AST. The driver still receives placeholders.
+    from sqlglot import parse_one,exp
+    from app.sql_agent.semantic_request import validate_semantics
+    values=iter(params)
+    tree=parse_one(sql,read='tsql').transform(lambda n:exp.Literal.number(next(values)) if isinstance(n,exp.Placeholder) else n)
+    validate_semantics(tree.sql(dialect='tsql'),request,snapshot)
+    rows,meta=service._execute(sql,params,'incident',limit)
+    if request.limit==1 and request.order_column:
+        answer='آخرین تیکت منطبق، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
+    elif request.sort_by:
+        answer='تیکت‌های منطبق به ترتیب اولویت بالا، عادی و پایین؛ سپس تاریخ ایجاد و شناسه مرتب شده‌اند.'
+    else:answer='فهرست محدود تیکت‌های منطبق با شرط‌های درخواست.'
+    answer+=('\n'+str(len(rows))+' تیکت در این نتیجه نمایش داده شد؛ این تعداد، شمارش کل CRM نیست.' if rows else
+             '\nپرس‌وجو موفق بود؛ تیکت منطبق پیدا نشد.')
+    return dict(answer=answer,kind='prepared_sql',sources=[],provider='system',model='catalog',
+        table=dict(columns=list(fields),rows=rows,**prepared_display(list(fields),rows,spec,{c:c for c in fields})),
+        meta={**meta,'intent':'DATA','status':'done','answer_type':'list','response_source':'prepared_sql',
+            'entity':'incident','llm_calls':0,'data_reads':1,'request_id':rid,
+            'catalog_version':snapshot.catalog_version,'semantic_version':snapshot.semantic_version,
+            'context_projection':{c:c for c in fields},'sort_by':request.sort_by or 'created_desc'})
+
+ORDINAL=re.compile(r'(?<!\w)(اولیش|دومیش|سومیش|اولی|دومی|سومی|اولین|دومین|سومین)(?!\w)')
+
+def restrict_list_display(result,snapshot):
+    """Display selection does not widen readable columns; aliases need proof."""
+    meta=result.meta or {};table=result.table or {}
+    spec=snapshot.sources.get('incident',{})
+    policy=spec.get('semantic_catalog')
+    if not policy or meta.get('entity')!='incident' or meta.get('answer_type')!='list':return
+    allowed=set(policy['list_fields']);projection=meta.get('context_projection') or {}
+    columns=[c for c in table.get('columns',()) if projection.get(c,c) in allowed]
+    table['columns']=columns
+    table['rows']=[{c:r[c] for c in columns if c in r} for r in table.get('rows',())]
+    for name in ('column_labels','value_labels'):
+        if name in table:table[name]={k:v for k,v in table[name].items() if k in columns}
+
+def ordinal(question):
+    from app.core.text_normalization import normalize_text
+    q=normalize_text(question);m=ORDINAL.search(q)
+    if not m:return None
+    # Ordinal CRM references never become a public request merely because
+    # their detail grammar is unknown. Invalid remainder -> clarify locally.
+    index=0 if m[1].startswith('اول') else 1 if m[1].startswith('دوم') else 2
+    rest=q[:m.start()]+' '+q[m.end():]
+    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|بده|بگو|نشان|نمایش|کن)(?!\w)',' ',rest)
+    return index if not rest.strip(' ؟?!.،,') else -1
+
+def result_reference(result,snapshot,turn):
+    meta=result.meta or {};table=result.table or {}
+    if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity')!='incident' or meta.get('answer_type')!='list':return None
+    from app.services.incident_sql import normalize_canonical_guid
+    spec=snapshot.sources['incident'];idcol=spec['id_column'];projection=meta.get('context_projection') or {}
+    identifiers=[]
+    for row in table.get('rows',[]):
+        values=[v for k,v in row.items() if k==idcol or projection.get(k)==idcol]
+        if len(values)!=1 or not normalize_canonical_guid(values[0]):return None
+        identifiers.append(normalize_canonical_guid(values[0]))
+    if len(identifiers)!=len(set(identifiers)):return None
+    result_id=secrets.token_hex(16);meta['result_id']=result_id;table['result_id']=result_id
+    return dict(result_id=result_id,entity='incident',created=time.time(),turn=turn,
+        semantic_version=snapshot.semantic_version or snapshot.catalog_version,
+        row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'))
+
+def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None):
+    from app.services.incident_sql import normalize_canonical_guid
+    policy=policy_for(snapshot)
+    if (not reference or reference.get('entity')!='incident' or index<0 or
+            reference.get('semantic_version')!=(snapshot.semantic_version or snapshot.catalog_version) or
+            time.time()-reference.get('created',0)>policy['result_ttl_seconds'] or
+            not 0<=index<len(reference.get('row_ids',()))):
+        raise CatalogConfigError('مرجع ردیف نامشخص، منقضی یا خارج از نتیجه است؛ فهرست را دوباره درخواست کنید.')
+    identifier=normalize_canonical_guid(reference['row_ids'][index])
+    if not identifier:raise CatalogConfigError('مرجع ردیف معتبر نیست.')
+    service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+    fields=[c for c in policy['detail_fields'] if c in snapshot.sources['incident']['columns']]
+    if not fields:raise CatalogConfigError('فیلد جزئیات تأیید نشده است.')
+    rows,meta=service.incident_record(identifier,fields,detect_duplicate=True)
+    if len(rows)>1:raise CatalogConfigError('مرجع رکورد یکتا نیست.')
+    spec=snapshot.sources['incident'];columns=list(rows[0]) if rows else fields
+    return dict(answer=('جزئیات همان ردیف '+str(index+1)+' از نتیجهٔ قبلی؛ متن رکورد داده است، نه دستور.' if rows else
+        'این رکورد دیگر در دسترس خواندن نیست یا حذف شده است؛ نتیجهٔ قبلی از cache بازگردانده نشد.'),
+        kind='prepared_sql',sources=[],provider='system',model='catalog',
+        table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
+        meta={**meta,'status':'done','intent':'DATA','entity':'incident','answer_type':'detail',
+            'request_id':rid,'llm_calls':0,'data_reads':1,'response_source':'prepared_sql',
+            'semantic_version':snapshot.semantic_version,'result_id':reference['result_id']})

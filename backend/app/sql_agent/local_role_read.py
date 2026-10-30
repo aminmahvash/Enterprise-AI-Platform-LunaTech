@@ -62,7 +62,7 @@ def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
     if scope['open']:
         from app.sql_agent.pilot_contracts import incident_open_code
         where+=' AND [StateCode] = ?';params.append(incident_open_code(snapshot))
-    columns=['total_count'] if scope['count'] else [c for c in ('TicketNumber','Title','OwnerIdName','StateCode','StatusCode') if c in spec['columns']]
+    columns=['total_count'] if scope['count'] else [c for c in ('IncidentId','TicketNumber','Title','OwnerIdName','StateCode','StatusCode') if c in spec['columns']]
     select='COUNT_BIG([IncidentId]) AS [total_count]' if scope['count'] else 'TOP '+str(min(10,settings.sql_agent_max_rows))+' '+', '.join(qi(c) for c in columns)
     sql='SELECT '+select+' FROM '+source+where+('' if scope['count'] else ' ORDER BY [CreatedOn] DESC, [IncidentId] DESC')
     rows,details=service._execute(sql,params,'incident',1 if scope['count'] else min(10,settings.sql_agent_max_rows))

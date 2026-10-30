@@ -1,0 +1,66 @@
+"""Local admin APIs share the existing authenticated owner session and CSRF gate."""
+from fastapi import APIRouter,Depends,HTTPException,Request
+from starlette.concurrency import run_in_threadpool
+from threading import Lock
+from app.core.auth import get_authorized_principal
+from app.sql_agent.catalog import CatalogConfigError
+
+def is_admin(principal,container):
+    return (getattr(principal,'auth_source','')=='local_owner_session' and
+        getattr(principal,'catalog_admin',False) is True and
+        getattr(container,'catalog_admin_pair',None)==principal.pair_key())
+
+def install(app,container):
+    mutation_lock=Lock()
+    def admin(principal=Depends(get_authorized_principal)):
+        if not is_admin(principal,container):raise HTTPException(403,'دسترسی ادمین کاتالوگ تأیید نشده است.')
+        return principal
+    local=APIRouter(prefix='/api/catalog')
+    def store():
+        result=getattr(container,'semantic_catalog_store',None)
+        if result is None:raise HTTPException(503,'موتور کاتالوگ فعال نیست.')
+        return result
+    def guarded(fn):
+        try:return fn()
+        except CatalogConfigError as exc:raise HTTPException(409,str(exc)) from None
+        except Exception:raise HTTPException(503,'عملیات کاتالوگ انجام نشد؛ نسخه قبلی حفظ شد.') from None
+    def mutate(fn):
+        if not mutation_lock.acquire(blocking=False):raise HTTPException(409,'یک عملیات کاتالوگ در حال اجراست؛ پس از پایان آن دوباره اقدام کنید.')
+        try:return guarded(fn)
+        finally:mutation_lock.release()
+    async def body(request):
+        import json
+        raw=await request.body()
+        if len(raw)>65536:raise HTTPException(413,'درخواست بیش از سقف است.')
+        try:value=json.loads(raw)
+        except ValueError:raise HTTPException(400,'درخواست JSON معتبر نیست.') from None
+        if not isinstance(value,dict):raise HTTPException(400,'ساختار درخواست معتبر نیست.')
+        return value
+    @local.get('/entities')
+    def entities(offset:int=0,limit:int=5,current=Depends(admin)):
+        return guarded(lambda:store().discover(offset,limit))
+    @local.get('/state')
+    def state(current=Depends(admin)):return guarded(lambda:store().current())
+    @local.post('/check-data')
+    async def check_data(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)-{'offset','limit'}:raise HTTPException(400,'فقط صفحه منابع پذیرفته می‌شود.')
+        return await run_in_threadpool(mutate,lambda:store().discover(data.get('offset',0),data.get('limit',5),check_data=True))
+    @local.post('/extract')
+    async def extract(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)!={'entities','generation'}:raise HTTPException(400,'شناسه‌های منابع و نسخه پنل لازم‌اند.')
+        return await run_in_threadpool(mutate,lambda:store().extract(data['entities'],current.user_id,data['generation']))
+    @local.post('/review')
+    async def review(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)!={'draft_id','revision','changes'}:raise HTTPException(400,'ساختار بازبینی معتبر نیست.')
+        return await run_in_threadpool(mutate,lambda:store().review(data['draft_id'],data['changes'],current.user_id,data['revision']))
+    @local.post('/publish')
+    async def publish(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)-{'generation','draft_id','enabled','rollback'} or 'generation' not in data:raise HTTPException(400,'ساختار انتشار معتبر نیست.')
+        actions=[k for k in ('draft_id','enabled','rollback') if k in data]
+        if len(actions)!=1:raise HTTPException(400,'فقط یک عملیات انتشار پذیرفته می‌شود.')
+        return await run_in_threadpool(mutate,lambda:store().publish(current.user_id,data['generation'],**{k:data[k] for k in actions}))
+    app.include_router(local)

@@ -93,6 +93,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     public = {'/api/local-owner/status','/api/local-owner/bootstrap','/api/local-owner/ready'}
     get_routes = {'/api/local-pilot','/api/files','/api/chat/models','/api/llm/connection/profiles'}
     post_routes = {'/api/chat','/api/chat/stream','/api/local-owner/logout'}
+    get_routes.update({'/api/catalog/entities','/api/catalog/state'})
+    post_routes.update({'/api/catalog/check-data','/api/catalog/extract','/api/catalog/review','/api/catalog/publish'})
 
     def denied(code, message): return JSONResponse(status_code=code,content={'detail':message})
 
@@ -176,6 +178,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     def info(current=Depends(get_authorized_principal)):
         sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',expires_at)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':profile['model'],
+                'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
                 'provider':profile['provider'],'profile_id':profile['id'],'expires_at':expires_at.isoformat(),
                 'data_access_ready':sessions.clock()<sql_end,'sql_authorized_until':sql_end.isoformat(),
                 'sql_account_readonly':True if getattr(container,'sql_readonly_verified',False) else None,'date_filters_supported':False,
@@ -199,6 +202,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             'active_profile_id':profile['id'],'consent_given':True}
 
     app.include_router(chat.router,prefix='/api')
+    from app.sql_agent.catalog_admin import install
+    install(app,container)
     @app.exception_handler(Exception)
     async def error(request,exc):return denied(500,'Local request failed; no empty result or success was returned')
     if dist is not None:

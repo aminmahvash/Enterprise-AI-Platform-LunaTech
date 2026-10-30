@@ -35,9 +35,13 @@ def main():
     logging.disable(logging.CRITICAL)
     parser=argparse.ArgumentParser()
     parser.add_argument('--setup',action='store_true')
+    parser.add_argument('--enable-catalog-admin',action='store_true',help='Explicitly assign this authenticated local owner the catalog-admin role')
     parser.add_argument('--authorize-until',help='Explicit owner authorization end, ISO8601 with timezone, at most four hours')
     parser.add_argument('--port',type=int,default=18001)
     args=parser.parse_args()
+    if args.enable_catalog_admin:
+        from app.sql_agent.owner_runtime import enable_catalog_admin
+        enable_catalog_admin()
     if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
     listener=loopback_listener(args.port)
     atexit.register(listener.close)

@@ -68,6 +68,8 @@ class TurnPlan:
     sql:dict|None=None
     public_topics:tuple=()
     explicit_topic_change:bool=False
+    row_index:int|None=None
+    row_reference:object=None
 
 def plan_turn(question,context,history,session_id,version):
     q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
@@ -78,6 +80,8 @@ def plan_turn(question,context,history,session_id,version):
          and last['sql_ref']==(state.get('sql') or {}).get('source_request_id') else None)
     pending=ctx.get('semantic_pending') or {}
     pending_live=(type(pending.get('created_turn')) is int and 0<version-pending['created_turn']<=TURN_TTL)
+    if pending_live and pending.get('slot')=='priority_confirmation' and q=='نه':
+        return TurnPlan(question,'CLARIFY',version,answer='اولویت بالا اعمال نشد؛ منظور از «مهم» را مشخص کنید یا سؤال را بدون این قید دوباره بپرسید.',reason='priority_declined')
     if pending_live and pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
         return TurnPlan(question,'DATA',version)
     if pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()) and not pending_live:
@@ -87,6 +91,14 @@ def plan_turn(question,context,history,session_id,version):
     if q in ('مالک','مشتری','مسئول','نام رکورد') and pending and not pending_live:
         return TurnPlan(question,'CLARIFY',version,answer='انتخاب قبلی منقضی یا نامعتبر است؛ سؤال و نقش را دوباره مشخص کنید.',reason='pending_expired')
     followup=public_followup(question)
+    from app.sql_agent.incident_natural import ordinal
+    ordinal_index=ordinal(question)
+    if ordinal_index is not None and not (live and last.get('source')=='general_chat' and followup=='ordinal'):
+        reference=state.get('row_reference') if live else None
+        if reference and 0<version-reference.get('turn',-100)<=TURN_TTL and ordinal_index>=0:
+            from app.sql_agent.catalog import _freeze
+            return TurnPlan(question,'ROW_DETAIL',version,row_index=ordinal_index,row_reference=_freeze(reference))
+        return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
     if followup:
         if live and last.get('source')=='general_chat' and last.get('status') in ('done','incomplete') and window.messages:
             if followup=='ordinal' and len(previous_topics)!=2:

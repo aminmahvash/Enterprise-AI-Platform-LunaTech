@@ -89,6 +89,9 @@ class ActiveSourcesSnapshot:
     access_grant: PersonalSqlGrant | None = None
     entity_codes: Mapping[str, int] = field(default_factory=dict)
     pending_entities: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    semantic_version: str = ""
+    execution_policy: Any = field(default=None,repr=False,compare=False)
+    chat_entities: tuple[str, ...] = ()
 
     def __post_init__(self):
         object.__setattr__(self, "sources", _freeze(self.sources))

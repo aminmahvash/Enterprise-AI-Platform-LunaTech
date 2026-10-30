@@ -111,6 +111,22 @@ def load_config():
     if config.get('owner_sid')!=owner_sid():raise ValueError('WRONG_LAUNCHER_OWNER')
     return config
 
+def enable_catalog_admin():
+    """Explicit local owner action; no SQL permission or connection change."""
+    from app.services.cloud_connection import _crypt
+    config=load_config()
+    path=config_path().parent/'catalog-admin.bin'
+    value=dict(schema_version=1,owner_sid=config['owner_sid'],profile_owner=config['profile_owner'],role='catalog_admin')
+    path.write_bytes(_crypt(json.dumps(value).encode(),decrypt=False))
+
+def catalog_admin_enabled(config):
+    from app.services.cloud_connection import _crypt
+    path=config_path().parent/'catalog-admin.bin'
+    if not path.exists():return False
+    try:value=json.loads(_crypt(path.read_bytes(),decrypt=True))
+    except Exception:return False
+    return value==dict(schema_version=1,owner_sid=config['owner_sid'],profile_owner=config['profile_owner'],role='catalog_admin')
+
 
 def setup_config(until):
     from app.core.config import get_settings
@@ -166,7 +182,8 @@ def build_runtime(port=18001):
         week_start: int = 5
         catalog_questions: bool = True
         general_chat_enabled: bool = True
-    principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant)
+        catalog_admin: bool = False
+    principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant,catalog_admin=catalog_admin_enabled(config))
     settings.sql_agent_cloud_schema_approved=True
     settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,20)
     settings.sql_agent_log_path=str(config_path().parent/'metrics.jsonl')
@@ -187,10 +204,19 @@ def build_runtime(port=18001):
     # owner use. Existing per-request generation/repair/capacity limits remain.
     prompt_snapshot=replace(snapshot,access_grant=grant)
     if sql_authorized:prompt_snapshot=with_approved_contracts(prompt_snapshot)
+    from app.sql_agent.semantic_catalog import SemanticCatalogStore
+    from app.sql_agent.catalog_metadata import CatalogMetadataReader
+    semantic_store=None
+    if sql_authorized:
+        semantic_store=SemanticCatalogStore(config_path().parent/'semantic-catalog',prompt_snapshot,
+            reader=CatalogMetadataReader(prompt_snapshot,sql,settings))
+        service._semantic_catalog_store=semantic_store
+        prompt_snapshot=semantic_store.apply(prompt_snapshot)
     provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:])
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,
+        semantic_catalog_store=semantic_store,catalog_admin_pair=principal.pair_key() if principal.catalog_admin else None,
         sql_readonly_verified=sql_authorized,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
     # HTTP authentication is distinct from permission to execute SQL. The SQL

@@ -26,19 +26,20 @@ class OwnerProviderFactory:
     def metrics(self):
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
 
-    def create_from_profile(self, profile):
+    def create_from_profile(self, profile, *, request_snapshot=None):
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
         delegate=self.factory.create_from_profile(profile)
         policy=self
+        snapshot=request_snapshot if request_snapshot is not None else self.catalog_snapshot
         class Guarded:
             name=getattr(delegate,'name','custom')
             model=getattr(delegate,'model',profile['model'])
             def generate(self,prompt,**kwargs):
                 allowed={'system','max_tokens','json_mode','timeout_seconds'}
                 from app.sql_agent.owner_scope import catalog_request
-                contract=catalog_request(prompt,policy.catalog_snapshot) if policy.catalog_snapshot is not None else None
-                admitted=(contract is not None if policy.catalog_snapshot is not None else prompt in PUBLIC_SQL_QUESTIONS)
+                contract=catalog_request(prompt,snapshot) if snapshot is not None else None
+                admitted=(contract is not None if snapshot is not None else prompt in PUBLIC_SQL_QUESTIONS)
                 if (not admitted or set(kwargs)-allowed
                         or kwargs.get('json_mode') is not True or not isinstance(kwargs.get('system'),str)):
                     with policy._lock:policy.blocked+=1
