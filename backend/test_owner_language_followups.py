@@ -141,6 +141,18 @@ class OwnerFollowups(natural.NaturalIncident):
             self.assertEqual(second['table']['rows'],[dict(total_count=3)])
             self.post.assert_not_called()
 
+    def test_clarification_does_not_erase_the_last_valid_list_filter_for_next_followup(self):
+        template=dict(route='SQL',entity='incident',operation='list',status='preserve',priority='preserve',sort='priority',reference=None,mode='detail',limit=None)
+        for stream in (False,True):
+            first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id']
+            self.post.return_value={'choices':[{'message':{'content':json.dumps({**template,'route':'CLARIFY'})},'finish_reason':'stop'}]}
+            ambiguous,_=self.natural_turn('ابهام_ساختگی',stream,sid)
+            self.assertEqual(ambiguous['meta']['status'],'clarify')
+            self.post.return_value={'choices':[{'message':{'content':json.dumps(template)},'finish_reason':'stop'}]}
+            result,_=self.natural_turn('نسبت به اولویت برایم لیست کن',stream,sid)
+            self.assertEqual(result['meta']['status'],'done',result)
+            self.assertEqual(self.ids(result),['00000000-0000-0000-0000-000000000702',natural.ROW_ID,'00000000-0000-0000-0000-000000000703'])
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
