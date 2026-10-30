@@ -121,6 +121,9 @@ def enable_catalog_admin():
 
 def catalog_admin_enabled(config):
     from app.services.cloud_connection import _crypt
+    if (not isinstance(config,dict) or not isinstance(config.get('owner_sid'),str)
+            or not config['owner_sid'].startswith('S-1-') or not isinstance(config.get('profile_owner'),str)):
+        return False
     path=config_path().parent/'catalog-admin.bin'
     if not path.exists():return False
     try:value=json.loads(_crypt(path.read_bytes(),decrypt=True))

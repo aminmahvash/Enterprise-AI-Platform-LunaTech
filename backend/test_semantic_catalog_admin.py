@@ -238,6 +238,12 @@ class SemanticAdmin(base.GeneralChat):
             self.assertEqual(sum(pool.map(publish,('synthetic-a','synthetic-b'))),1)
         self.assertEqual(self.store.current()['generation'],1)
 
+    def test_missing_admin_binding_identity_denies_without_reading_private_config(self):
+        from app.sql_agent.owner_runtime import catalog_admin_enabled
+        with patch('app.sql_agent.owner_runtime.config_path',side_effect=AssertionError('No private file read')):
+            self.assertFalse(catalog_admin_enabled({}))
+            self.assertFalse(catalog_admin_enabled(dict(profile_owner='synthetic')))
+
     def test_metadata_instructions_cannot_authorize_sql_or_enter_general_payload(self):
         from app.sql_agent.semantic_catalog import plain
         from app.providers.base import ModelResponse
