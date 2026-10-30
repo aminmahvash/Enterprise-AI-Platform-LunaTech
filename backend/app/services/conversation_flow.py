@@ -78,7 +78,7 @@ def plan_turn(question,context,history,session_id,version):
     live=(state.get('version')==1 and type(last.get('turn')) is int and 0<version-last['turn']<=TURN_TTL)
     window=public_window(ctx,history,session_id) if live else PublicWindow(session_id)
     previous_topics=tuple(state.get('public_topics') or ()) if live else ()
-    sql=(state.get('sql') if live and last.get('status')=='done' and last.get('sql_ref')
+    sql=(state.get('sql') if live and last.get('status') in ('done','clarify') and last.get('sql_ref')
          and last['sql_ref']==(state.get('sql') or {}).get('source_request_id') else None)
     pending=ctx.get('semantic_pending') or {}
     pending_live=(type(pending.get('created_turn')) is int and 0<version-pending['created_turn']<=TURN_TTL)
