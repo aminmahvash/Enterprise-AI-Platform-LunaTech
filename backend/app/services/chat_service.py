@@ -3609,6 +3609,12 @@ class ChatService:
                 name=pending.get('name','')
                 if name and pending['question'].count(name)==1:
                     continuation=pending['question'].replace(name,question.strip(),1)
+            elif (pending.get('slot')=='owner_correction' and general_route=='DATA'
+                    and re.fullmatch(r'[\w\u200c]+(?:\s+[\w\u200c]+){1,3}',question.strip())
+                    and not entities(question,snapshot)):
+                name=pending.get('name','')
+                if name and pending['question'].count(name)==1:
+                    continuation=pending['question'].replace(name,question.strip(),1)
         if continuation:
             question = continuation
             context_before.pop('semantic_pending',None)
@@ -3790,6 +3796,10 @@ class ChatService:
                     context_before['semantic_pending']=dict(question=question,slot='owner_name',name=scope['name'],
                         names=result.meta['name_options'],catalog_version=snapshot.catalog_version,source_request_id=rid,created_turn=turn_version)
                     context_before['semantic_pending']['semantic_version']=snapshot.semantic_version
+                elif scope and result.meta.get('reason') in ('owner_not_found','owner_ambiguous'):
+                    context_before['semantic_pending']=dict(question=question,slot='owner_correction',name=scope['name'],
+                        catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version,
+                        source_request_id=rid,created_turn=turn_version)
                 self._sessions.commit_context(session_id,context_before,turn_version)
                 if getattr(principal,'general_chat_enabled',False):
                     from app.services.conversation_flow import validated_sql
@@ -3965,7 +3975,7 @@ class ChatService:
         if owner_scope and not public_sql_question(principal, question, snapshot):
             if getattr(principal,'auth_source','')=='local_owner_session':
                 if getattr(principal,'catalog_questions',False):
-                    if not language_attempted:
+                    if not language_attempted and getattr(principal,'general_chat_enabled',False):
                         interpreted=language_fallback(semantic_request)
                         if interpreted is not None:return interpreted
                     return owner_stop('catalog_request_unresolved',

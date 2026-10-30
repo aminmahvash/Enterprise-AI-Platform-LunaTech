@@ -39,7 +39,7 @@ def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
     # A surname/honorific is not an identity. Offer bounded existing full
     # names for explicit confirmation, never silently pick one or count all.
     users=snapshot.sources.get('systemuser',{})
-    if not owners and stripped!=name and {'SystemUserId','FullName'}<=set(users.get('columns',())):
+    if not owners and (stripped!=name or len(name.split())==1) and {'SystemUserId','FullName'}<=set(users.get('columns',())):
         _,user_source,_=service._mapping('systemuser')
         escaped=''.join('\\'+c if c in '\\%_[' else c for c in stripped)
         candidates,_=service._execute('SELECT TOP 3 [FullName] FROM '+user_source+
