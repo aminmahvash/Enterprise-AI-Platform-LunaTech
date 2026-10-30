@@ -124,6 +124,23 @@ class OwnerFollowups(natural.NaturalIncident):
             r,_=self.natural_turn('نسبت به اولویت برایم لیست کن',sid=first['session_id'])
             self.assertNotEqual(r['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
 
+    def test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter(self):
+        owner_id='00000000-0000-0000-0000-000000000901'
+        def rows(sql,params=None):
+            if 'COUNT_BIG' in sql:
+                self.assertEqual(params,[owner_id,0]);return ExecutionResult(True,['total_count'],[dict(total_count=3)],False,'',1)
+            if params and params[0]=='مالک ساختگی':
+                return ExecutionResult(True,['owner_id','name'],[dict(owner_id=owner_id,name='مالک ساختگی')],False,'',1)
+            return ExecutionResult(True,[],[],False,'',1)
+        self.executor.execute.side_effect=rows
+        for stream in (False,True):
+            first,_=self.turn('تعداد تیکت های باز مالک نام_ناموجود',stream)
+            self.assertEqual(first['meta']['reason'],'owner_not_found',first)
+            second,_=self.turn('مالک ساختگی',stream,first['session_id'])
+            self.assertEqual(second['meta']['status'],'done',second)
+            self.assertEqual(second['table']['rows'],[dict(total_count=3)])
+            self.post.assert_not_called()
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
