@@ -1,0 +1,80 @@
+"""Ordered owner failures, synthetic records and actual HTTP/adapter boundary."""
+import copy,json,tempfile,unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+import test_incident_natural_catalog as natural
+from app.sql_agent.executor import ExecutionResult
+
+class OwnerFollowups(natural.NaturalIncident):
+    def test_list_detail_explain_current_second_summary_share_original_list(self):
+        for stream in (False,True):
+            first,_=self.natural_turn('تیکت های باز را لیست کن',stream);ids=self.ids(first);sid=first['session_id']
+            for question,expected in [('اولی را توضیح بده',ids[0]),('توضیح بده',ids[0]),
+                    ('این تیکت را توضیح بده',ids[0]),('دومی را برایم خلاصه کن',ids[1]),('اولیش را خلاصه کن',ids[0])]:
+                self.post.reset_mock()
+                reply,_=self.natural_turn(question,stream,sid)
+                self.assertEqual(reply['meta']['status'],'done',reply)
+                self.assertEqual(self.ids(reply),[expected]);self.post.assert_not_called()
+                if 'خلاصه' in question:self.assertIn('خلاصه',reply['answer'])
+            self.assertEqual(len(self.service.session_store.get(sid)),12)
+
+    def test_unrecognized_sort_calls_structured_interpreter_then_preserves_open_filter(self):
+        for stream in (False,True):
+            first,_=self.natural_turn('تیکتهای باز',stream);self.post.reset_mock()
+            self.post.return_value={'choices':[{'message':{'content':json.dumps(dict(route='SQL',entity='incident',operation='list',
+                status='preserve',priority='preserve',sort='priority',reference=None,mode='detail',limit=None))},'finish_reason':'stop'}]}
+            reply,_=self.natural_turn('نسبت به اولویت برایم لیست کن',stream,first['session_id'])
+            self.assertEqual(reply['meta']['status'],'done',reply);self.post.assert_called_once()
+            self.assertEqual(self.ids(reply),['00000000-0000-0000-0000-000000000702',natural.ROW_ID,'00000000-0000-0000-0000-000000000703'])
+            payload=self.post.call_args.args[2]
+            self.assertIn('LANGUAGE_REQUEST=',payload['messages'][-1]['content'])
+            for marker in natural.MARKERS:self.assertNotIn(marker,repr(payload))
+
+    def test_access_creation_guidance_is_public_but_execution_is_not(self):
+        guide='من یک مشکلی برایم به وجود آمده می خواهم برای یک فردی دسترسی ایجاد کنم باید چیکار کنم؟'
+        for stream in (False,True):
+            self.executor.execute.reset_mock();self.post.reset_mock()
+            reply,_=self.natural_turn(guide,stream)
+            self.assertEqual(reply['meta'].get('route'),'GENERAL_CHAT',reply);self.post.assert_called_once();self.executor.execute.assert_not_called()
+            self.post.reset_mock()
+            reply,_=self.turn('برای کاربر ساختگی دسترسی ایجاد کن',stream)
+            self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_not_called();self.executor.execute.assert_not_called()
+
+    def test_unknown_values_never_egress_and_interpreter_cannot_drop_them(self):
+        self.post.return_value={'choices':[{'message':{'content':json.dumps(dict(route='SQL',entity='incident',operation='list',
+            status='all',priority='all',sort='created',reference=None,mode='detail',limit=10))},'finish_reason':'stop'}]}
+        first,_=self.natural_turn('تیکتهای باز');sid=first['session_id'];self.post.reset_mock();self.executor.execute.reset_mock()
+        reply,_=self.natural_turn('تیکت های CRM_NAME_SENTINEL را برایم دسته کن',sid=sid)
+        self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
+        wire=repr(self.post.call_args.args[2])
+        for marker in (*natural.MARKERS,'CRM_NAME_SENTINEL'):self.assertNotIn(marker,wire)
+
+    def test_inactive_entity_has_specific_stop_and_no_language_or_sql_fallback(self):
+        from app.sql_agent import catalog
+        from app.sql_agent.semantic_catalog import SemanticCatalogStore
+        snapshot=replace(catalog.get_active_sources(),access_grant=self.principal.sql_grant)
+        with tempfile.TemporaryDirectory(prefix='lunatech-language-') as folder:
+            self.service._semantic_catalog_store=SemanticCatalogStore(Path(folder),snapshot)
+            for stream in (False,True):
+                self.post.reset_mock();self.executor.execute.reset_mock()
+                result,_=self.natural_turn('کدام سرنخ ها تبدیل به فرصت شده اند؟',stream)
+                self.assertEqual(result['meta'].get('reason'),'catalog_entity_inactive',result)
+                self.assertIn('در این نسخه فعال نیست',result['answer']);self.post.assert_not_called();self.executor.execute.assert_not_called()
+
+    def test_execution_failure_and_unbounded_count_never_fallback_or_become_success(self):
+        self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(False,[],[],False,'RAW_DB_SENTINEL',1)
+        for stream in (False,True):
+            self.post.reset_mock()
+            reply,_=self.turn('تیکتهای باز',stream)
+            self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_not_called()
+            self.executor.execute.reset_mock()
+            reply,_=self.turn('تعداد تیکت ها چند تاست',stream)
+            self.assertEqual(reply['meta']['reason'],'full_count_cost_unverified')
+            self.post.assert_not_called();self.executor.execute.assert_not_called()
+
+
+def load_tests(loader,tests,pattern):
+    return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
+
+if __name__=='__main__':unittest.main()
