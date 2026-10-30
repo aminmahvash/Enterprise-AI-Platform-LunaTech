@@ -1849,7 +1849,7 @@ class SessionStore:
             if status=='done' and meta.get('query_executed') is True and info:
                 state['sql']={**info,'source_request_id':meta.get('request_id')}
                 sql_ref=meta.get('request_id')
-            elif status=='done' and source=='local_context' and plan.sql:
+            elif status in ('done','clarify') and plan.sql and not plan.explicit_topic_change:
                 sql_ref=previous_sql.get('source_request_id')
             state.update(version=1,last_turn=dict(turn=expected_version,status=status,source=source,
                 route=meta.get('route'),request_id=meta.get('request_id'),sql_ref=sql_ref,
@@ -1857,10 +1857,15 @@ class SessionStore:
                 provider=result.provider,model=result.model))
             if isinstance(meta.get('name_options'),list):state['recent_choices']=list(meta['name_options'])[:20]
             reference=getattr(result,'_row_reference',None)
+            if source=='general_chat' or plan.explicit_topic_change:
+                state.pop('row_reference',None);state.pop('current_record',None)
             if status=='done' and reference is not None:state['row_reference']=reference
             elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
-                pass
-            else:state.pop('row_reference',None)
+                state['row_reference']={**state['row_reference'],'turn':expected_version}
+                state['current_record']=dict(result_id=meta['result_id'],index=plan.row_index)
+            elif status=='done' and meta.get('query_executed'):
+                state.pop('row_reference',None);state.pop('current_record',None)
+            if status=='done' and reference is not None:state.pop('current_record',None)
             state['public_refs']=[]
             index=getattr(result,'_history_pair_index',None)
             if source=='general_chat' and status in ('done','incomplete') and type(index) is int:
@@ -3511,7 +3516,7 @@ class ChatService:
                 from app.sql_agent.incident_natural import read_ordinal
                 try:
                     data=read_ordinal(dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
-                        self._settings,self._sql_agent()._executor,rid,cancel_event)
+                        self._settings,self._sql_agent()._executor,rid,cancel_event,mode=dialogue_plan.row_mode)
                     result=ChatResult(session_id=session_id,**data)
                 except PreparedReadCancelled:
                     return self._cancelled_result(session_id,rid)
@@ -3522,6 +3527,12 @@ class ChatService:
                 result._policy_history_pending=True
                 return result
             semantic_store=getattr(self,'_semantic_catalog_store',None)
+            declared=entities(question,semantic_store.base) if semantic_store is not None else ()
+            if declared and declared[0]!='incident' and declared[0] not in (snapshot.chat_entities or tuple(snapshot.sources)):
+                label=semantic_store.base.sources[declared[0]].get('semantic',{}).get('label_fa') or declared[0]
+                return self._defer_policy_history(ChatResult(answer=label+' در این نسخه فعال نیست؛ انتخاب آن در پنل فقط پیش‌نویس می‌سازد و مجوز خواندن تازه ایجاد نمی‌کند.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                    meta=dict(status='unsupported',reason='catalog_entity_inactive',query_executed=False,request_id=rid)))
             if semantic_store is not None and 'incident' not in snapshot.sources and 'incident' in entities(question,semantic_store.base):
                 return self._defer_policy_history(ChatResult(answer='منبع تیکت در کاتالوگ غیرفعال است؛ هیچ SQL یا مدل اجرا نشد.',
                     kind='clarification',sources=[],session_id=session_id,provider='system',model='',

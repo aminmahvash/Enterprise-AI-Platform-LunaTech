@@ -25,7 +25,7 @@ def current_message_route(text):
     if re.fullmatch(r'(?:(?:این|آن|همین|را|رو|بیشتر|کامل|لطفا|با جزئیات|توضیح|شرح|بده|بگو)\s*)+',q):return 'CLARIFY'
     entity=bool(re.search(_ENTITY,q))
     concept=bool(re.search(r'چیست|چیه|یعنی|چرا|مزایا|معایب|فواید|کاربرد|تفاوت|فرق(?:ی)?|تعریف|توضیح|شرح|معرفی|آموزش|راهنما|(?:درباره|در مورد|راجع به).+(?:بنویس|بگو)|what\b|why\b|explain\b|difference\b',q))
-    instructional=bool(re.search(r'چطور|چگونه|معمولا|معمولاً|به طور معمول|how\b',q))
+    instructional=bool(re.search(r'چطور|چگونه|چیکار|چکار|چه کار(?:ی)?|معمولا|معمولاً|به طور معمول|how\b',q))
     data_action=bool(re.search(r'چند(?:تا| تا)?|تعداد|بشمار|شمارش|فهرست|لیست|آخرین|اخرین|جدیدترین|نشان بده|نمایش بده|آمار|\blist\b|\bcount\b|\blatest\b',q))
     record_scope=bool(re.search(r'(?<!\w)(?:این|همین|آن|اون|قبلی|ما|سازمان ما|امروز|دیروز)(?!\w)|این هفته|این ماه|ثبت شده|رکورد واقعی|داده واقعی|\b(?:tkt|cas)-|[0-9a-f]{8}-[0-9a-f-]{27,}|\bselect\b.+\bfrom\b',q))
     named_scope=bool(re.search(r'(?:شرکت|مشتری|مالک)\s+(?!در\b|چیست\b|چیه\b|چه\b|یک\b|به\b|و\b|با\b|crm\b|داینامیکس\b|را\b|رو\b)\S+',q))
