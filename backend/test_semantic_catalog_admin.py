@@ -204,6 +204,16 @@ class SemanticAdmin(base.GeneralChat):
         order=order_sql(request,policy_for(active))
         self.assertLess(order.index('= 30'),order.index('= 10'));self.assertLess(order.index('= 10'),order.index('= 20'))
 
+    def test_restricted_snapshot_can_be_carried_through_another_dispatch_guard(self):
+        result=self.store.extract(['incident'],'synthetic-admin',0);ident=result['results'][0]['draft_id']
+        columns=[c for c in self.snapshot.sources['incident']['columns'] if c!='SubjectIdName']
+        self.store.review(ident,{'columns':columns},'synthetic-admin',0)
+        self.store.publish('synthetic-admin',2,draft_id=ident)
+        first=self.store.apply(self.snapshot)
+        second=self.store.apply(first)
+        self.assertEqual(first.semantic_version,second.semantic_version)
+        self.assertEqual(tuple(first.sources['incident']['columns']),tuple(second.sources['incident']['columns']))
+
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(SemanticAdmin(n) for n in sorted(SemanticAdmin.__dict__) if n.startswith('test_'))
 if __name__=='__main__':unittest.main()

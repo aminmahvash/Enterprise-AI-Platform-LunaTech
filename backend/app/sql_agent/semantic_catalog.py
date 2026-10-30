@@ -174,7 +174,11 @@ class SemanticCatalogStore:
 
     def apply(self,snapshot):
         state=self.current();doc=state['versions'][state['active']]
-        validate(doc,snapshot)
+        validate(doc,self.base)
+        if snapshot.catalog_version!=self.base.catalog_version:
+            raise CatalogConfigError('سقف دسترسی منابع عوض شده است؛ snapshot تازه لازم است.')
+        if doc['enabled'] and not set(doc['columns'])<=set(snapshot.sources.get('incident',{}).get('columns',())):
+            raise CatalogConfigError('نسخه جدید نمی‌تواند دسترسی snapshot قبلی را افزایش دهد؛ درخواست تازه لازم است.')
         sources=plain(snapshot.sources)
         if not doc['enabled']:sources.pop('incident',None)
         elif 'incident' in sources:
