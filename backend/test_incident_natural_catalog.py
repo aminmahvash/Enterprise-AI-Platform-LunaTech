@@ -182,6 +182,24 @@ class NaturalIncident(base.GeneralChat):
         self.assertEqual(result['meta']['reason'],'sql_authorization_expired')
         self.executor.execute.assert_not_called();self.post.assert_not_called()
 
+    def test_natural_grouping_clarification_accepts_human_status_role(self):
+        from dataclasses import replace
+        from app.sql_agent import catalog
+        from app.sql_agent.semantic_catalog import plain
+        snapshot=catalog.get_active_sources();sources=plain(snapshot.sources)
+        sources['incident']['crm_semantics']['grouping_columns']={}
+        self.policy.profiles=(*self.policy.profiles,dict(id='synthetic-local',provider='local',model='ModelA:1'))
+        self.policy.factory.create_from_profile=unittest.mock.Mock(return_value=self.provider)
+        self.provider.generate.side_effect=self.generate
+        self.queries=['SELECT StateCode,COUNT_BIG(IncidentId) AS n FROM dbo.Incident WHERE StateCode=0 GROUP BY StateCode']
+        self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(True,['StateCode','n'],[{'StateCode':0,'n':3}],False,'',1)
+        with patch.object(catalog,'get_active_sources',return_value=replace(snapshot,sources=sources)):
+            first,_=self.turn('تعداد تیکتهای باز به تفکیک وضعیت')
+            self.assertEqual(first['meta']['status'],'clarify');self.executor.execute.assert_not_called()
+            second,_=self.turn('وضعیت کلی',session=first['session_id'])
+            self.assertEqual(second['meta']['status'],'done',second)
+            self.executor.execute.assert_called_once()
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(NaturalIncident(name) for name in sorted(NaturalIncident.__dict__) if name.startswith('test_'))

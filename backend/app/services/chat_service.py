@@ -3555,8 +3555,9 @@ class ChatService:
                 if name and pending['question'].count(name)==1:
                     role='شرکت' if reply=='مشتری' else 'با نام' if reply=='نام رکورد' else reply
                     continuation=pending['question'].replace(name,role+' «'+name+'»',1)
-            elif pending.get('slot') == 'dimension' and reply in ('statecode','statuscode','prioritycode'):
-                continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+reply,pending['question'])
+            elif pending.get('slot') == 'dimension' and reply in ('statecode','statuscode','prioritycode','وضعیت کلی','دلیل وضعیت','جزئیات وضعیت'):
+                dimension={'وضعیت کلی':'StateCode','دلیل وضعیت':'StatusCode','جزئیات وضعیت':'StatusCode'}.get(reply,reply)
+                continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+dimension,pending['question'])
             elif pending.get('slot') == 'status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):
                 continuation = pending['question']+'؛ '+reply
             elif pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):

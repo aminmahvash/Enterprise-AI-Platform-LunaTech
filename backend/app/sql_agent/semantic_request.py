@@ -185,7 +185,7 @@ def parse_request(question, snapshot):
             if len(options)==1:
                 binding=options[0]
         if not binding or binding.lower() not in columns:
-            return stop('grouping_ambiguous','منظورتان مرتب‌سازی فهرست است یا شمارش به تفکیک یک ویژگی؟ ویژگی موردنظر را روشن کنید.','dimension')
+            return stop('grouping_ambiguous','وضعیت کلی را می‌خواهید (StateCode؛ مانند فعال یا حل‌شده) یا دلیل و جزئیات وضعیت (StatusCode)؟ می‌توانید فقط «وضعیت کلی» یا «دلیل وضعیت» را پاسخ دهید.','dimension')
         grouping = (spec['physical_name'],columns[binding.lower()])
         consumed.append(group.span())
     # Status labels are scoped to this entity's observed metadata. Local
