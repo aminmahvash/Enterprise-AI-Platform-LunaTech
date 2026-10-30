@@ -162,6 +162,26 @@ class NaturalIncident(base.GeneralChat):
             self.assertNotEqual(r['meta']['status'],'done',r)
             self.executor.execute.assert_not_called();self.post.assert_not_called()
 
+    def test_natural_deleted_record_is_reread_not_returned_from_cache(self):
+        for stream in (False,True):
+            first,_=self.natural_turn('تیکتهای باز',stream)
+            self.executor.execute.reset_mock();self.post.reset_mock()
+            self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(True,[],[],False,'',1)
+            detail,_=self.turn('اولیش را توضیح بده',stream,first['session_id'])
+            self.assertEqual(detail['meta']['status'],'done')
+            self.assertEqual(detail['table']['rows'],[])
+            self.executor.execute.assert_called_once();self.post.assert_not_called()
+
+    def test_natural_expired_permission_cannot_read_an_old_row_reference(self):
+        from dataclasses import replace
+        from datetime import datetime,timezone,timedelta
+        first,_=self.natural_turn('تیکتهای باز')
+        self.principal=replace(self.principal,sql_grant=replace(self.principal.sql_grant,expires_at=datetime.now(timezone.utc)-timedelta(seconds=1)))
+        self.executor.execute.reset_mock();self.post.reset_mock()
+        result,_=self.turn('اولیش را توضیح بده',session=first['session_id'])
+        self.assertEqual(result['meta']['reason'],'sql_authorization_expired')
+        self.executor.execute.assert_not_called();self.post.assert_not_called()
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(NaturalIncident(name) for name in sorted(NaturalIncident.__dict__) if name.startswith('test_'))
