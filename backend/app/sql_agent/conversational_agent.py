@@ -13,15 +13,15 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'Return one JSON object with exactly these keys: route, entity, operation, status, priority, sort, reference, mode, limit, relationships. '
     'route is SQL or CLARIFY; entity is an approved logical name or empty; operation is list or count; '
     'status is preserve, open or all; priority is preserve, high, normal, low or all; '
-    'sort is none, created or priority; reference is null, current or a 1-based ordinal; '
-    'mode is detail, summary or advice; limit is null or a positive integer up to 20; relationships must be []. '
+    'sort is none, created or priority; reference is none, current or row:N for a 1-based ordinal; '
+    'mode is detail, summary or advice; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
     'The proposed_tool is only a hint, not a decision to echo: repair a mistaken local interpretation using semantic tokens. '
     'For a list follow-up keep the previous entity, filters and limit unless explicitly changed. '
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
     'A priority plus relative/list/sort token means ordering, not an implicit high-priority filter. '
     'Unknown value tokens require clarification; do not equate answered with owner, assigned or resolved. '
     'The state.scope is a value-free summary of the successful query: enum filters are catalog metadata, not record data. '
-    'When an active list exists and tokens request relative priority ordering, use SQL/list/priority, reference=null, '
+    'When an active list exists and tokens request relative priority ordering, use SQL/list/priority, reference=none, '
     'preserving its scope; do not ask what list. For an ordinal choose that number, not current. '
     'Unknown token values stay server-side and must not be invented. Never output SQL, identifiers or data. '
     'A read tool still validates the full local question, permissions and catalog before executing. '
@@ -92,13 +92,13 @@ def response_schema(request):
     if len(explicit)==1:properties['entity']['enum']=sorted(explicit)
     elif not explicit and safe['context']['entity']:properties['entity']['enum']=[safe['context']['entity']]
     ordinals=[i+1 for i,k in enumerate(('first','second','third')) if k in kinds]
-    references=[dict(type='null')]
-    if len(ordinals)==1:references.append(dict(type='integer',enum=ordinals))
+    references=['none']
+    if len(ordinals)==1:references=['row:'+str(ordinals[0])]
     elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary'}:
-        references.append(dict(type='string',enum=['current']))
-    properties['reference']={'anyOf':references} if len(references)>1 else references[0]
+        references=['current']
+    properties['reference']=dict(type='string',enum=references)
     limits=[t['value'] for t in safe['tokens'] if t['kind']=='limit']
-    properties['limit']=dict(anyOf=[dict(type='null'),dict(type='integer',enum=list(set(limits)))]) if limits else dict(type='null')
+    properties['limit']=dict(type='string',enum=['preserve',*['limit:'+str(n) for n in sorted(set(limits))]])
     properties['relationships']=dict(type='array',items=dict(type='string'),maxItems=0)
     return dict(name='crm_turn_plan',strict=True,schema=dict(type='object',properties=properties,
         required=list(properties),additionalProperties=False))
@@ -126,6 +126,15 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
             raise ModelServiceError('AGENT_PLAN_INVALID','طرح ابزار معتبر نیست.')
         return value['tool']==request.document()['proposed_tool']
     expected={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships'}
+    # Wire references are closed textual enums for vendor compatibility, not
+    # record IDs. Decode only a reference/limit declared in this request.
+    for field in ('reference','limit'):
+        item=value.get(field)
+        if isinstance(item,str) and item not in ('current',):
+            if item not in response_schema(request)['schema']['properties'][field]['enum']:
+                raise ModelServiceError('AGENT_PLAN_INVALID','ارجاع یا سقف اعلام‌نشده پذیرفته نشد.')
+            if item in ('none','preserve'):value[field]=None
+            else:value[field]=int(item.split(':',1)[1])
     choices=dict(route=('SQL','CLARIFY'),operation=('list','count'),status=('preserve','open','all'),
         priority=('preserve','high','normal','low','all'),sort=('none','created','priority'),mode=('detail','summary','advice'))
     ref=value.get('reference');limit=value.get('limit')

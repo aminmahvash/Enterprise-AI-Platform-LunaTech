@@ -17,10 +17,14 @@ class LiveRepairs(shared.SharedAgent):
                 schema=contract['schema'];self.assertIs(schema['additionalProperties'],False)
                 self.assertEqual(set(schema['required']),set(schema['properties']))
                 self.assertNotIn('sql',schema['properties'])
+                if 'anyOf' in schema['properties']['reference']:
+                    raise ModelServiceError('OPENAI_REQUEST_FAILED','Synthetic vendor nullable-reference rejection',400)
             return original(url,headers,payload,**kw)
         self.post.side_effect=strict
         result,_=self.natural_turn('تیکتهای باز')
         self.assertEqual(result['meta']['status'],'done',result['meta'])
+        detail,_=self.natural_turn('اولی را توضیح بده',sid=result['session_id'])
+        self.assertEqual(detail['meta']['status'],'done',detail['meta'])
     def test_json_mode_provider_requirement_is_met_before_internal_read(self):
         original=self.post.side_effect
         def constrained(url,headers,payload,**kw):
