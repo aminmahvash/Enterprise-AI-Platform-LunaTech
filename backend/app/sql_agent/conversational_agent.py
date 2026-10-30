@@ -10,7 +10,7 @@ import json
 from app.sql_agent.language_interpreter import contract,SafeLanguageRequest
 
 SYSTEM=('Choose the next internal CRM conversation tool from a value-free request and server context. '
-    'Return exactly {"tool":"read|context|clarify","use_context":true}. '
+    'Return exactly one JSON object: {"tool":"read|context|clarify","use_context":true}. '
     'The proposed_tool is already checked by the local safety planner. Agree with it or choose clarify. '
     'Unknown token values stay server-side and must not be invented. Never output SQL, identifiers or data. '
     'A read tool still validates the full local question, permissions and catalog before executing. '
