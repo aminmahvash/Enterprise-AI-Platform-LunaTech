@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalogRequest } from '../services/api.js'
 import { filterCatalogPage } from '../utils/catalogDisplay.js'
+import { reviewAndPublishIncident } from '../utils/catalogActions.js'
 
 const DATA_LABELS = { has_data: 'دارای داده قابل مشاهده', no_visible_data_observed: 'در بررسی محدود داده‌ای دیده نشد', unknown: 'نامعلوم', blocked: 'بررسی مسدود یا ناموفق' }
 export function catalogDataLabel(value) { return DATA_LABELS[value] || 'نامعلوم' }
@@ -51,6 +52,7 @@ export default function CatalogAdminPanel() {
   }
   const extract = () => run(async () => {
     stop.current = false; let current = await reload()
+    let preferredDraft = ''
     setJobs(Object.fromEntries(selected.map(id => [id, 'در صف'])))
     for (const id of selected) {
       if (stop.current) { setJobs(old => ({ ...old, [id]: 'متوقف شد' })); continue }
@@ -61,7 +63,9 @@ export default function CatalogAdminPanel() {
       setJobs(old => ({ ...old, [id]: item.status === 'success' ? 'استخراج شد؛ نیازمند بازبینی' : 'خطا؛ منتشر نشد' }))
       current = await reload()
       if (item.draft_id) chooseDraft(item.draft_id, current)
+      if (item.draft_id && item.entity === 'incident') preferredDraft = item.draft_id
     }
+    if (preferredDraft) chooseDraft(preferredDraft, current)
     setNotice(stop.current ? 'استخراج متوقف شد؛ هیچ پیش‌نویسی خودکار فعال نشد.' : 'پردازش انتخاب‌ها پایان یافت؛ وضعیت هر مورد جداست و هیچ پیش‌نویسی خودکار فعال نشد.')
   })
   const review = () => run(async () => {
@@ -73,9 +77,16 @@ export default function CatalogAdminPanel() {
     await catalogRequest('publish', { generation: state.generation, ...action })
     await reload(); setNotice('نسخه فعال با ذخیره اتمیک تغییر کرد. درخواست‌های تازه نسخه جدید را مصرف می‌کنند.')
   })
+  const activate = () => run(async () => {
+    await reviewAndPublishIncident(catalogRequest, draft, editor)
+    const current = await reload(); chooseDraft(draftId, current)
+    setNotice('تیکت با انتخاب‌های تأییدشده فعال شد؛ اکنون می‌توانید سؤال بپرسید.')
+  })
   return <section className="detail-section catalog-admin" aria-label="کاتالوگ ادمین">
-    <h3>کاتالوگ معنایی · ادمین محلی</h3>
-    <p>انتخاب ← استخراج ← بازبینی ← تأیید و انتشار. این پنل مجوز SQL یا grant ایجاد نمی‌کند.</p>
+    <h3>انتخاب منابع دستیار</h3>
+    <p>۱. انتخاب جدول ← ۲. آماده‌سازی ← ۳. تأیید و فعال‌سازی</p>
+    <p>جدول را انتخاب کنید و «آماده‌سازی» را بزنید. پیشنهاد فیلدها نمایش داده می‌شود؛ با تأیید شما فعال خواهد شد. تنظیمات پیشرفته اختیاری است.</p>
+    <p>این پنل مجوز SQL یا grant ایجاد نمی‌کند.</p>
     <p className="warn-note">در این دور فقط تیکت (Incident) و وابستگی‌های از قبل مجاز آن در چت فعال‌اند؛ موجودیت‌های دیگر فقط پیش‌نویس می‌شوند. نام فارسی، راهنمای کاتالوگ است مگر منشأ رسمی برچسب مشخص باشد.</p>
     <label>جستجو در همین صفحه <input aria-label="جستجو در همین صفحه کاتالوگ" maxLength={80} value={search} onChange={e => setSearch(e.target.value)} /></label>
     <label>وضعیت کاتالوگ <select aria-label="فیلتر وضعیت کاتالوگ" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
@@ -101,7 +112,7 @@ export default function CatalogAdminPanel() {
       </tbody></table>
       <button className="btn btn-secondary" disabled={busy || offset === 0} onClick={() => setOffset(n => Math.max(0, n - 5))}>قبلی</button>
       <button className="btn btn-secondary" disabled={busy || offset + 5 >= page.total} onClick={() => setOffset(n => n + 5)}>بعدی</button>
-      <button className="btn" disabled={busy || !selected.length || selected.length > 5} onClick={extract}>استخراج انتخاب‌ها ({selected.length}/۵)</button>
+      <button className="btn" disabled={busy || !selected.length || selected.length > 5} onClick={extract}>آماده‌سازی جدول‌های انتخاب‌شده ({selected.length}/۵)</button>
       {busy && <button className="btn btn-secondary" onClick={() => { stop.current = true }}>توقف پس از موجودیت جاری</button>}
       <h4>پیش‌نویس و بازبینی</h4>
       <select aria-label="انتخاب پیش‌نویس" disabled={busy} value={draftId} onChange={e => chooseDraft(e.target.value)}>
@@ -109,6 +120,14 @@ export default function CatalogAdminPanel() {
         {Object.values(state.drafts).map(d => <option key={d.id} value={d.id}>{d.entity} · نسخه بازبینی {d.revision} · {d.reviewed ? 'بازبینی‌شده' : 'تأییدنشده'}</option>)}
       </select>
       {draft && editor && <>
+        <h4>پیشنهاد آماده برای تأیید</h4>
+        <p>موجودیت: <bdi>{draft.entity}</bdi> · {editor.list_fields.length} فیلد برای فهرست و {editor.detail_fields.length} فیلد برای جزئیات انتخاب شده است.</p>
+        <p>فهرست: <bdi>{editor.list_fields.join('، ')}</bdi></p>
+        <p>جزئیات: <bdi>{editor.detail_fields.join('، ')}</bdi></p>
+        <p>با دکمه زیر، همین پیشنهاد و انتخاب‌های فعلی شما بازبینی و تأیید می‌شوند. برای تغییر فیلدها، جزئیات پیشرفته را باز کنید.</p>
+        <button className="btn" disabled={busy || draft.entity !== 'incident'} onClick={activate}>تأیید پیشنهاد و فعال‌سازی تیکت</button>
+        {draft.entity !== 'incident' && <p>این موجودیت در این نسخه فعال نیست؛ پیشنهاد آن فقط ذخیره می‌شود.</p>}
+        <details><summary>جزئیات و تغییر فیلدها (اختیاری)</summary>
         <p>منشأ: {draft.document.provenance.source} · آخرین بررسی {draft.document.provenance.checked_at || 'نامعلوم'}</p>
         <p className="warn-note">مبنای زمانی CreatedOn هنوز تأیید نشده است؛ مرتب‌سازی بر اساس ایجاد، فیلتر امروز/دیروز را فعال نمی‌کند. کلید اصلی اعلام‌شده با اثبات constraint فیزیکی یکی نیست.</p>
         <table className="data-table"><thead><tr><th>ستون و نوع</th><th>فعال</th><th>فهرست</th><th>جزئیات</th></tr></thead><tbody>
@@ -126,11 +145,14 @@ export default function CatalogAdminPanel() {
         <button className="btn btn-secondary" disabled={busy} onClick={review}>تأیید بازبینی فیلدها و روابط</button>
         <button className="btn" disabled={busy || dirty || !draft.reviewed || draft.entity !== 'incident'} onClick={() => publish({ draft_id: draftId })}>انتشار نسخه بازبینی‌شده Incident</button>
         {draft.entity !== 'incident' && <p>این موجودیت در این دور فقط پیش‌نویس است؛ API نیز انتشار آن را رد می‌کند.</p>}
+        </details>
       </>}
+      <details><summary>تنظیمات پیشرفته: نسخه‌ها و غیرفعال‌سازی</summary>
       <h4>کنترل نسخه فعال</h4>
       <button className="btn btn-secondary" disabled={busy} onClick={() => publish({ enabled: !active?.enabled })}>{active?.enabled ? 'غیرفعال‌کردن Incident' : 'فعال‌کردن نسخه تأییدشده Incident'}</button>
       <p>خواندنِ از قبل پذیرفته‌شده با timeout موجود تمام می‌شود؛ تأیید غیرفعال‌سازی منتظر آن می‌ماند. پس از تأیید، درخواست تازه با snapshot قدیمی اجرا نمی‌شود.</p>
       {Object.keys(state.versions).filter(v => v !== state.active).map(v => <button className="btn btn-secondary" key={v} disabled={busy} onClick={() => publish({ rollback: v })}>بازگشت به {v.slice(0, 12)}</button>)}
+      </details>
     </>}
   </section>
 }

@@ -44,6 +44,35 @@ test('technical response reason is available in collapsed details only', () => {
   assert.doesNotMatch(html,/<details[^>]*\bopen(?:\s|=|>)/)
 })
 
+test('simple admin confirmation reviews before publishing and fails closed without retries', async () => {
+  const { reviewAndPublishIncident }=await import('../src/utils/catalogActions.js')
+  const draft={id:'synthetic-draft',entity:'incident',revision:1}
+  const changes={columns:['IncidentId'],list_fields:['IncidentId'],detail_fields:['IncidentId'],relationships:[]}
+  const calls=[]
+  await reviewAndPublishIncident(async (path,body)=>{
+    calls.push([path,body]);return path==='state'?{generation:7,drafts:{[draft.id]:{...draft,reviewed:true}}}:{}
+  },draft,changes)
+  assert.deepEqual(calls.map(x=>x[0]),['review','state','publish'])
+  assert.deepEqual(calls[2][1],{generation:7,draft_id:draft.id})
+  let writes=0
+  await assert.rejects(reviewAndPublishIncident(async()=>{writes++},{...draft,entity:'account'},changes))
+  assert.equal(writes,0)
+  const failed=[]
+  await assert.rejects(reviewAndPublishIncident(async path=>{failed.push(path);throw new Error('synthetic-storage-failure')},draft,changes))
+  assert.deepEqual(failed,['review'])
+})
+
+test('public tokens before final metadata stay visible and terminal is not duplicated', async () => {
+  const {createPending,applyChunk,applyMeta,applyDone,finalizeStream}=await import('../src/utils/messageState.js')
+  let msg=createPending({requestId:'synthetic-progress'})
+  msg=applyChunk(msg,'بخش اول ');assert.match(msg.content,/بخش اول/)
+  msg=applyChunk(msg,'بخش دوم')
+  msg=applyMeta(msg,{kind:'general',meta:{source_type:'general_chat',status:'done',intent:'GENERAL',query_executed:false}})
+  msg=applyDone(msg,{status:'done'})
+  msg=finalizeStream(msg,{doneReceived:true})
+  assert.equal(msg.content,'بخش اول بخش دوم');assert.equal(msg.pending,false);assert.equal(msg.streaming,false)
+})
+
 test('important clarification renders only bounded yes/no choices', () => {
   const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
     messages:[{role:'assistant',status:'clarify',content:'اولویت بالا؟',meta:{status:'clarify',confirmation_options:['بله','نه','UNTRUSTED_CHOICE']}}]})

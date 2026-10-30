@@ -365,12 +365,12 @@ export default function ChatPanel({
                     </span>
                   )}
                   {reason && (
-                    <span
+                    <details
                       className={`answer-reason ${reason.known ? '' : 'unknown'}`}
-                      title={reason.known ? `علت گزارش‌شدهٔ سرور: ${reason.code}` : 'کد علت ناشناختهٔ سرور؛ عیناً نمایش داده شد'}
                     >
-                      {reason.known ? reason.text : <span className="ltr">{reason.code}</span>}
-                    </span>
+                      <summary>جزئیات فنی پاسخ</summary>
+                      {reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code>
+                    </details>
                   )}
                 </div>
               )}
