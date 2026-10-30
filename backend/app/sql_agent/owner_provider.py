@@ -111,6 +111,16 @@ class OwnerProviderFactory:
         class CurrentMessage:
             name=getattr(delegate,'name',policy.profile['provider'])
             model=policy.profile['model']
+            def stream(self,prompt,**kwargs):
+                if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
+                        or set(kwargs)-{'system','max_tokens','timeout_seconds','cancel_event'}):
+                    with policy._lock:policy.blocked+=1
+                    raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','قرارداد پاسخ عمومی جریانی تأیید نشده است.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                messages=[dict(role=role,content=text) for role,text in public_window.messages]
+                yield from delegate.stream_chat([*messages,dict(role='user',content=prompt)],**kwargs)
             def generate(self,prompt,**kwargs):
                 if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
                         or set(kwargs)-{'system','max_tokens','timeout_seconds'}):

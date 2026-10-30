@@ -324,6 +324,36 @@ class OpenAIProvider(ModelProvider):
         return self._chat_completion(full, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"),
                                      timeout_seconds=kwargs.get('timeout_seconds',60.0))
 
+    def _post_chat_stream(self,url,headers,payload,*,timeout_seconds,cancel_event=None):
+        from app.providers.base import ModelServiceError
+        from app.sql_agent.trace import external_model_attempt
+        import json,time
+        deadline=time.perf_counter()+float(timeout_seconds)
+        remaining=deadline-time.perf_counter()
+        if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+        configured=float(getattr(self._settings,'openai_stream_read_timeout',0) or 0)
+        read=min(configured,remaining) if configured>0 else remaining
+        timeout=httpx.Timeout(connect=min(10,remaining),read=read,write=min(10,remaining),pool=min(10,remaining))
+        try:
+            with httpx.Client(timeout=timeout,follow_redirects=False) as client:
+                external_model_attempt(self.name,self._model)
+                with client.stream('POST',url,headers=headers,json=payload) as response:
+                    if response.status_code in (401,403):raise ModelServiceError('OPENAI_AUTH_FAILED','احراز هویت مدل پذیرفته نشد.',response.status_code)
+                    if response.status_code==429:raise ModelServiceError('OPENAI_QUOTA','ارائه‌دهنده با محدودیت نرخ یا سهمیه پاسخ داد.',429)
+                    if response.status_code>=400:raise ModelServiceError('OPENAI_REQUEST_FAILED','درخواست پاسخ جریانی پذیرفته نشد.',response.status_code)
+                    for line in response.iter_lines():
+                        if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.')
+                        if time.perf_counter()>=deadline:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+                        if not line.startswith('data:'):continue
+                        value=line[5:].strip()
+                        if value=='[DONE]':yield None;return
+                        if value:
+                            try:yield json.loads(value)
+                            except (ValueError,TypeError):raise ModelServiceError('GENERAL_STREAM_INVALID','جریان پاسخ معتبر نبود.',502) from None
+        except ModelServiceError:raise
+        except httpx.TimeoutException:raise ModelServiceError('OPENAI_TIMEOUT','مهلت پاسخ جریانی پایان یافت.',504) from None
+        except httpx.TransportError:raise ModelServiceError('OPENAI_NETWORK_ERROR','ارتباط پاسخ جریانی قطع شد.',503) from None
+
     def stream_chat(
         self,
         messages: list[dict[str, str]],
@@ -336,48 +366,27 @@ class OpenAIProvider(ModelProvider):
             full.append({"role": "system", "content": system})
         full.extend(messages)
 
-        url = f"{self._settings.openai_base_url.rstrip('/')}/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {self._settings.openai_api_key}",
-            "Content-Type": "application/json",
-        }
+        from app.core.url_safety import build_openai_chat_url
+        from app.providers.base import ModelServiceError
+        url=build_openai_chat_url(self._base_url)
+        headers={'Content-Type':'application/json','User-Agent':'cline/1.0.0'}
+        if self._api_key:headers['Authorization']='Bearer '+self._api_key
         limit = self._completion_limit(max_tokens)
         # Use the resolved model (a Cloud model selected via model_override is
         # carried on self._model), never the .env default.
-        payload = {"model": self._model, "messages": full, "stream": True, "temperature": 0.2, "stream_options": {"include_usage": True}}
-        if self._is_reasoning_model():
-            payload["max_completion_tokens"] = limit
-            payload["reasoning_effort"] = "minimal"
-        else:
-            payload["max_tokens"] = limit
-
-        # Long read timeout (never cut an extended Cloud generation by default).
-        read_timeout = self._settings.openai_stream_read_timeout if getattr(self._settings, "openai_stream_read_timeout", 0) > 0 else None
-        # httpx.Timeout requires a default or all four phases; pass all four.
-        stream_timeout = httpx.Timeout(connect=10, read=read_timeout, write=10, pool=10)
-        request_id = kwargs.get("request_id") or "-"
-        logger.info("[STREAM] cloud_request_started request_id=%s provider=openai model=%s", request_id, self._model)
-        with httpx.Client(timeout=stream_timeout) as client:
-            with client.stream("POST", url, headers=headers, json=payload) as resp:
-                resp.raise_for_status()
-                logger.info("[STREAM] cloud_connected request_id=%s provider=openai model=%s status=%s", request_id, self._model, resp.status_code)
-                for line in resp.iter_lines():
-                    if kwargs.get("cancel_event") and kwargs["cancel_event"].is_set():
-                        return
-                    if not line or not line.startswith("data: "):
-                        continue
-                    chunk = line.removeprefix("data: ").strip()
-                    if chunk == "[DONE]":
-                        yield StreamChunk(done=True, provider=self.name)
-                        break
-                    import json as _json
-                    obj = _json.loads(chunk)
-                    # The final usage-only chunk carries choices: [].
-                    choice = (obj.get("choices") or [{}])[0]
-                    delta = (choice.get("delta") or {}).get("content", "")
-                    usage = _extract_usage(obj)
-                    if delta or usage:
-                        yield StreamChunk(content=delta, usage=usage, provider=self.name, done=False)
+        payload={**self._payload(full,limit),'stream':True,'stream_options':{'include_usage':True}}
+        finish=None;usage=None;actual_model=self._model
+        for obj in self._post_chat_stream(url,headers,payload,timeout_seconds=kwargs.get('timeout_seconds',60.0),cancel_event=kwargs.get('cancel_event')):
+            if obj is None:
+                if finish not in ('stop','length'):raise ModelServiceError('GENERAL_OUTPUT_INCOMPLETE','پایان معتبر پاسخ دریافت نشد.',502)
+                yield StreamChunk(done=True,provider=self.name,model=actual_model,usage=usage,finish_reason=finish);return
+            choice=(obj.get('choices') or [{}])[0]
+            if isinstance(obj.get('model'),str):actual_model=obj['model']
+            finish=choice.get('finish_reason') or finish
+            usage=_extract_usage(obj) or usage
+            delta=(choice.get('delta') or {}).get('content','')
+            if delta:yield StreamChunk(content=delta,provider=self.name)
+        raise ModelServiceError('GENERAL_STREAM_INCOMPLETE','جریان پاسخ پیش از پایان معتبر قطع شد.',502)
 
     def embed(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
         url = f"{self._settings.openai_base_url.rstrip('/')}/embeddings"

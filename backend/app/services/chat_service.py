@@ -2917,6 +2917,7 @@ class ChatService:
         owner_policy=None,
         cancel_event=None,
         public_window=None,
+        emit_chunk=None,
     ) -> ChatResult:
         if owner_policy is not None:
             from app.services.current_message_intent import GENERAL_SYSTEM_PROMPT
@@ -2939,8 +2940,24 @@ class ChatService:
                         if re.search(r'(?<!\w)(?:کامل|مفصل|جزئیات|بیشتر|مثال|مرحله به مرحله|گام به گام)(?!\w)',normalize_text(question)):
                             general_limit=max(general_limit,int(getattr(self._settings,'general_chat_detail_max_tokens',4096)))
                         output_limit=general_limit if max_tokens is None else max(1,min(max_tokens,general_limit))
-                        response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=output_limit,
-                            timeout_seconds=remaining)
+                        if emit_chunk is None:
+                            response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=output_limit,
+                                timeout_seconds=remaining)
+                        else:
+                            from app.providers.base import ModelResponse
+                            parts=[];size=0;terminal=None
+                            for piece in provider.stream(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=output_limit,
+                                    timeout_seconds=remaining,cancel_event=cancel_event):
+                                if self._cancel_requested(cancel_event):raise ProviderCancelled()
+                                if piece.content:
+                                    parts.append(piece.content);size+=len(piece.content)
+                                    if size>262144:raise ModelServiceError('GENERAL_STREAM_INCOMPLETE','سقف فنی پاسخ جریانی تمام شد.',502)
+                                    emit_chunk(piece.content)
+                                if piece.done:terminal=piece
+                            if terminal is None:raise ModelServiceError('GENERAL_STREAM_INCOMPLETE','پایان پاسخ جریانی دریافت نشد.',502)
+                            response=ModelResponse(content=''.join(parts),usage=terminal.usage,provider=terminal.provider,
+                                model=terminal.model or provider.model,finish_reason=terminal.finish_reason)
+                            meta['generation_streamed']=True
                 if self._cancel_requested(cancel_event):return self._cancelled_result(session_id,request_id)
                 if time.perf_counter()-started>=float(self._settings.stream_buffer_timeout_seconds):
                     raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
@@ -3356,7 +3373,7 @@ class ChatService:
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid,budget_seconds=float(self._settings.stream_buffer_timeout_seconds)) as counts:
             plan=None
@@ -3366,7 +3383,7 @@ class ChatService:
                     self._sessions.get(session_id),session_id,turn_version)
             result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
-                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan)
+                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,emit_chunk=emit_chunk)
             from app.sql_agent.trace import request_remaining
             if request_remaining(1)<=0 and (result.meta or {}).get('status')=='done':
                 result=ChatResult(answer='مهلت کل درخواست پایان یافت؛ پاسخ موفقی ثبت نشد.',kind='clarification',sources=[],session_id=session_id,
@@ -3449,7 +3466,7 @@ class ChatService:
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None, language_attempted=False, request_snapshot=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None, language_attempted=False, request_snapshot=None, emit_chunk=None):
         """Reuse dialogue routing; CRM data stays on the protected SQL agent."""
         from app.services.question_router import get_question_router, QuestionRoute
         from app.sql_agent.executor import PreparedReadCancelled
@@ -3499,7 +3516,7 @@ class ChatService:
                         meta=dict(status='clarify',route='CLARIFY',reason='public_record_value_blocked',query_executed=False,request_id=rid)))
                 return self._answer_general(question,[],session_id,max_tokens=max_tokens,
                     current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
-                    request_id=rid,cancel_event=cancel_event,public_window=dialogue_plan.window if dialogue_plan else None)
+                    request_id=rid,cancel_event=cancel_event,public_window=dialogue_plan.window if dialogue_plan else None,emit_chunk=emit_chunk)
             if general_route=='CLARIFY':
                 return self._defer_policy_history(ChatResult(answer='لطفاً سؤال عمومی و درخواست داده واقعی CRM را جدا بپرسید، یا رکورد و فیلتر موردنظر را روشن کنید؛ هیچ مدل یا SQL اجرا نشد.',
                     kind='clarification',sources=[],session_id=session_id,provider='system',model='',
@@ -10181,18 +10198,47 @@ class ChatService:
         # Server-side SessionStore is authoritative; client-provided history is ignored to prevent spoofing:
         history = self._message_budget(session_id)
         if getattr(principal, "sql_grant", None) is not None:
-            result = self._personal_sql_answer(question, session_id, rid, principal, history,
-                                               provider_mode, model_override, cancel_event, date_filter, time_filter,
-                                               max_tokens=max_tokens, turn_version=turn_version,
-                                               connection_profile=connection_profile,owner_turn_plan=owner_turn_plan)
-            yield {"type": "meta", "provider": result.provider, "model": result.model,
-                   "kind": result.kind, "sources": result.sources, "session_id": session_id,
-                   "table": result.table, "meta": result.meta}
-            if result.answer:
-                yield {"type": "chunk", "content": result.answer}
-            yield {"type": "done", "usage": result.usage,
-                   "cancelled": self._cancel_requested(cancel_event), "generation": None,
-                   "status": (result.meta or {}).get('status')}
+            # Only public model text is emitted while generating. SQL and
+            # interpretation stay buffered until validation/finalization.
+            from queue import Queue,Empty,Full
+            from threading import Event,Thread
+            channel=Queue(maxsize=32);finished=Event();outcome={};streamed=False
+            stop_event=cancel_event if cancel_event is not None else Event()
+            def emit(text):
+                from app.services.gates import ProviderCancelled
+                while not stop_event.is_set():
+                    try:channel.put(text,timeout=.1);return
+                    except Full:continue
+                raise ProviderCancelled()
+            def run_owner():
+                try:
+                    outcome['result']=self._personal_sql_answer(question,session_id,rid,principal,history,
+                        provider_mode,model_override,stop_event,date_filter,time_filter,max_tokens=max_tokens,
+                        turn_version=turn_version,connection_profile=connection_profile,owner_turn_plan=owner_turn_plan,emit_chunk=emit)
+                except Exception as exc:outcome['error']=exc
+                finally:finished.set()
+            worker=Thread(target=run_owner,name='owner-response-'+rid,daemon=True);worker.start()
+            try:
+                while not finished.is_set() or not channel.empty():
+                    if stop_event.is_set():break
+                    try:text=channel.get(timeout=.05)
+                    except Empty:continue
+                    streamed=True
+                    yield {'type':'chunk','content':text}
+                if stop_event.is_set():result=self._cancelled_result(session_id,rid)
+                elif 'error' in outcome:raise outcome['error']
+                else:result=outcome['result']
+                yield {"type": "meta", "provider": result.provider, "model": result.model,
+                       "kind": result.kind, "sources": result.sources, "session_id": session_id,
+                       "table": result.table, "meta": result.meta}
+                if result.answer and (not streamed or (result.meta or {}).get('status') not in ('done','incomplete')):
+                    yield {"type": "chunk", "content": ('\n\n' if streamed else '')+result.answer}
+                yield {"type": "done", "usage": result.usage,
+                       "cancelled": stop_event.is_set(), "generation": None,
+                       "status": (result.meta or {}).get('status')}
+            finally:
+                if not finished.is_set():stop_event.set()
+                worker.join(timeout=.2)
             return
         _pending_result = self._maybe_continue_pending(
             question, session_id, turn_version, request_id or "")

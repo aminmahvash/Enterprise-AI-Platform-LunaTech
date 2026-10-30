@@ -37,6 +37,17 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         self.agent._profile_factory=self.policy
         self.post=patch.object(OpenAIProvider,'_post_chat',return_value={'choices':[{'message':{'content':'راهنمای عمومی ساختگی درباره Dynamics.'},'finish_reason':'stop'}],
             'model':'fixture-model','usage':{'prompt_tokens':10,'completion_tokens':5,'total_tokens':15}}).start()
+        # The transport boundary is synthetic in both modes. Existing payload
+        # assertions observe the same spy, while the real stream parser,
+        # routing, context and finalization run unchanged.
+        def synthetic_stream(url,headers,payload,**kw):
+            data=self.post(url,headers,payload,timeout=kw.get('timeout_seconds',60))
+            choice=(data.get('choices') or [{}])[0]
+            yield dict(model=data.get('model','fixture-model'),choices=[dict(delta=dict(content=(choice.get('message') or {}).get('content','')),finish_reason=None)])
+            yield dict(choices=[dict(delta={},finish_reason=choice.get('finish_reason'))],usage=data.get('usage'))
+            yield None
+        self.stream_transport_patch=patch.object(OpenAIProvider,'_post_chat_stream',side_effect=synthetic_stream)
+        self.stream_transport_patch.start()
         self.addCleanup(patch.stopall)
 
     def turn(self,q,stream=False,session=None):

@@ -42,6 +42,8 @@ class StreamChunk:
     usage: dict[str, int] | None = None
     provider: str = ""
     done: bool = False
+    finish_reason: str | None = None
+    model: str = ''
 
 
 class ModelProvider(ABC):

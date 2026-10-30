@@ -41,6 +41,7 @@ class OwnerPublicStreaming(base.GeneralChat):
         self.executor.execute.assert_not_called()
 
     def test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason(self):
+        self.stream_transport_patch.stop()
         provider=base.OpenAIProvider(self.agent._settings,model='fixture-model',api_key='SYNTHETIC_PROFILE_KEY',base_url='https://api.groq.com/openai/v1',provider_name='custom')
         response=MagicMock();response.status_code=200
         response.iter_lines.return_value=iter(['data: '+json.dumps(chunk('پاسخ ساختگی.')),
@@ -53,6 +54,27 @@ class OwnerPublicStreaming(base.GeneralChat):
         self.assertEqual(args[:2],('POST','https://api.groq.com/openai/v1/chat/completions'))
         self.assertEqual(kwargs['headers']['Authorization'],'Bearer SYNTHETIC_PROFILE_KEY')
         self.assertEqual(events[-1].finish_reason,'stop');self.assertTrue(events[-1].done)
+
+    def test_cancel_after_first_piece_does_not_commit_partial_success(self):
+        cancel=Event();release=Event();closed=Event()
+        def wire(*a,**k):
+            try:
+                yield chunk('قطعهٔ ساختگی ')
+                release.wait(3);yield chunk('ادامه');yield chunk(finish='stop');yield None
+            finally:closed.set()
+        sid=str(uuid.uuid4());self.service.session_store.bind_session(sid,self.principal.organization_id,self.principal.user_id)
+        with patch.object(base.OpenAIProvider,'_post_chat_stream',side_effect=wire):
+            gen=self.service.stream_ask('داینامیکس را توضیح بده',session_id=sid,provider_mode='local',model_override='ModelA:1',
+                request_id='synthetic-stream-cancel',principal=self.principal,cancel_event=cancel)
+            try:
+                events=[]
+                for e in gen:
+                    events.append(e)
+                    if e['type']=='chunk':break
+                cancel.set();events.extend(gen)
+            finally:release.set();gen.close()
+        self.assertTrue(closed.wait(3));self.assertEqual(sum(e['type']=='done' for e in events),1)
+        self.assertTrue(events[-1]['cancelled']);self.assertEqual(self.service.session_store.get(sid),[])
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerPublicStreaming(name) for name in sorted(OwnerPublicStreaming.__dict__) if name.startswith('test_'))
