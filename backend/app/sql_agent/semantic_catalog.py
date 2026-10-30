@@ -273,6 +273,7 @@ class SemanticCatalogStore:
         with self.transaction():
             state=self._read();draft=state['drafts'].get(ident)
             if not draft or draft['revision']!=revision:raise CatalogConfigError('پیش‌نویس تغییر کرده یا موجود نیست.')
+            if draft.get('kind')=='application_metadata':raise CatalogConfigError('این پیش‌نویس فقط metadata است؛ نگاشت connector و مجوز داده پیش از انتشار لازم است.')
             doc=copy.deepcopy(draft['document']);doc.update(changes)
             validate(doc,self.base,publish=draft['entity']=='incident')
             draft.update(document=doc,reviewed=True,revision=revision+1,reviewed_by=actor,status='reviewed')
@@ -285,6 +286,7 @@ class SemanticCatalogStore:
             previous=state['active'];doc=copy.deepcopy(state['versions'][previous]);action='publish'
             if draft_id is not None:
                 draft=state['drafts'].get(draft_id)
+                if draft and draft.get('kind')=='application_metadata':raise CatalogConfigError('استخراج metadata مجوز فعال‌سازی داده نیست؛ نگاشت و مجوز منابع هنوز تأیید نشده است.')
                 if not draft or not draft['reviewed']:raise CatalogConfigError('پیش‌نویس باید بازبینی و تأیید شود.')
                 doc=copy.deepcopy(draft['document'])
             elif rollback is not None:
@@ -298,6 +300,51 @@ class SemanticCatalogStore:
             state['audit']=(state['audit']+[dict(actor=actor,at=now(),previous=previous,version=version,action=action)])[-100:]
             self._write(state)
             return dict(active_version=version,generation=state['generation'],action=action)
+
+    def extract_application_metadata(self,keys,reader,actor,expected_generation):
+        """Extend the same draft/version store, without touching its access ceiling."""
+        from app.sql_agent.dynamics_metadata import refresh_document
+        if not isinstance(keys,list) or not 1<=len(keys)<=6 or len(set(keys))!=len(keys):
+            raise CatalogConfigError('یک تا شش موجودیت منتخب لازم است.')
+        results=[]
+        for key in keys:
+            with self.transaction():
+                state=self._read()
+                if type(expected_generation) is not int or state['generation']!=expected_generation:
+                    raise CatalogConfigError('نسخه کاتالوگ تغییر کرده است؛ درخواست تازه لازم است.')
+                if len(state['drafts'])>=20:raise CatalogConfigError('سقف پیش‌نویس محلی پر شده است.')
+                previous=next((d['document'] for d in reversed(list(state['drafts'].values()))
+                    if d.get('kind')=='application_metadata' and d['entity']==key),None)
+            try:
+                document=refresh_document(previous,reader.extract(key))
+            except (MetadataReadBlocked,PermissionError):
+                results.append(dict(entity=key,status='blocked'));continue
+            with self.transaction():
+                state=self._read()
+                if state['generation']!=expected_generation:raise CatalogConfigError('نسخه کاتالوگ حین استخراج تغییر کرد؛ منتشر نشد.')
+                if len(state['drafts'])>=20:raise CatalogConfigError('سقف پیش‌نویس محلی پر شده است.')
+                ident=secrets.token_hex(16)
+                state['drafts'][ident]=dict(id=ident,kind='application_metadata',entity=key,revision=0,
+                    document=document,reviewed=False,status='metadata_only',created_at=now(),created_by=actor)
+                state['generation']+=1;expected_generation=state['generation'];self._write(state)
+            results.append(dict(entity=key,status='metadata_only',draft_id=ident))
+        return dict(results=results,generation=self.current()['generation'])
+
+    def review_application_semantics(self,ident,definitions,actor,revision):
+        allowed={'sale_basis','confirmed_sale','status_definitions','receipt_definition',
+            'paid_definition','report_date','currency_basis','monetary_fields'}
+        if (not isinstance(definitions,dict) or set(definitions)-allowed or
+                any(not isinstance(v,dict) or set(v)!={'definition','source'} or
+                    any(not isinstance(t,str) or not t.strip() or len(t)>2000 for t in v.values()) for v in definitions.values())):
+            raise CatalogConfigError('تعریف سازمانی باید متن محدود و منشأ صریح داشته باشد.')
+        with self.transaction():
+            state=self._read();draft=state['drafts'].get(ident)
+            if not draft or draft.get('kind')!='application_metadata' or type(revision) is not int or draft['revision']!=revision:
+                raise CatalogConfigError('پیش‌نویس metadata تغییر کرده یا موجود نیست.')
+            draft['document']['organizational_semantics'].update(copy.deepcopy(definitions))
+            draft.update(revision=revision+1,reviewed=False,semantics_reviewed_by=actor,semantics_reviewed_at=now())
+            state['generation']+=1;self._write(state)
+            return copy.deepcopy(draft)
 
 def check_execution(snapshot,sql):
     policy=getattr(snapshot,'execution_policy',None)

@@ -41,6 +41,27 @@ def install(app,container):
         return guarded(lambda:store().discover(offset,limit))
     @local.get('/state')
     def state(current=Depends(admin)):return guarded(lambda:store().current())
+    def application_reader(current):
+        reader=getattr(container,'catalog_application_reader',None)
+        if reader is None:raise CatalogConfigError('اتصال رسمی metadata با هویت و مهلت مجاز تنظیم نشده است؛ اتصال SQL جای آن نیست.')
+        if getattr(getattr(reader,'scope',None),'tenant',None)!=current.organization_id:
+            raise CatalogConfigError('دامنه مشتری اتصال metadata با نشست جاری یکسان نیست.')
+        return reader
+    @local.get('/metadata/entities')
+    async def metadata_entities(current=Depends(admin)):
+        return await run_in_threadpool(guarded,lambda:application_reader(current).discover())
+    @local.post('/metadata/extract')
+    async def metadata_extract(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)!={'entities','generation'}:raise HTTPException(400,'موجودیت‌های منتخب و نسخه لازم‌اند.')
+        return await run_in_threadpool(mutate,lambda:store().extract_application_metadata(
+            data['entities'],application_reader(current),current.user_id,data['generation']))
+    @local.post('/metadata/semantics')
+    async def metadata_semantics(request:Request,current=Depends(admin)):
+        data=await body(request)
+        if set(data)!={'draft_id','revision','definitions'}:raise HTTPException(400,'پیش‌نویس، نسخه و تعریف مستند لازم است.')
+        return await run_in_threadpool(mutate,lambda:store().review_application_semantics(
+            data['draft_id'],data['definitions'],current.user_id,data['revision']))
     @local.post('/check-data')
     async def check_data(request:Request,current=Depends(admin)):
         data=await body(request)

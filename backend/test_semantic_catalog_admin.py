@@ -112,17 +112,25 @@ class SemanticAdmin(base.GeneralChat):
         async def loopback(scope,receive,send):
             await app({**scope,'client':('127.0.0.1',51000)},receive,send)
         with TestClient(loopback,base_url='http://127.0.0.1:18009') as client:
-            for path in ('entities','state'):
+            for path in ('entities','state','metadata/entities'):
                 self.assertEqual(client.get('/api/catalog/'+path).status_code,401)
             token=app.state.owner_sessions.issue_bootstrap()
             h={'Origin':'http://127.0.0.1:18009'}
             self.assertEqual(client.post('/api/local-owner/bootstrap',json={'bootstrap':token},headers=h).status_code,200)
             self.assertEqual(client.get('/api/catalog/entities').status_code,200)
+            self.assertEqual(client.get('/api/catalog/metadata/entities').status_code,409)
+            application=Mock();application.scope=SimpleNamespace(tenant='foreign-tenant')
+            container.catalog_application_reader=application
+            self.assertEqual(client.get('/api/catalog/metadata/entities').status_code,409)
+            application.discover.assert_not_called()
+            application.scope=SimpleNamespace(tenant=principal.organization_id);application.discover.return_value=[]
+            self.assertEqual(client.get('/api/catalog/metadata/entities').status_code,200)
+            application.discover.assert_called_once()
             self.assertEqual(client.post('/api/catalog/extract',json={'entities':['incident'],'generation':0}).status_code,403)
             denied=replace(principal,catalog_admin=False);app.state.owner_sessions.principal=denied
-            for path in ('entities','state'):
+            for path in ('entities','state','metadata/entities'):
                 self.assertEqual(client.get('/api/catalog/'+path).status_code,403)
-            for path in ('check-data','extract','review','publish'):
+            for path in ('check-data','extract','review','publish','metadata/extract','metadata/semantics'):
                 self.assertEqual(client.post('/api/catalog/'+path,json={},headers=h).status_code,403)
             self.reader.extract.assert_not_called();self.reader.has_data.assert_not_called()
 
