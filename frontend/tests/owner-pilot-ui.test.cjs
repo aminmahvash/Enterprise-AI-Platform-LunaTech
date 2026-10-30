@@ -30,6 +30,20 @@ test('admin catalog entry is visible only with server capability and has no fake
   assert.doesNotMatch(html,/<tbody>/)
 })
 
+test('catalog starts with a simple select prepare confirm guide', () => {
+  const html=render('CatalogAdminPanel.jsx',{})
+  assert.match(html,/انتخاب منابع دستیار/)
+  assert.match(html,/۱\. انتخاب جدول/);assert.match(html,/۲\. آماده‌سازی/);assert.match(html,/۳\. تأیید و فعال‌سازی/)
+  assert.match(html,/تنظیمات پیشرفته اختیاری است/)
+})
+
+test('technical response reason is available in collapsed details only', () => {
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
+    messages:[{role:'assistant',status:'clarify',content:'فیلتر را مشخص کنید.',meta:{status:'clarify',reason:'SYNTHETIC_TECHNICAL_CODE',query_executed:false}}]})
+  assert.match(html,/<details[^>]*class="answer-reason[^>]*>[\s\S]*<summary>جزئیات فنی پاسخ<\/summary>[\s\S]*SYNTHETIC_TECHNICAL_CODE[\s\S]*<\/details>/)
+  assert.doesNotMatch(html,/<details[^>]*\bopen(?:\s|=|>)/)
+})
+
 test('important clarification renders only bounded yes/no choices', () => {
   const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
     messages:[{role:'assistant',status:'clarify',content:'اولویت بالا؟',meta:{status:'clarify',confirmation_options:['بله','نه','UNTRUSTED_CHOICE']}}]})
