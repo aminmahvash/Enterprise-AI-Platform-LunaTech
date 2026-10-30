@@ -1752,7 +1752,7 @@ class SessionStore:
                 message['meta'] = dict(meta)
             self.get(session_id).append(message)
 
-    def append_exchange(self, session_id: str, question: str, answer: str, *, meta=None) -> None:
+    def append_exchange(self, session_id: str, question: str, answer: str, *, meta=None) -> int:
         """Use the existing append path; publish the pair or preserve history.
 
         The session RLock also protects ordinary append calls, so rolling back
@@ -1767,6 +1767,7 @@ class SessionStore:
             except Exception:
                 del messages[before:]
                 raise
+            return before
 
     def last(self, session_id: str, limit: int = 8) -> list[dict[str, str]]:
         return self.get(session_id)[-limit:]
@@ -1825,6 +1826,46 @@ class SessionStore:
 
     def get_conversation_context(self, session_id: str) -> dict | None:
         return self._contexts.get(session_id)
+
+    def preview_owner_turn(self, question, session_id):
+        from app.services.conversation_flow import plan_turn
+        import copy
+        with self._lock_for(session_id):
+            return plan_turn(question,copy.deepcopy(self._contexts.get(session_id) or {}),
+                copy.deepcopy(self.get(session_id)),session_id,self.current_version(session_id)+1)
+
+    def commit_owner_turn(self, result, plan, expected_version, requested_provider, requested_model):
+        """One namespace in the existing context, guarded by accepted turn order."""
+        import copy
+        meta=result.meta or {};sid=result.session_id
+        with self._lock_for(sid):
+            if self.current_version(sid)!=expected_version:return 'rejected_stale'
+            ctx=copy.deepcopy(self._contexts.get(sid) or {})
+            state=ctx.get('dialogue_v1') or {};status=meta.get('status','error')
+            source=meta.get('source_type','system')
+            previous_sql=state.get('sql') or {}
+            info=getattr(result,'_dialogue_sql',None)
+            sql_ref=None
+            if status=='done' and meta.get('query_executed') is True and info:
+                state['sql']={**info,'source_request_id':meta.get('request_id')}
+                sql_ref=meta.get('request_id')
+            elif status=='done' and source=='local_context' and plan.sql:
+                sql_ref=previous_sql.get('source_request_id')
+            state.update(version=1,last_turn=dict(turn=expected_version,status=status,source=source,
+                route=meta.get('route'),request_id=meta.get('request_id'),sql_ref=sql_ref,
+                requested_provider=requested_provider,requested_model=requested_model,
+                provider=result.provider,model=result.model))
+            if isinstance(meta.get('name_options'),list):state['recent_choices']=list(meta['name_options'])[:20]
+            state['public_refs']=[]
+            index=getattr(result,'_history_pair_index',None)
+            if source=='general_chat' and status in ('done','incomplete') and type(index) is int:
+                from app.services.conversation_flow import MAX_PUBLIC_PAIRS
+                state['public_refs']=[*plan.window.references,dict(index=index,turn=expected_version,
+                    request_id=meta.get('request_id'))][-MAX_PUBLIC_PAIRS:]
+                state['public_topics']=list(plan.public_topics)
+            if status=='done':state['last_success_ref']=meta.get('request_id')
+            ctx['dialogue_v1']=state
+            return 'committed' if self.commit_context(sid,ctx,expected_version) else 'rejected_stale'
 
     def _lock_for(self, session_id: str):
         """The per-session serialization lock (shared identity, RLock)."""
@@ -2162,6 +2203,7 @@ class ChatService:
         principal=None,
         time_filter=None,
         connection_profile=None,
+        owner_turn_plan=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -2187,7 +2229,7 @@ class ChatService:
             return self._personal_sql_answer(question, session_id, rid, principal, history,
                                              provider_mode, model_override, cancel_event, date_filter, time_filter,
                                              max_tokens=max_tokens, turn_version=turn_version,
-                                             connection_profile=connection_profile)
+                                             connection_profile=connection_profile,owner_turn_plan=owner_turn_plan)
         # Pending-clarification / failed-topic pre-route hook: ordinal
         # choices, confirmations and explicit overrides consume control state
         # before classification; anything else routes normally.
@@ -2860,6 +2902,7 @@ class ChatService:
         current_message_only: bool = False,
         owner_policy=None,
         cancel_event=None,
+        public_window=None,
     ) -> ChatResult:
         if owner_policy is not None:
             from app.services.current_message_intent import GENERAL_SYSTEM_PROMPT
@@ -2869,13 +2912,18 @@ class ChatService:
                 query_executed=False,history_sent=False,context_scope='current_message_only',request_id=request_id)
             started=time.perf_counter()
             try:
-                provider=owner_policy.create_general(question)
+                if public_window is not None and public_window.conversation not in ('',session_id):
+                    raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','گفتگو متعلق به این درخواست نیست.',403)
+                provider=owner_policy.create_general(question,public_window=public_window)
                 with provider_call('owner-general',cancel_event=cancel_event):
                     remaining=float(self._settings.stream_buffer_timeout_seconds)-(time.perf_counter()-started)
                     if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
                     event(request_id,'llm_called',stage='general_response')
                     with stage_timer(request_id,'generation'):
                         general_limit=int(getattr(self._settings,'general_chat_max_tokens',2048))
+                        from app.core.text_normalization import normalize_text
+                        if re.search(r'(?<!\w)(?:کامل|مفصل|جزئیات|بیشتر|مثال|مرحله به مرحله|گام به گام)(?!\w)',normalize_text(question)):
+                            general_limit=max(general_limit,int(getattr(self._settings,'general_chat_detail_max_tokens',4096)))
                         output_limit=general_limit if max_tokens is None else max(1,min(max_tokens,general_limit))
                         response=provider.generate(question,system=GENERAL_SYSTEM_PROMPT,max_tokens=output_limit,
                             timeout_seconds=remaining)
@@ -2884,9 +2932,14 @@ class ChatService:
                     raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
                 answer=(response.content or '').strip()
                 if not answer:raise ModelServiceError('GENERAL_EMPTY_RESPONSE','پاسخ متنی معتبر دریافت نشد.',502)
-                if response.finish_reason!='stop':
+                if response.finish_reason not in ('stop','length'):
                     raise ModelServiceError('GENERAL_OUTPUT_INCOMPLETE','پاسخ عمومی کامل دریافت نشد.',502)
-                meta.update(provider_service='Groq',finish_reason='stop',output_token_limit=output_limit)
+                history_sent=bool(public_window and public_window.messages)
+                meta.update(provider_service='Groq',finish_reason=response.finish_reason,output_token_limit=output_limit,
+                    history_sent=history_sent,context_scope='recent_public_contiguous',
+                    public_history_pairs=len(public_window.messages)//2 if public_window else 0)
+                if response.finish_reason=='length':
+                    meta.update(status='incomplete',can_continue=True,notice='پاسخ ناتمام است؛ برای ادامه «ادامه بده» بنویسید.')
                 result=ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
                     provider=response.provider or provider.name,model=response.model or provider.model,
                     usage=response.usage,meta=meta)
@@ -3289,15 +3342,29 @@ class ChatService:
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None):
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid) as counts:
+            plan=None
+            if getattr(principal,'general_chat_enabled',False):
+                from app.services.conversation_flow import plan_turn
+                plan=owner_turn_plan or plan_turn(question,_snapshot_context(self._sessions.get_conversation_context(session_id)),
+                    self._sessions.get(session_id),session_id,turn_version)
             result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
-                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile)
+                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan)
+            if plan and self._cancel_requested(cancel_event):
+                result=self._cancelled_result(session_id,rid)
             if getattr(result, '_policy_history_pending', False):
                 result._policy_history_pending = False
-                result = self._persist_policy_history(question, result)
+                stamp=None
+                if plan and (result.meta or {}).get('source_type')=='general_chat':
+                    stamp=dict(status=result.meta['status'],source_type='general_chat',
+                        general_authorized_v1=dict(turn=turn_version,request_id=rid))
+                result = self._persist_policy_history(question, result,history_meta=stamp)
+            if plan:
+                result.meta['dialogue_context_status']=self._sessions.commit_owner_turn(
+                    result,plan,turn_version,provider_mode,model_override)
         rows = (result.table or {}).get('rows') or []
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
                        'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads'],
@@ -3324,7 +3391,7 @@ class ChatService:
         if history_meta is None:
             history_meta = {'status': meta['status'], 'source_type': meta.get('source_type', 'sql_agent')}
         try:
-            self._sessions.append_exchange(result.session_id, question, result.answer, meta=history_meta)
+            result._history_pair_index=self._sessions.append_exchange(result.session_id, question, result.answer, meta=history_meta)
         except Exception as exc:
             logger.warning('[HISTORY] write_failed request_id=%s error_type=%s',
                            meta.get('request_id'), type(exc).__name__)
@@ -3355,7 +3422,7 @@ class ChatService:
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None):
         """Reuse dialogue routing; CRM data stays on the protected SQL agent."""
         from app.services.question_router import get_question_router, QuestionRoute
 
@@ -3364,12 +3431,31 @@ class ChatService:
         refused = self._readonly_policy_result(question, session_id, rid)
         if refused is not None:
             return refused
+        if dialogue_plan is not None:
+            if dialogue_plan.expected_version!=turn_version:
+                return self._defer_policy_history(ChatResult(answer='گفتگو در این فاصله تغییر کرد؛ لطفاً پیگیری را دوباره ارسال کنید.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                    meta=dict(status='clarify',source_type='local_context',route='CLARIFY',reason='conversation_changed',query_executed=False,request_id=rid)))
+            if dialogue_plan.route in ('LOCAL','CLARIFY'):
+                if dialogue_plan.route=='CLARIFY':
+                    context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                    if context.pop('semantic_pending',None) is not None:
+                        self._sessions.commit_context(session_id,context,turn_version)
+                status='done' if dialogue_plan.route=='LOCAL' else 'clarify'
+                result=ChatResult(answer=dialogue_plan.answer or 'لطفاً درخواست عمومی و داده‌ای را جدا کنید یا مرجع سؤال را مشخص کنید.',kind='general' if status=='done' else 'clarification',
+                    sources=[],session_id=session_id,provider='system',model='context',
+                    meta=dict(status=status,source_type='local_context',route=dialogue_plan.route,
+                        reason=dialogue_plan.reason,intent='CONTEXT',query_executed=False,request_id=rid))
+                result._policy_history_pending=True
+                return result
+            question=dialogue_plan.question
         general_route=None
         if getattr(principal,'general_chat_enabled',False) and getattr(principal,'auth_source','')=='local_owner_session':
             from app.services.current_message_intent import current_message_route
-            general_route=current_message_route(question)
+            general_route=dialogue_plan.route if dialogue_plan else current_message_route(question)
             pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
-            if pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
+            if (pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()) and
+                    (dialogue_plan is None or _pending_is_live(pending,turn_version))):
                 general_route='DATA'
             if general_route in ('GENERAL_CHAT','CLARIFY'):
                 context=_snapshot_context(self._sessions.get_conversation_context(session_id))
@@ -3378,7 +3464,7 @@ class ChatService:
             if general_route=='GENERAL_CHAT':
                 return self._answer_general(question,[],session_id,max_tokens=max_tokens,
                     current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
-                    request_id=rid,cancel_event=cancel_event)
+                    request_id=rid,cancel_event=cancel_event,public_window=dialogue_plan.window if dialogue_plan else None)
             if general_route=='CLARIFY':
                 return self._defer_policy_history(ChatResult(answer='لطفاً سؤال عمومی و درخواست داده واقعی CRM را جدا بپرسید، یا رکورد و فیلتر موردنظر را روشن کنید؛ هیچ مدل یا SQL اجرا نشد.',
                     kind='clarification',sources=[],session_id=session_id,provider='system',model='',
@@ -3399,6 +3485,10 @@ class ChatService:
         from app.sql_agent.semantic_request import entities, parse_request
         context_before = _snapshot_context(self._sessions.get_conversation_context(session_id))
         pending = context_before.get('semantic_pending') or {}
+        if (getattr(principal,'general_chat_enabled',False) and pending and
+                (type(pending.get('created_turn')) is not int or not _pending_is_live(pending,turn_version))):
+            context_before.pop('semantic_pending',None);pending={}
+            self._sessions.commit_context(session_id,context_before,turn_version)
         snapshot = None
         if pending or decision.route is not QuestionRoute.GENERAL or re.search(r'(?:چیست|چیه|یعنی چه|یعنی چی|توضیح بده)[؟?!.،, ]*$',question):
             snapshot, blocked = self._sql_agent_sources(session_id, rid, access_grant=principal.sql_grant)
@@ -3566,8 +3656,11 @@ class ChatService:
                 context_before.pop('semantic_pending',None)
                 if result.meta.get('name_options') and scope:
                     context_before['semantic_pending']=dict(question=question,slot='owner_name',name=scope['name'],
-                        names=result.meta['name_options'],catalog_version=snapshot.catalog_version,source_request_id=rid)
+                        names=result.meta['name_options'],catalog_version=snapshot.catalog_version,source_request_id=rid,created_turn=turn_version)
                 self._sessions.commit_context(session_id,context_before,turn_version)
+                if getattr(principal,'general_chat_enabled',False):
+                    from app.services.conversation_flow import validated_sql
+                    result._dialogue_sql=validated_sql(question,snapshot,result.meta)
                 return result
         from app.sql_agent.trace import event, fingerprint
         from app.services.question_router import _norm
@@ -3595,7 +3688,7 @@ class ChatService:
             if semantic_request.slot and status=='clarify':
                 context_before['semantic_pending'] = dict(question=question,slot=semantic_request.slot,
                     name=semantic_request.unresolved_name,entity=semantic_request.entity,
-                    catalog_version=snapshot.catalog_version,source_request_id=rid)
+                    catalog_version=snapshot.catalog_version,source_request_id=rid,created_turn=turn_version)
                 if semantic_request.slot=='role':
                     result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
             self._sessions.commit_context(session_id,context_before,turn_version)
@@ -3702,6 +3795,9 @@ class ChatService:
                 self._defer_policy_history(result)
             result.meta['context_status'] = self._commit_conversation_context(
                 session_id, result, turn_version, source_snapshot=snapshot)
+            if getattr(principal,'general_chat_enabled',False):
+                from app.services.conversation_flow import validated_sql
+                result._dialogue_sql=validated_sql(question,snapshot,result.meta)
             return result
         from app.sql_agent.owner_scope import public_sql_question
         if owner_scope and not public_sql_question(principal, question, snapshot):
@@ -3726,6 +3822,9 @@ class ChatService:
         result.meta = {**(result.meta or {}), "route": "SQL_AGENT", "classifier_route": decision.route.value}
         result.meta['context_status'] = self._commit_conversation_context(
             session_id, result, turn_version, source_snapshot=snapshot)
+        if getattr(principal,'general_chat_enabled',False):
+            from app.services.conversation_flow import validated_sql
+            result._dialogue_sql=validated_sql(question,snapshot,result.meta)
         return result
 
     def _personal_record_followup(self, kind, reference, snapshot, session_id, rid, *, question='', cancel_event=None,
@@ -9887,6 +9986,7 @@ class ChatService:
         principal=None,
         time_filter=None,
         connection_profile=None,
+        owner_turn_plan=None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -9928,7 +10028,7 @@ class ChatService:
             result = self._personal_sql_answer(question, session_id, rid, principal, history,
                                                provider_mode, model_override, cancel_event, date_filter, time_filter,
                                                max_tokens=max_tokens, turn_version=turn_version,
-                                               connection_profile=connection_profile)
+                                               connection_profile=connection_profile,owner_turn_plan=owner_turn_plan)
             yield {"type": "meta", "provider": result.provider, "model": result.model,
                    "kind": result.kind, "sources": result.sources, "session_id": session_id,
                    "table": result.table, "meta": result.meta}

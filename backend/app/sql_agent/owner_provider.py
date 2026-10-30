@@ -62,15 +62,24 @@ class OwnerProviderFactory:
             raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
         return dict(matches[0])
 
-    def create_general(self,current_message):
-        """The newly approved Groq-only current-message scope is independent
+    def create_general(self,current_message,*,public_window=None):
+        """The approved Groq-only public-conversation scope is independent
         of, and cannot relax, the SQL generation guard above.
         """
         from urllib.parse import urlsplit
         from app.services.current_message_intent import current_message_route,GENERAL_SYSTEM_PROMPT
+        from app.services.conversation_flow import PublicWindow,public_followup,MAX_PUBLIC_CHARS,MAX_PUBLIC_PAIRS
+        if public_window is None:public_window=PublicWindow()
+        if (not isinstance(public_window,PublicWindow) or len(public_window.messages)>MAX_PUBLIC_PAIRS*2
+                or len(public_window.messages)%2 or len(public_window.references)!=len(public_window.messages)//2
+                or any(not isinstance(pair,tuple) or len(pair)!=2 or not isinstance(pair[1],str)
+                    or pair[0]!=('user' if i%2==0 else 'assistant') for i,pair in enumerate(public_window.messages))
+                or sum(len(text) for _,text in public_window.messages)>MAX_PUBLIC_CHARS):
+            raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','منشأ بخش عمومی گفتگو تأیید نشده است.',403)
         url=urlsplit(self.profile.get('base_url',''))
         if (url.scheme!='https' or url.hostname!='api.groq.com' or self.profile.get('provider') not in ('custom','openai')
-                or current_message_route(current_message)!='GENERAL_CHAT'):
+                or not (current_message_route(current_message)=='GENERAL_CHAT'
+                    or public_window.messages and public_followup(current_message))):
             raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','پیام عمومی یا پروفایل Groq این درخواست تأیید نشد.',403)
         delegate=self.factory.create_from_profile(dict(self.profile));policy=self
         class CurrentMessage:
@@ -85,5 +94,8 @@ class OwnerProviderFactory:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:
                         raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
                     policy.calls+=1
+                if public_window.messages:
+                    messages=[dict(role=role,content=text) for role,text in public_window.messages]
+                    return delegate.chat([*messages,dict(role='user',content=prompt)],**kwargs)
                 return delegate.generate(prompt,**kwargs)
         return CurrentMessage()

@@ -125,3 +125,23 @@ test('general response shows actual Groq separately from requested SQL local mod
   assert.match(html,/fixture-local/)
   assert.doesNotMatch(html,/تلاش مجدد|متن خام خطا/)
 })
+
+test('provider length stop is visibly incomplete, terminal and resumable only by the user', async () => {
+  const {createPending,applyMeta,applyChunk,applyDone,finalizeStream,STATUS,isTerminal}=await import('../src/utils/messageState.js')
+  const partial=applyChunk(applyMeta(createPending({requestId:'partial-fixture'}),{
+    kind:'general',provider:'custom',model:'fixture-groq',meta:{source_type:'general_chat',status:'incomplete',
+      intent:'GENERAL',query_executed:false,finish_reason:'length',can_continue:true}}),'متن عمومی نیمه‌تمام ساختگی')
+  const done=applyDone(partial,{status:'incomplete'})
+  assert.equal(done.status,'incomplete');assert.notEqual(done.status,STATUS.DONE)
+  assert.equal(isTerminal(done.status),true);assert.equal(done.streaming,false)
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',messages:[done]})
+  assert.match(html,/پاسخ ناتمام/);assert.match(html,/ادامه بده/)
+  assert.match(html,/متن عمومی نیمه‌تمام ساختگی/);assert.doesNotMatch(html,/متن خام خطا/)
+  assert.equal(finalizeStream(partial,{doneReceived:false}).status,STATUS.ERROR)
+})
+
+test('owner model panel explains SQL-only selection and preserves the conversation controls', () => {
+  const html=render('OwnerModelPanel.jsx',{choices:[],provider:'custom',model:'fixture',onChange(){}})
+  assert.match(html,/انتخاب مدل مربوط به پرس‌وجوی داده است/)
+  assert.match(html,/گفتگوی عمومی فعلاً با Groq/)
+})

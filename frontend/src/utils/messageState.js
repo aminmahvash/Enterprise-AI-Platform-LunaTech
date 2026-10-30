@@ -10,6 +10,7 @@ export const STATUS = {
   DONE: 'done',
   ERROR: 'error',
   CANCELLED: 'cancelled',
+  INCOMPLETE: 'incomplete',
 }
 
 export function sqlAgentFailed(meta) {
@@ -24,6 +25,8 @@ export function sqlAgentFailed(meta) {
 
 export function settledStatus(meta, kind) {
   if (meta?.status === 'cancelled' || kind === 'cancelled') return STATUS.CANCELLED
+  if (meta?.source_type === 'general_chat' && meta.status === 'incomplete' && meta.finish_reason === 'length'
+      && meta.intent === 'GENERAL' && meta.query_executed === false && meta.can_continue === true) return STATUS.INCOMPLETE
   return sqlAgentFailed(meta) ? STATUS.ERROR : STATUS.DONE
 }
 
@@ -43,7 +46,7 @@ export function resultRowSummary(message) {
 }
 
 export function isTerminal(status) {
-  return status === STATUS.DONE || status === STATUS.ERROR || status === STATUS.CANCELLED
+  return status === STATUS.DONE || status === STATUS.ERROR || status === STATUS.CANCELLED || status === STATUS.INCOMPLETE
 }
 
 export function answerText(message) {

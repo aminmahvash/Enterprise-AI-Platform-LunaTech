@@ -145,20 +145,28 @@ def _model_policy_target(payload,principal,container):
     The same local classifier is used by dispatch. No raw text is delegated
     to choose a route, and no client-supplied provider grants a destination.
     """
+    plan=None
     if getattr(principal,'general_chat_enabled',False) and getattr(principal,'auth_source','')=='local_owner_session':
-        from app.services.current_message_intent import current_message_route
-        if current_message_route(payload.question)=='GENERAL_CHAT':
-            store=container.chat_service.session_store
-            if payload.session_id and store.check_ownership(payload.session_id,principal.organization_id,principal.user_id):
-                pending=(store.get_conversation_context(payload.session_id) or {}).get('semantic_pending') or {}
-                if pending.get('slot')=='owner_name' and payload.question.strip() in pending.get('names',()):
-                    return payload.provider_mode,payload.model,False
+        from app.services.conversation_flow import plan_turn
+        store=container.chat_service.session_store
+        plan=(store.preview_owner_turn(payload.question,payload.session_id)
+              if payload.session_id and store.check_ownership(payload.session_id,principal.organization_id,principal.user_id)
+              else plan_turn(payload.question,{},[],'',1))
+        if plan.route in ('LOCAL','CLARIFY'):
+            # Immutable local plans cannot invoke a provider or data query.
+            # A stale preflight is rejected again by the service turn version.
+            return None,None,True,plan
+        from datetime import datetime,timezone
+        sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',None)
+        if plan.route=='DATA' and sql_end is not None and datetime.now(timezone.utc)>=sql_end:
+            return None,None,True,plan
+        if plan.route=='GENERAL_CHAT':
             policy=container.chat_service._sql_agent()._profile_factory
             profile=getattr(policy,'profile',None)
             if not isinstance(profile,dict):
                 raise HTTPException(status_code=503,detail='پروفایل مجاز گفتگوی عمومی در دسترس نیست.')
-            return profile['provider'],profile['model'],True
-    return payload.provider_mode,payload.model,False
+            return profile['provider'],profile['model'],True,plan
+    return payload.provider_mode,payload.model,False,plan
 
 
 def _resolve_ids(
@@ -282,8 +290,8 @@ def chat(
 
     # 1. Provider & model policy check
     try:
-        policy_mode,policy_model,general_model=_model_policy_target(payload,principal,container)
-        validate_provider_request(policy_mode, policy_model, settings)
+        policy_mode,policy_model,general_model,owner_turn_plan=_model_policy_target(payload,principal,container)
+        if policy_mode is not None:validate_provider_request(policy_mode, policy_model, settings)
     except (ProviderPolicyViolation, ModelServiceError) as exc:
         raise HTTPException(status_code=getattr(exc, 'status_code', 400), detail=str(exc))
 
@@ -352,6 +360,7 @@ def chat(
             principal=principal,
             time_filter=payload.time_filter,
             connection_profile=active_conn,
+            owner_turn_plan=owner_turn_plan,
         )
         logger.info(
             "[CHAT] completed request_id=%s provider=%s model=%s duration=%.3fs",
@@ -457,8 +466,8 @@ def chat_stream(
     # preflight: Stop may arrive while that check is still in progress.
     # No worker/data read starts until all existing policy checks pass.
     try:
-        policy_mode,policy_model,general_model=_model_policy_target(payload,principal,container)
-        validate_provider_request(policy_mode, policy_model, settings)
+        policy_mode,policy_model,general_model,owner_turn_plan=_model_policy_target(payload,principal,container)
+        if policy_mode is not None:validate_provider_request(policy_mode, policy_model, settings)
     except (ProviderPolicyViolation, ModelServiceError) as exc:
         _settle_run(request_id, _run_token, slot_lease)
         raise HTTPException(status_code=getattr(exc, 'status_code', 400), detail=str(exc))
@@ -542,6 +551,7 @@ def chat_stream(
                     principal=principal,
                     time_filter=payload.time_filter,
                     connection_profile=active_conn,
+                    owner_turn_plan=owner_turn_plan,
                 )
                 stalled_since = None
                 for event in it:

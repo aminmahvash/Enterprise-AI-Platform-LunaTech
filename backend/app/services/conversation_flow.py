@@ -1,0 +1,155 @@
+"""Owner conversation interpretation. No SQL, network, records or model calls.
+
+State lives in SessionStore._contexts. Public windows reference server-stamped
+history pairs; a source label in user/model text cannot grant provenance.
+"""
+from dataclasses import dataclass,field,asdict
+import re
+from app.core.text_normalization import normalize_text
+from app.services.current_message_intent import current_message_route
+
+MAX_PUBLIC_PAIRS=3
+MAX_PUBLIC_CHARS=12000
+TURN_TTL=4
+QUOTED=r'(«[^»]*»|"[^"]*"|\'[^\']*\'|‹[^›]*›|“[^”]*”)'
+TOPICS={'incident':('تیکت','کیس','incident'),'lead':('سرنخ','lead'),
+        'opportunity':('فرصت','opportunity'),'account':('شرکت','account'),
+        'contact':('مخاطب','اشخاص','contact'),'activity':('فعالیت','activity'),
+        'annotation':('یادداشت','annotation')}
+LABELS={k:v[0] for k,v in TOPICS.items()}
+
+def norm(text):return normalize_text(text).strip(' ؟?!.،,')
+
+def topics(text):
+    q=norm(text);found=[]
+    for key,aliases in TOPICS.items():
+        matches=[m.start() for a in aliases for m in re.finditer(r'(?<!\w)'+a+r'(?:\s*(?:ها|های|ان))?(?!\w)',q)]
+        if matches:found.append((min(matches),key))
+    return tuple(k for _,k in sorted(found))
+
+def public_followup(text):
+    q=norm(text)
+    if re.fullmatch(r'(?:لطفا\s+)?(?:چرا|ادامه(?: اش)?(?: را)? بده|ادامه|بیشتر|بیشتر توضیح بده(?: و (?:یک |یه )?مثال بزن)?|کامل تر توضیح بده|با جزئیات(?: بیشتر)? توضیح بده|مثال(?: بیشتری)? بزن)',q):return 'more'
+    if re.fullmatch(r'(?:برای|درباره) (?:دومی|اولی) (?:یک |یه )?مثال (?:بزن|بده)',q):return 'ordinal'
+    return ''
+
+@dataclass(frozen=True)
+class PublicWindow:
+    conversation:str=''
+    messages:tuple=()
+    references:tuple=()
+
+def public_window(context,history,session_id):
+    state=(context or {}).get('dialogue_v1') or {}
+    refs=state.get('public_refs') or []
+    pairs=[];size=0;cursor=len(history)
+    for ref in reversed(refs[-MAX_PUBLIC_PAIRS:]):
+        index=ref.get('index');turn=ref.get('turn');rid=ref.get('request_id')
+        if type(index) is not int or index<0 or index+2!=cursor:break
+        user,assistant=history[index:index+2]
+        stamp=(assistant.get('meta') or {}).get('general_authorized_v1')
+        if (user.get('role')!='user' or assistant.get('role')!='assistant' or
+                stamp!={'turn':turn,'request_id':rid} or
+                (assistant.get('meta') or {}).get('status') not in ('done','incomplete')):break
+        messages=(('user',user['content']),('assistant',assistant['content']))
+        chars=sum(len(text) for _,text in messages)
+        if size+chars>MAX_PUBLIC_CHARS:break
+        size+=chars;cursor=index;pairs.insert(0,(ref,messages))
+    return PublicWindow(session_id,tuple(m for _,pair in pairs for m in pair),tuple(ref for ref,_ in pairs))
+
+@dataclass(frozen=True)
+class TurnPlan:
+    question:str
+    route:str
+    expected_version:int
+    window:PublicWindow=field(default_factory=PublicWindow)
+    answer:str=''
+    reason:str=''
+    sql:dict|None=None
+    public_topics:tuple=()
+    explicit_topic_change:bool=False
+
+def plan_turn(question,context,history,session_id,version):
+    q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
+    live=(state.get('version')==1 and type(last.get('turn')) is int and 0<version-last['turn']<=TURN_TTL)
+    window=public_window(ctx,history,session_id) if live else PublicWindow(session_id)
+    previous_topics=tuple(state.get('public_topics') or ()) if live else ()
+    sql=(state.get('sql') if live and last.get('status')=='done' and last.get('sql_ref')
+         and last['sql_ref']==(state.get('sql') or {}).get('source_request_id') else None)
+    pending=ctx.get('semantic_pending') or {}
+    pending_live=(type(pending.get('created_turn')) is int and 0<version-pending['created_turn']<=TURN_TTL)
+    if pending_live and pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
+        return TurnPlan(question,'DATA',version)
+    if pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()) and not pending_live:
+        return TurnPlan(question,'CLARIFY',version,answer='انتخاب نام قبلی منقضی شده است؛ سؤال نام‌دار را دوباره بپرسید.',reason='pending_expired')
+    if question.strip() in (state.get('recent_choices') or ()):
+        return TurnPlan(question,'CLARIFY',version,answer='این انتخاب دیگر به درخواست فعالی مربوط نیست؛ سؤال نام‌دار را دوباره مشخص کنید.',reason='selection_no_longer_pending')
+    if q in ('مالک','مشتری','مسئول','نام رکورد') and pending and not pending_live:
+        return TurnPlan(question,'CLARIFY',version,answer='انتخاب قبلی منقضی یا نامعتبر است؛ سؤال و نقش را دوباره مشخص کنید.',reason='pending_expired')
+    followup=public_followup(question)
+    if followup:
+        if live and last.get('source')=='general_chat' and last.get('status') in ('done','incomplete') and window.messages:
+            if followup=='ordinal' and len(previous_topics)!=2:
+                return TurnPlan(question,'CLARIFY',version,answer='منظورتان کدام موضوع است؟ نام آن را مشخص کنید.',reason='reference_ambiguous')
+            selected=((previous_topics[1] if 'دومی' in q else previous_topics[0]),) if followup=='ordinal' else previous_topics
+            return TurnPlan(question,'GENERAL_CHAT',version,window=window,public_topics=selected)
+        if sql:
+            return TurnPlan(question,'LOCAL',version,sql=sql,answer=explain_sql(sql),reason='query_scope_explained')
+        return TurnPlan(question,'CLARIFY',version,answer='موضوع یا پاسخ قبلیِ قابل استفاده مشخص نیست؛ لطفاً موضوع را نام ببرید.',reason='reference_unavailable')
+    if re.fullmatch(r'(?:این عدد|این تعداد|این نتیجه) (?:یعنی چی|چیست|چه معنایی دارد)',q):
+        return TurnPlan(question,'LOCAL' if sql else 'CLARIFY',version,sql=sql,
+            answer=explain_sql(sql) if sql else 'مرجع نتیجه روشن نیست؛ لطفاً مشخص کنید کدام پاسخ را می‌گویید.',reason='query_scope_explained' if sql else 'reference_unavailable')
+    if re.fullmatch(r'چرا (?:این )?(?:تعداد|عدد|نتیجه).*(?:زیاد|کم).*',q):
+        return TurnPlan(question,'LOCAL' if sql else 'CLARIFY',version,sql=sql,
+            answer='از یک شمارش نمی‌توان علت زیاد یا کم بودن را تعیین کرد؛ تحلیل علّی معتبر برای این نتیجه انجام نشده است.',reason='causal_analysis_unavailable')
+    priority=re.fullmatch(r'(?:حالا |فقط |حالا فقط )?اولویت (بالا|پایین|عادی|متوسط)',q)
+    closed=re.fullmatch(r'(?:حالا |فقط )?(بسته|باز|فعال)(?: ها|ها|ها را)?',q)
+    if priority or closed:
+        if not sql or not sql.get('refinable'):
+            return TurnPlan(question,'CLARIFY',version,answer='دامنهٔ پرس‌وجوی قبلی برای ادامه روشن نیست؛ سؤال کامل و فیلتر را بنویسید.',reason='data_reference_unavailable')
+        rewritten=refine_sql(sql['question'],priority.group(1) if priority else None,closed.group(1) if closed else None)
+        return TurnPlan(rewritten,'DATA',version,sql=sql)
+    implicit=re.fullmatch(r'(?:چندتای|چندتا|چند تا|چندتاشان|چندتاشون)\s*(باز|فعال)(?: داریم| هستند| هست)?',q)
+    if implicit:
+        if live and last.get('source')=='general_chat' and last.get('status')=='done' and len(previous_topics)==1:
+            return TurnPlan('چند '+LABELS[previous_topics[0]]+' '+implicit.group(1)+' داریم؟','DATA',version)
+        return TurnPlan(question,'CLARIFY',version,answer='منظورتان تعداد کدام بخش CRM است؟',reason='entity_reference_ambiguous')
+    change=bool(re.match(r'موضوع (?:جدید|دیگر)|حالا درباره',q))
+    route=current_message_route(question)
+    if route=='DATA' and not sql and re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',re.sub(QUOTED,' ',q)):
+        return TurnPlan(question,'CLARIFY',version,answer='مرجع داده‌ای این سؤال روشن نیست؛ رکورد یا دامنه را مشخص کنید.',reason='data_reference_unavailable')
+    return TurnPlan(question,route,version,window=window if route=='GENERAL_CHAT' and not change else PublicWindow(session_id),
+        public_topics=topics(question),explicit_topic_change=change)
+
+def refine_sql(question,priority=None,status=None):
+    # Never normalize or edit literal names. Existing SQL guards re-parse the
+    # resulting question and validate the generated/prepared SQL normally.
+    parts=re.split(QUOTED,question)
+    for i in range(0,len(parts),2):
+        if priority:
+            parts[i]=re.sub(r'اولویت\s+(?:بالا|پایین|عادی|متوسط)', ' ',parts[i])
+        if status:
+            parts[i]=re.sub(r'(?<!\w)(?:باز|فعال|بسته)(?!\w)|(?i:StateCode)\s*=\s*\d+',' ',parts[i])
+    return ''.join(parts).rstrip(' ؟?')+(' با اولویت '+priority if priority else '')+(' '+status if status else '')
+
+def validated_sql(question,snapshot,meta):
+    from app.sql_agent.semantic_request import parse_request
+    req=parse_request(question,snapshot)
+    entity=meta.get('entity') or req.entity
+    filters=[]
+    for predicate in req.predicates:
+        if predicate.column=='StateCode' and predicate.values==(0,) and entity=='incident':filters.append('وضعیت باز (فعال)')
+        elif predicate.column=='PriorityCode' and predicate.values==(1,):filters.append('اولویت بالا')
+        else:filters.append('قید '+predicate.column)
+    return dict(question=question,entity=entity,operation=meta.get('answer_type') or req.operation,
+        predicates=[asdict(p) for p in req.predicates],grouping=list(req.grouping),count_mode=req.count_mode,
+        filters=filters,refinable=not req.issue and bool(req.entity) and not req.unresolved_name)
+
+def explain_sql(sql):
+    if (sql or {}).get('count_mode')=='grouped':
+        return 'این پاسخ شمارش به تفکیک گروه‌های درخواستی است، نه یک شمارش کل؛ برای اشاره به یک عدد، گروه آن را مشخص کنید. این توضیح محلی است و داده دوباره خوانده نشده است.'
+    label=LABELS.get((sql or {}).get('entity'),'رکورد')
+    count=(sql or {}).get('operation')=='count'
+    filters='، '.join((sql or {}).get('filters') or ['دامنهٔ همان پرس‌وجوی معتبر'])
+    return ('این عدد شمارش '+label+'های منطبق با '+filters+' در پرس‌وجوی قبلی است.' if count else
+        'این پاسخ فهرست محدود '+label+'های منطبق با '+filters+' در پرس‌وجوی قبلی است.')+' این توضیح محلی است؛ علت تغییر داده یا وضعیت فعلی دوباره بررسی نشده است.'

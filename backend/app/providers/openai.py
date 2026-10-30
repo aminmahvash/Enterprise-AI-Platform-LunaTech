@@ -321,7 +321,8 @@ class OpenAIProvider(ModelProvider):
         if system:
             full.append({"role": "system", "content": system})
         full.extend(messages)
-        return self._chat_completion(full, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"))
+        return self._chat_completion(full, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"),
+                                     timeout_seconds=kwargs.get('timeout_seconds',60.0))
 
     def stream_chat(
         self,

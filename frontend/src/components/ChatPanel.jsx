@@ -296,6 +296,9 @@ export default function ChatPanel({
                     ? renderSafeText(extractErrorMessage(m.content || ''))
                     : renderSafeText(answerText(m))}
               </div>
+              {status === STATUS.INCOMPLETE && <div className="warn-note" role="status">
+                پاسخ ناتمام است؛ برای ادامهٔ همین پاسخ «ادامه بده» بنویسید. ادامه خودکار اجرا نمی‌شود.
+              </div>}
               {showResultTable(m) && <DataTable table={m.table} />}
               {resultRowSummary(m) && <div className="usage">{resultRowSummary(m)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (

@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     default_max_tokens: int = 300
     # Separate bounded budget for an explanatory public answer; SQL unchanged.
     general_chat_max_tokens: int = Field(default=2048, ge=128, le=4096)
+    general_chat_detail_max_tokens: int = Field(default=4096, ge=2048, le=4096)
     # Budget for "complete/detailed" and heavy-analysis cloud answers. Raised
     # high enough that a genuinely comprehensive answer can actually be
     # produced instead of being cut off. Exposed as COMPLEX_TASK_MAX_TOKENS.

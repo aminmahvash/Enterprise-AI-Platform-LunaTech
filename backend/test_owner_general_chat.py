@@ -239,11 +239,18 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
                 with self.subTest(reason=reason,stream=stream):
                     self.post.reset_mock();self.reset_spies()
                     r,events=self.turn('داینامیکس را توضیح بده',stream)
-                    self.assertEqual(r['meta']['status'],'generation_failed',r)
-                    self.assertEqual(r['meta']['code'],'GENERAL_OUTPUT_INCOMPLETE')
                     answer=''.join(e.get('content','') for e in events if e.get('type')=='chunk') if stream else r['answer']
-                    self.assertNotIn('راهنمای ساختگی ناتمام',answer)
-                    self.assertEqual(self.service._sessions.get(r['session_id']),[])
+                    if reason=='length':
+                        # New explicit owner contract: visible incomplete,
+                        # persisted as incomplete for user-requested continuation.
+                        self.assertEqual(r['meta']['status'],'incomplete',r)
+                        self.assertTrue(r['meta']['can_continue'])
+                        self.assertEqual(self.service._sessions.get(r['session_id'])[-1]['meta']['status'],'incomplete')
+                    else:
+                        self.assertEqual(r['meta']['status'],'generation_failed',r)
+                        self.assertEqual(r['meta']['code'],'GENERAL_OUTPUT_INCOMPLETE')
+                        self.assertNotIn('راهنمای ساختگی ناتمام',answer)
+                        self.assertEqual(self.service._sessions.get(r['session_id']),[])
                     self.post.assert_called_once();self.executor.execute.assert_not_called()
 
     def test_expired_sql_launcher_builds_general_session_without_connect_or_renewal(self):
@@ -300,6 +307,10 @@ class GeneralRoleData(unittest.TestCase):
             self.assertEqual(third['table']['rows'],[{'total_count':3}])
             self.assertEqual(len(self.calls),4)
             self.provider.assert_not_called();self.agent.answer.assert_not_called()
+            replay=self.turn('راهنما نمونه',stream,first['session_id'])
+            self.assertEqual(replay['meta']['status'],'clarify',replay)
+            self.assertEqual(replay['meta']['reason'],'selection_no_longer_pending')
+            self.assertEqual(len(self.calls),4)
 
     def test_mixed_topic_does_not_consume_the_old_role_later(self):
         first=self.turn('تعداد تیکت‌های نمونه الف')
