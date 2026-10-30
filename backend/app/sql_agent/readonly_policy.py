@@ -61,6 +61,8 @@ def forbidden_intent(question):
         q = re.sub(r'[«"].+?[»"]', '', q)
     if _ACTION.search(q):
         return 'write_intent'
+    if re.search(r'(?<!\w)دسترسی\b.{0,80}(?:زیاد|کم|بیشتر|کمتر|تمدید|گسترش)\s+کن(?:ید)?(?!\w)',q):
+        return 'write_intent'
     return ''
 
 

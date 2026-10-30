@@ -10,7 +10,7 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=()):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
@@ -19,6 +19,7 @@ class OwnerProviderFactory:
         self.profiles=tuple(dict(p) for p in (profile,*profiles))
         self.max_calls=max_calls
         self.catalog_snapshot=catalog_snapshot
+        self.conversational=conversational
         self._lock=Lock()
         self.calls=0
         self.blocked=0
@@ -87,6 +88,26 @@ class OwnerProviderFactory:
                     policy.calls+=1
                 return delegate.generate(prompt,**kwargs)
         return Interpreter()
+
+    def create_conversation_agent(self,request,*,request_snapshot):
+        from app.sql_agent.conversational_agent import SafeTurnRequest,SYSTEM
+        from app.sql_agent.language_interpreter import SafeLanguageRequest
+        if not isinstance(request,SafeTurnRequest):raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قرارداد Agent تأیید نشده است.',403)
+        doc=request.document()
+        # Reuse the same schema/version/approved-destination ceiling.
+        safe=SafeLanguageRequest(json.dumps(doc['request']))
+        self.create_interpreter(safe,request_snapshot=request_snapshot)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class Conversation:
+            def generate(self,prompt,**kwargs):
+                if (prompt!='CONVERSATION_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
+                        or set(kwargs)-{'system','json_mode','max_tokens','timeout_seconds'}):
+                    raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','متن آزاد به Agent داده ارسال نشد.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف مدل پایان یافته است.')
+                    policy.calls+=1
+                return delegate.generate(prompt,**kwargs)
+        return Conversation()
 
     def create_general(self,current_message,*,public_window=None):
         """The approved Groq-only public-conversation scope is independent

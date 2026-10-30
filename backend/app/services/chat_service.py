@@ -1867,7 +1867,7 @@ class SessionStore:
             elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
                 state['row_reference']={**state['row_reference'],'turn':expected_version}
                 state['current_record']=dict(result_id=meta['result_id'],index=plan.row_index)
-            elif status=='done' and meta.get('query_executed'):
+            elif status=='done' and meta.get('query_executed') and meta.get('answer_type')=='list':
                 state.pop('row_reference',None);state.pop('current_record',None)
             if status=='done' and reference is not None:state.pop('current_record',None)
             state['public_refs']=[]
@@ -3382,9 +3382,42 @@ class ChatService:
                 from app.services.conversation_flow import plan_turn
                 plan=owner_turn_plan or plan_turn(question,_snapshot_context(self._sessions.get_conversation_context(session_id)),
                     self._sessions.get(session_id),session_id,turn_version)
-            result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
+            # The installed owner runtime always enables this shared LLM
+            # coordinator. Prepared reads/local formatters are internal tools,
+            # not an alternate conversational route. Legacy isolated tool
+            # fixtures can still exercise the tools without a real provider.
+            policy=getattr(self._sql_agent(),'_profile_factory',None)
+            coordinated=False;coordinator_snapshot=None;agent_failure=None
+            if plan and getattr(policy,'conversational',False) and plan.route!='GENERAL_CHAT':
+                from app.sql_agent.readonly_policy import policy_reason
+                from datetime import datetime,timezone
+                grant=getattr(principal,'sql_grant',None)
+                if not policy_reason(question) and grant and datetime.now(timezone.utc)<grant.expires_at:
+                    from app.sql_agent.conversational_agent import prepare,admit
+                    from app.sql_agent.trace import request_remaining
+                    from app.providers.base import ModelServiceError
+                    from dataclasses import replace
+                    snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=grant)
+                    if blocked is not None:return blocked
+                    try:
+                        request=prepare(question,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
+                        if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
+                        approved=admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event)
+                        coordinated=True
+                        coordinator_snapshot=snapshot
+                        if self._sessions.current_version(session_id)!=turn_version:
+                            approved=False
+                        if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
+                    except Exception:
+                        agent_failure=ChatResult(answer='طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
+                            kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                            meta=dict(status='generation_failed',source_type='conversation_agent',reason='agent_plan_unavailable',
+                                query_executed=False,request_id=rid))
+            result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
-                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,emit_chunk=emit_chunk)
+                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
+                request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
+            if coordinated:result.meta['conversation_agent']=True
             from app.sql_agent.trace import request_remaining
             if request_remaining(1)<=0 and (result.meta or {}).get('status')=='done':
                 result=ChatResult(answer='مهلت کل درخواست پایان یافت؛ پاسخ موفقی ثبت نشد.',kind='clarification',sources=[],session_id=session_id,

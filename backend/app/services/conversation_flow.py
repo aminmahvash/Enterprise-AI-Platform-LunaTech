@@ -4,7 +4,7 @@ State lives in SessionStore._contexts. Public windows reference server-stamped
 history pairs; a source label in user/model text cannot grant provenance.
 """
 from dataclasses import dataclass,field,asdict
-import re
+import re,time
 from app.core.text_normalization import normalize_text
 from app.services.current_message_intent import current_message_route
 
@@ -81,6 +81,7 @@ def plan_turn(question,context,history,session_id,version):
     # A failed/public turn is not a replacement for a successful data scope.
     # SQL and row reuse still re-check their catalog, access and absolute TTL.
     sql=state.get('sql') if live else None
+    if sql and sql.get('created_at') is not None and time.time()-sql['created_at']>900:sql=None
     pending=ctx.get('semantic_pending') or {}
     pending_live=(type(pending.get('created_turn')) is int and 0<version-pending['created_turn']<=TURN_TTL)
     if pending_live and pending.get('slot')=='priority_confirmation' and q=='نه':
@@ -99,16 +100,18 @@ def plan_turn(question,context,history,session_id,version):
     row_mode='summary' if re.search(r'(?<!\w)خلاصه(?!\w)',q) else 'detail'
     if ordinal_index is not None and not (live and last.get('source')=='general_chat' and followup=='ordinal'):
         reference=state.get('row_reference') if live else None
-        if reference and 0<version-reference.get('turn',-100)<=TURN_TTL and ordinal_index>=0:
+        if reference and ordinal_index>=0:
             from app.sql_agent.catalog import _freeze
             return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=ordinal_index,row_reference=_freeze(reference),row_mode=row_mode)
-        if reference and 0<version-reference.get('turn',-100)<=TURN_TTL:
+        if reference:
             from app.sql_agent.catalog import _freeze
             return TurnPlan(question,'DATA',version,sql=sql,row_reference=_freeze(reference))
         return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
     current=state.get('current_record') if live else None
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
     advice=bool(re.fullmatch(r'(?:برای )?(?:حلش|حل آن|حل این تیکت) چه (?:کنم|کار کنم)(?: و چه (?:جواب|پاسخ) (?:بدهم|بدم))?',q))
+    advice=advice or bool(re.fullmatch(r'(?:جوابش|حلش|پاسخش)(?: (?:را|رو))?(?: (?:بده|بگو))?',q))
+    record_action=record_action or re.fullmatch(r'(?:این|همین|خلاصه اش|خلاصه\s*اش|توضیحش)(?: (?:را|رو))?(?: (?:بده|کن|بگو))?',q)
     if (record_action or advice) and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
         from app.sql_agent.catalog import _freeze
         return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],
@@ -176,6 +179,7 @@ def validated_sql(question,snapshot,meta):
         elif predicate.column=='PriorityCode' and predicate.values==(1,):filters.append('اولویت بالا')
         else:filters.append('قید '+predicate.column)
     return dict(question=question,entity=entity,operation=meta.get('answer_type') or req.operation,
+        created_at=time.time(),
         predicates=[asdict(p) for p in req.predicates],grouping=list(req.grouping),count_mode=req.count_mode,
         ordering=dict(column=req.order_column,sort_by=req.sort_by),limit=req.limit,
         truncated=bool(meta.get('truncated')),pagination=meta.get('pagination'),

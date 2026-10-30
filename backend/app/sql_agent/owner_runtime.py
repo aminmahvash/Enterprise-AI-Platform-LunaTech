@@ -215,7 +215,7 @@ def build_runtime(port=18001):
             reader=CatalogMetadataReader(prompt_snapshot,sql,settings))
         service._semantic_catalog_store=semantic_store
         prompt_snapshot=semantic_store.apply(prompt_snapshot)
-    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:])
+    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:],conversational=True)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,
