@@ -4214,10 +4214,16 @@ class ChatService:
                 # Source selection and panel login do not authorize CRM rows.
                 # Stop before canonical lookup as well as agent generation.
                 catalog.require_pilot_data_access(snapshot)
-                snapshot = catalog.with_approved_contracts(snapshot)
                 semantic_store=getattr(self,'_semantic_catalog_store',None)
-                if semantic_store is not None:
-                    snapshot=semantic_store.apply(snapshot)
+                if snapshot.semantic_version:
+                    if semantic_store is None or snapshot.execution_policy is not semantic_store:
+                        raise catalog.CatalogConfigError('snapshot معنایی به این runtime تعلق ندارد.')
+                    # Already approved and narrowed ONCE for this request.
+                    # Do not re-add a dependency or refresh during generation
+                    # or repair. The live admission guard detects revocation.
+                else:
+                    snapshot = catalog.with_approved_contracts(snapshot)
+                    if semantic_store is not None:snapshot=semantic_store.apply(snapshot)
             if not message and customer_lookup:
                 account = snapshot.sources.get("account")
                 # The existing canonical lookup reads exactly these columns.

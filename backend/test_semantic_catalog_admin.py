@@ -217,6 +217,16 @@ class SemanticAdmin(base.GeneralChat):
         self.assertEqual(first.semantic_version,second.semantic_version)
         self.assertEqual(tuple(first.sources['incident']['columns']),tuple(second.sources['incident']['columns']))
 
+    def test_actual_owner_contracts_are_not_reapplied_after_scope_narrowing(self):
+        grant=replace(self.principal.sql_grant,approved_contracts=('incident_customer_account','standalone_annotation','standalone_activitypointer','lead_qualifying_opportunity_link'))
+        self.service._semantic_catalog_store=self.store
+        first,blocked=self.service._sql_agent_sources('synthetic','first',access_grant=grant)
+        self.assertIsNone(blocked)
+        self.assertNotIn('annotation',first.sources)
+        second,blocked=self.service._sql_agent_sources('synthetic','second',snapshot=first)
+        self.assertIsNone(blocked)
+        self.assertIs(second,first)
+
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(SemanticAdmin(n) for n in sorted(SemanticAdmin.__dict__) if n.startswith('test_'))
 if __name__=='__main__':unittest.main()
