@@ -37,6 +37,19 @@ test('important clarification renders only bounded yes/no choices', () => {
   assert.doesNotMatch(html,/UNTRUSTED_CHOICE/)
 })
 
+test('catalog page search uses Persian guides and logical names without selecting or scanning sources', async () => {
+  const { filterCatalogPage } = await import('../src/utils/catalogDisplay.js')
+  const items = [{ id: 'incident', label: 'تیکت', logical_name: 'incident', source: 'Incident', catalog_status: 'active' },
+    { id: 'account', label: 'شرکت', logical_name: 'account', source: 'Account', catalog_status: 'draft_only' }]
+  assert.deepEqual(filterCatalogPage(items, 'تيكت').map(x => x.id), ['incident'])
+  assert.deepEqual(filterCatalogPage(items, 'ACCOUNT', 'draft_only').map(x => x.id), ['account'])
+  assert.deepEqual(filterCatalogPage(items, 'account', 'active'), [])
+  assert.equal(items.length, 2)
+  const html = render('CatalogAdminPanel.jsx', {})
+  assert.match(html, /جستجو در همین صفحه کاتالوگ/)
+  assert.match(html, /فقط روی صفحه بارگذاری‌شده/)
+})
+
 test('owner date controls stay visible but blocked; selected filter is preserved', () => {
   const html = render('FilterPanel.jsx', { ownerPilot: true, dateFilter: '7d', fileCount: 0, onChange() {} })
   const inputs = html.match(/<input[^>]+>/g)

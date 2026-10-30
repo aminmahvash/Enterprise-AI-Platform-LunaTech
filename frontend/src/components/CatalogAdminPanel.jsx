@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalogRequest } from '../services/api.js'
+import { filterCatalogPage } from '../utils/catalogDisplay.js'
 
 const DATA_LABELS = { has_data: 'دارای داده قابل مشاهده', no_visible_data_observed: 'در بررسی محدود داده‌ای دیده نشد', unknown: 'نامعلوم', blocked: 'بررسی مسدود یا ناموفق' }
 export function catalogDataLabel(value) { return DATA_LABELS[value] || 'نامعلوم' }
@@ -16,6 +17,8 @@ export default function CatalogAdminPanel() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [jobs, setJobs] = useState({})
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const stop = useRef(false)
   const draft = state?.drafts?.[draftId]
   const active = state?.versions?.[state?.active]
@@ -74,6 +77,11 @@ export default function CatalogAdminPanel() {
     <h3>کاتالوگ معنایی · ادمین محلی</h3>
     <p>انتخاب ← استخراج ← بازبینی ← تأیید و انتشار. این پنل مجوز SQL یا grant ایجاد نمی‌کند.</p>
     <p className="warn-note">در این دور فقط تیکت (Incident) و وابستگی‌های از قبل مجاز آن در چت فعال‌اند؛ موجودیت‌های دیگر فقط پیش‌نویس می‌شوند. نام فارسی، راهنمای کاتالوگ است مگر منشأ رسمی برچسب مشخص باشد.</p>
+    <label>جستجو در همین صفحه <input aria-label="جستجو در همین صفحه کاتالوگ" maxLength={80} value={search} onChange={e => setSearch(e.target.value)} /></label>
+    <label>وضعیت کاتالوگ <select aria-label="فیلتر وضعیت کاتالوگ" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+      <option value="all">همه</option><option value="active">فعال در چت</option><option value="disabled">غیرفعال در چت</option><option value="draft_only">فقط پیش‌نویس</option>
+    </select></label>
+    <p>جستجو و فیلتر فقط روی صفحه بارگذاری‌شده‌اند؛ برای منابع دیگر از صفحه بعد استفاده کنید. انتخاب‌های قبلی حفظ می‌شوند.</p>
     {error && <p role="alert" className="warn-note">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!state && !error && <p role="status">در حال بارگذاری کاتالوگ…</p>}
@@ -82,7 +90,7 @@ export default function CatalogAdminPanel() {
       <button className="btn btn-secondary" disabled={busy} onClick={() => run(async () => { await reload(); setNotice('آخرین نسخه پنل بارگذاری شد.') })}>بارگذاری آخرین نسخه پنل</button>
       <button className="btn btn-secondary" disabled={busy} onClick={() => run(async () => { await catalogRequest('check-data', { offset, limit: 5 }); await reload() })}>بررسی محدود وجود داده در این صفحه</button>
       <table className="data-table"><thead><tr><th>انتخاب</th><th>موجودیت و منبع مجاز</th><th>وضعیت</th></tr></thead><tbody>
-        {page.items.map(item => <tr key={item.id}>
+        {filterCatalogPage(page.items, search, statusFilter).map(item => <tr key={item.id}>
           <td><input type="checkbox" aria-label={`انتخاب ${item.id}`} disabled={busy} checked={selected.includes(item.id)} onChange={e => setSelected(old => e.target.checked ? [...old, item.id] : old.filter(x => x !== item.id))} /></td>
           <td>{item.label} · <bdi>{item.logical_name} / {item.source}</bdi><small> · مجاز در اتصال فعلی</small></td>
           <td>{catalogDataLabel(item.data?.status)}؛ تعداد نامشخص<br />{item.catalog_status === 'draft_only' ? 'فقط پیش‌نویس؛ انتشار مجاز نیست' : item.catalog_status === 'active' ? 'فعال در چت' : 'غیرفعال در چت'}
