@@ -90,18 +90,25 @@ class OwnerProviderFactory:
         return Interpreter()
 
     def create_conversation_agent(self,request,*,request_snapshot):
-        from app.sql_agent.conversational_agent import SafeTurnRequest,SYSTEM
+        from app.sql_agent.conversational_agent import SafeTurnRequest,SYSTEM,response_schema
         from app.sql_agent.language_interpreter import SafeLanguageRequest
         if not isinstance(request,SafeTurnRequest):raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قرارداد Agent تأیید نشده است.',403)
         doc=request.document()
         # Reuse the same schema/version/approved-destination ceiling.
         safe=SafeLanguageRequest(json.dumps(doc['request']))
         self.create_interpreter(safe,request_snapshot=request_snapshot)
+        scope=doc['state'].get('scope') or {}
+        for predicate in scope.get('filters',[]):
+            options=request_snapshot.sources.get(scope.get('entity'),{}).get('option_values',{}).get(predicate['column'],{})
+            if (options.get('status')!='observed_metadata_unambiguous' or
+                    not set(predicate['values'])<={v['value'] for v in options.get('values',())}):
+                raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','فیلتر خلاصه گفتگو از metadata مجاز نیست.',403)
         delegate=self.factory.create_from_profile(dict(self.profile));policy=self
         class Conversation:
             def generate(self,prompt,**kwargs):
                 if (prompt!='CONVERSATION_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
-                        or set(kwargs)-{'system','json_mode','max_tokens','timeout_seconds'}):
+                        or kwargs.get('json_schema')!=response_schema(request)
+                        or set(kwargs)-{'system','json_mode','json_schema','max_tokens','timeout_seconds'}):
                     raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','متن آزاد به Agent داده ارسال نشد.',403)
                 with policy._lock:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف مدل پایان یافته است.')

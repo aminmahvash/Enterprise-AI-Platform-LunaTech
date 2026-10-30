@@ -221,7 +221,7 @@ class OpenAIProvider(ModelProvider):
             payload["max_tokens"] = completion_limit
         return payload
 
-    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0) -> ModelResponse:
+    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0, json_schema: dict | None = None) -> ModelResponse:
         from app.core.url_safety import build_openai_chat_url
         url = build_openai_chat_url(self._base_url)
         headers = {
@@ -237,6 +237,8 @@ class OpenAIProvider(ModelProvider):
         payload = self._payload(payload_messages, limit, chosen)
         if json_mode:
             payload['response_format'] = {'type':'json_object'}
+            if json_schema is not None:
+                payload['response_format']={'type':'json_schema','json_schema':json_schema}
         data = self._post_chat(url, headers, payload, timeout=max(0.1,min(60.0,timeout_seconds)))
 
         content = _extract_content(data)
@@ -307,7 +309,8 @@ class OpenAIProvider(ModelProvider):
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         return self._chat_completion(messages, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"),
-                                     json_mode=kwargs.get('json_mode',False),timeout_seconds=kwargs.get('timeout_seconds',60.0))
+                                     json_mode=kwargs.get('json_mode',False),timeout_seconds=kwargs.get('timeout_seconds',60.0),
+                                     json_schema=kwargs.get('json_schema'))
 
     def chat(
         self,

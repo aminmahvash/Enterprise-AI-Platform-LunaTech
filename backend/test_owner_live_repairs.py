@@ -7,6 +7,20 @@ from unittest.mock import patch
 
 
 class LiveRepairs(shared.SharedAgent):
+    def test_actual_adapter_requests_a_closed_semantic_response_schema(self):
+        original=self.post.side_effect
+        def strict(url,headers,payload,**kw):
+            if payload['messages'][-1]['content'].startswith('CONVERSATION_REQUEST='):
+                response=payload.get('response_format') or {}
+                self.assertEqual(response.get('type'),'json_schema')
+                contract=response['json_schema'];self.assertIs(contract['strict'],True)
+                schema=contract['schema'];self.assertIs(schema['additionalProperties'],False)
+                self.assertEqual(set(schema['required']),set(schema['properties']))
+                self.assertNotIn('sql',schema['properties'])
+            return original(url,headers,payload,**kw)
+        self.post.side_effect=strict
+        result,_=self.natural_turn('تیکتهای باز')
+        self.assertEqual(result['meta']['status'],'done',result['meta'])
     def test_json_mode_provider_requirement_is_met_before_internal_read(self):
         original=self.post.side_effect
         def constrained(url,headers,payload,**kw):

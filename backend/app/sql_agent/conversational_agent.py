@@ -20,6 +20,9 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
     'A priority plus relative/list/sort token means ordering, not an implicit high-priority filter. '
     'Unknown value tokens require clarification; do not equate answered with owner, assigned or resolved. '
+    'The state.scope is a value-free summary of the successful query: enum filters are catalog metadata, not record data. '
+    'When an active list exists and tokens request relative priority ordering, use SQL/list/priority, reference=null, '
+    'preserving its scope; do not ask what list. For an ordinal choose that number, not current. '
     'Unknown token values stay server-side and must not be invented. Never output SQL, identifiers or data. '
     'A read tool still validates the full local question, permissions and catalog before executing. '
     'Context tool uses the current record or successful result without dropping the original list.')
@@ -35,8 +38,20 @@ class SafeTurnRequest:
             raise ValueError('AGENT_CONTRACT')
         request=SafeLanguageRequest(json.dumps(doc['request'])).document()
         state=doc['state']
-        if set(state)!={'has_current','has_pending','has_list','has_scope'} or any(type(v) is not bool for v in state.values()):
+        flags={'has_current','has_pending','has_list','has_scope'}
+        if set(state)-{'scope'}!=flags or any(type(state[k]) is not bool for k in flags):
             raise ValueError('AGENT_CONTRACT')
+        if 'scope' in state:
+            scope=state['scope']
+            if (not isinstance(scope,dict) or set(scope)!={'entity','operation','filters','limit'} or
+                    scope['entity'] not in ('',*request['schema']) or scope['operation'] not in ('','list','count') or
+                    not isinstance(scope['filters'],list) or len(scope['filters'])>3 or
+                    not (scope['limit'] is None or type(scope['limit']) is int and 1<=scope['limit']<=20)):
+                raise ValueError('AGENT_CONTRACT')
+            for predicate in scope['filters']:
+                if (set(predicate)!={'column','values'} or predicate['column'] not in ('StateCode','PriorityCode','StatusCode') or
+                        not isinstance(predicate['values'],list) or len(predicate['values'])>20 or any(type(v) is not int for v in predicate['values'])):
+                    raise ValueError('AGENT_CONTRACT')
         return doc
 
 
@@ -44,11 +59,49 @@ def prepare(question,snapshot,plan,context):
     state=(context or {}).get('dialogue_v1') or {}
     request=contract(question,snapshot,plan).document()
     request['context']['has_current']=bool(state.get('current_record'))
+    sql=getattr(plan,'sql',None) or {};entity=sql.get('entity') if sql.get('entity') in request['schema'] else ''
+    filters=[]
+    for p in sql.get('predicates',[]):
+        options=snapshot.sources.get(entity,{}).get('option_values',{}).get(p.get('column'),{})
+        approved={v['value'] for v in options.get('values',())}
+        if (p.get('column') in ('StateCode','PriorityCode','StatusCode') and p.get('operator') in ('in','=') and
+                options.get('status')=='observed_metadata_unambiguous' and p.get('values') and
+                all(type(v) is int and v in approved for v in p['values'])):
+            filters.append(dict(column=p['column'],values=list(p['values'])))
+    scope=dict(entity=entity,operation=sql.get('operation') if sql.get('operation') in ('list','count') else '',
+        filters=filters[:3],limit=sql.get('limit') if type(sql.get('limit')) is int and 1<=sql['limit']<=20 else None)
     tool='read' if plan.route in ('DATA','ROW_DETAIL') else 'context' if plan.route=='LOCAL' else 'clarify'
     value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=dict(
         has_current=bool(state.get('current_record')),has_pending=bool((context or {}).get('semantic_pending')),
-        has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')))),ensure_ascii=True))
+        has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')),scope=scope)),ensure_ascii=True))
     value.document();return value
+
+
+def response_schema(request):
+    """Only declared references/enums may be emitted; server validation remains mandatory."""
+    doc=request.document();safe=doc['request'];kinds={t['kind'] for t in safe['tokens']}
+    enums=dict(route=['SQL','CLARIFY'],entity=['',*safe['schema']],operation=['list','count'],
+        status=['preserve','open'] if 'open' in kinds else ['preserve'],
+        priority=['preserve',*[x for x in ('high','normal','low') if x in kinds]],
+        sort=['priority'] if 'priority' in kinds and kinds&{'sort','relative'} else ['none','created'],
+        mode=['advice' if 'advice' in kinds else 'summary' if 'summary' in kinds else 'detail'])
+    if 'count' in kinds:enums['operation']=['count']
+    elif 'list' in kinds:enums['operation']=['list']
+    properties={k:dict(type='string',enum=v) for k,v in enums.items()}
+    explicit={t['value'] for t in safe['tokens'] if t['kind']=='entity'}
+    if len(explicit)==1:properties['entity']['enum']=sorted(explicit)
+    elif not explicit and safe['context']['entity']:properties['entity']['enum']=[safe['context']['entity']]
+    ordinals=[i+1 for i,k in enumerate(('first','second','third')) if k in kinds]
+    references=[dict(type='null')]
+    if len(ordinals)==1:references.append(dict(type='integer',enum=ordinals))
+    elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary'}:
+        references.append(dict(type='string',enum=['current']))
+    properties['reference']={'anyOf':references} if len(references)>1 else references[0]
+    limits=[t['value'] for t in safe['tokens'] if t['kind']=='limit']
+    properties['limit']=dict(anyOf=[dict(type='null'),dict(type='integer',enum=list(set(limits)))]) if limits else dict(type='null')
+    properties['relationships']=dict(type='array',items=dict(type='string'),maxItems=0)
+    return dict(name='crm_turn_plan',strict=True,schema=dict(type='object',properties=properties,
+        required=list(properties),additionalProperties=False))
 
 
 def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
@@ -60,7 +113,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     with provider_call('owner-conversation-agent',cancel_event=cancel_event):
         event(rid,'llm_called',stage='conversation_agent')
         with stage_timer(rid,'conversation_agent'):
-            reply=provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,max_tokens=700,timeout_seconds=timeout)
+            reply=provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,
+                json_schema=response_schema(request),max_tokens=700,timeout_seconds=timeout)
     try:value=json.loads(reply.content)
     except (ValueError,TypeError):value=None
     if reply.finish_reason!='stop' or not isinstance(value,dict):
