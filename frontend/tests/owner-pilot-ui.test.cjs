@@ -73,6 +73,15 @@ test('public tokens before final metadata stay visible and terminal is not dupli
   assert.equal(msg.content,'بخش اول بخش دوم');assert.equal(msg.pending,false);assert.equal(msg.streaming,false)
 })
 
+test('interpreted prepared SQL does not claim there was no model call', () => {
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
+    messages:[{role:'assistant',status:'done',provider:'system',model:'catalog',content:'فهرست ساختگی',meta:{status:'done',intent:'DATA',
+      source_type:'prepared_sql',response_source:'prepared_sql',query_executed:true,interpretation_attempts:1,
+      interpreter_provider:'Groq',interpreter_model:'fixture-model',llm_calls:1}}]})
+  assert.match(html,/تفسیر درخواست با مدل/);assert.match(html,/Groq/);assert.match(html,/fixture-model/)
+  assert.doesNotMatch(html,/بدون فراخوانی مدل/)
+})
+
 test('important clarification renders only bounded yes/no choices', () => {
   const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
     messages:[{role:'assistant',status:'clarify',content:'اولویت بالا؟',meta:{status:'clarify',confirmation_options:['بله','نه','UNTRUSTED_CHOICE']}}]})

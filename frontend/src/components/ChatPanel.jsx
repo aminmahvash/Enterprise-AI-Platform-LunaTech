@@ -345,7 +345,11 @@ export default function ChatPanel({
                       title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
                     >
                       {m.meta?.source_type === 'general_chat' ? `پاسخ مدل؛ بدون داده CRM · اجراشده: ${m.meta.provider_service ? `${m.meta.provider_service} · ${m.model || 'مدل نامشخص'}` : badge.text}`
-                        : m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed ? 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
+                        : m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed
+                          ? m.meta?.interpretation_attempts
+                            ? `خواندن SQL؛ تفسیر درخواست با مدل ${m.meta.interpreter_provider || ''} · ${m.meta.interpreter_model || ''} و اجرای پارامتری`
+                            : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
+                        : Number(m.meta?.llm_calls) > 0 && !m.meta?.query_executed && badge.type === 'system' ? 'تفسیر درخواست با مدل؛ نیاز به روشن‌سازی'
                         : m.meta?.source_type === 'sql_agent' && m.meta?.query_executed ? `خواندن داده CRM با SQL مدل · ${badge.text}` : badge.text}
                     </span>
                   )}
