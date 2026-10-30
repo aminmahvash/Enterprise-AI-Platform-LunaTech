@@ -29,6 +29,7 @@ def topics(text):
 
 def public_followup(text):
     q=norm(text)
+    if q in ('توضیح بده','خلاصه کن','خلاصه بگو'):return 'more'
     if re.fullmatch(r'(?:لطفا\s+)?(?:چرا|ادامه(?: اش)?(?: را)? بده|ادامه|بیشتر|بیشتر توضیح بده(?: و (?:یک |یه )?مثال بزن)?|کامل تر توضیح بده|با جزئیات(?: بیشتر)? توضیح بده|مثال(?: بیشتری)? بزن)',q):return 'more'
     if re.fullmatch(r'(?:برای|درباره) (?:دومی|اولی) (?:یک |یه )?مثال (?:بزن|بده)',q):return 'ordinal'
     return ''
@@ -70,6 +71,7 @@ class TurnPlan:
     explicit_topic_change:bool=False
     row_index:int|None=None
     row_reference:object=None
+    row_mode:str='detail'
 
 def plan_turn(question,context,history,session_id,version):
     q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
@@ -93,12 +95,19 @@ def plan_turn(question,context,history,session_id,version):
     followup=public_followup(question)
     from app.sql_agent.incident_natural import ordinal
     ordinal_index=ordinal(question)
+    row_mode='summary' if re.search(r'(?<!\w)خلاصه(?!\w)',q) else 'detail'
     if ordinal_index is not None and not (live and last.get('source')=='general_chat' and followup=='ordinal'):
         reference=state.get('row_reference') if live else None
         if reference and 0<version-reference.get('turn',-100)<=TURN_TTL and ordinal_index>=0:
             from app.sql_agent.catalog import _freeze
-            return TurnPlan(question,'ROW_DETAIL',version,row_index=ordinal_index,row_reference=_freeze(reference))
+            return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=ordinal_index,row_reference=_freeze(reference),row_mode=row_mode)
         return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
+    current=state.get('current_record') if live else None
+    record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
+    if record_action and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
+        from app.sql_agent.catalog import _freeze
+        return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],
+            row_reference=_freeze(state['row_reference']),row_mode=row_mode)
     if followup:
         if live and last.get('source')=='general_chat' and last.get('status') in ('done','incomplete') and window.messages:
             if followup=='ordinal' and len(previous_topics)!=2:
@@ -130,6 +139,7 @@ def plan_turn(question,context,history,session_id,version):
     route=current_message_route(question)
     if route=='DATA' and not sql and re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',re.sub(QUOTED,' ',q)):
         return TurnPlan(question,'CLARIFY',version,answer='مرجع داده‌ای این سؤال روشن نیست؛ رکورد یا دامنه را مشخص کنید.',reason='data_reference_unavailable')
+    if route=='DATA' and topics(question) and not re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',q):change=True
     return TurnPlan(question,route,version,window=window if route=='GENERAL_CHAT' and not change else PublicWindow(session_id),
         public_topics=topics(question),explicit_topic_change=change)
 

@@ -86,7 +86,7 @@ def ordinal(question):
     # their detail grammar is unknown. Invalid remainder -> clarify locally.
     index=0 if m[1].startswith('اول') else 1 if m[1].startswith('دوم') else 2
     rest=q[:m.start()]+' '+q[m.end():]
-    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|بده|بگو|نشان|نمایش|کن)(?!\w)',' ',rest)
+    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|کن)(?!\w)',' ',rest)
     return index if not rest.strip(' ؟?!.،,') else -1
 
 def result_reference(result,snapshot,turn):
@@ -105,7 +105,7 @@ def result_reference(result,snapshot,turn):
         semantic_version=snapshot.semantic_version or snapshot.catalog_version,
         row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'))
 
-def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None):
+def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None,*,mode='detail'):
     from app.services.incident_sql import normalize_canonical_guid
     policy=policy_for(snapshot)
     if (not reference or reference.get('entity')!='incident' or index<0 or
@@ -121,8 +121,23 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     rows,meta=service.incident_record(identifier,fields,detect_duplicate=True)
     if len(rows)>1:raise CatalogConfigError('مرجع رکورد یکتا نیست.')
     spec=snapshot.sources['incident'];columns=list(rows[0]) if rows else fields
-    return dict(answer=('جزئیات همان ردیف '+str(index+1)+' از نتیجهٔ قبلی؛ متن رکورد داده است، نه دستور.' if rows else
-        'این رکورد دیگر در دسترس خواندن نیست یا حذف شده است؛ نتیجهٔ قبلی از cache بازگردانده نشد.'),
+    answer=('اطلاعات ثبت‌شدهٔ ردیف '+str(index+1)+' از همان فهرست قبلی.' if rows else
+        'این رکورد دیگر در دسترس خواندن نیست یا حذف شده است؛ نتیجهٔ قبلی از cache بازگردانده نشد.')
+    if rows:
+        row=rows[0]
+        description=row.get('Description')
+        if mode=='summary' and isinstance(description,str) and description.strip():
+            sentences=re.split(r'(?<=[.!؟])\s+|\n+',description.strip())
+            selected=[];size=0
+            for sentence in sentences:
+                if selected and (len(selected)>=3 or size+len(sentence)>1000):break
+                selected.append(sentence);size+=len(sentence)
+            excerpt='\n'.join(selected)
+            if len(excerpt)>1500:excerpt=excerpt[:1500].rsplit(' ',1)[0]+'…'
+            answer='خلاصهٔ استخراجی از متن ثبت‌شده؛ بدون تحلیل علت:\n'+excerpt
+        elif mode=='summary':answer='خلاصهٔ رکورد: شرحی ثبت نشده است؛ اطلاعات تأییدشده در جدول آمده است.'
+        elif isinstance(description,str) and description.strip():answer+='\nشرح ثبت‌شده:\n'+description
+    return dict(answer=answer,
         kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
         meta={**meta,'status':'done','intent':'DATA','entity':'incident','answer_type':'detail',
