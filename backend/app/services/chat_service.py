@@ -3375,7 +3375,7 @@ class ChatService:
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
         from app.sql_agent.trace import event, measured_request
-        with measured_request(rid,budget_seconds=float(self._settings.stream_buffer_timeout_seconds)) as counts:
+        with measured_request(rid,budget_seconds=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))) as counts:
             plan=None
             if getattr(principal,'general_chat_enabled',False):
                 from app.services.conversation_flow import plan_turn
