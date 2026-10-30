@@ -153,6 +153,17 @@ class OwnerFollowups(natural.NaturalIncident):
             self.assertEqual(result['meta']['status'],'done',result)
             self.assertEqual(self.ids(result),['00000000-0000-0000-0000-000000000702',natural.ROW_ID,'00000000-0000-0000-0000-000000000703'])
 
+    def test_unknown_span_normalization_sends_only_unknown_token_categories(self):
+        first,_=self.natural_turn('تیکتهای باز');self.post.reset_mock();self.executor.execute.reset_mock()
+        self.post.return_value={'choices':[{'message':{'content':json.dumps(dict(route='CLARIFY',entity='incident',operation='list',
+            status='preserve',priority='preserve',sort='none',reference=None,mode='detail',limit=None))},'finish_reason':'stop'}]}
+        result,_=self.natural_turn('ابهام_آزمایشی',sid=first['session_id'])
+        self.assertEqual(result['meta']['status'],'clarify');self.executor.execute.assert_not_called();self.post.assert_called_once()
+        text=self.post.call_args.args[2]['messages'][-1]['content'];doc=json.loads(text.split('=',1)[1])
+        self.assertEqual(doc['unknown_values'],2)
+        self.assertEqual(doc['tokens'],[{'kind':'unknown'},{'kind':'unknown'}])
+        for value in ('ابهام','آزمایشی',*natural.MARKERS):self.assertNotIn(value,text)
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
