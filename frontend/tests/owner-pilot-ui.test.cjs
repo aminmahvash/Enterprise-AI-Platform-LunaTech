@@ -20,6 +20,23 @@ test('owner gate renders no protected content before session validation', () => 
   assert.doesNotMatch(html, /SYNTHETIC_PRIVATE_CHILD/)
 })
 
+test('admin catalog entry is visible only with server capability and has no fake dataset', () => {
+  const props={sessions:[],activeSessionId:'synthetic',sidebarCollapsed:false,onNewChat(){},onOpenDetail(){}}
+  assert.doesNotMatch(render('AppSidebar.jsx',{...props,catalogAdmin:false}),/کاتالوگ · ادمین/)
+  assert.match(render('AppSidebar.jsx',{...props,catalogAdmin:true}),/کاتالوگ · ادمین/)
+  const html=render('CatalogAdminPanel.jsx',{})
+  assert.match(html,/در حال بارگذاری کاتالوگ/)
+  assert.match(html,/فقط پیش‌نویس/)
+  assert.doesNotMatch(html,/<tbody>/)
+})
+
+test('important clarification renders only bounded yes/no choices', () => {
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',
+    messages:[{role:'assistant',status:'clarify',content:'اولویت بالا؟',meta:{status:'clarify',confirmation_options:['بله','نه','UNTRUSTED_CHOICE']}}]})
+  assert.match(html,/تأیید معنای مهم/);assert.match(html,/>بله<\/button>/);assert.match(html,/>نه<\/button>/)
+  assert.doesNotMatch(html,/UNTRUSTED_CHOICE/)
+})
+
 test('owner date controls stay visible but blocked; selected filter is preserved', () => {
   const html = render('FilterPanel.jsx', { ownerPilot: true, dateFilter: '7d', fileCount: 0, onChange() {} })
   const inputs = html.match(/<input[^>]+>/g)

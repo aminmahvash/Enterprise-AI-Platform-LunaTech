@@ -7,6 +7,7 @@ import OwnerModelPanel from './OwnerModelPanel.jsx'
 import FilesPanel from './FilesPanel.jsx'
 import KbPanel from './KbPanel.jsx'
 import SourceDetail from './SourceDetail.jsx'
+import CatalogAdminPanel from './CatalogAdminPanel.jsx'
 import { useFiles } from '../hooks/useFiles.js'
 import { useChat } from '../hooks/useChat.js'
 import { selectionKey } from '../utils/selection.js'
@@ -21,6 +22,7 @@ const DETAIL_TABS = [
   { id: 'kb', label: 'پایگاه دانش' },
   { id: 'model', label: 'مدل' },
   { id: 'env', label: 'اطلاعات محیط' },
+  { id: 'catalog', label: 'کاتالوگ ادمین' },
 ]
 
 export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
@@ -136,6 +138,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   return (
     <div className="crm-layout">
       <AppSidebar
+        catalogAdmin={pilotInfo?.catalog_admin === true}
         collapsed={sidebarCollapsed}
         onToggleCollapse={onToggleSidebar}
         sessions={sessions}
@@ -197,7 +200,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
       )}
       <aside className={`detail-drawer ${detailOpen ? 'open' : ''}`} aria-label="پنل جزئیات">
         <div className="detail-tabs" role="tablist">
-          {DETAIL_TABS.map((t) => (
+          {DETAIL_TABS.filter(t => t.id !== 'catalog' || pilotInfo?.catalog_admin === true).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -212,6 +215,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           <button type="button" className="link-btn detail-close" onClick={() => setDetailOpen(false)}>بستن ✕</button>
         </div>
         <div className="detail-body">
+          {detailTab === 'catalog' && pilotInfo?.catalog_admin === true && <CatalogAdminPanel />}
           {detailTab === 'filters' && (
             <FilterPanel
               ownerPilot={!!pilotInfo?.owner_session}

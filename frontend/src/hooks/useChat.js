@@ -102,6 +102,8 @@ export function useChat() {
     const q = (question || '').trim()
     if (!q) return null
     if (sendingRef.current) return null
+    const visibleResult = [...messages].reverse().find(m => m.role === 'assistant' && m.status === STATUS.DONE && m.table?.result_id)
+    context = { ...context, visibleResultId: context.visibleResultId || visibleResult?.table?.result_id }
     sendingRef.current = true
     setBusy(true)
     const targetSessionId = sessionId
@@ -114,6 +116,7 @@ export function useChat() {
     // snapshot, never the panel's live (possibly changed) settings.
     const requestSnapshot = {
       question: q,
+      visibleResultId: context.visibleResultId,
       fileIds: (context.fileIds || []).slice(),
       allFiles: !!context.allFiles,
       providerMode: context.providerMode || 'auto',

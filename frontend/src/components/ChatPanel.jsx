@@ -178,6 +178,7 @@ export default function ChatPanel({
     setShowJumpButton(false)
     setHasNewBelow(false)
     onAsk(snap.question, {
+      visibleResultId: snap.visibleResultId,
       fileIds: (snap.fileIds || []).slice(),
       allFiles: snap.allFiles,
       providerMode: snap.providerMode,
@@ -319,6 +320,11 @@ export default function ChatPanel({
               )}
               {status === STATUS.STREAMING && (
                 <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
+              )}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.confirmation_options) && (
+                <div className="clarification-options" aria-label="تأیید معنای مهم">
+                  {m.meta.confirmation_options.filter(v => ['بله','نه'].includes(v)).map(value => <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => submit(value)}>{value}</button>)}
+                </div>
               )}
               {status === STATUS.CANCELLED && (
                 <div className="usage">تولید متوقف شد{m.content ? ' — متن ناقص بالا، پاسخ موفق نیست' : ''}</div>

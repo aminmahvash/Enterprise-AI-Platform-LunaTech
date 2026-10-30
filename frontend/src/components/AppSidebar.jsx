@@ -1,4 +1,5 @@
 export default function AppSidebar({
+  catalogAdmin,
   collapsed, onToggleCollapse,
   sessions, activeSessionId, onNewChat, onSwitchChat, onDeleteChat,
   detailTab, onOpenDetail,
@@ -45,6 +46,7 @@ export default function AppSidebar({
 
           <h3 className="sidebar-group-title">دستیار CRM</h3>
           <nav className="sidebar-nav">
+            {catalogAdmin && <button className="sidebar-item" type="button" onClick={() => onOpenDetail('catalog')}>کاتالوگ · ادمین</button>}
             <ul>
               <li>
                 <button

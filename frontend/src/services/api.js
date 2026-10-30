@@ -118,6 +118,15 @@ export async function listModels() {
 // schema synthesizes the matching time_filter internally. Custom start/end
 // and field selection stay disabled in the UI until the backend wires
 // time_filter through api/chat.py into chat_service.
+export async function catalogRequest(path, body) {
+  const res = await fetch(`${API_BASE}/catalog/${path}`, {
+    method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+  return handle(res)
+}
+
 export async function askQuestion(question, options = {}) {
   const payload = { question, request_id: options.requestId }
   if (options.sessionId) payload.session_id = options.sessionId
@@ -128,6 +137,7 @@ export async function askQuestion(question, options = {}) {
   if (options.model && options.model !== 'auto') payload.model = options.model
   if (options.imageB64) payload.image_b64 = options.imageB64
   if (options.dateFilter) payload.date_filter = options.dateFilter
+  if (options.visibleResultId) payload.visible_result_id = options.visibleResultId
   const res = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     credentials: 'same-origin',
@@ -146,6 +156,7 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
   if (options.providerMode) payload.provider_mode = options.providerMode
   if (options.model && options.model !== 'auto') payload.model = options.model
   if (options.dateFilter) payload.date_filter = options.dateFilter
+  if (options.visibleResultId) payload.visible_result_id = options.visibleResultId
 
   const res = await fetch(`${API_BASE}/chat/stream`, {
     method: 'POST',
