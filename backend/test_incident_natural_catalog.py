@@ -137,7 +137,10 @@ class NaturalIncident(base.GeneralChat):
             self.turn('داینامیکس را توضیح بده',stream,sid)
             self.post.reset_mock();self.executor.execute.reset_mock()
             r,_=self.natural_turn('اولیش را توضیح بده',stream,sid)
-            self.assertEqual(r['meta']['status'],'clarify');self.post.assert_not_called();self.executor.execute.assert_not_called()
+            # Current owner contract: a public turn preserves the data list.
+            self.assertEqual(r['meta']['status'],'done',r)
+            self.assertEqual(self.ids(r),[self.ids(first)[0]])
+            self.post.assert_not_called();self.executor.execute.assert_called_once()
 
     def test_natural_visible_result_token_is_not_an_authorization(self):
         first,_=self.natural_turn('تیکتهای باز');self.executor.execute.reset_mock();self.post.reset_mock()

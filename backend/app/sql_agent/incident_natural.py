@@ -103,7 +103,8 @@ def result_reference(result,snapshot,turn):
     result_id=secrets.token_hex(16);meta['result_id']=result_id;table['result_id']=result_id
     return dict(result_id=result_id,entity='incident',created=time.time(),turn=turn,
         semantic_version=snapshot.semantic_version or snapshot.catalog_version,
-        row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'))
+        row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'),
+        truncated=bool(meta.get('truncated')),displayed_count=len(identifiers))
 
 def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None,*,mode='detail'):
     from app.services.incident_sql import normalize_canonical_guid
@@ -126,7 +127,13 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     if rows:
         row=rows[0]
         description=row.get('Description')
-        if mode=='summary' and isinstance(description,str) and description.strip():
+        if mode=='advice':
+            answer=('برای همین تیکتِ انتخاب‌شده، شرح و اقدامات ثبت‌شده را بررسی کنید؛ مشکل را بازتولید کنید، '
+                'اقدام مجاز و نتیجه را ثبت کنید و در صورت نیاز به مسئول مربوط ارجاع دهید. '
+                'این راهنمای عمومی است؛ علت یا راه‌حل اختصاصی از داده موجود احراز نشده است.\n'
+                'پاسخ پیشنهادی: «درخواست شما در حال بررسی است. لطفاً مراحل بروز مشکل و پیام خطا را '
+                'از مسیر مجاز ارسال کنید؛ پس از بررسی نتیجه را اطلاع می‌دهیم.»')
+        elif mode=='summary' and isinstance(description,str) and description.strip():
             sentences=re.split(r'(?<=[.!؟])\s+|\n+',description.strip())
             selected=[];size=0
             for sentence in sentences:

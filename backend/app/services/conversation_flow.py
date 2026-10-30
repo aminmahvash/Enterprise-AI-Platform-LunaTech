@@ -78,8 +78,9 @@ def plan_turn(question,context,history,session_id,version):
     live=(state.get('version')==1 and type(last.get('turn')) is int and 0<version-last['turn']<=TURN_TTL)
     window=public_window(ctx,history,session_id) if live else PublicWindow(session_id)
     previous_topics=tuple(state.get('public_topics') or ()) if live else ()
-    sql=(state.get('sql') if live and last.get('status') in ('done','clarify') and last.get('sql_ref')
-         and last['sql_ref']==(state.get('sql') or {}).get('source_request_id') else None)
+    # A failed/public turn is not a replacement for a successful data scope.
+    # SQL and row reuse still re-check their catalog, access and absolute TTL.
+    sql=state.get('sql') if live else None
     pending=ctx.get('semantic_pending') or {}
     pending_live=(type(pending.get('created_turn')) is int and 0<version-pending['created_turn']<=TURN_TTL)
     if pending_live and pending.get('slot')=='priority_confirmation' and q=='نه':
@@ -107,10 +108,11 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
     current=state.get('current_record') if live else None
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
-    if record_action and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
+    advice=bool(re.fullmatch(r'(?:برای )?(?:حلش|حل آن|حل این تیکت) چه (?:کنم|کار کنم)(?: و چه (?:جواب|پاسخ) (?:بدهم|بدم))?',q))
+    if (record_action or advice) and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
         from app.sql_agent.catalog import _freeze
         return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],
-            row_reference=_freeze(state['row_reference']),row_mode=row_mode)
+            row_reference=_freeze(state['row_reference']),row_mode='advice' if advice else row_mode)
     if followup:
         if live and last.get('source')=='general_chat' and last.get('status') in ('done','incomplete') and window.messages:
             if followup=='ordinal' and len(previous_topics)!=2:
@@ -127,6 +129,11 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'LOCAL' if sql else 'CLARIFY',version,sql=sql,
             answer='از یک شمارش نمی‌توان علت زیاد یا کم بودن را تعیین کرد؛ تحلیل علّی معتبر برای این نتیجه انجام نشده است.',reason='causal_analysis_unavailable')
     priority=re.fullmatch(r'(?:حالا |فقط |حالا فقط )?اولویت (بالا|پایین|عادی|متوسط)',q)
+    sort_priority=re.fullmatch(r'(?:بر\s*اساس|براساس|مطابق) اولویت (?:مرتب کن|مرتبش کن)',q)
+    if sort_priority and sql:
+        if sql.get('operation')!='list':
+            return TurnPlan(question,'CLARIFY',version,answer='برای مرتب‌سازی باید فهرست مرجع داشته باشیم.',reason='list_reference_required')
+        return TurnPlan(sql['question'].rstrip(' ؟?')+' بر اساس اولویت مرتب کن','DATA',version,sql=sql)
     closed=re.fullmatch(r'(?:حالا |فقط )?(بسته|باز|فعال)(?: ها|ها|ها را)?',q)
     if priority or closed:
         if not sql or not sql.get('refinable'):
@@ -170,6 +177,8 @@ def validated_sql(question,snapshot,meta):
         else:filters.append('قید '+predicate.column)
     return dict(question=question,entity=entity,operation=meta.get('answer_type') or req.operation,
         predicates=[asdict(p) for p in req.predicates],grouping=list(req.grouping),count_mode=req.count_mode,
+        ordering=dict(column=req.order_column,sort_by=req.sort_by),limit=req.limit,
+        truncated=bool(meta.get('truncated')),pagination=meta.get('pagination'),
         filters=filters,refinable=not req.issue and bool(req.entity) and not req.unresolved_name)
 
 def explain_sql(sql):

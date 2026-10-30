@@ -1861,8 +1861,8 @@ class SessionStore:
             if fingerprints:
                 state['record_guard']=dict(created=time.time(),digests=list(dict.fromkeys([
                     *fingerprints,*((state.get('record_guard') or {}).get('digests') or [])]))[:512])
-            if source=='general_chat' or plan.explicit_topic_change:
-                state.pop('row_reference',None);state.pop('current_record',None)
+            # Only a successful replacement data result replaces references.
+            # Public conversation, errors and tool/model changes keep them.
             if status=='done' and reference is not None:state['row_reference']=reference
             elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
                 state['row_reference']={**state['row_reference'],'turn':expected_version}
@@ -1877,6 +1877,7 @@ class SessionStore:
                 state['public_refs']=[*plan.window.references,dict(index=index,turn=expected_version,
                     request_id=meta.get('request_id'))][-MAX_PUBLIC_PAIRS:]
                 state['public_topics']=list(plan.public_topics)
+            state['updated_at']=time.time()
             if status=='done':state['last_success_ref']=meta.get('request_id')
             ctx['dialogue_v1']=state
             return 'committed' if self.commit_context(sid,ctx,expected_version) else 'rejected_stale'
