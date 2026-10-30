@@ -1857,6 +1857,10 @@ class SessionStore:
                 provider=result.provider,model=result.model))
             if isinstance(meta.get('name_options'),list):state['recent_choices']=list(meta['name_options'])[:20]
             reference=getattr(result,'_row_reference',None)
+            fingerprints=getattr(result,'_record_fingerprints',None)
+            if fingerprints:
+                state['record_guard']=dict(created=time.time(),digests=list(dict.fromkeys([
+                    *fingerprints,*((state.get('record_guard') or {}).get('digests') or [])]))[:512])
             if source=='general_chat' or plan.explicit_topic_change:
                 state.pop('row_reference',None);state.pop('current_record',None)
             if status=='done' and reference is not None:state['row_reference']=reference
@@ -3354,7 +3358,7 @@ class ChatService:
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None):
         from app.sql_agent.trace import event, measured_request
-        with measured_request(rid) as counts:
+        with measured_request(rid,budget_seconds=float(self._settings.stream_buffer_timeout_seconds)) as counts:
             plan=None
             if getattr(principal,'general_chat_enabled',False):
                 from app.services.conversation_flow import plan_turn
@@ -3363,12 +3367,19 @@ class ChatService:
             result = self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan)
+            from app.sql_agent.trace import request_remaining
+            if request_remaining(1)<=0 and (result.meta or {}).get('status')=='done':
+                result=ChatResult(answer='مهلت کل درخواست پایان یافت؛ پاسخ موفقی ثبت نشد.',kind='clarification',sources=[],session_id=session_id,
+                    provider='system',model='',meta=dict(status='timeout',code='REQUEST_DEADLINE',query_executed=bool(counts['data_reads']),request_id=rid))
             result_snapshot=getattr(result,'_semantic_snapshot',None)
             if result_snapshot is not None:
                 from app.sql_agent.incident_natural import result_reference,restrict_list_display
                 result.meta['semantic_version']=result_snapshot.semantic_version
                 restrict_list_display(result,result_snapshot)
                 result._row_reference=result_reference(result,result_snapshot,turn_version)
+            if (result.meta or {}).get('status')=='done' and result.table:
+                from app.services.public_payload import record_fingerprints
+                result._record_fingerprints=record_fingerprints(result.table)
             if plan and self._cancel_requested(cancel_event):
                 result=self._cancelled_result(session_id,rid)
             if getattr(result, '_policy_history_pending', False):
@@ -3380,7 +3391,7 @@ class ChatService:
                 result = self._persist_policy_history(question, result,history_meta=stamp)
             if plan:
                 result.meta['dialogue_context_status']=self._sessions.commit_owner_turn(
-                    result,plan,turn_version,provider_mode,model_override)
+                    result,getattr(result,'_interpreted_row_plan',plan),turn_version,provider_mode,model_override)
         rows = (result.table or {}).get('rows') or []
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
                        'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads'],
@@ -3438,7 +3449,7 @@ class ChatService:
 
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None, language_attempted=False, request_snapshot=None):
         """Reuse dialogue routing; CRM data stays on the protected SQL agent."""
         from app.services.question_router import get_question_router, QuestionRoute
         from app.sql_agent.executor import PreparedReadCancelled
@@ -3480,6 +3491,12 @@ class ChatService:
                 if context.pop('semantic_pending',None) is not None:
                     self._sessions.commit_context(session_id,context,turn_version)
             if general_route=='GENERAL_CHAT':
+                from app.services.public_payload import public_record_risk
+                guard=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('dialogue_v1') or {}).get('record_guard')
+                if public_record_risk(question,guard):
+                    return self._defer_policy_history(ChatResult(answer='این پیام ممکن است شامل اطلاعات رکورد باشد؛ برای توضیح همان تیکت از «این تیکت را توضیح بده» استفاده کنید. متن به مدل عمومی ارسال نشد.',
+                        kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                        meta=dict(status='clarify',route='CLARIFY',reason='public_record_value_blocked',query_executed=False,request_id=rid)))
                 return self._answer_general(question,[],session_id,max_tokens=max_tokens,
                     current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
                     request_id=rid,cancel_event=cancel_event,public_window=dialogue_plan.window if dialogue_plan else None)
@@ -3509,7 +3526,7 @@ class ChatService:
             self._sessions.commit_context(session_id,context_before,turn_version)
         snapshot = None
         if pending or decision.route is not QuestionRoute.GENERAL or dialogue_plan and dialogue_plan.route=='ROW_DETAIL' or re.search(r'(?:چیست|چیه|یعنی چه|یعنی چی|توضیح بده)[؟?!.،, ]*$',question):
-            snapshot, blocked = self._sql_agent_sources(session_id, rid, access_grant=principal.sql_grant)
+            snapshot, blocked = self._sql_agent_sources(session_id, rid, snapshot=request_snapshot, access_grant=principal.sql_grant)
             if blocked is not None:
                 return blocked
             if dialogue_plan and dialogue_plan.route=='ROW_DETAIL':
@@ -3604,6 +3621,47 @@ class ChatService:
                 session_id=session_id,provider='system',model='',meta={'source_type':'owner_scope',
                 'status':'unsupported','reason':reason,'query_executed':False,'request_id':rid,
                 'llm_calls':0,'data_reads':0,'sql_agent_invoked':False}))
+        def language_fallback(request):
+            from app.sql_agent.language_interpreter import contract,interpret,canonical,row_target
+            from dataclasses import replace
+            from app.sql_agent.trace import request_remaining
+            policy=self._sql_agent()._profile_factory
+            try:
+                remaining=request_remaining(float(self._settings.stream_buffer_timeout_seconds))
+                if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+                safe_request=contract(question,snapshot,dialogue_plan)
+                proposal=interpret(policy,safe_request,snapshot=snapshot,rid=rid,timeout=remaining,cancel_event=cancel_event)
+                if request_remaining(1)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
+                rewritten=canonical(proposal,safe_request,snapshot,dialogue_plan)
+                row=row_target(proposal,safe_request,dialogue_plan)
+            except Exception as exc:
+                if self._cancel_requested(cancel_event):return self._cancelled_result(session_id,rid)
+                code=getattr(exc,'code','INTERPRETATION_FAILED')
+                if not isinstance(code,str) or not re.fullmatch(r'[A-Z_]{1,64}',code):code='INTERPRETATION_FAILED'
+                return ChatResult(answer='تفسیر درخواست کامل دریافت نشد؛ هیچ SQL اجرا نشد. سؤال را روشن‌تر بنویسید یا دوباره تلاش کنید.',
+                    kind='clarification',sources=[],session_id=session_id,provider=policy.profile['provider'],model=policy.profile['model'],
+                    meta=dict(status='timeout' if 'TIMEOUT' in code or 'DEADLINE' in code else 'generation_failed',
+                        source_type='language_interpretation',route='CLARIFY',code=code,request_id=rid,query_executed=False))
+            if row is not None:
+                plan=replace(dialogue_plan,route='ROW_DETAIL',row_index=row[0],row_mode=row[1])
+                result=self._personal_sql_answer_impl(question,session_id,rid,principal,history,provider_mode,model_override,
+                    cancel_event,date_filter,time_filter,max_tokens=max_tokens,turn_version=turn_version,
+                    connection_profile=connection_profile,dialogue_plan=plan,language_attempted=True,request_snapshot=snapshot)
+                result._interpreted_row_plan=plan
+                result.meta.update(interpretation_attempts=1,interpreter_provider='Groq',interpreter_model=policy.profile['model'])
+                return result
+            if rewritten is None:
+                if request and request.issue:return None
+                text=('می‌خواهید همین فهرست تیکت‌ها را مرتب، فیلتر یا خلاصه کنید؟' if dialogue_plan and dialogue_plan.sql else
+                    'منظورتان راهنمای کار با CRM است یا خواندن اطلاعات؟ برای خواندن، نوع اطلاعات و شرط را مشخص کنید.')
+                result=owner_stop('language_ambiguous',text);result.meta.update(status='clarify',route='CLARIFY',interpretation_attempts=1)
+                return result
+            plan=replace(dialogue_plan,question=rewritten,route='DATA') if dialogue_plan else None
+            result=self._personal_sql_answer_impl(rewritten,session_id,rid,principal,history,provider_mode,model_override,
+                cancel_event,date_filter,time_filter,max_tokens=max_tokens,turn_version=turn_version,
+                connection_profile=connection_profile,dialogue_plan=plan,language_attempted=True,request_snapshot=snapshot)
+            result.meta.update(interpretation_attempts=1,interpreter_provider='Groq',interpreter_model=policy.profile['model'])
+            return result
         if owner_scope:
             temporal_rejection = temporal_stop(question, date_filter, time_filter)
             if temporal_rejection:
@@ -3630,7 +3688,7 @@ class ChatService:
                 session_id,result,turn_version,source_snapshot=snapshot)
             return result
         reference_kind = reference_question_kind(question)
-        if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities
+        if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities and not getattr(principal,'general_chat_enabled',False)
                 and not parse_request(question,snapshot).issue):
             return self._defer_policy_history(ChatResult(
                 answer="لطفاً مشخص کنید چه اطلاعاتی از کدام بخش CRM می‌خواهید و چه فیلتری مدنظر است.",
@@ -3736,6 +3794,12 @@ class ChatService:
                                     "provider": "system", "model": "", "requested_model": req_model},
                               provider="system", model=""))
         semantic_request = parse_request(question,snapshot) if prepared is None else None
+        if (owner_scope and getattr(principal,'general_chat_enabled',False) and prepared is None and not language_attempted
+                and (semantic_request and (not semantic_request.entity or semantic_request.issue=='filter_unsupported'
+                    or semantic_request.issue=='role_ambiguous' and re.search(r'مرتب|اولویت|خلاصه|دسته|تفکیک',question)))):
+            interpreted=language_fallback(semantic_request)
+            if interpreted is not None:return interpreted
+            language_attempted=True
         if semantic_request and semantic_request.issue:
             result = clarify(semantic_request.message)
             status = ('clarify' if semantic_request.slot else 'unsupported')
@@ -3884,10 +3948,11 @@ class ChatService:
         if owner_scope and not public_sql_question(principal, question, snapshot):
             if getattr(principal,'auth_source','')=='local_owner_session':
                 if getattr(principal,'catalog_questions',False):
+                    if not language_attempted:
+                        interpreted=language_fallback(semantic_request)
+                        if interpreted is not None:return interpreted
                     return owner_stop('catalog_request_unresolved',
-                        'بخشی از خواسته هنوز به موجودیت، ستون و فیلتر مشخص تبدیل نشده است. '
-                        'نام خود رکورد را مانند «با نام "شرکت نمونه"» داخل گیومه و نقش مشتری/مالک را صریح بیان کنید؛ '
-                        'هیچ شرطی حذف و متن ناشناخته به مدل ارسال نشد.')
+                        'می‌خواهید فهرست رکوردها را ببینید، تعدادشان را بدانید یا شرطی اضافه کنید؟ نوع اطلاعات و شرط را مشخص کنید.')
                 return owner_stop('local_public_question_required',
                     'ارسال به مدل در این پایلوت فقط برای پرسش‌های عمومی آزمایشیِ نمونه مجاز است؛ '
                     'از نمونهٔ «تعداد تیکتهای باز به تفکیک StateCode» استفاده کنید. هیچ مدل یا پرس‌وجویی اجرا نشد.')

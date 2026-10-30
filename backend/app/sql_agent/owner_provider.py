@@ -63,6 +63,31 @@ class OwnerProviderFactory:
             raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
         return dict(matches[0])
 
+    def create_interpreter(self,request,*,request_snapshot):
+        from urllib.parse import urlsplit
+        from app.sql_agent.language_interpreter import SafeLanguageRequest,SYSTEM
+        if not isinstance(request,SafeLanguageRequest):raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','قرارداد تفسیر تأیید نشده است.',403)
+        doc=request.document();snapshot=request_snapshot
+        allowed=set(snapshot.chat_entities or snapshot.sources)-{'stringmap'}
+        compatible=(set(doc['schema'])<=allowed and all(set(cols)<=set(snapshot.sources[k]['columns']) for k,cols in doc['schema'].items()))
+        url=urlsplit(self.profile.get('base_url',''))
+        if (url.scheme!='https' or url.hostname!='api.groq.com' or not compatible
+                or doc['semantic_version']!=(snapshot.semantic_version or snapshot.catalog_version)):
+            raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','سقف منابع تفسیر تأیید نشده است.',403)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class Interpreter:
+            name=getattr(delegate,'name',policy.profile['provider'])
+            model=policy.profile['model']
+            def generate(self,prompt,**kwargs):
+                if (prompt!='LANGUAGE_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
+                        or set(kwargs)-{'system','json_mode','max_tokens','timeout_seconds'}):
+                    raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','متن آزاد در payload تفسیر پذیرفته نمی‌شود.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                return delegate.generate(prompt,**kwargs)
+        return Interpreter()
+
     def create_general(self,current_message,*,public_window=None):
         """The approved Groq-only public-conversation scope is independent
         of, and cannot relax, the SQL generation guard above.

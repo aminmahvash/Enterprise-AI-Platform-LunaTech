@@ -13,14 +13,19 @@ _measurement = ContextVar('crm_request_measurement', default=None)
 
 
 @contextmanager
-def measured_request(request_id):
+def measured_request(request_id,*,budget_seconds=None):
     """Fresh counters per invocation; never shared between concurrent turns."""
     counts = {'request_id':request_id,'llm_calls':0,'data_reads':0,'external_model_attempts':0,'stage_ms':{}}
+    if budget_seconds is not None:counts['_deadline']=time.perf_counter()+float(budget_seconds)
     token = _measurement.set(counts)
     try:
         yield counts
     finally:
         _measurement.reset(token)
+
+def request_remaining(default):
+    counts=_measurement.get()
+    return min(float(default),counts['_deadline']-time.perf_counter()) if counts and '_deadline' in counts else float(default)
 
 
 def fingerprint(text):

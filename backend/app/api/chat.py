@@ -152,7 +152,7 @@ def _model_policy_target(payload,principal,container):
         plan=(store.preview_owner_turn(payload.question,payload.session_id)
               if payload.session_id and store.check_ownership(payload.session_id,principal.organization_id,principal.user_id)
               else plan_turn(payload.question,{},[],'',1))
-        if plan.route=='ROW_DETAIL' and payload.visible_result_id is not None and payload.visible_result_id!=(plan.row_reference or {}).get('result_id'):
+        if plan.row_reference is not None and payload.visible_result_id is not None and payload.visible_result_id!=(plan.row_reference or {}).get('result_id'):
             from dataclasses import replace
             plan=replace(plan,route='CLARIFY',row_reference=None,row_index=None,
                 answer='جدول قابل مشاهده با مرجع فعلی گفتگو یکسان نیست؛ فهرست را دوباره درخواست کنید.',reason='visible_result_changed')

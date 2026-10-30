@@ -101,6 +101,9 @@ def plan_turn(question,context,history,session_id,version):
         if reference and 0<version-reference.get('turn',-100)<=TURN_TTL and ordinal_index>=0:
             from app.sql_agent.catalog import _freeze
             return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=ordinal_index,row_reference=_freeze(reference),row_mode=row_mode)
+        if reference and 0<version-reference.get('turn',-100)<=TURN_TTL:
+            from app.sql_agent.catalog import _freeze
+            return TurnPlan(question,'DATA',version,sql=sql,row_reference=_freeze(reference))
         return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
     current=state.get('current_record') if live else None
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
@@ -140,7 +143,9 @@ def plan_turn(question,context,history,session_id,version):
     if route=='DATA' and not sql and re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',re.sub(QUOTED,' ',q)):
         return TurnPlan(question,'CLARIFY',version,answer='مرجع داده‌ای این سؤال روشن نیست؛ رکورد یا دامنه را مشخص کنید.',reason='data_reference_unavailable')
     if route=='DATA' and topics(question) and not re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',q):change=True
-    return TurnPlan(question,route,version,window=window if route=='GENERAL_CHAT' and not change else PublicWindow(session_id),
+    return TurnPlan(question,route,version,sql=sql if not change else None,
+        row_reference=state.get('row_reference') if live and not change else None,
+        window=window if route=='GENERAL_CHAT' and not change else PublicWindow(session_id),
         public_topics=topics(question),explicit_topic_change=change)
 
 def refine_sql(question,priority=None,status=None):

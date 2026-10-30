@@ -174,6 +174,8 @@ class SqlAgent:
     def _remaining(self, run_log):
         # Reuse the existing response budget; no timeout is increased.
         remaining=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))-(time.perf_counter()-run_log.started)
+        from app.sql_agent.trace import request_remaining
+        remaining=request_remaining(remaining)
         if remaining<=0:
             raise ModelServiceError('REQUEST_DEADLINE','مهلت کل درخواست پایان یافت؛ نتیجهٔ موفقی اعلام نشد.',504)
         return remaining

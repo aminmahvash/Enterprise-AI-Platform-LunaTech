@@ -160,7 +160,16 @@ class NaturalIncident(base.GeneralChat):
             self.executor.execute.reset_mock();self.post.reset_mock()
             r,_=self.natural_turn(q)
             self.assertNotEqual(r['meta']['status'],'done',r)
-            self.executor.execute.assert_not_called();self.post.assert_not_called()
+            self.executor.execute.assert_not_called()
+            # New owner contract permits one value-free interpretation only;
+            # an unknown condition still cannot authorize SQL or disappear.
+            self.assertLessEqual(self.post.call_count,1)
+            for call in self.post.call_args_list:
+                text=call.args[2]['messages'][-1]['content']
+                self.assertTrue(text.startswith('LANGUAGE_REQUEST='));self.assertNotIn(q,text)
+                import json
+                doc=json.loads(text.split('=',1)[1]);self.assertNotIn('question',doc)
+                self.assertTrue(all(set(token)<= {'kind','value'} for token in doc['tokens']))
 
     def test_natural_deleted_record_is_reread_not_returned_from_cache(self):
         for stream in (False,True):

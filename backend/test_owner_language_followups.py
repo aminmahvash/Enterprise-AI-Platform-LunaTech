@@ -73,6 +73,57 @@ class OwnerFollowups(natural.NaturalIncident):
             self.assertEqual(reply['meta']['reason'],'full_count_cost_unverified')
             self.post.assert_not_called();self.executor.execute.assert_not_called()
 
+    def test_bad_interpretations_cannot_widen_scope_change_entity_or_run_sql(self):
+        template=dict(route='SQL',entity='incident',operation='list',status='preserve',priority='preserve',sort='priority',reference=None,mode='detail',limit=None)
+        for changes in ({'status':'all'},{'entity':'account'},{'limit':999},{'sql':'DELETE SYNTHETIC'},{'reference':2}):
+            with self.subTest(changes=changes):
+                first,_=self.natural_turn('تیکتهای باز');self.executor.execute.reset_mock();self.post.reset_mock()
+                self.post.return_value={'choices':[{'message':{'content':json.dumps({**template,**changes})},'finish_reason':'stop'}]}
+                r,_=self.natural_turn('نسبت به اولویت برایم لیست کن',sid=first['session_id'])
+                self.assertNotEqual(r['meta']['status'],'done',r);self.executor.execute.assert_not_called()
+                self.post.assert_called_once()
+
+    def test_known_record_value_in_current_general_message_is_not_egressed(self):
+        first,_=self.natural_turn('تیکتهای باز');sid=first['session_id']
+        title=self.data[0]['Title'];self.post.reset_mock();self.executor.execute.reset_mock()
+        r,_=self.turn(title+' را توضیح بده',session=sid)
+        self.assertEqual(r['meta']['reason'],'public_record_value_blocked',r)
+        self.post.assert_not_called();self.executor.execute.assert_not_called()
+
+    def test_interpretation_budget_and_deadline_do_not_authorize_a_late_read(self):
+        first,_=self.natural_turn('تیکتهای باز');self.post.reset_mock();self.executor.execute.reset_mock()
+        with patch('app.sql_agent.trace.request_remaining',return_value=-1):
+            r,_=self.natural_turn('نسبت به اولویت برایم لیست کن',sid=first['session_id'])
+        self.assertEqual(r['meta']['status'],'timeout',r)
+        self.post.assert_not_called();self.executor.execute.assert_not_called()
+
+    def test_shared_request_deadline_is_context_local_under_concurrent_interpretations(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from app.sql_agent.trace import measured_request,request_remaining
+        barrier=Barrier(2)
+        def probe(seconds):
+            with measured_request(str(seconds),budget_seconds=seconds):
+                barrier.wait(3)
+                return request_remaining(30)>0
+        with ThreadPoolExecutor(2) as pool:self.assertEqual(list(pool.map(probe,(-1,100))),[False,True])
+
+    def test_publication_during_interpretation_cannot_refresh_the_request_snapshot(self):
+        from app.sql_agent import catalog
+        from app.sql_agent.semantic_catalog import SemanticCatalogStore
+        snapshot=replace(catalog.get_active_sources(),access_grant=self.principal.sql_grant)
+        with tempfile.TemporaryDirectory(prefix='lunatech-interpretation-race-') as folder:
+            store=SemanticCatalogStore(Path(folder),snapshot);self.service._semantic_catalog_store=store
+            first,_=self.natural_turn('تیکتهای باز');self.executor.execute.reset_mock();self.post.reset_mock()
+            def reply(*a,**k):
+                self.assertEqual(json.loads(a[2]['messages'][-1]['content'].split('=',1)[1])['semantic_version'],first['meta']['semantic_version'])
+                store.publish('synthetic-admin',store.current()['generation'],enabled=False)
+                return {'choices':[{'message':{'content':json.dumps(dict(route='SQL',entity='incident',operation='list',status='preserve',
+                    priority='preserve',sort='priority',reference=None,mode='detail',limit=None))},'finish_reason':'stop'}]}
+            self.post.side_effect=reply
+            r,_=self.natural_turn('نسبت به اولویت برایم لیست کن',sid=first['session_id'])
+            self.assertNotEqual(r['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
+
 
 def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
