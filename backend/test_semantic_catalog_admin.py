@@ -58,6 +58,9 @@ class SemanticAdmin(base.GeneralChat):
         self.store.review(ident,{},'synthetic-admin',0)
         with self.assertRaises(CatalogConfigError):self.store.review(ident,{},'synthetic-admin',0)
         with self.assertRaises(CatalogConfigError):self.store.publish('synthetic-admin',0,draft_id=ident)
+        self.reader.extract.reset_mock()
+        with self.assertRaises(CatalogConfigError):self.store.extract(['incident'],'synthetic-admin',0)
+        self.reader.extract.assert_not_called()
         with self.assertRaises(CatalogConfigError):self.store.extract(['dbo.Incident;DELETE'],'synthetic-admin',2)
 
     def test_store_save_failure_and_corruption_never_activate_defaults(self):

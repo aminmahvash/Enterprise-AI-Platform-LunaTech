@@ -243,6 +243,9 @@ class SemanticCatalogStore:
     def extract(self,keys,actor,expected_generation):
         if not isinstance(keys,list) or not 1<=len(keys)<=5 or len(keys)!=len(set(keys)) or any(k not in self.base.sources or k=='stringmap' for k in keys):
             raise CatalogConfigError('فقط شناسه منابع مجاز فهرست‌شده پذیرفته می‌شود.')
+        with self.transaction():
+            if type(expected_generation) is not int or self._read()['generation']!=expected_generation:
+                raise CatalogConfigError('نسخه پنل تغییر کرده است؛ پیش از خواندن metadata دوباره بارگذاری کنید.')
         results=[]
         for key in keys:
             try:
