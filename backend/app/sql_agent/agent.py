@@ -714,7 +714,7 @@ class SqlAgent:
                 if self._remaining(run_log)<self._settings.sql_agent_timeout+getattr(self._settings,'sql_connect_timeout',10):
                     raise ModelServiceError('REQUEST_DEADLINE','مهلت کافی پس از انتظار منبع باقی نمانده است؛ SQL آغاز نشد.',504)
                 event(run_log.request_id,'sql_execution_started',**sql_shape(sql,snapshot))
-            results.append(execute_authorized(self._executor,snapshot,sql,params,
+            results.append(execute_authorized(self._executor,snapshot,sql,params or None,
                 on_admit=admitted))
             event(run_log.request_id, 'sql_execution_completed' if results[-1].ok else 'sql_execution_failed',
                   rows=len(results[-1].rows), column_count=len(results[-1].columns))

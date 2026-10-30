@@ -308,4 +308,4 @@ def execute_authorized(executor,snapshot,sql,params=None,*,on_admit=None):
     policy=getattr(snapshot,'execution_policy',None)
     with policy.admission(snapshot,sql) if policy is not None else nullcontext():
         if on_admit is not None:on_admit()
-        return executor.execute(sql,params) if params else executor.execute(sql)
+        return executor.execute(sql,params) if params is not None else executor.execute(sql)
