@@ -86,7 +86,7 @@ def ordinal(question):
     # their detail grammar is unknown. Invalid remainder -> clarify locally.
     index=0 if m[1].startswith('اول') else 1 if m[1].startswith('دوم') else 2
     rest=q[:m.start()]+' '+q[m.end():]
-    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|کن)(?!\w)',' ',rest)
+    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|دوباره|کن)(?!\w)',' ',rest)
     return index if not rest.strip(' ؟?!.،,') else -1
 
 def result_reference(result,snapshot,turn):
@@ -128,7 +128,10 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
         row=rows[0]
         description=row.get('Description')
         if mode=='advice':
-            answer=('برای همین تیکتِ انتخاب‌شده، شرح و اقدامات ثبت‌شده را بررسی کنید؛ مشکل را بازتولید کنید، '
+            answer=('اطلاعات ثبت‌شدهٔ همین تیکت (استخراج محلی):\n'+
+                (description if isinstance(description,str) and description.strip() else 'شرحی ثبت نشده است؛ فیلدهای مجاز در جدول آمده‌اند.')+
+                '\n\nراهنمای عمومی، نه تحلیل اختصاصی این تیکت:\n'
+                'برای همین تیکتِ انتخاب‌شده، شرح و اقدامات ثبت‌شده را بررسی کنید؛ مشکل را بازتولید کنید، '
                 'اقدام مجاز و نتیجه را ثبت کنید و در صورت نیاز به مسئول مربوط ارجاع دهید. '
                 'این راهنمای عمومی است؛ علت یا راه‌حل اختصاصی از داده موجود احراز نشده است.\n'
                 'پاسخ پیشنهادی: «درخواست شما در حال بررسی است. لطفاً مراحل بروز مشکل و پیام خطا را '

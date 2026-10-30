@@ -24,7 +24,8 @@ WORDS={
     'detail':'توضیح شرح جزئیات', 'summary':'خلاصه', 'current':'این همین',
     'first':'اولی اولیش اولین', 'second':'دومی دومیش دومین', 'third':'سومی سومیش سومین',
     'owner_role':'مالک مسئول', 'customer_role':'مشتری شرکت',
-    'neutral':'را رو به بر برای برایم برام لطفا لطفاً کن کنید ها های هایی که هستند هست است و حالا فقط من می خواهم بده بگو',
+    'advice':'حلش جوابش جوابشو پاسخش پاسخشو',
+    'neutral':'را رو به بر با برای برایم برام لطفا لطفاً کن کنید ها های هایی که هستند هست است و حالا فقط من می خواهم بده بگو دوباره همان همون همونا تیکتها باید چه چی چیکار چکار کنم بدم بدهم',
 }
 LEXICON={word:kind for kind,words in WORDS.items() for word in words.split()}
 TOKEN_IDS=frozenset(WORDS)|{'entity','limit','unknown'}
@@ -55,6 +56,17 @@ def contract(question,snapshot,plan=None):
     # Value spans are replaced before tokenization, including numeric/GUID
     # literals. No unknown spelling is sent, even if the user typed it.
     q=re.sub(r'«[^»]*»|"[^"]*"|\'[^\']*\'|[0-9a-f]{8}-[0-9a-f-]{27,}', ' UNKNOWNVALUE ',q,flags=re.I)
+    # Fuzzy detection is limited to structural sort vocabulary. Values are
+    # never rewritten and quoted/explicit name-role spans cannot participate.
+    detection=re.sub(r'(?:آقای|خانم|با نام|شرکت|مشتری|مالک|مسئول)\s+.+?(?=\s+(?:را|رو)\s|$)',' UNKNOWNVALUE ',q)
+    sort_cue=bool(re.search(r'مرتب|ترتیب|براساس|بر اساس|نسبت',detection))
+    def one_edit(a,b):
+        if abs(len(a)-len(b))>1:return False
+        if len(a)==len(b):
+            diffs=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+            return len(diffs)==1 or len(diffs)==2 and diffs[1]==diffs[0]+1 and a[diffs[0]]==b[diffs[1]] and a[diffs[1]]==b[diffs[0]]
+        if len(a)>len(b):a,b=b,a
+        return any(a==b[:i]+b[i+1:] for i in range(len(b)))
     aliases={}
     for key in snapshot.chat_entities or snapshot.sources:
         spec=snapshot.sources.get(key,{})
@@ -65,6 +77,8 @@ def contract(question,snapshot,plan=None):
         entity=aliases.get(word) or aliases.get(stem)
         if entity:tokens.append(dict(kind='entity',value=entity))
         elif word in LEXICON:tokens.append(dict(kind=LEXICON[word]))
+        elif sort_cue and word in re.findall(r'\w+',detection) and len(word)>=4 and one_edit(word,'اولویت'):
+            tokens.append(dict(kind='priority'))
         elif word.isdecimal() and 1<=int(word)<=20:tokens.append(dict(kind='limit',value=int(word)))
         else:tokens.append(dict(kind='unknown'));unknown+=1
     if len(re.findall(r'\w+',q))>150:unknown+=1

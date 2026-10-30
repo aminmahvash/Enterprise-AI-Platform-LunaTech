@@ -23,7 +23,16 @@ class SharedAgent(continuity.SalesContextContinuity):
             content=payload['messages'][-1]['content']
             if content.startswith('CONVERSATION_REQUEST='):
                 doc=json.loads(content.split('=',1)[1])
-                text=json.dumps(dict(tool=doc['proposed_tool'],use_context=True))
+                request=doc['request'];kinds={t['kind'] for t in request['tokens']};context=request['context']
+                explicit=[i+1 for i,k in enumerate(('first','second','third')) if k in kinds]
+                reference=(explicit[0] if len(explicit)==1 else 'current' if doc['state']['has_current'] and
+                    kinds&{'advice','detail','summary','current'} else None)
+                text=json.dumps(dict(route='SQL',entity=context['entity'] or next(iter(request['schema']),''),
+                    operation='count' if 'count' in kinds else context['operation'] or 'list',
+                    status='open' if 'open' in kinds else 'preserve',priority='preserve',
+                    sort='priority' if 'priority' in kinds and kinds&{'relative','sort'} else 'none',
+                    reference=reference,mode='advice' if 'advice' in kinds else 'summary' if 'summary' in kinds else 'detail',
+                    limit=None,relationships=[]))
             else:text='راهنمای عمومی ساختگی درباره Dynamics.'
             return dict(choices=[dict(message=dict(content=text),finish_reason='stop')],model='fixture-model')
         self.post.side_effect=response

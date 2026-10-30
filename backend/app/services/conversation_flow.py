@@ -111,6 +111,8 @@ def plan_turn(question,context,history,session_id,version):
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
     advice=bool(re.fullmatch(r'(?:برای )?(?:حلش|حل آن|حل این تیکت) چه (?:کنم|کار کنم)(?: و چه (?:جواب|پاسخ) (?:بدهم|بدم))?',q))
     advice=advice or bool(re.fullmatch(r'(?:جوابش|حلش|پاسخش)(?: (?:را|رو))?(?: (?:بده|بگو))?',q))
+    advice=advice or bool(re.search(r'(?<!\w)(?:حلش|جوابشو|پاسخشو)(?!\w)',q) and
+        re.search(r'چیکار|چکار|چه کار|چه کنم|چی جواب|چه جواب|چی پاسخ|بدم|بدهم',q))
     record_action=record_action or re.fullmatch(r'(?:این|همین|خلاصه اش|خلاصه\s*اش|توضیحش)(?: (?:را|رو))?(?: (?:بده|کن|بگو))?',q)
     if (record_action or advice) and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
         from app.sql_agent.catalog import _freeze
@@ -150,9 +152,9 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'CLARIFY',version,answer='منظورتان تعداد کدام بخش CRM است؟',reason='entity_reference_ambiguous')
     change=bool(re.match(r'موضوع (?:جدید|دیگر)|حالا درباره',q))
     route=current_message_route(question)
-    if route=='DATA' and not sql and re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',re.sub(QUOTED,' ',q)):
+    if route=='DATA' and not sql and re.search(r'(?<!\w)(?:این|همین|قبلی|همان|همون|همونا)(?!\w)',re.sub(QUOTED,' ',q)):
         return TurnPlan(question,'CLARIFY',version,answer='مرجع داده‌ای این سؤال روشن نیست؛ رکورد یا دامنه را مشخص کنید.',reason='data_reference_unavailable')
-    if route=='DATA' and topics(question) and not re.search(r'(?<!\w)(?:این|همین|قبلی)(?!\w)',q):change=True
+    if route=='DATA' and topics(question) and not re.search(r'(?<!\w)(?:این|همین|قبلی|همان|همون|همونا)(?!\w)',q):change=True
     return TurnPlan(question,route,version,sql=sql if not change else None,
         row_reference=state.get('row_reference') if live and not change else None,
         window=window if route=='GENERAL_CHAT' and not change else PublicWindow(session_id),

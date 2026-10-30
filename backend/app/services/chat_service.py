@@ -3393,7 +3393,7 @@ class ChatService:
                 from datetime import datetime,timezone
                 grant=getattr(principal,'sql_grant',None)
                 if not policy_reason(question) and grant and datetime.now(timezone.utc)<grant.expires_at:
-                    from app.sql_agent.conversational_agent import prepare,admit
+                    from app.sql_agent.conversational_agent import prepare,admit,resolve
                     from app.sql_agent.trace import request_remaining
                     from app.providers.base import ModelServiceError
                     from dataclasses import replace
@@ -3403,15 +3403,20 @@ class ChatService:
                         request=prepare(question,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
                         approved=admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event)
+                        if isinstance(approved,dict):
+                            plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
+                            approved=True
                         coordinated=True
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
                             approved=False
                         if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
-                    except Exception:
+                    except Exception as exc:
+                        code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')
+                        if not isinstance(code,str) or not re.fullmatch(r'[A-Z_]{1,64}',code):code='AGENT_PLAN_UNAVAILABLE'
                         agent_failure=ChatResult(answer='طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                            meta=dict(status='generation_failed',source_type='conversation_agent',reason='agent_plan_unavailable',
+                            meta=dict(status='generation_failed',source_type='conversation_agent',reason='agent_plan_unavailable',code=code,
                                 query_executed=False,request_id=rid))
             result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
@@ -3511,6 +3516,12 @@ class ChatService:
         refused = self._readonly_policy_result(question, session_id, rid)
         if refused is not None:
             return refused
+        from app.sql_agent.semantic_request import response_count_unverified
+        if response_count_unverified(question):
+            return self._defer_policy_history(ChatResult(answer='نقش شخص نام‌برده و معنای «جواب داده» روشن نیست؛ رابطهٔ پاسخ‌دهنده و پاسخ ثبت‌شده با تیکت در کاتالوگ فعال تأیید نشده است. مالکیت یا وضعیت را جای پاسخ‌دادن نمی‌گیرم و تعداد حدسی نمی‌دهم.',
+                kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                meta=dict(status='unsupported',source_type='structured_request',route='CLARIFY',entity='incident',
+                    reason='response_relationship_unverified',query_executed=False,request_id=rid)))
         if dialogue_plan is not None:
             if dialogue_plan.expected_version!=turn_version:
                 return self._defer_policy_history(ChatResult(answer='گفتگو در این فاصله تغییر کرد؛ لطفاً پیگیری را دوباره ارسال کنید.',

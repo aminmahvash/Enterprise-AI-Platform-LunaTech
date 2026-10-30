@@ -27,6 +27,13 @@ def is_count_request(question):
     return contains(q, 'چقدر') and not any(contains(q,w) for w in ('مبلغ','ارزش','هزینه','پول','جمع','مجموع'))
 
 
+def response_count_unverified(question):
+    """No approved actor/reply definition exists in this owner's active catalog."""
+    q=re.sub(r'«[^»]*»|"[^"]*"|\'[^\']*\'',' ',norm(question))
+    return bool(is_count_request(q) and re.search(r'(?<!\w)تیکت(?:\s*(?:ها|های|هایی|ای))?(?!\w)',q)
+        and re.search(r'(?<!\w)(?:جواب|پاسخ)\s*(?:داده|داد)(?!\w)',q))
+
+
 def entities(question, snapshot):
     q = norm(question)
     found = []
