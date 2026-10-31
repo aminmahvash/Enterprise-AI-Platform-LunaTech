@@ -114,6 +114,9 @@ def _question_statuses(question_norm: str, route: str | None = None) -> set[str]
         # not map (e.g. «نکردیم») is still a question-side condition no plan
         # covers, so it must surface as missing, never be silently ignored.
         namespaces = [("lead", crm_vocabulary.LEAD_STATUS_ALIASES, crm_vocabulary.LEAD_PRECEDENCE)]
+    elif route_name.startswith("INCIDENT_"):
+        # Incident routes do not share Opportunity or Lead CRM status namespaces
+        namespaces = []
     else:
         namespaces = [
             ("opp", crm_vocabulary.OPPORTUNITY_STATUS_ALIASES, crm_vocabulary.OPPORTUNITY_PRECEDENCE),

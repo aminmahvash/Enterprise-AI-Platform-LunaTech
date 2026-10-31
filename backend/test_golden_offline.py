@@ -311,7 +311,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
             return ([dict(r) for r in INCIDENTS if r["ticket"] == want], meta)
 
         # Count
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             # Check owner or customer in params
             p_text = " ".join(str(p) for p in (params or []))
             cust = _match_customer(p_text)
@@ -349,7 +349,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
             return ([], meta)
 
         # Whole-system count (Case 2: meta_total_count_gt > 100)
-        if "COUNT(*)" in s and not cust and not status_codes:
+        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
             return ([{"total_count": 150}], meta)
 
         rows = list(OPPORTUNITIES)
@@ -358,7 +358,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
         if status_codes:
             rows = [r for r in rows if r["status_code"] in status_codes]
 
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             return ([{"total_count": len(rows)}], meta)
 
         m = re.search(r"TOP (\d+)", s)
@@ -376,7 +376,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
             return ([], meta)
 
         # Whole-system count (Case 3 / 15: meta_total_count_gt > 300)
-        if "COUNT(*)" in s and not cust and not status_codes:
+        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
             return ([{"total_count": 350}], meta)
 
         rows = list(LEADS)
@@ -385,7 +385,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
         if status_codes:
             rows = [r for r in rows if r["status_code"] in status_codes]
 
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             return ([{"total_count": len(rows)}], meta)
 
         m = re.search(r"TOP (\d+)", s)
@@ -596,7 +596,9 @@ def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple
     from test_offline_guard import reset_call_spy, get_call_spy
     reset_call_spy()
 
-    dataset_path = Path(__file__).resolve().parent / "golden_dataset.json"
+    root_ds = Path(__file__).resolve().parent / "golden_dataset.json"
+    backend_ds = Path(__file__).resolve().parent / "backend" / "golden_dataset.json"
+    dataset_path = backend_ds if backend_ds.exists() and not root_ds.exists() else root_ds
     with open(dataset_path, encoding="utf-8") as fh:
         cases = json.load(fh)
 

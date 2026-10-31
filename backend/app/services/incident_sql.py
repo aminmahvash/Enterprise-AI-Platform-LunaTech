@@ -1499,8 +1499,8 @@ class IncidentSqlService:
             base_params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         all_params = [*base_params, *date_params]
-        count_id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
-        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        count_id_col = self._qi(columns.get("incident_id", "IncidentId"))
+        count_sql = f"SELECT COUNT_BIG({count_id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
         rows, meta = self._execute(count_sql, all_params, table, max_rows=1)
         count = int((rows[0] if rows else {}).get("total_count") or 0)
         latest: dict | None = None
@@ -1644,8 +1644,8 @@ class IncidentSqlService:
             params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         params.extend(date_params)
-        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
-        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        count_id_col = self._qi(columns.get("incident_id", "IncidentId"))
+        sql = f"SELECT COUNT_BIG({count_id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
         rows, meta = self._execute(sql, params, table, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 

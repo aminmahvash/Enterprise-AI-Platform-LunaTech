@@ -48,6 +48,8 @@ GUID_OPP_SATIN_WON = "22222222-0000-0000-0000-000000000001"
 GUID_LEAD_NF1 = "33333333-0000-0000-0000-000000000001"
 GUID_LEAD_NF2 = "33333333-0000-0000-0000-000000000002"
 GUID_LEAD_GEN1 = "44444444-0000-0000-0000-000000000001"
+GUID_ACCT_NIROO = "99999999-8888-7777-6666-555555555555"
+GUID_ACCT_SATIN = "11111111-2222-3333-4444-555555555555"
 
 _TODAY_ISO = date.today().isoformat()
 
@@ -59,6 +61,8 @@ INC_CAS1 = {
     "created": "2026-09-01T10:00:00",
     "owner": "شیخی",
     "customer": "نیرو فراب پاسارگاد",
+    "customer_id": GUID_ACCT_NIROO,
+    "customer_type": 1,
     "status": 1,
     "state": 0,
 }
@@ -69,6 +73,8 @@ INC_CAS2 = {
     "created": "2026-09-02T11:00:00",
     "owner": "شیخی",
     "customer": "نیرو فراب پاسارگاد",
+    "customer_id": GUID_ACCT_NIROO,
+    "customer_type": 1,
     "status": 1,
     "state": 0,
 }
@@ -79,6 +85,8 @@ INC_TODAY = {
     "created": _TODAY_ISO + "T08:30:00",
     "owner": "شیخی",
     "customer": "نیرو فراب پاسارگاد",
+    "customer_id": GUID_ACCT_NIROO,
+    "customer_type": 1,
     "status": 1,
     "state": 0,
 }
@@ -89,6 +97,8 @@ INC_SATIN = {
     "created": "2026-09-03T12:00:00",
     "owner": "شیخی",
     "customer": "ساتین",
+    "customer_id": GUID_ACCT_SATIN,
+    "customer_type": 1,
     "status": 1,
     "state": 0,
 }
@@ -98,7 +108,9 @@ INCIDENTS = [INC_CAS1, INC_CAS2, INC_TODAY, INC_SATIN]
 OPP_NF_WON = {
     "opportunity_id": GUID_OPP_NF1,
     "name": "فرصت پروژه پاسارگاد نیرو فراب",
-    "customer_id": "نیرو فراب پاسارگاد",
+    "customer_id": GUID_ACCT_NIROO,
+    "customer": "نیرو فراب پاسارگاد",
+    "customer_type": 1,
     "status_code": 3,  # برنده
     "estimated_value": 5000000,
     "created_on": _TODAY_ISO,
@@ -107,7 +119,9 @@ OPP_NF_WON = {
 OPP_NF_OPEN = {
     "opportunity_id": GUID_OPP_NF2,
     "name": "فرصت توسعه تجهیزات نیرو فراب",
-    "customer_id": "نیرو فراب پاسارگاد",
+    "customer_id": GUID_ACCT_NIROO,
+    "customer": "نیرو فراب پاسارگاد",
+    "customer_type": 1,
     "status_code": 1,  # باز
     "estimated_value": 3000000,
     "created_on": _TODAY_ISO,
@@ -116,7 +130,9 @@ OPP_NF_OPEN = {
 OPP_SATIN_WON = {
     "opportunity_id": GUID_OPP_SATIN_WON,
     "name": "فرصت برنده ساتین",
-    "customer_id": "ساتین",
+    "customer_id": GUID_ACCT_SATIN,
+    "customer": "ساتین",
+    "customer_type": 1,
     "status_code": 3,  # برنده (هیچ فرصت بازی برای ساتین وجود ندارد)
     "estimated_value": 2000000,
     "created_on": _TODAY_ISO,
@@ -154,13 +170,13 @@ LEADS = [LEAD_NF_NEW, LEAD_NF_UNREACHED, LEAD_CONTACTED]
 # Accounts
 ACCOUNTS = [
     {
-        "account_id": "ACC-NIROO",
+        "account_id": GUID_ACCT_NIROO,
         "name": "نیرو فراب پاسارگاد",
         "telephone": "02188888888",
         "city": "تهران",
     },
     {
-        "account_id": "ACC-SATIN",
+        "account_id": GUID_ACCT_SATIN,
         "name": "ساتین",
         "telephone": "02122222222",
         "city": "تهران",
@@ -180,6 +196,8 @@ INC_MAP = (
         "created": "CreatedOn",
         "owner": "OwnerIdName",
         "customer": "CustomerIdName",
+        "customer_id": "CustomerId",
+        "customer_type": "CustomerIdType",
         "status": "StatusCode",
         "state": "StateCode",
     },
@@ -191,6 +209,8 @@ OPP_MAP = (
         "opportunity_id": "OpportunityId",
         "name": "Name",
         "customer": "CustomerIdName",
+        "customer_id": "CustomerId",
+        "customer_type": "CustomerIdType",
         "status": "StatusCode",
         "estimated_value": "EstimatedValue",
         "created": "CreatedOn",
@@ -242,7 +262,12 @@ def _preferred(entries):
 
 def _match_customer(text: str) -> str:
     from app.services.incident_sql import _normalize_for_match
-    norm = _normalize_for_match(text)
+    s = str(text or "")
+    if GUID_ACCT_NIROO in s or "99999999-8888-7777-6666-555555555555" in s:
+        return "نیرو فراب پاسارگاد"
+    if GUID_ACCT_SATIN in s or "11111111-2222-3333-4444-555555555555" in s:
+        return "ساتین"
+    norm = _normalize_for_match(s)
     if "نیرو" in norm or "فراب" in norm:
         return "نیرو فراب پاسارگاد"
     if "ساتین" in norm:
@@ -286,7 +311,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
             return ([dict(r) for r in INCIDENTS if r["ticket"] == want], meta)
 
         # Count
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             # Check owner or customer in params
             p_text = " ".join(str(p) for p in (params or []))
             cust = _match_customer(p_text)
@@ -315,23 +340,25 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
     if table == "Opportunity" or "OPPORTUNITY" in s:
         p_text = " ".join(str(p) for p in (params or []))
         cust = _match_customer(p_text)
-        status_codes = [int(p) for p in (params or []) if str(p).isdigit() and int(p) < 100]
+        status_codes = []
+        if "STATUSCODE IN" in s or "[STATUSCODE] IN" in s or "[STATUSCODE] =" in s or "STATUSCODE =" in s:
+            status_codes = [int(p) for p in (params or []) if str(p).isdigit() and int(p) < 100]
 
         # Case 8 / non-existent customer check
         if "زرنگی" in p_text:
             return ([], meta)
 
         # Whole-system count (Case 2: meta_total_count_gt > 100)
-        if "COUNT(*)" in s and not cust and not status_codes:
+        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
             return ([{"total_count": 150}], meta)
 
         rows = list(OPPORTUNITIES)
         if cust:
-            rows = [r for r in rows if r["customer_id"] == cust]
+            rows = [r for r in rows if r.get("customer") == cust or r.get("customer_id") == cust or (cust == "نیرو فراب پاسارگاد" and r.get("customer_id") == GUID_ACCT_NIROO) or (cust == "ساتین" and r.get("customer_id") == GUID_ACCT_SATIN)]
         if status_codes:
             rows = [r for r in rows if r["status_code"] in status_codes]
 
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             return ([{"total_count": len(rows)}], meta)
 
         m = re.search(r"TOP (\d+)", s)
@@ -349,7 +376,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
             return ([], meta)
 
         # Whole-system count (Case 3 / 15: meta_total_count_gt > 300)
-        if "COUNT(*)" in s and not cust and not status_codes:
+        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
             return ([{"total_count": 350}], meta)
 
         rows = list(LEADS)
@@ -358,7 +385,7 @@ def _fake_sql_execute(self, sql, params, table, max_rows):
         if status_codes:
             rows = [r for r in rows if r["status_code"] in status_codes]
 
-        if "COUNT(*)" in s:
+        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
             return ([{"total_count": len(rows)}], meta)
 
         m = re.search(r"TOP (\d+)", s)
@@ -375,8 +402,8 @@ def _fake_company_read(self, sql, params=None, max_rows=None):
     params = list(params or [])
     if "ADDRESS1_CITY AS [CITY]" in s:
         if "ACCOUNTID = ?" in s:
-            want = str(params[0] if params else "").strip()
-            return [dict(a) for a in ACCOUNTS if a["account_id"] == want]
+            want = str(params[0] if params else "").strip().strip("{}").lower()
+            return [dict(a) for a in ACCOUNTS if str(a["account_id"]).lower() == want]
         # Match accounts
         from app.services.incident_sql import _normalize_for_match
         needles = []

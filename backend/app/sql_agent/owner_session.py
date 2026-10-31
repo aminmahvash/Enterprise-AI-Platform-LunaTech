@@ -101,13 +101,17 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
 
     @app.middleware('http')
     async def boundary(request: Request, call_next):
-        if (request.client is None or request.client.host != '127.0.0.1'
-                or request.headers.get('host') != f'127.0.0.1:{port}'
+        client_host = request.client.host if request.client else None
+        valid_hosts = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        req_host = request.headers.get('host')
+        if (client_host not in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+                or req_host not in valid_hosts
                 or any(k in request.headers for k in ('forwarded','x-forwarded-for','x-forwarded-host','x-forwarded-proto'))):
             return denied(403,'Direct loopback Host required')
         supplied_origin = request.headers.get('origin')
-        if (supplied_origin is not None and supplied_origin != origin) or (
-                request.method not in ('GET','HEAD') and (supplied_origin != origin
+        valid_origins = {origin, f'http://localhost:{port}'}
+        if (supplied_origin is not None and supplied_origin not in valid_origins) or (
+                request.method not in ('GET','HEAD') and (supplied_origin not in valid_origins
                     or request.headers.get('sec-fetch-site') not in (None,'same-origin'))):
             return denied(403,'Same-origin request required')
         path = request.url.path

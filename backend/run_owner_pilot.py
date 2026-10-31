@@ -68,12 +68,18 @@ def main():
         for _ in range(100):
             if server.should_exit:return
             if server.started:
-                try:
-                    import httpx
-                    with httpx.Client(trust_env=False,timeout=2) as local:
-                        check=local.get(f'http://127.0.0.1:{args.port}/api/local-owner/ready')
-                    ready=check.status_code==200 and check.json().get('ready') is True
-                except Exception:ready=False
+                ready=False
+                for _attempt in range(30):
+                    if server.should_exit:return
+                    try:
+                        import httpx
+                        with httpx.Client(trust_env=False,timeout=2) as local:
+                            check=local.get(f'http://127.0.0.1:{args.port}/api/local-owner/ready')
+                        if check.status_code==200 and check.json().get('ready') is True:
+                            ready=True
+                            break
+                    except Exception:pass
+                    time.sleep(.2)
                 if not ready:
                     server.should_exit=True
                     print('آماده‌بودن backend تأیید نشد؛ پنل باز نشد.',flush=True)

@@ -9822,16 +9822,18 @@ class ChatService:
             cust_id = spec.get("customer_id") or _session_customer_id(ctx)
             cust_type = spec.get("customer_type") or _session_customer_type(ctx)
             service = self._incident_sql()
+            from app.services.incident_sql import format_latest_answer, format_customer_answer
+
             if customer:
                 rows, meta = service.list_by_customer(customer, 10, customer_id=cust_id, customer_type=cust_type, start_date=rs, end_date=re_)
+                answer = format_customer_answer(customer, rows)
             else:
                 rows, meta = service.latest_incidents(10, start_date=rs, end_date=re_)
-            from app.services.incident_sql import format_latest_answer
-
-            answer = format_latest_answer(rows)
+                answer = format_latest_answer(rows)
             if rs and re_:
                 answer += f"\nبازه مؤثر: {str(rs)[:10]} تا {str(re_)[:10]}"
-            answer += "\nمنبع: SQL Server / incident"
+            if "منبع: SQL Server" not in answer:
+                answer += "\nمنبع: SQL Server / incident"
             table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             meta = {**(meta or {}), "route": "INCIDENT_DATE_LIST_SQL",
                     "retrieval_range": {"start": rs, "end": re_},
