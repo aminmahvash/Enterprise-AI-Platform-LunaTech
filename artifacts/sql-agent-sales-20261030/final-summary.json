@@ -1,0 +1,38 @@
+{
+  "tested_head": "9a8b92dcfa0d302f39d849a9f694b7770ac5cdfd",
+  "valid_commands": 66,
+  "valid_unique_files": 66,
+  "cases": 596.0,
+  "subtests": 1101.0,
+  "failures": 0.0,
+  "errors": 0.0,
+  "skips": 0.0,
+  "all_valid_exit_zero": true,
+  "all_guards": true,
+  "initial_batch_exit": 1,
+  "invalid_wrapper_file": "test_owner_public_stream.py",
+  "corrected_stream_file": "test_owner_public_streaming.py",
+  "protected": [
+    {
+      "path": "NOTES_phase3.md",
+      "unchanged": true
+    },
+    {
+      "path": "resolve_output.txt",
+      "unchanged": true
+    },
+    {
+      "path": "routing_output.txt",
+      "unchanged": true
+    },
+    {
+      "path": "docs/AGENT_HANDOFF.md",
+      "unchanged": true
+    },
+    {
+      "path": "backend/app/schema_catalog.json",
+      "unchanged": true
+    }
+  ],
+  "initial_untracked_preserved": true
+}

@@ -1,0 +1,10 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 18, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 15, "cases_run": 15, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 5, "subtest_failures": 0, "subtest_errors": 0}
+
+..[SQL_AGENT] generation_unparsable request_id=0a603db316f6 stage=generate outcome=parse_failure raw_chars=24
+.[SQL_AGENT] validator_rejected request_id=db9557bb2ba1 qlen=36 sql_len=24
+.Catalog metadata resource cleanup failed
+...........
+----------------------------------------------------------------------
+Ran 15 tests in 2.685s
+
+OK

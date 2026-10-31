@@ -191,7 +191,7 @@ class SemanticCatalogStore:
         relations=tuple(r for r in snapshot.relationships if r['from']!='incident' or r['name'] in doc['relationships'])
         # New activation in this round is Incident only. Existing approved
         # dependencies may serve its bounded reads, not standalone chat.
-        dependencies={'incident','stringmap','account','contact','systemuser'}
+        dependencies={'incident','stringmap','account','contact','systemuser','opportunity','lead'}
         sources={k:v for k,v in sources.items() if k in dependencies}
         relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources)
         return replace(snapshot,sources=sources,relationships=relations,semantic_version=state['active']+':'+str(state['epoch']),

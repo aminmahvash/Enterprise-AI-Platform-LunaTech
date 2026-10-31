@@ -1,0 +1,15 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 6, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 2, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+.F
+======================================================================
+FAIL: test_unmapped_status_is_transparent_not_guessed_or_translated (__main__.PreparedDisplay.test_unmapped_status_is_transparent_not_guessed_or_translated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_prepared_display.py", line 35, in test_unmapped_status_is_transparent_not_guessed_or_translated
+    self.assertEqual(table['rows'][0]['status'],1)
+AssertionError: 3 != 1
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.322s
+
+FAILED (failures=1)

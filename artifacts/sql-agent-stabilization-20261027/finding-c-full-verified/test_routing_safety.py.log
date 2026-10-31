@@ -1,0 +1,30 @@
+PASS route expected=GENERAL actual=GENERAL
+PASS route expected=DOCUMENT_RAG actual=DOCUMENT_RAG
+PASS route expected=INCIDENT_TICKET_SQL actual=INCIDENT_TICKET_SQL
+PASS route expected=INCIDENT_COUNT_SQL actual=INCIDENT_COUNT_SQL
+PASS route expected=INCIDENT_LATEST_SQL actual=INCIDENT_LATEST_SQL
+PASS route expected=INCIDENT_TOP_CUSTOMERS_SQL actual=INCIDENT_TOP_CUSTOMERS_SQL
+PASS route expected=INCIDENT_YEAR_COUNT_SQL actual=INCIDENT_YEAR_COUNT_SQL
+PASS route expected=INCIDENT_AVG_CUSTOMER_SQL actual=INCIDENT_AVG_CUSTOMER_SQL
+PASS route expected=GLOBAL_SQL_ANALYTICS actual=GLOBAL_SQL_ANALYTICS
+PASS route expected=SQL_AGENT actual=SQL_AGENT
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-29', 'end_date': '2026-09-03', 'date_kind': 'this_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-29', 'end_date': '2026-09-03', 'date_kind': 'this_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-22', 'end_date': '2026-08-29', 'date_kind': 'last_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-22', 'end_date': '2026-08-29', 'date_kind': 'last_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-23', 'end_date': '2026-09-03', 'date_kind': 'this_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-23', 'end_date': '2026-09-03', 'date_kind': 'this_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-07-23', 'end_date': '2026-08-23', 'date_kind': 'last_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-07-23', 'end_date': '2026-08-23', 'date_kind': 'last_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-09-02', 'end_date': '2026-09-03', 'date_kind': 'today'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-09-01', 'end_date': '2026-09-02', 'date_kind': 'yesterday'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-27', 'end_date': '2026-09-03', 'date_kind': 'recent_days'}
+PASS allowed SQL
+PASS allowed SQL
+PASS allowed SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 0, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+

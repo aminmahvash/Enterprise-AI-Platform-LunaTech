@@ -1,0 +1,35 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 160, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 16, "cases_run": 17, "failures": 2, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 48, "subtest_failures": 2, "subtest_errors": 0}
+
+......[HISTORY] write_failed request_id=78be498798d2 error_type=RuntimeError
+[HISTORY] write_failed request_id=3b68f36c4913 error_type=RuntimeError
+......FF....
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (__main__.GeneralChat.test_truncated_general_is_not_success_or_success_history) (reason='content_filter', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 261, in test_truncated_general_is_not_success_or_success_history
+    self.assertEqual(r['meta']['code'],'GENERAL_OUTPUT_INCOMPLETE')
+AssertionError: 'GENERAL_STREAM_INCOMPLETE' != 'GENERAL_OUTPUT_INCOMPLETE'
+- GENERAL_STREAM_INCOMPLETE
+?         ^ ^^^^
++ GENERAL_OUTPUT_INCOMPLETE
+?         ^^ ^^^
+
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (__main__.GeneralChat.test_truncated_general_is_not_success_or_success_history) (reason=None, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 261, in test_truncated_general_is_not_success_or_success_history
+    self.assertEqual(r['meta']['code'],'GENERAL_OUTPUT_INCOMPLETE')
+AssertionError: 'GENERAL_STREAM_INCOMPLETE' != 'GENERAL_OUTPUT_INCOMPLETE'
+- GENERAL_STREAM_INCOMPLETE
+?         ^ ^^^^
++ GENERAL_OUTPUT_INCOMPLETE
+?         ^^ ^^^
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.170s
+
+FAILED (failures=2)

@@ -1,0 +1,205 @@
+.[SQL_AGENT] validator_rejected request_id=936d9d7d2259 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=1d8c324aad91 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=84beac9fa6c6 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=4df960a43d7c qlen=43 sql_len=78
+.[SQL_AGENT] validator_rejected request_id=d07058741aba qlen=65 sql_len=98
+F[SQL_AGENT] validator_rejected request_id=504b07b4787b qlen=65 sql_len=98
+F[SQL_AGENT] validator_rejected request_id=1c67333e7c02 qlen=65 sql_len=98
+F[SQL_AGENT] validator_rejected request_id=8104ce638978 qlen=65 sql_len=98
+F.FFFFFFFFFFFFFF
+======================================================================
+FAIL: test_prefix_literal_survives_generation_and_repair_in_both_transports (test_sql_agent_finding_e.LiteralContractFinding.test_prefix_literal_survives_generation_and_repair_in_both_transports) (repair=False, stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 53, in test_prefix_literal_survives_generation_and_repair_in_both_transports
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'validation_rejected' != 'done'
+- validation_rejected
++ done
+ : {'answer': '\u0645\u062a\u0623\u0633\u0641\u0627\u0646\u0647 \u0627\u06cc\u0646 \u0633\u0624\u0627\u0644 \u0628\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0627\u0645\u0646 \u0642\u0627\u0628\u0644 \u067e\u0627\u0633\u062e\u200c\u06af\u0648\u06cc\u06cc \u0646\u0628\u0648\u062f. \u0644\u0637\u0641\u0627\u064b \u0633\u0624\u0627\u0644 \u0631\u0627 \u0648\u0627\u0636\u062d\u200c\u062a\u0631 \u06cc\u0627 \u0628\u0627 \u062c\u0632\u0626\u06cc\u0627\u062a \u0628\u06cc\u0634\u062a\u0631 \u0645\u0637\u0631\u062d \u06a9\u0646\u06cc\u062f.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'd07058741aba', 'status': 'validation_rejected', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'local', 'model': 'fixture-model', 'route': 'SQL_AGENT', 'classifier_route': 'SQL_AGENT', 'context_status': 'unchanged', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 3.024, 'prompt': 0.898, 'generation': 1.754, 'validation': 0.7}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'fixture-model', 'session_id': '75fc9e9d-1cbe-4648-ba71-d59953200209', 'request_id': 'd07058741aba', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_prefix_literal_survives_generation_and_repair_in_both_transports (test_sql_agent_finding_e.LiteralContractFinding.test_prefix_literal_survives_generation_and_repair_in_both_transports) (repair=False, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 53, in test_prefix_literal_survives_generation_and_repair_in_both_transports
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'validation_rejected' != 'done'
+- validation_rejected
++ done
+ : {'type': 'meta', 'provider': 'local', 'model': 'fixture-model', 'kind': 'sql_agent', 'sources': [], 'session_id': 'fe457379-ff39-44ce-a93e-a1e760a24a8c', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '504b07b4787b', 'status': 'validation_rejected', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'local', 'model': 'fixture-model', 'route': 'SQL_AGENT', 'classifier_route': 'SQL_AGENT', 'context_status': 'unchanged', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.721, 'prompt': 0.874, 'generation': 1.855, 'validation': 0.648}}}
+
+======================================================================
+FAIL: test_prefix_literal_survives_generation_and_repair_in_both_transports (test_sql_agent_finding_e.LiteralContractFinding.test_prefix_literal_survives_generation_and_repair_in_both_transports) (repair=True, stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 53, in test_prefix_literal_survives_generation_and_repair_in_both_transports
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'validation_rejected' != 'done'
+- validation_rejected
++ done
+ : {'answer': '\u0645\u062a\u0623\u0633\u0641\u0627\u0646\u0647 \u0627\u06cc\u0646 \u0633\u0624\u0627\u0644 \u0628\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0627\u0645\u0646 \u0642\u0627\u0628\u0644 \u067e\u0627\u0633\u062e\u200c\u06af\u0648\u06cc\u06cc \u0646\u0628\u0648\u062f. \u0644\u0637\u0641\u0627\u064b \u0633\u0624\u0627\u0644 \u0631\u0627 \u0648\u0627\u0636\u062d\u200c\u062a\u0631 \u06cc\u0627 \u0628\u0627 \u062c\u0632\u0626\u06cc\u0627\u062a \u0628\u06cc\u0634\u062a\u0631 \u0645\u0637\u0631\u062d \u06a9\u0646\u06cc\u062f.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '1c67333e7c02', 'status': 'validation_rejected', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'local', 'model': 'fixture-model', 'route': 'SQL_AGENT', 'classifier_route': 'SQL_AGENT', 'context_status': 'unchanged', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.631, 'prompt': 0.729, 'generation': 1.668, 'validation': 0.613}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'fixture-model', 'session_id': 'e1aeab24-2438-4e39-b94b-1bc9340fc05d', 'request_id': '1c67333e7c02', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_prefix_literal_survives_generation_and_repair_in_both_transports (test_sql_agent_finding_e.LiteralContractFinding.test_prefix_literal_survives_generation_and_repair_in_both_transports) (repair=True, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 53, in test_prefix_literal_survives_generation_and_repair_in_both_transports
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'validation_rejected' != 'done'
+- validation_rejected
++ done
+ : {'type': 'meta', 'provider': 'local', 'model': 'fixture-model', 'kind': 'sql_agent', 'sources': [], 'session_id': '32da524d-4d6e-4f6b-91ae-64bcf09b452c', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '8104ce638978', 'status': 'validation_rejected', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'local', 'model': 'fixture-model', 'route': 'SQL_AGENT', 'classifier_route': 'SQL_AGENT', 'context_status': 'unchanged', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 3.063, 'prompt': 0.86, 'generation': 1.772, 'validation': 0.881}}}
+
+======================================================================
+FAIL: test_router_count_latest_and_classifier_keep_original_name (test_sql_agent_finding_e.LiteralContractFinding.test_router_count_latest_and_classifier_keep_original_name) (name='\u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 21, in test_router_count_latest_and_classifier_keep_original_name
+    self.assertEqual(scope['name'], name)
+AssertionError: '\u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646' != '\u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646'
+- \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646
+?       ^^
++ \u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646
+?       ^^
+
+
+======================================================================
+FAIL: test_router_count_latest_and_classifier_keep_original_name (test_sql_agent_finding_e.LiteralContractFinding.test_router_count_latest_and_classifier_keep_original_name) (name='\u0646\u0645\u0648\u0646\u0647 Foo')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 21, in test_router_count_latest_and_classifier_keep_original_name
+    self.assertEqual(scope['name'], name)
+AssertionError: '\u0646\u0645\u0648\u0646\u0647 foo' != '\u0646\u0645\u0648\u0646\u0647 Foo'
+- \u0646\u0645\u0648\u0646\u0647 foo
+?       ^
++ \u0646\u0645\u0648\u0646\u0647 Foo
+?       ^
+
+
+======================================================================
+FAIL: test_router_count_latest_and_classifier_keep_original_name (test_sql_agent_finding_e.LiteralContractFinding.test_router_count_latest_and_classifier_keep_original_name) (name='\u0646\u0645\u0648\u0646\u0647\u200c\u0643\u064a\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 21, in test_router_count_latest_and_classifier_keep_original_name
+    self.assertEqual(scope['name'], name)
+AssertionError: '\u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646' != '\u0646\u0645\u0648\u0646\u0647\u200c\u0643\u064a\u0627\u0646'
+- \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646
++ \u0646\u0645\u0648\u0646\u0647\u200c\u0643\u064a\u0627\u0646
+
+
+======================================================================
+FAIL: test_router_count_latest_and_classifier_keep_original_name (test_sql_agent_finding_e.LiteralContractFinding.test_router_count_latest_and_classifier_keep_original_name) (name='\u0646\u0645\u0648\u0646\u0647  \u0643\u064a\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 21, in test_router_count_latest_and_classifier_keep_original_name
+    self.assertEqual(scope['name'], name)
+AssertionError: '\u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646' != '\u0646\u0645\u0648\u0646\u0647  \u0643\u064a\u0627\u0646'
+- \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646
+?       ^^
++ \u0646\u0645\u0648\u0646\u0647  \u0643\u064a\u0627\u0646
+?       ^^^
+
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 111, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertTrue(all(params and all(p == name for p in params) for _, params, _, _ in self.calls[:2]))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 111, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertTrue(all(params and all(p == name for p in params) for _, params, _, _ in self.calls[:2]))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 111, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertTrue(all(params and all(p == name for p in params) for _, params, _, _ in self.calls[:2]))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 111, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertTrue(all(params and all(p == name for p in params) for _, params, _, _ in self.calls[:2]))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 Foo', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0645\u0634\u062a\u0631\u06cc \u0645\u062c\u0627\u0632 \u0628\u0627 \u0627\u06cc\u0646 \u0646\u0627\u0645 \u062f\u0642\u06cc\u0642 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f\u061b \u0646\u0627\u0645 \u06a9\u0627\u0645\u0644 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f. \u0647\u06cc\u0686 \u062a\u06cc\u06a9\u062a\u06cc \u062e\u0648\u0627\u0646\u062f\u0647 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': '3945a3e5c788', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.816}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'fdd0b3ff-53c7-44b3-9851-12a1bfe095ab', 'request_id': '3945a3e5c788', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647 Foo', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'clarification', 'sources': [], 'session_id': '167ac9c4-62ee-489c-8652-6c3c541d8bb8', 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': 'b069b8cd3443', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.996}}}
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647\u200c\u0643\u064a\u0627\u0646', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0645\u0634\u062a\u0631\u06cc \u0645\u062c\u0627\u0632 \u0628\u0627 \u0627\u06cc\u0646 \u0646\u0627\u0645 \u062f\u0642\u06cc\u0642 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f\u061b \u0646\u0627\u0645 \u06a9\u0627\u0645\u0644 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f. \u0647\u06cc\u0686 \u062a\u06cc\u06a9\u062a\u06cc \u062e\u0648\u0627\u0646\u062f\u0647 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': '3bb5f40d6227', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.995}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'c8a8a35e-4298-4f6c-9eb6-a59ad970eae2', 'request_id': '3bb5f40d6227', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647\u200c\u0643\u064a\u0627\u0646', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'clarification', 'sources': [], 'session_id': '27c5ab86-8fee-4385-945f-366f2e41a8a0', 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': '9aa96a4effb2', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.04}}}
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647  \u0643\u064a\u0627\u0646', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0645\u0634\u062a\u0631\u06cc \u0645\u062c\u0627\u0632 \u0628\u0627 \u0627\u06cc\u0646 \u0646\u0627\u0645 \u062f\u0642\u06cc\u0642 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f\u061b \u0646\u0627\u0645 \u06a9\u0627\u0645\u0644 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f. \u0647\u06cc\u0686 \u062a\u06cc\u06a9\u062a\u06cc \u062e\u0648\u0627\u0646\u062f\u0647 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': '21866ccc01c2', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.201}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '3bd7ecd4-4e31-445b-8a66-abb6797ba43e', 'request_id': '21866ccc01c2', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_approved_offline_fixture_binds_only_original_name_and_preserves_history (test_sql_agent_finding_e.PreparedLiteralFinding.test_approved_offline_fixture_binds_only_original_name_and_preserves_history) (name='\u0646\u0645\u0648\u0646\u0647  \u0643\u064a\u0627\u0646', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_e.py", line 108, in test_approved_offline_fixture_binds_only_original_name_and_preserves_history
+    self.assertEqual(result['meta']['status'], 'done', result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'clarification', 'sources': [], 'session_id': '9fcb7bf6-d5ea-4cd4-9c95-40b512035939', 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_CUSTOMER_COUNT_SQL', 'template_id': 'INCIDENT_CUSTOMER_COUNT_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'count', 'request_id': '12df5a3aebf0', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.991}}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.812s
+
+FAILED (failures=18)

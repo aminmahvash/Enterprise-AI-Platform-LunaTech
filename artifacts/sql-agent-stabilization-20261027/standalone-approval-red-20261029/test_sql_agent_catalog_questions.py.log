@@ -1,0 +1,79 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 76, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 7, "cases_run": 9, "failures": 4, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 36, "subtest_failures": 4, "subtest_errors": 0}
+
+....FFFF...E
+======================================================================
+ERROR: test_standalone_approval_is_immutable_and_does_not_leak_to_other_requests (__main__.CatalogQuestions.test_standalone_approval_is_immutable_and_does_not_leak_to_other_requests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 149, in test_standalone_approval_is_immutable_and_does_not_leak_to_other_requests
+    with ThreadPoolExecutor(4) as pool:results=list(pool.map(get,range(12)))
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "backend/test_sql_agent_catalog_questions.py", line 148, in get
+    def get(i):return catalog.with_approved_contracts(approved if i%2 else other)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\catalog.py", line 112, in with_approved_contracts
+    raise SqlAccessDenied(SQL_ACCESS_DENIED_MESSAGE)
+app.sql_agent.catalog.SqlAccessDenied: \u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.
+
+======================================================================
+FAIL: test_explicit_owner_approval_reads_standalone_existing_notes_and_activities (__main__.CatalogQuestions.test_explicit_owner_approval_reads_standalone_existing_notes_and_activities) (question='\u0641\u0647\u0631\u0633\u062a \u06f2 \u06cc\u0627\u062f\u062f\u0627\u0634\u062a Subject', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 136, in test_explicit_owner_approval_reads_standalone_existing_notes_and_activities
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '9e098f2ab680', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.89}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': 'a0bf3733-3d46-4d60-b498-93dc1c3259fc', 'request_id': '9e098f2ab680', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_explicit_owner_approval_reads_standalone_existing_notes_and_activities (__main__.CatalogQuestions.test_explicit_owner_approval_reads_standalone_existing_notes_and_activities) (question='\u0641\u0647\u0631\u0633\u062a \u06f2 \u06cc\u0627\u062f\u062f\u0627\u0634\u062a Subject', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 136, in test_explicit_owner_approval_reads_standalone_existing_notes_and_activities
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'type': 'meta', 'provider': '', 'model': '', 'kind': 'sql_agent_unavailable', 'sources': [], 'session_id': '79913afe-b7d9-4858-99c9-8aa52e73294c', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'fd5dc65fe13d', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.792}}}
+
+======================================================================
+FAIL: test_explicit_owner_approval_reads_standalone_existing_notes_and_activities (__main__.CatalogQuestions.test_explicit_owner_approval_reads_standalone_existing_notes_and_activities) (question='\u0641\u0647\u0631\u0633\u062a \u06f2 \u0641\u0639\u0627\u0644\u06cc\u062a Subject', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 136, in test_explicit_owner_approval_reads_standalone_existing_notes_and_activities
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '2f70739a4e84', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.057}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': '25ada100-8f6b-4881-bb91-eba9d32b9517', 'request_id': '2f70739a4e84', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_explicit_owner_approval_reads_standalone_existing_notes_and_activities (__main__.CatalogQuestions.test_explicit_owner_approval_reads_standalone_existing_notes_and_activities) (question='\u0641\u0647\u0631\u0633\u062a \u06f2 \u0641\u0639\u0627\u0644\u06cc\u062a Subject', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 136, in test_explicit_owner_approval_reads_standalone_existing_notes_and_activities
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'type': 'meta', 'provider': '', 'model': '', 'kind': 'sql_agent_unavailable', 'sources': [], 'session_id': '669f9a78-37af-44ad-856d-430188903591', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'a9949cb73a8e', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.055}}}
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.092s
+
+FAILED (failures=4, errors=1)

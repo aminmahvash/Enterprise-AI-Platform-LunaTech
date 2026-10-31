@@ -1,0 +1,15 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 12, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 2, "cases_run": 3, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 11, "subtest_failures": 0, "subtest_errors": 0}
+
+.F.
+======================================================================
+FAIL: test_mixed_count_and_latest_does_not_apply_list_limit_to_count_query (__main__.LatestLanguage.test_mixed_count_and_latest_does_not_apply_list_limit_to_count_query)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_latest_language.py", line 37, in test_mixed_count_and_latest_does_not_apply_list_limit_to_count_query
+    self.assertIsNone(request.limit)
+AssertionError: 1 is not None
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.420s
+
+FAILED (failures=1)

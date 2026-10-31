@@ -1,0 +1,11 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 60, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 9, "cases_run": 9, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 10, "subtest_failures": 0, "subtest_errors": 0}
+
+....[HISTORY] write_failed request_id=13d46a3638e3 error_type=RuntimeError
+[HISTORY] write_failed request_id=e560470a62ff error_type=RuntimeError
+..[HISTORY] write_failed request_id=52b30ef56053 error_type=RuntimeError
+[HISTORY] write_failed request_id=5a019700492a error_type=RuntimeError
+...
+----------------------------------------------------------------------
+Ran 9 tests in 1.198s
+
+OK

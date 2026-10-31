@@ -7,7 +7,16 @@
     "activitypointer": 4200,
     "incident": 112,
     "opportunity": 3,
-    "lead": 4
+    "lead": 4,
+    "product": 1024,
+    "opportunityproduct": 1083,
+    "quote": 1084,
+    "quotedetail": 1085,
+    "salesorder": 1088,
+    "salesorderdetail": 1089,
+    "invoice": 1090,
+    "invoicedetail": 1091,
+    "transactioncurrency": 9105
   },
   "incident_customer": {
     "polymorphic": true,
@@ -40,6 +49,69 @@
     "lead_status": {
       "object_type": "lead",
       "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "incident_state": {
+      "object_type": "incident",
+      "attribute": "statecode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "opportunity_state": {
+      "object_type": "opportunity",
+      "attribute": "statecode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "lead_state": {
+      "object_type": "lead",
+      "attribute": "statecode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "quote_status": {
+      "object_type": "quote",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "quote_state": {
+      "object_type": "quote",
+      "attribute": "statecode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "salesorder_status": {
+      "object_type": "salesorder",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "salesorder_state": {
+      "object_type": "salesorder",
+      "attribute": "statecode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "invoice_status": {
+      "object_type": "invoice",
+      "attribute": "statuscode",
+      "table": "stringmap",
+      "id_column": "AttributeValue",
+      "label_column": "Value"
+    },
+    "invoice_state": {
+      "object_type": "invoice",
+      "attribute": "statecode",
       "table": "stringmap",
       "id_column": "AttributeValue",
       "label_column": "Value"
@@ -2319,6 +2391,142 @@
       "from_column": "QualifyingOpportunityId",
       "to": "opportunity",
       "to_column": "OpportunityId"
+    },
+    {
+      "name": "opportunity_lead",
+      "from": "opportunity",
+      "from_column": "OriginatingLeadId",
+      "to": "lead",
+      "to_column": "LeadId",
+      "description": "ارتباط فرصت فروش با سرنخ مبدأ",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "lead_qualifying_opportunity",
+      "from": "lead",
+      "from_column": "QualifyingOpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "ارتباط سرنخ با فرصت حاصل از اعتبارسنجی",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "annotation_object_opportunity",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "یادداشت‌های پرونده فرصت فروش",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 3
+      },
+      "pilot_enabled": true
+    },
+    {
+      "name": "annotation_object_lead",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "lead",
+      "to_column": "LeadId",
+      "description": "یادداشت‌های سرنخ فروش",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 4
+      },
+      "pilot_enabled": true
+    },
+    {
+      "name": "opportunity_quotes",
+      "from": "quote",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "پیش‌فاکتورهای مربوط به فرصت فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "quote_details",
+      "from": "quotedetail",
+      "from_column": "QuoteId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "description": "اقلام و ردیف‌های پیش‌فاکتور",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "opportunity_sales_orders",
+      "from": "salesorder",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "سفارش‌های فروش مربوط به فرصت",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "salesorder_quotes",
+      "from": "salesorder",
+      "from_column": "QuoteId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "description": "سفارش فروش بر مبنای پیش‌فاکتور",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "salesorder_details",
+      "from": "salesorderdetail",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "description": "اقلام و ردیف‌های سفارش فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "opportunity_invoices",
+      "from": "invoice",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "فاکتورهای فروش مربوط به فرصت",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "salesorder_invoices",
+      "from": "invoice",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "description": "فاکتور فروش صادرشده بر مبنای سفارش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "invoice_details",
+      "from": "invoicedetail",
+      "from_column": "InvoiceId",
+      "to": "invoice",
+      "to_column": "InvoiceId",
+      "description": "اقلام و ردیف‌های فاکتور فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
+    },
+    {
+      "name": "opportunity_products",
+      "from": "opportunityproduct",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "اقلام و ردیف‌های محصول فرصت فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": false
     }
   ],
   "metadata_checked_at": "2026-10-17T06:22:37.476121+00:00",
@@ -79487,15 +79695,510 @@
   "pending_entities": {
     "invoice": {
       "enabled": false,
+      "physical_name": "InvoiceBase",
+      "object_type_code": 1090,
+      "description_fa": "فاکتور فروش",
       "aliases_fa": [
         "فاکتور",
         "فاکتورها",
         "صورتحساب"
       ],
-      "evidence": "metadata_only_entities.invoice",
-      "selected_access_path": null,
-      "approved_columns": [],
-      "message_fa": "فاکتور در metadata صرفاً کشف شده است؛ مسیر خواندن، ستون‌ها، معنای وضعیت/ارز و مجوز آن هنوز تأیید نشده‌اند. هیچ منبعی فعال و هیچ جمعی اجرا نشد."
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "فاکتور فروش (InvoiceBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "InvoiceId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "OwnerId",
+        "OwnerIdType",
+        "OwningBusinessUnit",
+        "VersionNumber",
+        "EmailAddress",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "Name",
+        "ProcessId",
+        "StageId",
+        "TraversedPath",
+        "BillTo_City",
+        "BillTo_Composite",
+        "BillTo_Country",
+        "BillTo_Fax",
+        "BillTo_Line1",
+        "BillTo_Line2",
+        "BillTo_Line3",
+        "BillTo_Name",
+        "BillTo_PostalCode",
+        "BillTo_StateOrProvince",
+        "BillTo_Telephone",
+        "CustomerId",
+        "DateDelivered",
+        "Description",
+        "DiscountAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "DiscountAmount_Base",
+        "DiscountPercentage",
+        "DueDate",
+        "FreightAmount",
+        "FreightAmount_Base",
+        "InvoiceNumber",
+        "IsPriceLocked",
+        "LastBackofficeSubmit",
+        "OpportunityId",
+        "PaymentTermsCode",
+        "PriceLevelId",
+        "PricingErrorCode",
+        "PriorityCode",
+        "SalesOrderId",
+        "ShippingMethodCode",
+        "ShipTo_City",
+        "ShipTo_Composite",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "StateCode",
+        "StatusCode",
+        "TotalAmount",
+        "TotalAmount_Base",
+        "TotalAmountLessFreight",
+        "TotalAmountLessFreight_Base",
+        "TotalDiscountAmount",
+        "TotalDiscountAmount_Base",
+        "TotalLineItemAmount",
+        "TotalLineItemAmount_Base",
+        "TotalLineItemDiscountAmount",
+        "TotalLineItemDiscountAmount_Base",
+        "TotalTax",
+        "TotalTax_Base",
+        "WillCall",
+        "SLAId",
+        "SLAInvokedId",
+        "OnHoldTime",
+        "LastOnHoldTime",
+        "EntityImageId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "CustomerIdYomiName",
+        "SkipPriceCalculation",
+        "new_hrof",
+        "new_Tozihat",
+        "new_InvoiceType",
+        "new_floea",
+        "new_decmila",
+        "new_multiselect",
+        "new_imgaeId",
+        "new_imgId",
+        "new_wholenumber",
+        "new_Number"
+      ],
+      "column_metadata": {
+        "InvoiceId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "OwnerIdType": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "OwningBusinessUnit": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "EmailAddress": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProcessId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "StageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "TraversedPath": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "DateDelivered": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "DiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "DiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "DiscountPercentage": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "DueDate": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "FreightAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "FreightAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "InvoiceNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        },
+        "IsPriceLocked": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LastBackofficeSubmit": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "OpportunityId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "PaymentTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PriceLevelId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "SalesOrderId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShippingMethodCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "TotalAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "SLAId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SLAInvokedId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OnHoldTime": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "LastOnHoldTime": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "EntityImageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "CustomerIdYomiName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_hrof": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "new_Tozihat": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "new_InvoiceType": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "new_floea": {
+          "data_type": "float",
+          "is_nullable": true
+        },
+        "new_decmila": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "new_multiselect": {
+          "data_type": "varchar",
+          "is_nullable": true
+        },
+        "new_imgaeId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "new_imgId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "new_wholenumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_Number": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
     },
     "contract": {
       "enabled": false,
@@ -79507,6 +80210,2441 @@
       "selected_access_path": null,
       "approved_columns": [],
       "message_fa": "برای قرارداد، منبع واقعی و مسیر خواندن مصوب در کاتالوگ فعلی موجود نیست؛ نام جدول استاندارد فرض نشد و SQL اجرا نشد."
+    },
+    "quote": {
+      "enabled": false,
+      "physical_name": "QuoteBase",
+      "object_type_code": 1084,
+      "description_fa": "پیش‌فاکتور",
+      "aliases_fa": [
+        "پیش‌فاکتور",
+        "پیش فاکتور",
+        "کووت"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "پیش‌فاکتور (QuoteBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "QuoteId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "OwnerId",
+        "OwnerIdType",
+        "OwningBusinessUnit",
+        "VersionNumber",
+        "EmailAddress",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "Name",
+        "ProcessId",
+        "StageId",
+        "TraversedPath",
+        "BillTo_AddressId",
+        "BillTo_City",
+        "BillTo_Composite",
+        "BillTo_ContactName",
+        "BillTo_Country",
+        "BillTo_Fax",
+        "BillTo_Line1",
+        "BillTo_Line2",
+        "BillTo_Line3",
+        "BillTo_Name",
+        "BillTo_PostalCode",
+        "BillTo_StateOrProvince",
+        "BillTo_Telephone",
+        "ClosedOn",
+        "CustomerId",
+        "Description",
+        "DiscountAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "DiscountAmount_Base",
+        "DiscountPercentage",
+        "EffectiveFrom",
+        "EffectiveTo",
+        "ExpiresOn",
+        "FreightAmount",
+        "FreightAmount_Base",
+        "FreightTermsCode",
+        "OpportunityId",
+        "PaymentTermsCode",
+        "PriceLevelId",
+        "PricingErrorCode",
+        "QuoteNumber",
+        "RequestDeliveryBy",
+        "RevisionNumber",
+        "ShippingMethodCode",
+        "ShipTo_AddressId",
+        "ShipTo_City",
+        "ShipTo_Composite",
+        "ShipTo_ContactName",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "StateCode",
+        "StatusCode",
+        "TotalAmount",
+        "TotalAmount_Base",
+        "TotalAmountLessFreight",
+        "TotalAmountLessFreight_Base",
+        "TotalDiscountAmount",
+        "TotalDiscountAmount_Base",
+        "TotalLineItemAmount",
+        "TotalLineItemAmount_Base",
+        "TotalLineItemDiscountAmount",
+        "TotalLineItemDiscountAmount_Base",
+        "TotalTax",
+        "TotalTax_Base",
+        "UniqueDscId",
+        "WillCall",
+        "OnHoldTime",
+        "LastOnHoldTime",
+        "SLAId",
+        "SLAInvokedId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "CustomerIdYomiName",
+        "SkipPriceCalculation",
+        "CampaignId",
+        "new_hrof",
+        "new_InvoiceType",
+        "new_Number"
+      ],
+      "column_metadata": {
+        "QuoteId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "OwnerIdType": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "OwningBusinessUnit": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "EmailAddress": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProcessId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "StageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "TraversedPath": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "BillTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ClosedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "DiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "DiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "DiscountPercentage": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "EffectiveFrom": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "EffectiveTo": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ExpiresOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "FreightAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "FreightAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OpportunityId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "PaymentTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PriceLevelId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "QuoteNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        },
+        "RequestDeliveryBy": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "RevisionNumber": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "ShippingMethodCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "TotalAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "UniqueDscId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "OnHoldTime": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "LastOnHoldTime": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "SLAId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SLAInvokedId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "CustomerIdYomiName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "CampaignId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "new_hrof": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "new_InvoiceType": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "new_Number": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "quotedetail": {
+      "enabled": false,
+      "physical_name": "QuoteDetailBase",
+      "object_type_code": 1085,
+      "description_fa": "اقلام پیش‌فاکتور",
+      "aliases_fa": [
+        "آیتم‌های پیش‌فاکتور",
+        "ردیف پیش‌فاکتور"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "اقلام پیش‌فاکتور (QuoteDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "QuoteDetailId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "VersionNumber",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "BaseAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "BaseAmount_Base",
+        "Description",
+        "ExtendedAmount",
+        "ExtendedAmount_Base",
+        "IsPriceOverridden",
+        "IsProductOverridden",
+        "LineItemNumber",
+        "ManualDiscountAmount",
+        "ManualDiscountAmount_Base",
+        "ParentBundleId",
+        "ProductAssociationId",
+        "ProductTypeCode",
+        "PricePerUnit",
+        "PricePerUnit_Base",
+        "PricingErrorCode",
+        "ProductDescription",
+        "ProductName",
+        "ProductId",
+        "Quantity",
+        "QuoteId",
+        "RequestDeliveryBy",
+        "SalesRepId",
+        "ShipTo_AddressId",
+        "ShipTo_City",
+        "ShipTo_ContactName",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "Tax",
+        "Tax_Base",
+        "UoMId",
+        "VolumeDiscountAmount",
+        "VolumeDiscountAmount_Base",
+        "WillCall",
+        "SequenceNumber",
+        "PropertyConfigurationStatus",
+        "QuoteDetailName",
+        "ParentBundleIdRef",
+        "SkipPriceCalculation",
+        "new_sharh",
+        "ProductNumber"
+      ],
+      "column_metadata": {
+        "QuoteDetailId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "BaseAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "BaseAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ExtendedAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ExtendedAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "IsPriceOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsProductOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LineItemNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ParentBundleId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductAssociationId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductTypeCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "PricePerUnit": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricePerUnit_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ProductDescription": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "Quantity": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuoteId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "RequestDeliveryBy": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "SalesRepId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "Tax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Tax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "UoMId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "SequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PropertyConfigurationStatus": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "QuoteDetailName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ParentBundleIdRef": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_sharh": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "salesorder": {
+      "enabled": false,
+      "physical_name": "SalesOrderBase",
+      "object_type_code": 1088,
+      "description_fa": "سفارش فروش",
+      "aliases_fa": [
+        "سفارش",
+        "سفارش‌ها",
+        "سفارش فروش"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "سفارش فروش (SalesOrderBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "SalesOrderId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "OwnerId",
+        "OwnerIdType",
+        "OwningBusinessUnit",
+        "VersionNumber",
+        "EmailAddress",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "Name",
+        "ProcessId",
+        "StageId",
+        "TraversedPath",
+        "BillTo_AddressId",
+        "BillTo_City",
+        "BillTo_Composite",
+        "BillTo_ContactName",
+        "BillTo_Country",
+        "BillTo_Fax",
+        "BillTo_Line1",
+        "BillTo_Line2",
+        "BillTo_Line3",
+        "BillTo_Name",
+        "BillTo_PostalCode",
+        "BillTo_StateOrProvince",
+        "BillTo_Telephone",
+        "CustomerId",
+        "DateFulfilled",
+        "Description",
+        "DiscountAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "DiscountAmount_Base",
+        "DiscountPercentage",
+        "FreightAmount",
+        "FreightAmount_Base",
+        "FreightTermsCode",
+        "IsPriceLocked",
+        "LastBackofficeSubmit",
+        "OpportunityId",
+        "OrderNumber",
+        "PaymentTermsCode",
+        "PriceLevelId",
+        "PricingErrorCode",
+        "PriorityCode",
+        "QuoteId",
+        "RequestDeliveryBy",
+        "ShippingMethodCode",
+        "ShipTo_AddressId",
+        "ShipTo_City",
+        "ShipTo_Composite",
+        "ShipTo_ContactName",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "StateCode",
+        "StatusCode",
+        "SubmitDate",
+        "SubmitStatus",
+        "SubmitStatusDescription",
+        "TotalAmount",
+        "TotalAmount_Base",
+        "TotalAmountLessFreight",
+        "TotalAmountLessFreight_Base",
+        "TotalDiscountAmount",
+        "TotalDiscountAmount_Base",
+        "TotalLineItemAmount",
+        "TotalLineItemAmount_Base",
+        "TotalLineItemDiscountAmount",
+        "TotalLineItemDiscountAmount_Base",
+        "TotalTax",
+        "TotalTax_Base",
+        "WillCall",
+        "OnHoldTime",
+        "LastOnHoldTime",
+        "SLAId",
+        "SLAInvokedId",
+        "EntityImageId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "CustomerIdYomiName",
+        "SkipPriceCalculation",
+        "CampaignId",
+        "new_InvoiceType",
+        "new_hrof"
+      ],
+      "column_metadata": {
+        "SalesOrderId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "OwnerIdType": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "OwningBusinessUnit": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "EmailAddress": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProcessId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "StageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "TraversedPath": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "BillTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "BillTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "DateFulfilled": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "DiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "DiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "DiscountPercentage": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "FreightAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "FreightAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "IsPriceLocked": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LastBackofficeSubmit": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "OpportunityId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OrderNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        },
+        "PaymentTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PriceLevelId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "QuoteId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "RequestDeliveryBy": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ShippingMethodCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Composite": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "SubmitDate": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "SubmitStatus": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "SubmitStatusDescription": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "TotalAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalAmountLessFreight_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalLineItemDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TotalTax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "OnHoldTime": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "LastOnHoldTime": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "SLAId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SLAInvokedId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "EntityImageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "CustomerIdYomiName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "CampaignId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "new_InvoiceType": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "new_hrof": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "salesorderdetail": {
+      "enabled": false,
+      "physical_name": "SalesOrderDetailBase",
+      "object_type_code": 1089,
+      "description_fa": "اقلام سفارش فروش",
+      "aliases_fa": [
+        "آیتم‌های سفارش",
+        "ردیف سفارش"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "اقلام سفارش فروش (SalesOrderDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "SalesOrderDetailId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "VersionNumber",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "BaseAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "BaseAmount_Base",
+        "Description",
+        "ExtendedAmount",
+        "ExtendedAmount_Base",
+        "IsCopied",
+        "IsPriceOverridden",
+        "IsProductOverridden",
+        "LineItemNumber",
+        "ManualDiscountAmount",
+        "ManualDiscountAmount_Base",
+        "ParentBundleId",
+        "ProductAssociationId",
+        "ProductTypeCode",
+        "PricePerUnit",
+        "PricePerUnit_Base",
+        "PricingErrorCode",
+        "ProductDescription",
+        "ProductName",
+        "ProductId",
+        "Quantity",
+        "QuantityBackordered",
+        "QuantityCancelled",
+        "QuantityShipped",
+        "RequestDeliveryBy",
+        "SalesOrderId",
+        "SalesRepId",
+        "ShipTo_AddressId",
+        "ShipTo_City",
+        "ShipTo_ContactName",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "Tax",
+        "Tax_Base",
+        "UoMId",
+        "VolumeDiscountAmount",
+        "VolumeDiscountAmount_Base",
+        "WillCall",
+        "SequenceNumber",
+        "PropertyConfigurationStatus",
+        "QuoteDetailId",
+        "SalesOrderDetailName",
+        "ParentBundleIdRef",
+        "SkipPriceCalculation",
+        "new_sharh",
+        "ProductNumber"
+      ],
+      "column_metadata": {
+        "SalesOrderDetailId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "BaseAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "BaseAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ExtendedAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ExtendedAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "IsCopied": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsPriceOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsProductOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LineItemNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ParentBundleId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductAssociationId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductTypeCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "PricePerUnit": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricePerUnit_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ProductDescription": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "Quantity": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityBackordered": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityCancelled": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityShipped": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "RequestDeliveryBy": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "SalesOrderId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "SalesRepId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_AddressId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_ContactName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "Tax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Tax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "UoMId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "SequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PropertyConfigurationStatus": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "QuoteDetailId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SalesOrderDetailName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ParentBundleIdRef": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_sharh": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "invoicedetail": {
+      "enabled": false,
+      "physical_name": "InvoiceDetailBase",
+      "object_type_code": 1091,
+      "description_fa": "اقلام فاکتور فروش",
+      "aliases_fa": [
+        "آیتم‌های فاکتور",
+        "ردیف فاکتور"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "اقلام فاکتور فروش (InvoiceDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "InvoiceDetailId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "VersionNumber",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "ActualDeliveryOn",
+        "BaseAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "BaseAmount_Base",
+        "Description",
+        "ExtendedAmount",
+        "ExtendedAmount_Base",
+        "InvoiceId",
+        "IsCopied",
+        "IsPriceOverridden",
+        "IsProductOverridden",
+        "LineItemNumber",
+        "ManualDiscountAmount",
+        "ManualDiscountAmount_Base",
+        "ParentBundleId",
+        "ProductAssociationId",
+        "ProductTypeCode",
+        "PricePerUnit",
+        "PricePerUnit_Base",
+        "PricingErrorCode",
+        "ProductDescription",
+        "ProductName",
+        "ProductId",
+        "Quantity",
+        "QuantityBackordered",
+        "QuantityCancelled",
+        "QuantityShipped",
+        "SalesRepId",
+        "ShippingTrackingNumber",
+        "ShipTo_City",
+        "ShipTo_Country",
+        "ShipTo_Fax",
+        "ShipTo_FreightTermsCode",
+        "ShipTo_Line1",
+        "ShipTo_Line2",
+        "ShipTo_Line3",
+        "ShipTo_Name",
+        "ShipTo_PostalCode",
+        "ShipTo_StateOrProvince",
+        "ShipTo_Telephone",
+        "Tax",
+        "Tax_Base",
+        "UoMId",
+        "VolumeDiscountAmount",
+        "VolumeDiscountAmount_Base",
+        "WillCall",
+        "SequenceNumber",
+        "PropertyConfigurationStatus",
+        "InvoiceDetailName",
+        "SalesOrderDetailId",
+        "ParentBundleIdRef",
+        "SkipPriceCalculation",
+        "new_sharh",
+        "ProductNumber"
+      ],
+      "column_metadata": {
+        "InvoiceDetailId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ActualDeliveryOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "BaseAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "BaseAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ExtendedAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ExtendedAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "InvoiceId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "IsCopied": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsPriceOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsProductOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LineItemNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ParentBundleId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductAssociationId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductTypeCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "PricePerUnit": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricePerUnit_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ProductDescription": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "Quantity": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityBackordered": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityCancelled": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "QuantityShipped": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "SalesRepId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ShippingTrackingNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_City": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Country": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Fax": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_FreightTermsCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ShipTo_Line1": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line2": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Line3": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Name": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_PostalCode": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_StateOrProvince": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ShipTo_Telephone": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "Tax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Tax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "UoMId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "WillCall": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "SequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PropertyConfigurationStatus": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "InvoiceDetailName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "SalesOrderDetailId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ParentBundleIdRef": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_sharh": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "opportunityproduct": {
+      "enabled": false,
+      "physical_name": "OpportunityProductBase",
+      "object_type_code": 1083,
+      "description_fa": "اقلام فرصت فروش",
+      "aliases_fa": [
+        "محصولات فرصت",
+        "ردیف‌های فرصت"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "اقلام فرصت فروش (OpportunityProductBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "OpportunityProductId",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "ModifiedBy",
+        "CreatedOnBehalfBy",
+        "ModifiedOnBehalfBy",
+        "VersionNumber",
+        "ImportSequenceNumber",
+        "OverriddenCreatedOn",
+        "TimeZoneRuleVersionNumber",
+        "UTCConversionTimeZoneCode",
+        "BaseAmount",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "BaseAmount_Base",
+        "Description",
+        "ExtendedAmount",
+        "ExtendedAmount_Base",
+        "IsPriceOverridden",
+        "IsProductOverridden",
+        "LineItemNumber",
+        "ManualDiscountAmount",
+        "ManualDiscountAmount_Base",
+        "OpportunityId",
+        "ParentBundleId",
+        "ProductAssociationId",
+        "ProductTypeCode",
+        "PricePerUnit",
+        "PricePerUnit_Base",
+        "PricingErrorCode",
+        "ProductDescription",
+        "ProductName",
+        "ProductId",
+        "Quantity",
+        "Tax",
+        "Tax_Base",
+        "UoMId",
+        "VolumeDiscountAmount",
+        "VolumeDiscountAmount_Base",
+        "SequenceNumber",
+        "PropertyConfigurationStatus",
+        "EntityImageId",
+        "OpportunityProductName",
+        "ParentBundleIdRef",
+        "SkipPriceCalculation",
+        "new_Sharh"
+      ],
+      "column_metadata": {
+        "OpportunityProductId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "TimeZoneRuleVersionNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "UTCConversionTimeZoneCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "BaseAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "BaseAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ExtendedAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ExtendedAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "IsPriceOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "IsProductOverridden": {
+          "data_type": "bit",
+          "is_nullable": true
+        },
+        "LineItemNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "ManualDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "OpportunityId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "ParentBundleId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductAssociationId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ProductTypeCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "PricePerUnit": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricePerUnit_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "PricingErrorCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ProductDescription": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ProductId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "Quantity": {
+          "data_type": "decimal",
+          "is_nullable": true
+        },
+        "Tax": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "Tax_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "UoMId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "VolumeDiscountAmount_Base": {
+          "data_type": "money",
+          "is_nullable": true
+        },
+        "SequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "PropertyConfigurationStatus": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "EntityImageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "OpportunityProductName": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        },
+        "ParentBundleIdRef": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "SkipPriceCalculation": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "new_Sharh": {
+          "data_type": "nvarchar",
+          "is_nullable": true
+        }
+      }
+    },
+    "product": {
+      "enabled": false,
+      "physical_name": "ProductBase",
+      "object_type_code": 1024,
+      "description_fa": "کاتالوگ محصول",
+      "aliases_fa": [
+        "محصول",
+        "محصولات",
+        "کالا"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "کاتالوگ محصول (ProductBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [],
+      "column_metadata": {}
+    },
+    "transactioncurrency": {
+      "enabled": false,
+      "physical_name": "TransactionCurrencyBase",
+      "object_type_code": 9105,
+      "description_fa": "واحدهای ارزی",
+      "aliases_fa": [
+        "ارز",
+        "واحدهای پولی",
+        "نرخ تسعیر"
+      ],
+      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
+      "message_fa": "واحدهای ارزی (TransactionCurrencyBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
+      "columns": [
+        "CurrencyPrecision",
+        "ModifiedOn",
+        "UniqueDscId",
+        "CreatedBy",
+        "StatusCode",
+        "ModifiedOnBehalfBy",
+        "CreatedOnBehalfBy",
+        "ModifiedBy",
+        "VersionNumber",
+        "ImportSequenceNumber",
+        "TransactionCurrencyId",
+        "ExchangeRate",
+        "CreatedOn",
+        "StateCode",
+        "CurrencyName",
+        "OverriddenCreatedOn",
+        "OrganizationId",
+        "EntityImageId",
+        "ISOCurrencyCode",
+        "CurrencySymbol"
+      ],
+      "column_metadata": {
+        "CurrencyPrecision": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "UniqueDscId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "ModifiedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "CreatedOnBehalfBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ModifiedBy": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "VersionNumber": {
+          "data_type": "timestamp",
+          "is_nullable": true
+        },
+        "ImportSequenceNumber": {
+          "data_type": "int",
+          "is_nullable": true
+        },
+        "TransactionCurrencyId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "ExchangeRate": {
+          "data_type": "decimal",
+          "is_nullable": false
+        },
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false
+        },
+        "CurrencyName": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        },
+        "OverriddenCreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true
+        },
+        "OrganizationId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false
+        },
+        "EntityImageId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true
+        },
+        "ISOCurrencyCode": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        },
+        "CurrencySymbol": {
+          "data_type": "nvarchar",
+          "is_nullable": false
+        }
+      }
     }
   }
 }

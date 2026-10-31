@@ -1,0 +1,16 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 2, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 2, "cases_run": 3, "failures": 0, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+..E
+======================================================================
+ERROR: test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason (__main__.OwnerPublicStreaming.test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_public_streaming.py", line 52, in test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason
+    args,kwargs=client.stream.call_args
+    ^^^^^^^^^^^
+TypeError: cannot unpack non-iterable NoneType object
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.191s
+
+FAILED (errors=1)

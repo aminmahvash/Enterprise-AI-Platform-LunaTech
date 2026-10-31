@@ -1,0 +1,18 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 2, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 1, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+F
+======================================================================
+FAIL: test_json_mode_provider_requirement_is_met_before_internal_read (__main__.LiveRepairs.test_json_mode_provider_requirement_is_met_before_internal_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 18, in test_json_mode_provider_requirement_is_met_before_internal_read
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'query_executed': False, 'request_id': '0fcb29057002', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.235}}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.158s
+
+FAILED (failures=1)

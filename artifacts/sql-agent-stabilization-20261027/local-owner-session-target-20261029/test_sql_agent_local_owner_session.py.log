@@ -1,0 +1,61 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 4, "cases_run": 10, "failures": 0, "errors": 6, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+EEEEEE....
+======================================================================
+ERROR: test_foreign_conversation_is_unavailable_with_valid_session (__main__.SessionApi.test_foreign_conversation_is_unavailable_with_valid_session)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+======================================================================
+ERROR: test_host_origin_forwarded_and_csrf_are_closed (__main__.SessionApi.test_host_origin_forwarded_and_csrf_are_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+======================================================================
+ERROR: test_missing_fake_expired_sessions_precede_all_data (__main__.SessionApi.test_missing_fake_expired_sessions_precede_all_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+======================================================================
+ERROR: test_non_loopback_bind_or_client_rejected (__main__.SessionApi.test_non_loopback_bind_or_client_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+======================================================================
+ERROR: test_profile_files_history_override_and_conversation_guess_rejected (__main__.SessionApi.test_profile_files_history_override_and_conversation_guess_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+======================================================================
+ERROR: test_real_cookie_normal_sse_history_and_logout (__main__.SessionApi.test_real_cookie_normal_sse_history_and_logout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 69, in setUp
+    self.client=TestClient(self.app,base_url=self.origin,client=('127.0.0.1',51000),raise_server_exceptions=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: TestClient.__init__() got an unexpected keyword argument 'client'
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.338s
+
+FAILED (errors=6)

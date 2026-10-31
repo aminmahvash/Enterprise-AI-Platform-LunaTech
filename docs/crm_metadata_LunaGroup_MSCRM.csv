@@ -1,0 +1,1001 @@
+﻿schema_name,object_name,object_kind,name_family,column_id,column_name,data_type,max_length,precision,scale,is_nullable,total_visible_columns,metadata_truncated
+dbo,Account,VIEW,catalog physical name,1,OriginatingLeadIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,2,OriginatingLeadIdYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,3,SLAInvokedIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,4,CreatedByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,5,CreatedByName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,6,DefaultPriceLevelIdName,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,7,CreatedByExternalPartyYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,8,CreatedByExternalPartyName,nvarchar,600,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,9,EntityImage_Timestamp,bigint,8,19,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,10,EntityImage_URL,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,11,EntityImage,image,7000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,12,PrimaryContactIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,13,PrimaryContactIdYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,14,TransactionCurrencyIdName,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,15,ModifiedByExternalPartyName,nvarchar,600,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,16,ModifiedByExternalPartyYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,17,PreferredEquipmentIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,18,ModifiedOnBehalfByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,19,ModifiedOnBehalfByName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,20,PreferredSystemUserIdYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,21,PreferredSystemUserIdName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,22,MasterAccountIdYomiName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,23,MasterAccountIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,24,TerritoryIdName,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,25,SLAName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,26,ParentAccountIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,27,ParentAccountIdYomiName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,28,CreatedOnBehalfByName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,29,CreatedOnBehalfByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,30,PreferredServiceIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,31,ModifiedByName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,32,ModifiedByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,33,Address1_AddressTypeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,34,Address1_City,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,35,Address1_Composite,nvarchar,-1,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,36,Address1_Country,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,37,Address1_County,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,38,Address1_AddressId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,39,Address1_Fax,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,40,Address1_FreightTermsCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,41,Address1_Latitude,float,8,53,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,42,Address1_Line1,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,43,Address1_Line2,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,44,Address1_Line3,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,45,Address1_Longitude,float,8,53,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,46,Address1_Name,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,47,Address1_PostalCode,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,48,Address1_PostOfficeBox,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,49,Address1_PrimaryContactName,nvarchar,300,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,50,Address1_ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,51,Address1_StateOrProvince,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,52,Address1_Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,53,Address1_Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,54,Address1_Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,55,Address1_UPSZone,nvarchar,8,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,56,Address1_UTCOffset,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,57,Address2_AddressTypeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,58,Address2_City,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,59,Address2_Composite,nvarchar,-1,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,60,Address2_Country,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,61,Address2_County,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,62,Address2_AddressId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,63,Address2_Fax,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,64,Address2_FreightTermsCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,65,Address2_Latitude,float,8,53,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,66,Address2_Line1,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,67,Address2_Line2,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,68,Address2_Line3,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,69,Address2_Longitude,float,8,53,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,70,Address2_Name,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,71,Address2_PostalCode,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,72,Address2_PostOfficeBox,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,73,Address2_PrimaryContactName,nvarchar,300,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,74,Address2_ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,75,Address2_StateOrProvince,nvarchar,8000,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,76,Address2_Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,77,Address2_Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,78,Address2_Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,79,Address2_UPSZone,nvarchar,8,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,80,Address2_UTCOffset,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,81,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,Account,VIEW,catalog physical name,82,OwnerIdName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,83,OwnerIdYomiName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,84,OwnerIdDsc,int,4,10,0,False,3245,1
+dbo,Account,VIEW,catalog physical name,85,OwnerIdType,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,86,OwningUser,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,87,OwningTeam,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,88,AccountId,uniqueidentifier,16,0,0,False,3245,1
+dbo,Account,VIEW,catalog physical name,89,AccountCategoryCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,90,CustomerSizeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,91,PreferredContactMethodCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,92,CustomerTypeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,93,AccountRatingCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,94,IndustryCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,95,TerritoryCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,96,AccountClassificationCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,97,BusinessTypeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,98,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,99,TraversedPath,nvarchar,2500,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,100,PaymentTermsCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,101,ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,102,PrimaryContactId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,103,ParticipatesInWorkflow,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,104,Name,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,105,AccountNumber,nvarchar,40,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,106,Revenue,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,107,NumberOfEmployees,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,108,Description,nvarchar,-1,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,109,SIC,nvarchar,40,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,110,OwnershipCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,111,MarketCap,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,112,SharesOutstanding,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,113,TickerSymbol,nvarchar,20,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,114,StockExchange,nvarchar,40,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,115,WebSiteURL,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,116,FtpSiteURL,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,117,EMailAddress1,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,118,EMailAddress2,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,119,EMailAddress3,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,120,DoNotPhone,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,121,DoNotFax,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,122,Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,123,DoNotEMail,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,124,Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,125,Fax,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,126,Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,127,DoNotPostalMail,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,128,DoNotBulkEMail,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,129,DoNotBulkPostalMail,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,130,CreditLimit,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,131,CreditOnHold,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,132,IsPrivate,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,133,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,134,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,135,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,136,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,137,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,138,ParentAccountId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,139,Aging30,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,140,StateCode,int,4,10,0,False,3245,1
+dbo,Account,VIEW,catalog physical name,141,Aging60,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,142,StatusCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,143,Aging90,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,144,PreferredAppointmentDayCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,145,PreferredSystemUserId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,146,PreferredAppointmentTimeCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,147,Merged,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,148,DoNotSendMM,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,149,MasterId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,150,LastUsedInCampaign,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,151,ExchangeRate,decimal,13,23,10,True,3245,1
+dbo,Account,VIEW,catalog physical name,152,UTCConversionTimeZoneCode,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,153,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,154,TimeZoneRuleVersionNumber,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,155,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,156,TransactionCurrencyId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,157,CreditLimit_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,158,Aging30_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,159,Revenue_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,160,Aging90_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,161,MarketCap_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,162,Aging60_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,163,YomiName,nvarchar,320,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,164,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,165,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,166,StageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,167,ProcessId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,168,EntityImageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,169,TimeSpentByMeOnEmailAndMeetings,nvarchar,2500,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,170,CreatedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,171,ModifiedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,172,PrimarySatoriId,nvarchar,400,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,173,PrimaryTwitterId,nvarchar,256,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,174,SLAId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,175,SLAInvokedId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,176,OnHoldTime,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,177,LastOnHoldTime,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,178,FollowEmail,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,179,MarketingOnly,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,180,OriginatingLeadId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,181,DefaultPriceLevelId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,182,PreferredEquipmentId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,183,PreferredServiceId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,184,TerritoryId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,185,OpenDeals,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,186,OpenDeals_Date,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,187,OpenDeals_State,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,188,OpenRevenue,decimal,17,38,10,True,3245,1
+dbo,Account,VIEW,catalog physical name,189,OpenRevenue_Base,decimal,17,38,10,True,3245,1
+dbo,Account,VIEW,catalog physical name,190,OpenRevenue_Date,datetime,8,23,3,True,3245,1
+dbo,Account,VIEW,catalog physical name,191,OpenRevenue_State,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,192,new_Address,nvarchar,-1,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,193,new_Ostan,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,194,new_RasmiName,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,195,new_NationalCode,nvarchar,22,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,196,new_EghtesadCode,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,197,new_SabtNumber,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,198,TeamsFollowed,int,4,10,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,199,new_amniatwhatsappaccountfile,nvarchar,200,0,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,200,new_HaveAccountWhatsapp,bit,1,1,0,True,3245,1
+dbo,Account,VIEW,catalog physical name,201,new_ManHour,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,202,new_manhour_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,203,new_Man_Hour_Network,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,204,new_man_hour_network_Base,money,8,19,4,True,3245,1
+dbo,Account,VIEW,catalog physical name,205,new_Support,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,1,CustomerTypeCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,2,StageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,3,DoNotPhone,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,4,Name,nvarchar,320,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,5,AccountRatingCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,6,DoNotBulkPostalMail,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,7,LastUsedInCampaign,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,8,EMailAddress3,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,9,Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,10,DoNotPostalMail,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,11,CreditOnHold,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,12,AccountClassificationCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,13,Fax,nvarchar,100,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,14,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,15,IsPrivate,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,16,DoNotFax,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,17,FollowEmail,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,18,TransactionCurrencyId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,19,CreditLimit,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,20,SIC,nvarchar,40,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,21,Revenue,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,22,PaymentTermsCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,23,MasterId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,24,DoNotSendMM,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,25,OwnershipCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,26,PreferredContactMethodCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,27,WebSiteURL,nvarchar,400,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,28,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,29,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,30,SLAInvokedId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,31,AccountId,uniqueidentifier,16,0,0,False,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,32,PreferredAppointmentDayCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,33,PreferredAppointmentTimeCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,34,Aging60,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,35,MarketCap,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,36,AccountCategoryCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,37,TimeSpentByMeOnEmailAndMeetings,nvarchar,2500,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,38,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,39,AccountNumber,nvarchar,40,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,40,Aging90,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,41,CreatedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,42,ExchangeRate,decimal,13,23,10,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,43,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,44,SLAId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,45,BusinessTypeCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,46,StatusCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,47,CustomerSizeCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,48,Description,nvarchar,-1,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,49,IndustryCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,50,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,51,TickerSymbol,nvarchar,20,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,52,SharesOutstanding,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,53,Merged,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,54,StockExchange,nvarchar,40,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,55,LastOnHoldTime,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,56,DoNotBulkEMail,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,57,DoNotEMail,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,58,TraversedPath,nvarchar,2500,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,59,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,60,PrimaryTwitterId,nvarchar,256,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,61,OnHoldTime,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,62,FtpSiteURL,nvarchar,400,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,63,Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,64,ProcessId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,65,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,66,StateCode,int,4,10,0,False,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,67,UTCConversionTimeZoneCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,68,NumberOfEmployees,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,69,ParentAccountId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,70,ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,71,TerritoryCode,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,72,EMailAddress2,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,73,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,74,PrimarySatoriId,nvarchar,400,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,75,ModifiedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,76,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,77,PreferredSystemUserId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,78,ParticipatesInWorkflow,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,79,EMailAddress1,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,80,TimeZoneRuleVersionNumber,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,81,MarketingOnly,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,82,Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,83,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,84,Aging30,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,85,EntityImageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,86,PrimaryContactId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,87,OwnerIdType,int,4,10,0,False,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,88,Aging30_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,89,Aging60_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,90,Aging90_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,91,MarketCap_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,92,CreditLimit_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,93,Revenue_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,94,YomiName,nvarchar,320,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,95,OriginatingLeadId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,96,DefaultPriceLevelId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,97,PreferredEquipmentId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,98,PreferredServiceId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,99,TerritoryId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,100,OpenDeals,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,101,OpenDeals_Date,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,102,OpenDeals_State,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,103,OpenRevenue,decimal,17,38,10,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,104,OpenRevenue_Base,decimal,17,38,10,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,105,OpenRevenue_Date,datetime,8,23,3,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,106,OpenRevenue_State,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,107,new_Address,nvarchar,-1,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,108,new_Ostan,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,109,new_RasmiName,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,110,new_NationalCode,nvarchar,22,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,111,new_EghtesadCode,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,112,new_SabtNumber,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,113,TeamsFollowed,int,4,10,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,114,new_amniatwhatsappaccountfile,nvarchar,200,0,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,115,new_HaveAccountWhatsapp,bit,1,1,0,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,116,new_ManHour,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,117,new_manhour_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,120,new_Man_Hour_Network,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,121,new_man_hour_network_Base,money,8,19,4,True,3245,1
+dbo,AccountBase,USER_TABLE,Base candidate,122,new_Support,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,1,ActivityId,uniqueidentifier,16,0,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,2,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,3,PostURL,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,4,PostedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,5,SentimentValue,float,8,53,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,6,PostAuthor,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,7,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,8,PostAuthorAccount,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,9,PostMessageType,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,10,SocialAdditionalParams,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,11,PostToProfileId,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,12,SocialActivityDirectionCode,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,13,InResponseTo,nvarchar,320,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,14,PostFromProfileId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,15,ThreadId,nvarchar,320,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,16,PostId,nvarchar,320,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,17,PostAuthorType,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,18,PostAuthorAccountName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,19,PostAuthorAccountType,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,20,PostAuthorName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,21,PostAuthorYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,22,PostAuthorAccountYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,23,TaskCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,24,TaskSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,25,TaskOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,26,TaskSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,27,TaskImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,28,CrmTaskAssignedUniqueId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,29,PercentComplete,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,30,RecApptMstrOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,31,RecApptMstrGlobalObjectId,nvarchar,600,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,32,LastExpandedInstanceDate,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,33,GroupId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,34,NextExpansionInstanceDate,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,35,RecApptMstrLocation,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,36,ExpansionStateCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,37,SeriesStatus,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,38,DeletedExceptionsList,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,39,RecApptMstrIsAllDayEvent,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,40,RecApptMstrOutlookOwnerApptId,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,41,RecApptMstrSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,42,RecApptMstrCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,43,RecApptMstrSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,44,RecApptMstrImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,45,LetterDirectionCode,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,46,LetterSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,47,LetterCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,48,LetterImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,49,Address,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,50,LetterSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,51,LetterOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,52,PhoneSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,53,PhoneSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,54,PhoneOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,55,PhoneNumber,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,56,PhoneImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,57,PhoneCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,58,PhoneDirectionCode,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,59,EmailReminderText,nvarchar,2500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,60,EmailImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,61,ReminderActionCardId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,62,EmailReminderExpiryTime,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,63,LinksClickedCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,64,EmailAttachmentCount,int,4,10,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,65,ReplyCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,66,SubmittedBy,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,67,MimeType,nvarchar,512,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,68,ToRecipients,nvarchar,1000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,69,Compressed,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,70,ConversationIndex,nvarchar,4096,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,71,EmailOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,72,AttachmentOpenCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,73,LastOpenedTime,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,74,IsEmailFollowed,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,75,EmailCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,76,EmailSender,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,77,InReplyTo,nvarchar,640,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,78,MessageIdDupCheck,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,79,FollowEmailUserPreference,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,80,MessageId,nvarchar,640,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,81,EmailSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,82,TrackingToken,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,83,Notifications,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,84,DeliveryReceiptRequested,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,85,EmailReminderStatus,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,86,IsEmailReminderSet,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,87,OpenCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,88,ConversationTrackingId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,89,SendersAccount,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,90,CorrelationMethod,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,91,EmailTrackingId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,92,EmailDirectionCode,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,93,IsUnsafe,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,94,BaseConversationIndexHash,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,95,DeliveryAttempts,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,96,ReadReceiptRequested,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,97,TemplateId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,98,Sender,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,99,ParentActivityId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,100,EmailReminderType,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,101,DelayedEmailSendTime,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,102,EmailSenderObjectTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,103,EmailSenderName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,104,SendersAccountName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,105,SendersAccountObjectTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,106,EmailSenderYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,107,SendersAccountYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,108,FaxNumber,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,109,FaxImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,110,FaxSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,111,Tsid,nvarchar,40,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,112,FaxOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,113,CoverPageName,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,114,NumberOfPages,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,115,FaxCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,116,FaxDirectionCode,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,117,FaxSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,118,BillingCode,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,119,OriginalStartDate,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,120,ApptOutlookOwnerApptId,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,121,ModifiedFieldsMask,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,122,ApptGlobalObjectId,nvarchar,600,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,123,ApptLocation,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,124,AttachmentErrors,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,125,ApptImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,126,ApptOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,127,ApptIsAllDayEvent,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,128,ApptSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,129,ApptSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,130,ApptCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,131,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,132,IsBilled,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,133,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,134,ActualEnd,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,135,ScheduledDurationMinutes,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,136,ExchangeWebLink,nvarchar,2500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,137,SentOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,138,ActualStart,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,139,SenderMailboxId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,140,Description,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,141,StateCode,int,4,10,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,142,ScheduledStart,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,143,ActivityTypeCode,int,4,10,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,144,TransactionCurrencyId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,145,OnHoldTime,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,146,IsMapiPrivate,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,147,Community,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,148,ExchangeItemId,nvarchar,400,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,149,DeliveryLastAttemptedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,150,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,151,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,152,Subject,nvarchar,800,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,153,LeftVoiceMail,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,154,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,155,StageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,156,SeriesId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,157,LastOnHoldTime,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,158,RegardingObjectId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,159,ActivityAdditionalParams,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,160,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,161,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,162,DeliveryPriorityCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,163,SLAInvokedId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,164,SLAId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,165,SortDate,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,166,ScheduledEnd,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,167,StatusCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,168,InstanceTypeCode,int,4,10,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,169,TimeZoneRuleVersionNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,170,PostponeActivityProcessingUntil,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,171,UTCConversionTimeZoneCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,172,ExchangeRate,decimal,13,23,10,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,173,IsRegularActivity,bit,1,1,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,174,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,175,ProcessId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,176,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,177,IsWorkflowCreated,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,178,TraversedPath,nvarchar,2500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,179,ActualDurationMinutes,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,180,PriorityCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,181,RegardingObjectIdYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,182,RegardingObjectTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,183,RegardingObjectIdName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,184,OwnerIdType,int,4,10,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,185,RecApptIsUnsafe,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,186,IsDraft,bit,1,1,0,False,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,187,ApptIsUnsafe,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,188,ImportSequenceNumber_4406,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,189,OverriddenCreatedOn_4406,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,190,BulkOperationNumber,nvarchar,64,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,191,CreatedRecordTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,192,ErrorNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,193,FailureCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,194,OperationTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,195,WorkflowInfo,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,196,Parameters,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,197,SuccessCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,198,TargetedRecordTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,199,TargetMembersCount,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,200,CampActImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,201,CampActOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,202,ActualCost,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,203,ActualCost_Base,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,204,BudgetedCost,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,205,BudgetedCost_Base,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,206,CampActCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,207,CampActChannelTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,208,DoNotSendOnOptOut,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,209,ExcludeIfContactedInXDays,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,210,IgnoreInactiveListMembers,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,211,CampActSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,212,TypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,213,CampResImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,214,CampResOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,215,CampResCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,216,CampResChannelTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,217,CompanyName,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,218,EMailAddress,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,219,Fax,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,220,FirstName,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,221,LastName,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,222,OriginatingActivityId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,223,PromotionCodeName,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,224,ReceivedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,225,ResponseCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,226,CampResSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,227,Telephone,nvarchar,100,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,228,YomiCompanyName,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,229,YomiFirstName,nvarchar,300,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,230,YomiLastName,nvarchar,300,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,231,OriginatingActivityIdTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,232,OriginatingActivityIdYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,233,ServiceId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,234,IncResImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,235,IncResOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,236,IncResCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,237,IncResSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,238,TimeSpent,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,239,CreatedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,240,ModifiedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,241,SvcApptImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,242,SvcApptOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,243,SvcApptCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,244,SvcApptIsAllDayEvent,bit,1,1,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,245,SvcApptLocation,nvarchar,1000,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,246,SiteId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,247,SvcApptSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,248,SvcApptSubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,249,OppCloseImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,250,OppCloseOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,251,ActualRevenue,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,252,ActualRevenue_Base,money,8,19,4,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,253,OppCloseCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,254,CompetitorId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,255,OppCloseSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,256,OrdCloseImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,257,OrdCloseOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,258,OrdCloseCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,259,OrderNumber,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,260,OrdCloseRevision,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,261,OrdCloseSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,262,QteCloseImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,263,QteCloseOverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,264,QteCloseCategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,265,QuoteNumber,nvarchar,200,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,266,QteCloseRevision,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,267,QteCloseSubcategory,nvarchar,500,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,268,ImportSequenceNumber_10011,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,269,OverriddenCreatedOn_10011,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,270,ReservedForInternalUse,nvarchar,-1,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,271,CorrelatedActivityId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,272,TotalTimeSpent,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,273,ResolutionTypeCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,274,OpportunityStatusCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,275,OpportunityStateCode,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,276,ImportSequenceNumber_10119,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,277,OverriddenCreatedOn_10119,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,278,ImportSequenceNumber_10121,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,279,OverriddenCreatedOn_10121,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,282,ImportSequenceNumber_10816,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,283,OverriddenCreatedOn_10816,datetime,8,23,3,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,284,ImportSequenceNumber_10835,int,4,10,0,True,3245,1
+dbo,ActivityPointerBase,USER_TABLE,Base candidate,285,OverriddenCreatedOn_10835,datetime,8,23,3,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,1,ObjectTypeCode,int,4,10,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,2,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,3,AnnotationId,uniqueidentifier,16,0,0,False,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,4,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,5,NoteText,nvarchar,-1,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,6,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,7,Subject,nvarchar,1000,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,8,MimeType,nvarchar,512,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,9,ObjectId,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,10,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,11,IsPrivate,bit,1,1,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,12,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,13,LangId,nvarchar,4,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,14,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,15,IsDocument,bit,1,1,0,False,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,16,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,17,StepId,nvarchar,64,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,18,FileSize,int,4,10,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,19,DocumentBody,varchar,-1,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,20,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,21,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,22,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,23,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,24,FileName,nvarchar,510,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,25,OwnerIdType,int,4,10,0,False,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,26,StoragePointer,nvarchar,10,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,27,FilePointer,nvarchar,510,0,0,True,3245,1
+dbo,AnnotationBase,USER_TABLE,Base candidate,28,Prefix,nvarchar,10,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,1,ModifiedByExternalPartyYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,2,ModifiedByExternalPartyName,nvarchar,600,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,3,PreferredSystemUserIdName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,4,PreferredSystemUserIdYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,5,CreatedByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,6,CreatedByName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,7,TransactionCurrencyIdName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,8,CreatedByExternalPartyYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,9,CreatedByExternalPartyName,nvarchar,600,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,10,ModifiedByName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,11,ModifiedByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,12,OriginatingLeadIdYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,13,OriginatingLeadIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,14,ModifiedOnBehalfByName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,15,ModifiedOnBehalfByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,16,MasterContactIdYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,17,MasterContactIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,18,CreatedOnBehalfByName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,19,CreatedOnBehalfByYomiName,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,20,parent_contactidName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,21,parent_contactidYomiName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,22,SLAInvokedIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,23,EntityImage_URL,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,24,EntityImage_Timestamp,bigint,8,19,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,25,EntityImage,image,7000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,26,PreferredServiceIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,27,DefaultPriceLevelIdName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,28,PreferredEquipmentIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,29,SLAName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,30,Address1_AddressTypeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,31,Address1_City,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,32,Address1_Composite,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,33,Address1_Country,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,34,Address1_County,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,35,Address1_AddressId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,36,Address1_Fax,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,37,Address1_FreightTermsCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,38,Address1_Latitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,39,Address1_Line1,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,40,Address1_Line2,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,41,Address1_Line3,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,42,Address1_Longitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,43,Address1_Name,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,44,Address1_PostalCode,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,45,Address1_PostOfficeBox,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,46,Address1_PrimaryContactName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,47,Address1_ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,48,Address1_StateOrProvince,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,49,Address1_Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,50,Address1_Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,51,Address1_Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,52,Address1_UPSZone,nvarchar,8,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,53,Address1_UTCOffset,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,54,Address2_AddressTypeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,55,Address2_City,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,56,Address2_Composite,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,57,Address2_Country,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,58,Address2_County,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,59,Address2_AddressId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,60,Address2_Fax,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,61,Address2_FreightTermsCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,62,Address2_Latitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,63,Address2_Line1,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,64,Address2_Line2,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,65,Address2_Line3,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,66,Address2_Longitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,67,Address2_Name,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,68,Address2_PostalCode,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,69,Address2_PostOfficeBox,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,70,Address2_PrimaryContactName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,71,Address2_ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,72,Address2_StateOrProvince,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,73,Address2_Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,74,Address2_Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,75,Address2_Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,76,Address2_UPSZone,nvarchar,8,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,77,Address2_UTCOffset,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,78,Address3_AddressTypeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,79,Address3_City,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,80,Address3_Composite,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,81,Address3_Country,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,82,Address3_County,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,83,Address3_AddressId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,84,Address3_Fax,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,85,Address3_FreightTermsCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,86,Address3_Latitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,87,Address3_Line1,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,88,Address3_Line2,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,89,Address3_Line3,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,90,Address3_Longitude,float,8,53,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,91,Address3_Name,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,92,Address3_PostalCode,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,93,Address3_PostOfficeBox,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,94,Address3_PrimaryContactName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,95,Address3_ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,96,Address3_StateOrProvince,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,97,Address3_Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,98,Address3_Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,99,Address3_Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,100,Address3_UPSZone,nvarchar,8,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,101,Address3_UTCOffset,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,102,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,Contact,VIEW,catalog physical name,103,OwnerIdName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,104,OwnerIdYomiName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,105,OwnerIdDsc,int,4,10,0,False,3245,1
+dbo,Contact,VIEW,catalog physical name,106,OwnerIdType,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,107,OwningUser,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,108,OwningTeam,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,109,AccountId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,110,AccountIdName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,111,AccountIdYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,112,ParentContactId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,113,ParentContactIdName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,114,ParentContactIdYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,115,ContactId,uniqueidentifier,16,0,0,False,3245,1
+dbo,Contact,VIEW,catalog physical name,116,CustomerSizeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,117,CustomerTypeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,118,PreferredContactMethodCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,119,LeadSourceCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,120,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,121,PaymentTermsCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,122,ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,123,ParticipatesInWorkflow,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,124,IsBackofficeCustomer,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,125,Salutation,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,126,JobTitle,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,127,FirstName,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,128,Department,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,129,NickName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,130,MiddleName,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,131,LastName,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,132,Suffix,nvarchar,20,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,133,YomiFirstName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,134,FullName,nvarchar,320,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,135,YomiMiddleName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,136,YomiLastName,nvarchar,300,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,137,Anniversary,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,138,BirthDate,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,139,GovernmentId,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,140,YomiFullName,nvarchar,900,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,141,Description,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,142,EmployeeId,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,143,GenderCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,144,AnnualIncome,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,145,HasChildrenCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,146,EducationCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,147,WebSiteUrl,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,148,FamilyStatusCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,149,FtpSiteUrl,nvarchar,400,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,150,EMailAddress1,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,151,SpousesName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,152,AssistantName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,153,EMailAddress2,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,154,AssistantPhone,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,155,EMailAddress3,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,156,DoNotPhone,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,157,ManagerName,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,158,ManagerPhone,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,159,DoNotFax,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,160,DoNotEMail,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,161,DoNotPostalMail,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,162,DoNotBulkEMail,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,163,DoNotBulkPostalMail,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,164,AccountRoleCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,165,TerritoryCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,166,IsPrivate,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,167,CreditLimit,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,168,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,169,CreditOnHold,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,170,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,171,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,172,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,173,NumberOfChildren,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,174,ChildrensNames,nvarchar,510,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,175,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,176,MobilePhone,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,177,Pager,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,178,Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,179,Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,180,Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,181,Fax,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,182,Aging30,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,183,StateCode,int,4,10,0,False,3245,1
+dbo,Contact,VIEW,catalog physical name,184,Aging60,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,185,StatusCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,186,Aging90,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,187,PreferredSystemUserId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,188,MasterId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,189,PreferredAppointmentDayCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,190,PreferredAppointmentTimeCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,191,DoNotSendMM,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,192,ParentCustomerId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,193,Merged,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,194,ExternalUserIdentifier,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,195,SubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,196,LastUsedInCampaign,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,197,ParentCustomerIdName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,198,ParentCustomerIdType,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,199,TransactionCurrencyId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,200,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,201,ExchangeRate,decimal,13,23,10,True,3245,1
+dbo,Contact,VIEW,catalog physical name,202,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,203,TimeZoneRuleVersionNumber,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,204,UTCConversionTimeZoneCode,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,205,AnnualIncome_Base,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,206,CreditLimit_Base,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,207,Aging60_Base,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,208,Aging90_Base,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,209,Aging30_Base,money,8,19,4,True,3245,1
+dbo,Contact,VIEW,catalog physical name,210,ParentCustomerIdYomiName,nvarchar,8000,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,211,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,212,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,213,IsAutoCreate,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,214,StageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,215,ProcessId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,216,EntityImageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,217,TraversedPath,nvarchar,2500,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,218,SLAId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,219,SLAInvokedId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,220,OnHoldTime,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,221,LastOnHoldTime,datetime,8,23,3,True,3245,1
+dbo,Contact,VIEW,catalog physical name,222,FollowEmail,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,223,TimeSpentByMeOnEmailAndMeetings,nvarchar,2500,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,224,Business2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,225,Callback,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,226,Company,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,227,Home2,nvarchar,100,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,228,CreatedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,229,ModifiedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,230,MarketingOnly,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,231,OriginatingLeadId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,232,DefaultPriceLevelId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,233,PreferredEquipmentId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,234,PreferredServiceId,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,235,msdyn_gdproptout,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,236,new_Address,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,237,new_Ostan,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,238,new_ContactCode,nvarchar,40,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,239,new_Khatab,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,240,TeamsFollowed,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,241,BusinessCard,nvarchar,-1,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,242,BusinessCardAttributes,nvarchar,512,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,243,msdyn_orgchangestatus,int,4,10,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,244,parent_contactid,uniqueidentifier,16,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,245,new_amniatwhatsappaccountfile,nvarchar,200,0,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,246,new_HaveAccountWhatsapp,bit,1,1,0,True,3245,1
+dbo,Contact,VIEW,catalog physical name,247,new_userId,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,1,EmployeeId,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,2,AnnualIncome,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,3,GenderCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,4,ContactId,uniqueidentifier,16,0,0,False,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,5,ModifiedOn,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,6,DoNotFax,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,7,OwnerId,uniqueidentifier,16,0,0,False,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,8,ProcessId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,9,PreferredAppointmentDayCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,10,CreditLimit,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,11,ShippingMethodCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,12,ChildrensNames,nvarchar,510,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,13,DoNotEMail,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,14,Business2,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,15,EducationCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,16,SLAId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,17,EMailAddress2,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,18,TimeSpentByMeOnEmailAndMeetings,nvarchar,2500,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,19,CreatedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,20,DoNotBulkEMail,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,21,SLAInvokedId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,22,EntityImageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,23,PaymentTermsCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,24,ImportSequenceNumber,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,25,PreferredContactMethodCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,26,StatusCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,27,MarketingOnly,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,28,TraversedPath,nvarchar,2500,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,29,Pager,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,30,JobTitle,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,31,StateCode,int,4,10,0,False,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,32,TransactionCurrencyId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,33,OwningBusinessUnit,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,34,MobilePhone,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,35,Salutation,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,36,CreatedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,37,Description,nvarchar,-1,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,38,ModifiedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,39,TimeZoneRuleVersionNumber,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,40,GovernmentId,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,41,WebSiteUrl,nvarchar,400,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,42,ExternalUserIdentifier,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,43,PreferredAppointmentTimeCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,44,FamilyStatusCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,45,CreatedOn,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,46,DoNotPostalMail,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,47,Telephone1,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,48,Aging60,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,49,ModifiedByExternalParty,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,50,Fax,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,51,HasChildrenCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,52,IsAutoCreate,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,53,CustomerSizeCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,54,DoNotPhone,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,55,AssistantPhone,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,56,Home2,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,57,LastUsedInCampaign,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,58,Telephone3,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,59,Suffix,nvarchar,20,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,60,CreatedBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,61,Department,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,62,AssistantName,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,63,BirthDate,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,64,EMailAddress1,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,65,TerritoryCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,66,LastName,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,67,SpousesName,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,68,CreditOnHold,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,69,DoNotSendMM,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,70,Aging30,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,71,OverriddenCreatedOn,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,72,FirstName,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,73,PreferredSystemUserId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,74,UTCConversionTimeZoneCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,75,LastOnHoldTime,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,76,ExchangeRate,decimal,13,23,10,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,77,NumberOfChildren,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,78,DoNotBulkPostalMail,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,79,Aging90,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,80,FollowEmail,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,81,EMailAddress3,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,82,MasterId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,83,Callback,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,84,IsBackofficeCustomer,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,85,Merged,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,86,VersionNumber,timestamp,8,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,87,Anniversary,datetime,8,23,3,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,88,FullName,nvarchar,320,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,89,FtpSiteUrl,nvarchar,400,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,90,Company,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,91,AccountRoleCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,92,MiddleName,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,93,SubscriptionId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,94,Telephone2,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,95,ModifiedOnBehalfBy,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,96,ParentCustomerId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,97,IsPrivate,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,98,NickName,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,99,CustomerTypeCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,100,OnHoldTime,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,101,ManagerPhone,nvarchar,100,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,102,StageId,uniqueidentifier,16,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,103,ParticipatesInWorkflow,bit,1,1,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,104,LeadSourceCode,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,105,ManagerName,nvarchar,200,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,106,ParentCustomerIdType,int,4,10,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,107,ParentCustomerIdName,nvarchar,8000,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,108,OwnerIdType,int,4,10,0,False,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,109,Aging30_Base,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,110,CreditLimit_Base,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,111,Aging60_Base,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,112,Aging90_Base,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,113,AnnualIncome_Base,money,8,19,4,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,114,YomiFullName,nvarchar,900,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,115,YomiMiddleName,nvarchar,300,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,116,YomiFirstName,nvarchar,300,0,0,True,3245,1
+dbo,ContactBase,USER_TABLE,Base candidate,117,ParentCustomerIdYomiName,nvarchar,8000,0,0,True,3245,1

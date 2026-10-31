@@ -1,0 +1,11 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 5, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 16, "subtest_failures": 0, "subtest_errors": 0}
+
+..[SQL] resource cleanup failed
+[SQL] resource cleanup failed
+[SQL] resource cleanup failed
+[SQL] resource cleanup failed
+...
+----------------------------------------------------------------------
+Ran 5 tests in 0.291s
+
+OK

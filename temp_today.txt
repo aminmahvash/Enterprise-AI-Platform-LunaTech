@@ -1,0 +1,3 @@
+        if "امروز" in q or "today" in q.lower():
+            return date.today()
+            return date.today() - timedelta(days=1)

@@ -1,0 +1,39 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 136, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 16, "cases_run": 16, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_bare_names_and_honorifics_clarify_role_without_sql (__main__.CustomerCountContract.test_bare_names_and_honorifics_clarify_role_without_sql) ... ok
+test_db_failures_normal_and_sse_are_not_successful_zero (__main__.CustomerCountContract.test_db_failures_normal_and_sse_are_not_successful_zero) ... ok
+test_duplicate_and_missing_names_are_not_counts_or_zero (__main__.CustomerCountContract.test_duplicate_and_missing_names_are_not_counts_or_zero) ... ok
+test_explicit_owner_or_my_scope_never_becomes_customer_or_total (__main__.CustomerCountContract.test_explicit_owner_or_my_scope_never_becomes_customer_or_total) ... ok
+test_extra_customer_filter_is_not_dropped (__main__.CustomerCountContract.test_extra_customer_filter_is_not_dropped) ... ok
+test_lookup_input_is_bound_even_when_it_contains_sql_punctuation (__main__.CustomerCountContract.test_lookup_input_is_bound_even_when_it_contains_sql_punctuation) ... ok
+test_malformed_customer_count_never_becomes_successful_zero (__main__.CustomerCountContract.test_malformed_customer_count_never_becomes_successful_zero) ... ok
+test_missing_name_and_insufficient_lookup_bound_stop_without_sql (__main__.CustomerCountContract.test_missing_name_and_insufficient_lookup_bound_stop_without_sql) ... ok
+test_nullable_count_id_is_not_assumed_safe (__main__.CustomerCountContract.test_nullable_count_id_is_not_assumed_safe) ... ok
+test_production_relationships_block_before_any_lookup (__main__.CustomerCountContract.test_production_relationships_block_before_any_lookup) ... ok
+test_unique_customer_count_is_bound_and_keeps_customer_type (__main__.CustomerCountContract.test_unique_customer_count_is_bound_and_keeps_customer_type) ... ok
+test_unique_customer_with_no_tickets_is_valid_zero (__main__.CustomerCountContract.test_unique_customer_with_no_tickets_is_valid_zero) ... ok
+test_combined_count_latest_cannot_omit_the_count (__main__.GeneratedCountContract.test_combined_count_latest_cannot_omit_the_count) ... [SQL_AGENT] validator_rejected request_id=82f6c3ea5098 qlen=25 sql_len=67
+[SQL_AGENT] validator_rejected request_id=4a4730a84ed7 qlen=25 sql_len=67
+ok
+test_count_list_and_unapproved_join_reject_before_executor_with_safe_code (__main__.GeneratedCountContract.test_count_list_and_unapproved_join_reject_before_executor_with_safe_code) ... [SQL_AGENT] validator_rejected request_id=622b1bf74c42 qlen=28 sql_len=36
+[SQL_AGENT] validator_rejected request_id=e21e3f5daa47 qlen=28 sql_len=52
+[SQL_AGENT_VALIDATOR] rejected sql_len=55 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=fbdcaa8ea894 qlen=28 sql_len=55
+[SQL_AGENT_VALIDATOR] rejected sql_len=87 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=f2bd68d74931 qlen=28 sql_len=87
+[SQL_AGENT] validator_rejected request_id=8e96fce1448c qlen=28 sql_len=36
+[SQL_AGENT] validator_rejected request_id=d67cddf20d26 qlen=28 sql_len=52
+[SQL_AGENT_VALIDATOR] rejected sql_len=55 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=cd09f3ed9a68 qlen=28 sql_len=55
+[SQL_AGENT_VALIDATOR] rejected sql_len=87 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=326269b7ebba qlen=28 sql_len=87
+ok
+test_list_in_repair_never_reaches_executor (__main__.GeneratedCountContract.test_list_in_repair_never_reaches_executor) ... [SQL_AGENT] validator_rejected request_id=4c7c7c84b616 qlen=16 sql_len=36
+[SQL_AGENT] validator_rejected request_id=3c2796581491 qlen=16 sql_len=36
+ok
+test_valid_generated_count_still_succeeds (__main__.GeneratedCountContract.test_valid_generated_count_still_succeeds) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 3.814s
+
+OK

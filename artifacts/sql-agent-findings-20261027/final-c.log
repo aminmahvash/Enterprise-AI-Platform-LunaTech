@@ -1,0 +1,17 @@
+.[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=836cbbf13485 qlen=29 sql_len=69
+[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=9d14f6de37b4 qlen=29 sql_len=69
+.[SQL_AGENT] validator_rejected request_id=d69bf39b147a qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=81e89f52005a qlen=20 sql_len=67
+..[SQL_AGENT] validator_rejected request_id=f5544d21746a qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=4f5ce335f1dc qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=f06a4ab2eb95 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=ff89a7b45588 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=e41502a81f50 qlen=20 sql_len=60
+[SQL_AGENT] validator_rejected request_id=6e07d1817b20 qlen=20 sql_len=60
+..
+----------------------------------------------------------------------
+Ran 6 tests in 1.369s
+
+OK

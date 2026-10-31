@@ -1,0 +1,14 @@
+{
+  "head": "79b8e4289f4b11edc8f540c0172903920fb923c2",
+  "branch": "feature/crm-user-panel",
+  "prior_files_checked": 55,
+  "unrelated_changed": [],
+  "handoff_original_prefix_preserved": true,
+  "initial_index_count": 0,
+  "final_index_count": 0,
+  "remaining_tracked_changes": [
+    "NOTES_phase3.md",
+    "resolve_output.txt",
+    "routing_output.txt"
+  ]
+}

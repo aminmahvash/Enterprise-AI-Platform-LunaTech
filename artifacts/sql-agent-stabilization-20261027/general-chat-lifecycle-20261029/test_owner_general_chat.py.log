@@ -1,0 +1,33 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 102, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 11, "cases_run": 12, "failures": 0, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 36, "subtest_failures": 0, "subtest_errors": 0}
+
+..[SQL] Could not enumerate ODBC drivers: module 'pyodbc' has no attribute 'drivers'
+E.[HISTORY] write_failed request_id=e7881bb3317d error_type=RuntimeError
+[HISTORY] write_failed request_id=79d269e4cfba error_type=RuntimeError
+........
+======================================================================
+ERROR: test_expired_sql_launcher_builds_general_session_without_connect_or_renewal (__main__.GeneralChat.test_expired_sql_launcher_builds_general_session_without_connect_or_renewal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 225, in test_expired_sql_launcher_builds_general_session_without_connect_or_renewal
+    app=runtime.build_runtime(18002)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 156, in build_runtime
+    sql=OwnerReadOnlyClient(settings,expiry)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 20, in __init__
+    super().__init__(settings)
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 103, in __init__
+    self._driver = driver or self._resolve_driver()
+                             ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 117, in _resolve_driver
+    installed = _detected_odbc_drivers()
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 57, in _detected_odbc_drivers
+    return frozenset(pyodbc.drivers())
+                     ^^^^^^^^^^^^^^
+AttributeError: module 'pyodbc' has no attribute 'drivers'
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.937s
+
+FAILED (errors=1)

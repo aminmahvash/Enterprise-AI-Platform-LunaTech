@@ -1,0 +1,18 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 18, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 15, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 5, "subtest_failures": 0, "subtest_errors": 0}
+
+.F[SQL_AGENT] generation_unparsable request_id=dc45fb6e5162 stage=generate outcome=parse_failure raw_chars=24
+.[SQL_AGENT] validator_rejected request_id=1cf002768ad3 qlen=36 sql_len=24
+.Catalog metadata resource cleanup failed
+...........
+======================================================================
+FAIL: test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf (__main__.SemanticAdmin.test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_semantic_catalog_admin.py", line 121, in test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf
+    self.assertEqual(client.get('/api/catalog/metadata/entities').status_code,409)
+AssertionError: 403 != 409
+
+----------------------------------------------------------------------
+Ran 15 tests in 2.678s
+
+FAILED (failures=1)

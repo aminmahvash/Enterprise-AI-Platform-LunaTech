@@ -1,0 +1,38 @@
+PASS: [A & B] COUNT_BIG([IncidentId]) shape, total_count alias, and count value verified.
+PASS: [C] Date range filter and parameters preserved.
+PASS: [D] Missing incident_id mapping raises ValueError before DB call.
+PASS: [E] Database error raises exception and is not converted to 0.
+PASS: [F] Legitimate count of 0 returns valid answer with query_executed=True.
+PASS: [G] CatalogIncidentSqlService sends COUNT_BIG([IncidentId]) to mock executor; not chat/live DB.
+PASS: [H] 'تعداد تیکتهای باز' is correctly excluded from the unfiltered count template.
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 17, "cases_run": 17, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 74, "subtest_failures": 0, "subtest_errors": 0}
+
+unittest.case.FunctionTestCase (test_part_a_and_b_count_big_shape_and_alias)
+\u0627\u0644\u0641 & \u0628: SQL uses COUNT_BIG([IncidentId]) AS [total_count] and preserves alias & count. ... ok
+unittest.case.FunctionTestCase (test_part_c_date_filter_and_params)
+\u062c: Date range filter and parameter ordering are preserved. ... ok
+unittest.case.FunctionTestCase (test_part_d_missing_incident_id_fails_before_db)
+\u062f: Missing incident_id mapping raises ValueError BEFORE database execution. ... ok
+unittest.case.FunctionTestCase (test_part_e_db_error_does_not_convert_to_zero)
+\u0647\u0640: DB error (permission/timeout) raises exception, NEVER converts to 0 or success. ... ok
+unittest.case.FunctionTestCase (test_part_f_legitimate_zero_count)
+\u0648: Legitimate count of 0 is returned as valid 0 with query_executed=True. ... ok
+unittest.case.FunctionTestCase (test_part_z_catalog_service_mock_pipeline)
+\u0632: Service SQL reaches a mock executor; this is not a chat/DB test. ... ok
+unittest.case.FunctionTestCase (test_part_h_open_tickets_does_not_route_to_unfiltered_template)
+\u062d: '\u062a\u0639\u062f\u0627\u062f \u062a\u06cc\u06a9\u062a\u0647\u0627\u06cc \u0628\u0627\u0632' does NOT match the unfiltered prepared count template. ... ok
+test_client_integer_coercion_preserves_bigint (__main__.CountResultContract.test_client_integer_coercion_preserves_bigint) ... ok
+test_executor_ok_false_is_not_zero (__main__.CountResultContract.test_executor_ok_false_is_not_zero) ... ok
+test_invalid_count_values_both_paths (__main__.CountResultContract.test_invalid_count_values_both_paths) ... ok
+test_invalid_payload_both_paths (__main__.CountResultContract.test_invalid_payload_both_paths) ... ok
+test_invalid_rows_both_paths (__main__.CountResultContract.test_invalid_rows_both_paths) ... ok
+test_missing_id_both_paths_stops_before_execution (__main__.CountResultContract.test_missing_id_both_paths_stops_before_execution) ... ok
+test_permission_error_both_paths (__main__.CountResultContract.test_permission_error_both_paths) ... ok
+test_positive_zero_and_bigint_both_paths (__main__.CountResultContract.test_positive_zero_and_bigint_both_paths) ... ok
+test_query_executed_metadata_contract (__main__.CountResultContract.test_query_executed_metadata_contract) ... ok
+test_timeout_both_paths (__main__.CountResultContract.test_timeout_both_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.572s
+
+OK

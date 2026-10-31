@@ -1,0 +1,68 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 16, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 5, "failures": 5, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only) ... FAIL
+test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference) ... FAIL
+test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry) ... FAIL
+test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic) ... FAIL
+test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally) ... FAIL
+
+======================================================================
+FAIL: test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 30, in test_continuity_detail_budget_is_general_only
+    self.assertEqual(payload.get('max_tokens') or payload.get('max_completion_tokens'),4096)
+AssertionError: 2048 != 4096
+
+======================================================================
+FAIL: test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 80, in test_continuity_general_entity_resolves_data_reference
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0628\u062e\u0634\u06cc \u0627\u0632 \u062e\u0648\u0627\u0633\u062a\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u0645\u0648\u062c\u0648\u062f\u06cc\u062a\u060c \u0633\u062a\u0648\u0646 \u0648 \u0641\u06cc\u0644\u062a\u0631 \u0645\u0634\u062e\u0635 \u062a\u0628\u062f\u06cc\u0644 \u0646\u0634\u062f\u0647 \u0627\u0633\u062a. \u0646\u0627\u0645 \u062e\u0648\u062f \u0631\u06a9\u0648\u0631\u062f \u0631\u0627 \u0645\u0627\u0646\u0646\u062f �\u0628\u0627 \u0646\u0627\u0645 "\u0634\u0631\u06a9\u062a \u0646\u0645\u0648\u0646\u0647"� \u062f\u0627\u062e\u0644 \u06af\u06cc\u0648\u0645\u0647 \u0648 \u0646\u0642\u0634 \u0645\u0634\u062a\u0631\u06cc/\u0645\u0627\u0644\u06a9 \u0631\u0627 \u0635\u0631\u06cc\u062d \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f\u061b \u0647\u06cc\u0686 \u0634\u0631\u0637\u06cc \u062d\u0630\u0641 \u0648 \u0645\u062a\u0646 \u0646\u0627\u0634\u0646\u0627\u062e\u062a\u0647 \u0628\u0647 \u0645\u062f\u0644 \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'catalog_request_unresolved', 'query_executed': False, 'request_id': '6b3d8e6d420b', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 28.006}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '21fa70cf-41dd-4675-8328-f1886e3ee178', 'request_id': '6b3d8e6d420b', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 38, in test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry
+    self.assertEqual(first['meta']['status'],'incomplete',first)
+AssertionError: 'generation_failed' != 'incomplete'
+- generation_failed
++ incomplete
+ : {'answer': '\u067e\u0627\u0633\u062e \u0639\u0645\u0648\u0645\u06cc \u06a9\u0627\u0645\u0644 \u062f\u0631\u06cc\u0627\u0641\u062a \u0646\u0634\u062f\u061b \u0645\u062a\u0646 \u0646\u0627\u062a\u0645\u0627\u0645 \u0628\u0647\u200c\u0639\u0646\u0648\u0627\u0646 \u067e\u0627\u0633\u062e \u0645\u0648\u0641\u0642 \u062b\u0628\u062a \u0646\u0634\u062f.', 'kind': 'general', 'sources': [], 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'generation_failed', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': 'a5dabe66fbce', 'code': 'GENERAL_OUTPUT_INCOMPLETE', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.074}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'custom', 'model': 'fixture-model', 'session_id': 'f78b3f73-12f9-4234-a6cf-633559a83ea2', 'request_id': 'a5dabe66fbce', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 19, in test_continuity_public_two_followups_keep_roles_and_topic
+    self.assertEqual([m['role'] for m in messages],['system','user','assistant','user','assistant','user'])
+AssertionError: Lists differ: ['system', 'user'] != ['system', 'user', 'assistant', 'user', 'assistant', 'user']
+
+Second list contains 4 additional elements.
+First extra element 2:
+'assistant'
+
+- ['system', 'user']
++ ['system', 'user', 'assistant', 'user', 'assistant', 'user']
+
+======================================================================
+FAIL: test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 60, in test_continuity_sql_adds_priority_and_explains_locally
+    self.assertEqual(first['meta']['status'],'done',first)
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : {'answer': '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0622\u0645\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f\u061b \u0627\u062a\u0635\u0627\u0644 \u06cc\u0627 \u0645\u0647\u0644\u062a \u0627\u062c\u0631\u0627 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.', 'kind': 'prepared_sql_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_OPEN_COUNT_SQL', 'template_id': 'INCIDENT_OPEN_COUNT_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'count', 'request_id': '467188e5b0de', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'execution_failed', 'reason': 'structured_execution_failed', 'llm_calls': 0, 'context_status': 'unchanged', 'response_row_count': 0, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.45}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '41468200-e6bf-4f40-91c4-dcb2faf81adc', 'request_id': '467188e5b0de', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.389s
+
+FAILED (failures=5)

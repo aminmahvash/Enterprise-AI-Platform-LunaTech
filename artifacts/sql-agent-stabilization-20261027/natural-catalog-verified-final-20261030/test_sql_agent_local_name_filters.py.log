@@ -1,0 +1,7 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 28, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 4, "cases_run": 4, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.653s
+
+OK

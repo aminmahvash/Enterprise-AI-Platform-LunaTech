@@ -1,0 +1,12 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 48, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 5, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only) ... ok
+test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference) ... ok
+test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry) ... ok
+test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic) ... ok
+test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.597s
+
+OK

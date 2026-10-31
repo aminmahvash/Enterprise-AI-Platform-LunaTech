@@ -1,0 +1,62 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 94, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 9, "cases_run": 11, "failures": 5, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 4, "subtest_errors": 0}
+
+...FFFFF......
+======================================================================
+FAIL: test_customer_followup_reads_only_the_referenced_ticket_locally (__main__.CatalogQuestions.test_customer_followup_reads_only_the_referenced_ticket_locally) (customer_type=1, stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 179, in test_customer_followup_reads_only_the_referenced_ticket_locally
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0646\u0627\u0645 \u0686\u0647 \u0646\u0642\u0634\u06cc \u062f\u0627\u0631\u062f: \u0646\u0627\u0645 \u062e\u0648\u062f \u0631\u06a9\u0648\u0631\u062f\u060c \u0645\u0627\u0644\u06a9 \u06cc\u0627 \u0645\u0634\u062a\u0631\u06cc \u0645\u0631\u062a\u0628\u0637\u061f \u0634\u0631\u0637\u200c\u0647\u0627\u06cc \u0633\u0624\u0627\u0644 \u062d\u0641\u0638 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '698c5ff9b31f', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 3.255}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'eab9a962-0355-4b33-9e06-d4c4c3f38a0c', 'request_id': '698c5ff9b31f', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_customer_followup_reads_only_the_referenced_ticket_locally (__main__.CatalogQuestions.test_customer_followup_reads_only_the_referenced_ticket_locally) (customer_type=1, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 179, in test_customer_followup_reads_only_the_referenced_ticket_locally
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '30aad10d-6e6d-4149-8c0a-67181b256fdc', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '0d698e2340d8', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.611}}}
+
+======================================================================
+FAIL: test_customer_followup_reads_only_the_referenced_ticket_locally (__main__.CatalogQuestions.test_customer_followup_reads_only_the_referenced_ticket_locally) (customer_type=2, stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 179, in test_customer_followup_reads_only_the_referenced_ticket_locally
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0646\u0627\u0645 \u0686\u0647 \u0646\u0642\u0634\u06cc \u062f\u0627\u0631\u062f: \u0646\u0627\u0645 \u062e\u0648\u062f \u0631\u06a9\u0648\u0631\u062f\u060c \u0645\u0627\u0644\u06a9 \u06cc\u0627 \u0645\u0634\u062a\u0631\u06cc \u0645\u0631\u062a\u0628\u0637\u061f \u0634\u0631\u0637\u200c\u0647\u0627\u06cc \u0633\u0624\u0627\u0644 \u062d\u0641\u0638 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'c1789d998dec', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.117}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'efcf427c-1280-47e1-85a1-4a0a015404be', 'request_id': 'c1789d998dec', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_customer_followup_reads_only_the_referenced_ticket_locally (__main__.CatalogQuestions.test_customer_followup_reads_only_the_referenced_ticket_locally) (customer_type=2, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 179, in test_customer_followup_reads_only_the_referenced_ticket_locally
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'b2bd826f-3e7b-4504-9870-77598bf3a4f2', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '4a1d2c5d828a', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.178}}}
+
+======================================================================
+FAIL: test_customer_followup_without_a_record_does_not_query_arbitrary_ticket (__main__.CatalogQuestions.test_customer_followup_without_a_record_does_not_query_arbitrary_ticket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 193, in test_customer_followup_without_a_record_does_not_query_arbitrary_ticket
+    self.assertEqual(result['meta'].get('reason'),'reference_missing')
+AssertionError: 'role_ambiguous' != 'reference_missing'
+- role_ambiguous
++ reference_missing
+
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.405s
+
+FAILED (failures=5)

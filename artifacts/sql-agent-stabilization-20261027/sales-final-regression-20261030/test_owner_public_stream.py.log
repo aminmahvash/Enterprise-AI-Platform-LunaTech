@@ -1,0 +1,7 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 0, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+Traceback (most recent call last):
+  File "<string>", line 80, in <module>
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 254, in _get_code_from_file
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\test_owner_public_stream.py'

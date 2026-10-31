@@ -1,0 +1,23 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 96, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 10, "cases_run": 11, "failures": 2, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 2, "subtest_errors": 0}
+
+.......FF...
+======================================================================
+FAIL: test_names_extra_scope_and_injection_do_not_gain_model_egress (__main__.CatalogQuestions.test_names_extra_scope_and_injection_do_not_gain_model_egress) (question='\u0641\u0647\u0631\u0633\u062a \u0627\u0634\u062e\u0627\u0635 \u0628\u0627 \u0646\u0627\u0645 �\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647�', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 71, in test_names_extra_scope_and_injection_do_not_gain_model_egress
+    self.assertIn(result['meta']['status'],('unsupported','clarify'),result)
+AssertionError: 'done' not found in ('unsupported', 'clarify') : {'answer': '1 \u0634\u062e\u0635 \u0645\u0637\u0627\u0628\u0642 \u0641\u06cc\u0644\u062a\u0631 \u0646\u0627\u0645 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['ContactId', 'FullName', 'StateCode'], 'rows': [{'n': 7}], 'column_labels': {'ContactId': '\u0634\u0646\u0627\u0633\u0647 \u0634\u062e\u0635', 'FullName': '\u0646\u0627\u0645 \u06a9\u0627\u0645\u0644', 'StateCode': '\u0648\u0636\u0639\u06cc\u062a \u06a9\u0644\u06cc'}, 'value_labels': {}, 'display_notes': []}, 'meta': {'source_type': 'prepared_sql', 'query_executed': True, 'table': 'contact', 'row_count': 1, 'truncated': False, 'status': 'done', 'intent': 'DATA', 'request_id': '0a5096d8cfee', 'answer_type': 'list', 'entity': 'contact', 'template_id': 'CATALOG_SELF_NAME', 'response_source': 'prepared_sql', 'sql_agent_invoked': False, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ContactId': 'ContactId', 'FullName': 'FullName', 'StateCode': 'StateCode'}, 'context_status': 'committed', 'response_row_count': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.858}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'ccd3ca45-5e0c-44cc-b63e-7f61a0b30b09', 'request_id': '0a5096d8cfee', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_names_extra_scope_and_injection_do_not_gain_model_egress (__main__.CatalogQuestions.test_names_extra_scope_and_injection_do_not_gain_model_egress) (question='\u0641\u0647\u0631\u0633\u062a \u0627\u0634\u062e\u0627\u0635 \u0628\u0627 \u0646\u0627\u0645 �\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647�', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 71, in test_names_extra_scope_and_injection_do_not_gain_model_egress
+    self.assertIn(result['meta']['status'],('unsupported','clarify'),result)
+AssertionError: 'done' not found in ('unsupported', 'clarify') : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '3b4772a6-a70b-4d19-aa9c-4d1d83a2af57', 'table': {'columns': ['ContactId', 'FullName', 'StateCode'], 'rows': [{'n': 7}], 'column_labels': {'ContactId': '\u0634\u0646\u0627\u0633\u0647 \u0634\u062e\u0635', 'FullName': '\u0646\u0627\u0645 \u06a9\u0627\u0645\u0644', 'StateCode': '\u0648\u0636\u0639\u06cc\u062a \u06a9\u0644\u06cc'}, 'value_labels': {}, 'display_notes': []}, 'meta': {'source_type': 'prepared_sql', 'query_executed': True, 'table': 'contact', 'row_count': 1, 'truncated': False, 'status': 'done', 'intent': 'DATA', 'request_id': '416087c0d943', 'answer_type': 'list', 'entity': 'contact', 'template_id': 'CATALOG_SELF_NAME', 'response_source': 'prepared_sql', 'sql_agent_invoked': False, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ContactId': 'ContactId', 'FullName': 'FullName', 'StateCode': 'StateCode'}, 'context_status': 'committed', 'response_row_count': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.946}}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.431s
+
+FAILED (failures=2)

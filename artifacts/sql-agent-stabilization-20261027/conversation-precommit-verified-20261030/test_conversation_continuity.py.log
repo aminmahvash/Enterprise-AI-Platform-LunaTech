@@ -1,0 +1,26 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 132, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 18, "cases_run": 18, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_continuity_cancel_is_not_a_new_successful_anchor (__main__.Continuity.test_continuity_cancel_is_not_a_new_successful_anchor) ... ok
+test_continuity_comparison_reference_and_unknown_reference (__main__.Continuity.test_continuity_comparison_reference_and_unknown_reference) ... ok
+test_continuity_crm_to_concept_never_sends_rows_or_query (__main__.Continuity.test_continuity_crm_to_concept_never_sends_rows_or_query) ... ok
+test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only) ... ok
+test_continuity_dropped_filter_is_still_rejected_before_execution (__main__.Continuity.test_continuity_dropped_filter_is_still_rejected_before_execution) ... [SQL_AGENT] validator_rejected request_id=bb9b773cb0e3 qlen=33 sql_len=59
+ok
+test_continuity_error_and_expiry_do_not_become_valid_anchors (__main__.Continuity.test_continuity_error_and_expiry_do_not_become_valid_anchors) ... ok
+test_continuity_failed_selected_sql_model_is_not_general_or_valid_result (__main__.Continuity.test_continuity_failed_selected_sql_model_is_not_general_or_valid_result) ... ok
+test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference) ... ok
+test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry) ... ok
+test_continuity_late_response_cannot_overwrite_newer_topic (__main__.Continuity.test_continuity_late_response_cannot_overwrite_newer_topic) ... ok
+test_continuity_local_explanation_and_clarify_do_not_require_selected_model (__main__.Continuity.test_continuity_local_explanation_and_clarify_do_not_require_selected_model) ... ok
+test_continuity_only_contiguous_public_provenance_can_egress (__main__.Continuity.test_continuity_only_contiguous_public_provenance_can_egress) ... ok
+test_continuity_other_identity_cannot_read_conversation_or_use_its_context (__main__.Continuity.test_continuity_other_identity_cannot_read_conversation_or_use_its_context) ... ok
+test_continuity_preflight_snapshot_change_is_controlled_before_model (__main__.Continuity.test_continuity_preflight_snapshot_change_is_controlled_before_model) ... ok
+test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic) ... ok
+test_continuity_public_window_is_bounded_and_history_text_is_never_system (__main__.Continuity.test_continuity_public_window_is_bounded_and_history_text_is_never_system) ... ok
+test_continuity_selected_model_change_preserves_public_context_without_ollama (__main__.Continuity.test_continuity_selected_model_change_preserves_public_context_without_ollama) ... ok
+test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.332s
+
+OK

@@ -1,0 +1,17 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 134, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 15, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 42, "subtest_failures": 0, "subtest_errors": 0}
+
+...F.[HISTORY] write_failed request_id=7eb3219e3b5d error_type=RuntimeError
+[HISTORY] write_failed request_id=43e0cee79929 error_type=RuntimeError
+..........
+======================================================================
+FAIL: test_general_does_not_depend_on_selected_sql_model_discovery (__main__.GeneralChat.test_general_does_not_depend_on_selected_sql_model_discovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 211, in test_general_does_not_depend_on_selected_sql_model_discovery
+    self.assertEqual(result.get('meta',{}).get('status'),'done',result)
+AssertionError: None != 'done' : {'detail': 'synthetic offline'}
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.384s
+
+FAILED (failures=1)

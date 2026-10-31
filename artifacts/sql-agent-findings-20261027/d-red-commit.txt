@@ -1,0 +1,10 @@
+test(sql-agent): reproduce finding D (expected red)
+
+Direct standard unittest: 5 methods, 4 failures, 0 errors, exit 1.
+test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis reaches done
+with an unconfirmed timezone or wrong creation basis. Whole-batch and repair
+source checks also fail their no-execution assertions. Missing active column
+is already rejected by the existing SQL validator; that positive safety
+control is not counted as a new defect.
+Command: backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_d.py
+Log: artifacts/sql-agent-findings-20261027/d-red.log

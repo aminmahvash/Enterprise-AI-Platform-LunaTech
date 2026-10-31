@@ -1,0 +1,27 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 234, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 23, "cases_run": 23, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 0, "subtest_errors": 0}
+
+[SQL_AGENT] validator_rejected request_id=d557ccf9e16b qlen=22 sql_len=37
+[SQL_AGENT] validator_rejected request_id=64c9f2714cfd qlen=22 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=730d3e15cee9 qlen=46 sql_len=53
+[SQL_AGENT] validator_rejected request_id=fe24ea181da8 qlen=46 sql_len=53
+....[SQL_AGENT] validator_rejected request_id=252025a04ce5 qlen=25 sql_len=37
+[SQL_AGENT] validator_rejected request_id=e06ae692008a qlen=25 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=c8f5741e77b2 qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=c165f9cfd226 qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=d27d211c4f5c qlen=12 sql_len=55
+[SQL_AGENT] validator_rejected request_id=c479ddf386bc qlen=12 sql_len=55
+.........[SQL_AGENT] validator_rejected request_id=a1ecad0a5e59 qlen=22 sql_len=57
+[SQL_AGENT] validator_rejected request_id=117dce5bd847 qlen=22 sql_len=57
+.[SQL_AGENT] validator_rejected request_id=0bb0bd5a9997 qlen=22 sql_len=68
+[SQL_AGENT] validator_rejected request_id=253314867144 qlen=22 sql_len=68
+....[SQL_AGENT] validator_rejected request_id=43d2b5f55f64 qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=9f277bf185eb qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=a59f4dfa887b qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=ece8286458bb qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=aa7173eece83 qlen=51 sql_len=118
+[SQL_AGENT] validator_rejected request_id=ac31a1317de7 qlen=51 sql_len=118
+...
+----------------------------------------------------------------------
+Ran 23 tests in 3.402s
+
+OK

@@ -1,0 +1,67 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 5, "failures": 0, "errors": 5, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+EEEEE
+======================================================================
+ERROR: test_errors_timeouts_and_cancel_have_no_success_or_history (__main__.GeneralChat.test_errors_timeouts_and_cancel_have_no_success_or_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 27, in setUp
+    self.policy=OwnerProviderFactory(self.settings if hasattr(self,'settings') else self.agent._settings,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_provider.py", line 16, in __init__
+    factory=ProviderFactory(settings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object() takes no arguments
+
+======================================================================
+ERROR: test_expired_sql_authorization_does_not_block_general_or_admit_data (__main__.GeneralChat.test_expired_sql_authorization_does_not_block_general_or_admit_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 27, in setUp
+    self.policy=OwnerProviderFactory(self.settings if hasattr(self,'settings') else self.agent._settings,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_provider.py", line 16, in __init__
+    factory=ProviderFactory(settings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object() takes no arguments
+
+======================================================================
+ERROR: test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text (__main__.GeneralChat.test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 27, in setUp
+    self.policy=OwnerProviderFactory(self.settings if hasattr(self,'settings') else self.agent._settings,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_provider.py", line 16, in __init__
+    factory=ProviderFactory(settings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object() takes no arguments
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (__main__.GeneralChat.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 27, in setUp
+    self.policy=OwnerProviderFactory(self.settings if hasattr(self,'settings') else self.agent._settings,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_provider.py", line 16, in __init__
+    factory=ProviderFactory(settings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object() takes no arguments
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 27, in setUp
+    self.policy=OwnerProviderFactory(self.settings if hasattr(self,'settings') else self.agent._settings,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_provider.py", line 16, in __init__
+    factory=ProviderFactory(settings)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object() takes no arguments
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.153s
+
+FAILED (errors=5)

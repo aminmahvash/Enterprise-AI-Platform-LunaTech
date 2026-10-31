@@ -1,0 +1,10 @@
+test(sql-agent): reproduce finding C (expected red)
+
+Direct standard unittest: 6 methods, 37 failing subtest/assertion outcomes,
+0 errors. test_total_rejects_outer_grouping_and_multiple_count_columns accepts
+unsolicited GROUP BY; test_total_result_requires_one_row_and_one_count_column
+accepts a row with extra data. Explicit grouping variants are not preserved,
+and repair can change a scalar total into grouped counts.
+Command: backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_c.py
+Log: artifacts/sql-agent-findings-20261027/c-red-confirmed.log
+The earlier draft's history KeyError is not counted as defect evidence.

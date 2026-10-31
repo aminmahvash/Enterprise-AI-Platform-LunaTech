@@ -1,0 +1,51 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 148, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 17, "failures": 3, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 48, "subtest_failures": 2, "subtest_errors": 0}
+
+......[HISTORY] write_failed request_id=af3a6fd54b12 error_type=RuntimeError
+[HISTORY] write_failed request_id=f31accd22cf2 error_type=RuntimeError
+......FF..FE
+======================================================================
+ERROR: test_structured_name_choice_has_precedence_over_concept_words (__main__.GeneralRoleData.test_structured_name_choice_has_precedence_over_concept_words)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 297, in test_structured_name_choice_has_precedence_over_concept_words
+    self.assertEqual(second['meta']['name_options'],['\u0631\u0627\u0647\u0646\u0645\u0627 \u0646\u0645\u0648\u0646\u0647'])
+                     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'name_options'
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (__main__.GeneralChat.test_truncated_general_is_not_success_or_success_history) (reason='length', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 242, in test_truncated_general_is_not_success_or_success_history
+    self.assertEqual(r['meta']['status'],'generation_failed',r)
+AssertionError: 'incomplete' != 'generation_failed'
+- incomplete
++ generation_failed
+ : {'answer': '\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0633\u0627\u062e\u062a\u06af\u06cc \u0646\u0627\u062a\u0645\u0627\u0645 | \u0633\u062a\u0648\u0646', 'kind': 'general', 'sources': [], 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'incomplete', 'query_executed': False, 'history_sent': False, 'context_scope': 'recent_public_contiguous', 'request_id': 'cdb8916b2a2b', 'provider_service': 'Groq', 'finish_reason': 'length', 'output_token_limit': 2048, 'public_history_pairs': 0, 'can_continue': True, 'notice': '\u067e\u0627\u0633\u062e \u0646\u0627\u062a\u0645\u0627\u0645 \u0627\u0633\u062a\u061b \u0628\u0631\u0627\u06cc \u0627\u062f\u0627\u0645\u0647 �\u0627\u062f\u0627\u0645\u0647 \u0628\u062f\u0647� \u0628\u0646\u0648\u06cc\u0633\u06cc\u062f.', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.082}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': {'input_tokens': 187, 'output_tokens': 300, 'total_tokens': 487, 'reasoning_tokens': 129}, 'provider': 'custom', 'model': 'fixture-model', 'session_id': '917e6c61-067d-4d61-9ca7-93a67106d098', 'request_id': 'cdb8916b2a2b', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (__main__.GeneralChat.test_truncated_general_is_not_success_or_success_history) (reason='length', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 242, in test_truncated_general_is_not_success_or_success_history
+    self.assertEqual(r['meta']['status'],'generation_failed',r)
+AssertionError: 'incomplete' != 'generation_failed'
+- incomplete
++ generation_failed
+ : {'type': 'meta', 'provider': 'custom', 'model': 'fixture-model', 'kind': 'general', 'sources': [], 'session_id': '8c203c1a-0698-45f5-af7f-961b44bbfdcf', 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'incomplete', 'query_executed': False, 'history_sent': False, 'context_scope': 'recent_public_contiguous', 'request_id': 'c54570941dd4', 'provider_service': 'Groq', 'finish_reason': 'length', 'output_token_limit': 2048, 'public_history_pairs': 0, 'can_continue': True, 'notice': '\u067e\u0627\u0633\u062e \u0646\u0627\u062a\u0645\u0627\u0645 \u0627\u0633\u062a\u061b \u0628\u0631\u0627\u06cc \u0627\u062f\u0627\u0645\u0647 �\u0627\u062f\u0627\u0645\u0647 \u0628\u062f\u0647� \u0628\u0646\u0648\u06cc\u0633\u06cc\u062f.', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.082}}}
+
+======================================================================
+FAIL: test_mixed_topic_does_not_consume_the_old_role_later (__main__.GeneralRoleData.test_mixed_topic_does_not_consume_the_old_role_later)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 309, in test_mixed_topic_does_not_consume_the_old_role_later
+    self.assertEqual(last['meta']['reason'],'role_without_question')
+AssertionError: 'pending_expired' != 'role_without_question'
+- pending_expired
++ role_without_question
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.361s
+
+FAILED (failures=3, errors=1)

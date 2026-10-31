@@ -1,0 +1,38 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 44, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 7, "failures": 2, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 5, "subtest_failures": 2, "subtest_errors": 0}
+
+.....FFE.
+======================================================================
+ERROR: test_other_relative_ranges_stop_outside_scope_in_both_transports (__main__.OwnerDateScope.test_other_relative_ranges_stop_outside_scope_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_final_contract.py", line 40, in test_other_relative_ranges_stop_outside_scope_in_both_transports
+    self.assertEqual(answers[0], answers[1])
+                     ~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_other_relative_ranges_stop_outside_scope_in_both_transports (__main__.OwnerDateScope.test_other_relative_ranges_stop_outside_scope_in_both_transports) (question='\u062a\u06cc\u06a9\u062a\u0647\u0627\u06cc \u0627\u06cc\u0646 \u0645\u0627\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_final_contract.py", line 30, in test_other_relative_ranges_stop_outside_scope_in_both_transports
+    self.assertEqual(result['meta']['status'], 'unsupported', result)
+AssertionError: 'clarify' != 'unsupported'
+- clarify
++ unsupported
+ : {'answer': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-23 \u062a\u0627 2026-10-28 (\u0627\u06cc\u0646 \u0645\u0627\u0647)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'status': 'clarify', 'query_executed': False, 'request_id': 'ed0a426ecdf9', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'template_id': None, 'reason': 'date_configuration_unverified', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 5.78}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '41938acf-c242-40c9-8f1a-c298aceeaa2d', 'request_id': 'ed0a426ecdf9', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_other_relative_ranges_stop_outside_scope_in_both_transports (__main__.OwnerDateScope.test_other_relative_ranges_stop_outside_scope_in_both_transports) (question='\u062a\u06cc\u06a9\u062a\u0647\u0627\u06cc \u0627\u06cc\u0646 \u0645\u0627\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_final_contract.py", line 30, in test_other_relative_ranges_stop_outside_scope_in_both_transports
+    self.assertEqual(result['meta']['status'], 'unsupported', result)
+AssertionError: 'clarify' != 'unsupported'
+- clarify
++ unsupported
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '58bd494b-a1d3-4720-b05e-810408fff4db', 'table': None, 'meta': {'source_type': 'sql_agent', 'status': 'clarify', 'query_executed': False, 'request_id': 'd5371ac00c2c', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'template_id': None, 'reason': 'date_configuration_unverified', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.978}}}
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.707s
+
+FAILED (failures=2, errors=1)

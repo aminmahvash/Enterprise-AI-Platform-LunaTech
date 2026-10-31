@@ -1,0 +1,29 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 72, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 7, "failures": 2, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+FF.....
+======================================================================
+FAIL: test_all_required_turns_enter_model_and_keep_second (__main__.SharedAgent.test_all_required_turns_enter_model_and_keep_second)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_shared_conversational_agent.py", line 48, in test_all_required_turns_enter_model_and_keep_second
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': '\u0637\u0631\u062d \u0645\u06a9\u0627\u0644\u0645\u0647 \u062f\u0631\u06cc\u0627\u0641\u062a \u0646\u0634\u062f\u061b \u0647\u06cc\u0686 \u0627\u0628\u0632\u0627\u0631 \u062f\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f. \u0644\u0637\u0641\u0627\u064b \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '593d85a17721', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.091}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '9b9d2010-2d16-4be9-bb1f-fbf3a5e3eea7', 'request_id': '593d85a17721', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_many_public_turns_and_bare_pronouns_do_not_erase_current (__main__.SharedAgent.test_many_public_turns_and_bare_pronouns_do_not_erase_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_shared_conversational_agent.py", line 67, in test_many_public_turns_and_bare_pronouns_do_not_erase_current
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': '\u0637\u0631\u062d \u0645\u06a9\u0627\u0644\u0645\u0647 \u062f\u0631\u06cc\u0627\u0641\u062a \u0646\u0634\u062f\u061b \u0647\u06cc\u0686 \u0627\u0628\u0632\u0627\u0631 \u062f\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f. \u0644\u0637\u0641\u0627\u064b \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '4611697c6678', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.112}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '07b0647e-15d3-4947-b8d8-da1bffa13d72', 'request_id': '4611697c6678', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.562s
+
+FAILED (failures=2)

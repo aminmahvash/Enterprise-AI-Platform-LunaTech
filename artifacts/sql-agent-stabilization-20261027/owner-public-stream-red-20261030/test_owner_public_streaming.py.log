@@ -1,0 +1,43 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 2, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 3, "failures": 3, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+FFF
+======================================================================
+FAIL: test_missing_provider_terminal_keeps_partial_as_error_and_does_not_commit_success (__main__.OwnerPublicStreaming.test_missing_provider_terminal_keeps_partial_as_error_and_does_not_commit_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_public_streaming.py", line 38, in test_missing_provider_terminal_keeps_partial_as_error_and_does_not_commit_success
+    self.assertNotEqual(r['meta']['status'],'done',r)
+AssertionError: 'done' == 'done' : {'type': 'meta', 'provider': 'custom', 'model': 'fixture-model', 'kind': 'general', 'sources': [], 'session_id': '23cbf31b-6a1c-42eb-86f4-5d79c24d00f0', 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'done', 'query_executed': False, 'history_sent': False, 'context_scope': 'recent_public_contiguous', 'request_id': 'c8d15b6d07a5', 'provider_service': 'Groq', 'finish_reason': 'stop', 'output_token_limit': 2048, 'public_history_pairs': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.348}}}
+
+======================================================================
+FAIL: test_public_tokens_arrive_before_provider_finishes_and_commit_once (__main__.OwnerPublicStreaming.test_public_tokens_arrive_before_provider_finishes_and_commit_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_public_streaming.py", line 25, in test_public_tokens_arrive_before_provider_finishes_and_commit_once
+    self.assertTrue(entered.is_set());self.assertFalse(finished.is_set())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason (__main__.OwnerPublicStreaming.test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_public_streaming.py", line 53, in test_stream_uses_exact_approved_profile_endpoint_credentials_and_finish_reason
+    self.assertEqual(args[:2],('POST','https://api.groq.com/openai/v1/chat/completions'))
+AssertionError: Tuples differ: ('POST', 'https://api.openai.com/v1/chat/completions') != ('POST', 'https://api.groq.com/openai/v1/chat/completions')
+
+First differing element 1:
+'https://api.openai.com/v1/chat/completions'
+'https://api.groq.com/openai/v1/chat/completions'
+
+- ('POST', 'https://api.openai.com/v1/chat/completions')
+?                             ----
+
++ ('POST', 'https://api.groq.com/openai/v1/chat/completions')
+?                       +++++++++
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.193s
+
+FAILED (failures=3)

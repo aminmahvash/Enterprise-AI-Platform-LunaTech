@@ -1,0 +1,17 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 18, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 7, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 14, "subtest_failures": 0, "subtest_errors": 0}
+
+.F.[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=134
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=134
+....
+======================================================================
+FAIL: test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds (__main__.DateAcceptance.test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 56, in test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds
+    self.assertEqual(len(result['table']['rows']),2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.481s
+
+FAILED (failures=1)

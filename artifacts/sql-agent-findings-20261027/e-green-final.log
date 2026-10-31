@@ -1,0 +1,9 @@
+.[SQL_AGENT] validator_rejected request_id=472fcc55bb26 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=6a71a2d08108 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=a9cfa24f80b1 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=b5ca25b487e0 qlen=43 sql_len=78
+.....
+----------------------------------------------------------------------
+Ran 6 tests in 0.858s
+
+OK

@@ -1,0 +1,9 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 16, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 5, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 4, "subtest_failures": 0, "subtest_errors": 0}
+
+.[SQL_AGENT] validator_rejected request_id=9b141e3f9a50 qlen=23 sql_len=81
+.[SQL_AGENT] validator_rejected request_id=7cb5ba802195 qlen=31 sql_len=105
+...
+----------------------------------------------------------------------
+Ran 5 tests in 0.579s
+
+OK

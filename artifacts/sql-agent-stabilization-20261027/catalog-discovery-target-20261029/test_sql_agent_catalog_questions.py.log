@@ -1,0 +1,129 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 66, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 7, "failures": 13, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 32, "subtest_failures": 12, "subtest_errors": 0}
+
+...FFFFFFFFFFFF..F
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0645\u0634\u062a\u0631\u06cc \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0645\u0634\u062a\u0631\u06cc \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0645\u062e\u0627\u0637\u0628 \u0686\u06cc\u0647\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0645\u062e\u0627\u0637\u0628 \u0686\u06cc\u0647\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u06a9\u0627\u0631\u0628\u0631 CRM \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'c5c42bd86ee3', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.302}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '779696a9-182e-4325-b068-9806d43be356', 'request_id': 'c5c42bd86ee3', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u06a9\u0627\u0631\u0628\u0631 CRM \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'e0cc8b08-23d6-4a71-b073-4b690121b018', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'e434e47078fe', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.37}}}
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u06cc\u0627\u062f\u062f\u0627\u0634\u062a \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '42ffb5bd61bc', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.61}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '46b3e646-5649-4d3f-9f82-2f45d6dfab90', 'request_id': '42ffb5bd61bc', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u06cc\u0627\u062f\u062f\u0627\u0634\u062a \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '1b3b07fa-3973-4f7f-9d95-0652e974308f', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '5299eba49fb4', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.631}}}
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0641\u0639\u0627\u0644\u06cc\u062a \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0641\u0639\u0627\u0644\u06cc\u062a \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 122, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0628\u0631\u0686\u0633\u0628 \u06af\u0632\u06cc\u0646\u0647 \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'b8eada0c06b0', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.283}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'd9b17ac3-23db-4069-818c-adc4a08ba58d', 'request_id': 'b8eada0c06b0', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_entity_definitions_are_metadata_not_unscoped_record_queries (__main__.CatalogQuestions.test_entity_definitions_are_metadata_not_unscoped_record_queries) (question='\u0628\u0631\u0686\u0633\u0628 \u06af\u0632\u06cc\u0646\u0647 \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 119, in test_entity_definitions_are_metadata_not_unscoped_record_queries
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '4d0fdcb0-f0f8-410f-a54c-ca7e2178aed2', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '67f22adef7c2', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.299}}}
+
+======================================================================
+FAIL: test_schema_overview_describes_each_active_source_without_reading_records (__main__.CatalogQuestions.test_schema_overview_describes_each_active_source_without_reading_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 109, in test_schema_overview_describes_each_active_source_without_reading_records
+    self.assertEqual(len(self.service._sessions.get(result['session_id'])),2)
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.903s
+
+FAILED (failures=13)

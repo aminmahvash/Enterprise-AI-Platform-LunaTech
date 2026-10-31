@@ -1,0 +1,84 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 20, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 2, "failures": 7, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 6, "subtest_failures": 6, "subtest_errors": 0}
+
+FFFFFFF
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f\u062a\u0627 \u0627\u0632 \u0633\u0631\u0646\u062e \u0647\u0627 \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647 \u0627\u0646\u062f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'ac1a86dbfaec', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 24.394}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': '27207962-de2b-40e9-bbab-9d34a3de177b', 'request_id': 'ac1a86dbfaec', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f\u062a\u0627 \u0627\u0632 \u0633\u0631\u0646\u062e \u0647\u0627 \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647 \u0627\u0646\u062f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'type': 'meta', 'provider': '', 'model': '', 'kind': 'sql_agent_unavailable', 'sources': [], 'session_id': '690a2942-1119-4ea8-b544-6d6c0603ae08', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'af081cfd0078', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.613}}}
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f \u0633\u0631\u0646\u062e \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'f2dd4ce7614d', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.301}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': '3d85b3ba-4a45-4bf5-b824-8dff60724b79', 'request_id': 'f2dd4ce7614d', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f \u0633\u0631\u0646\u062e \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'type': 'meta', 'provider': '', 'model': '', 'kind': 'sql_agent_unavailable', 'sources': [], 'session_id': 'dfc68d07-4007-4a31-9cc6-5cef39e2420d', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'd93013204d56', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.074}}}
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u062a\u0639\u062f\u0627\u062f \u0633\u0631\u0646\u062e\u200c\u0647\u0627\u06cc \u062a\u0628\u062f\u06cc\u0644\u200c\u0634\u062f\u0647 \u0628\u0647 \u0641\u0631\u0635\u062a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '2f4f77fc717d', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.109}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': '9f91ffd4-b136-49de-bb05-380649391869', 'request_id': '2f4f77fc717d', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u062a\u0639\u062f\u0627\u062f \u0633\u0631\u0646\u062e\u200c\u0647\u0627\u06cc \u062a\u0628\u062f\u06cc\u0644\u200c\u0634\u062f\u0647 \u0628\u0647 \u0641\u0631\u0635\u062a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 24, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'type': 'meta', 'provider': '', 'model': '', 'kind': 'sql_agent_unavailable', 'sources': [], 'session_id': 'fb46df02-2b61-4582-a540-73a736950c21', 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '01f10f03fe3c', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.512}}}
+
+======================================================================
+FAIL: test_unapproved_definition_extra_filter_and_driver_failure_are_not_success (__main__.LinkedLeads.test_unapproved_definition_extra_filter_and_driver_failure_are_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 43, in test_unapproved_definition_extra_filter_and_driver_failure_are_not_success
+    self.assertEqual(r['meta']['status'],'execution_failed',r)
+AssertionError: 'pipeline_failed' != 'execution_failed'
+- pipeline_failed
++ execution_failed
+ : {'answer': '\u0645\u062c\u0648\u0632 \u062f\u0633\u062a\u0631\u0633\u06cc \u0631\u06a9\u0648\u0631\u062f\u06cc \u0648 \u0641\u06cc\u0644\u062f\u06cc SQL \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u067e\u0627\u06cc\u0644\u0648\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.', 'kind': 'sql_agent_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': '94acdc04f7d5', 'query_executed': False, 'status': 'pipeline_failed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.489}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': '', 'model': '', 'session_id': '02c4f588-966e-40a2-a8c6-33768c5f6961', 'request_id': '94acdc04f7d5', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.317s
+
+FAILED (failures=7)

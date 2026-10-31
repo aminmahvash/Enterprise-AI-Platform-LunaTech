@@ -1,0 +1,18 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 134, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 15, "failures": 0, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 42, "subtest_failures": 0, "subtest_errors": 0}
+
+...E.[HISTORY] write_failed request_id=43d5d2d5de4e error_type=RuntimeError
+[HISTORY] write_failed request_id=3d462fcb5a7e error_type=RuntimeError
+..........
+======================================================================
+ERROR: test_general_does_not_depend_on_selected_sql_model_discovery (__main__.GeneralChat.test_general_does_not_depend_on_selected_sql_model_discovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 211, in test_general_does_not_depend_on_selected_sql_model_discovery
+    self.assertEqual(result['meta']['status'],'done',result)
+                     ~~~~~~^^^^^^^^
+KeyError: 'meta'
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.432s
+
+FAILED (errors=1)

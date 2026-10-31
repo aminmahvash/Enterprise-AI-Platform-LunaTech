@@ -1,0 +1,159 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 28, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 3, "cases_run": 4, "failures": 8, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 17, "subtest_failures": 8, "subtest_errors": 0}
+
+.FFFFFFFF..
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631[185 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648'}
+
++ []
+- [{'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631[185 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648'}
+
++ []
+- [{'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a'}[178 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a'}
+
++ []
+- [{'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a'}[178 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a'}
+
++ []
+- [{'content': '\u0648\u0636\u0639\u06cc\u062a \u062a\u06cc\u06a9\u062a', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627[184 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648'}
+
++ []
+- [{'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627[184 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648'}
+
++ []
+- [{'content': '\u0645\u0627\u0644\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0628\u06af\u0648', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631[190 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_missing_ticket_reference_clarifies_before_generation_or_execution (__main__.MissingRecordScope.test_missing_ticket_reference_clarifies_before_generation_or_execution) (question='\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_missing_record_scope.py", line 17, in test_missing_ticket_reference_clarifies_before_generation_or_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631[190 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u0645\u0633\u0626\u0648\u0644 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u062a\u06cc\u06a9\u062a \u0645\u0631\u062c\u0639 \u0645\u0634\u062e\u0635 \u0646\u06cc\u0633\u062a\u061b \u0627\u0628\u062a\u062f\u0627 \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0645\u0634\u062e\u0635 \u0631\u0627 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0647\u06cc\u062f \u06cc\u0627 \u0634\u0646\u0627\u0633\u0647\u0654 '
+-              '\u0622\u0646 \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'record_context', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.464s
+
+FAILED (failures=8)

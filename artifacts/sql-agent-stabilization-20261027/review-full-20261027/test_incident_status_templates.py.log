@@ -1,0 +1,25 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 120, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 18, "cases_run": 18, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 33, "subtest_failures": 0, "subtest_errors": 0}
+
+test_active_is_bound_from_metadata_not_assumed_code (__main__.IncidentStatusTemplates.test_active_is_bound_from_metadata_not_assumed_code) ... ok
+test_concurrent_requests_keep_ids_results_and_snapshots_separate (__main__.IncidentStatusTemplates.test_concurrent_requests_keep_ids_results_and_snapshots_separate) ... ok
+test_date_panel_guard_is_not_bypassed (__main__.IncidentStatusTemplates.test_date_panel_guard_is_not_bypassed) ... ok
+test_explicit_reason_uses_statuscode_and_preserves_missing_label (__main__.IncidentStatusTemplates.test_explicit_reason_uses_statuscode_and_preserves_missing_label) ... ok
+test_extras_names_dates_lists_and_open_are_not_simplified (__main__.IncidentStatusTemplates.test_extras_names_dates_lists_and_open_are_not_simplified) ... ok
+test_group_sum_mismatch_is_not_success (__main__.IncidentStatusTemplates.test_group_sum_mismatch_is_not_success) ... ok
+test_malformed_active_count_is_not_success (__main__.IncidentStatusTemplates.test_malformed_active_count_is_not_success) ... ok
+test_metadata_truncation_is_failure_not_missing_labels (__main__.IncidentStatusTemplates.test_metadata_truncation_is_failure_not_missing_labels) ... ok
+test_missing_active_mapping_or_conflict_does_not_guess (__main__.IncidentStatusTemplates.test_missing_active_mapping_or_conflict_does_not_guess) ... ok
+test_missing_default_meaning_clarifies_before_executor_normal_sse (__main__.IncidentStatusTemplates.test_missing_default_meaning_clarifies_before_executor_normal_sse) ... ok
+test_natural_status_summary_normal_and_sse (__main__.IncidentStatusTemplates.test_natural_status_summary_normal_and_sse) ... ok
+test_open_requires_business_definition_normal_and_sse_without_reads (__main__.IncidentStatusTemplates.test_open_requires_business_definition_normal_and_sse_without_reads) ... ok
+test_open_template_does_not_discard_other_conditions (__main__.IncidentStatusTemplates.test_open_template_does_not_discard_other_conditions) ... ok
+test_permission_and_timeout_are_not_zero_or_success (__main__.IncidentStatusTemplates.test_permission_and_timeout_are_not_zero_or_success) ... ok
+test_reason_cannot_become_an_implicit_default (__main__.IncidentStatusTemplates.test_reason_cannot_become_an_implicit_default) ... ok
+test_true_empty_and_active_zero_are_valid (__main__.IncidentStatusTemplates.test_true_empty_and_active_zero_are_valid) ... ok
+test_unknown_language_stops_before_metadata_or_count (__main__.IncidentStatusTemplates.test_unknown_language_stops_before_metadata_or_count) ... ok
+test_unmapped_and_conflicting_groups_are_not_removed (__main__.IncidentStatusTemplates.test_unmapped_and_conflicting_groups_are_not_removed) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.037s
+
+OK

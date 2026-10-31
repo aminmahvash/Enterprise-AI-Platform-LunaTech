@@ -1,0 +1,41 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 4, "failures": 0, "errors": 4, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+EEEE
+======================================================================
+ERROR: test_discovery_uses_only_existing_authorized_profiles_and_installed_local_tags (__main__.ModelChoices.test_discovery_uses_only_existing_authorized_profiles_and_installed_local_tags)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_model_choices.py", line 37, in test_discovery_uses_only_existing_authorized_profiles_and_installed_local_tags
+    from app.sql_agent.owner_models import model_choices
+ModuleNotFoundError: No module named 'app.sql_agent.owner_models'
+
+======================================================================
+ERROR: test_explicit_choices_are_pinned_and_unknown_or_modified_profiles_fail (__main__.ModelChoices.test_explicit_choices_are_pinned_and_unknown_or_modified_profiles_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_model_choices.py", line 19, in test_explicit_choices_are_pinned_and_unknown_or_modified_profiles_fail
+    policy=OwnerProviderFactory(self.settings,self.primary,factory=self.factory,profiles=[self.local])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: OwnerProviderFactory.__init__() got an unexpected keyword argument 'profiles'
+
+======================================================================
+ERROR: test_failed_local_discovery_does_not_remove_primary_or_claim_local_ready (__main__.ModelChoices.test_failed_local_discovery_does_not_remove_primary_or_claim_local_ready)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_model_choices.py", line 48, in test_failed_local_discovery_does_not_remove_primary_or_claim_local_ready
+    from app.sql_agent.owner_models import model_choices
+ModuleNotFoundError: No module named 'app.sql_agent.owner_models'
+
+======================================================================
+ERROR: test_local_choice_receives_only_structural_contract_and_never_history (__main__.ModelChoices.test_local_choice_receives_only_structural_contract_and_never_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_owner_model_choices.py", line 27, in test_local_choice_receives_only_structural_contract_and_never_history
+    policy=OwnerProviderFactory(self.settings,self.primary,factory=self.factory,profiles=[self.local],catalog_snapshot=get_active_sources())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: OwnerProviderFactory.__init__() got an unexpected keyword argument 'profiles'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.059s
+
+FAILED (errors=4)

@@ -1,0 +1,40 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 24, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 4, "failures": 3, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+FFF.
+======================================================================
+FAIL: test_history_results_and_raw_repair_error_are_never_in_prompt (__main__.PublicPrompt.test_history_results_and_raw_repair_error_are_never_in_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_public_prompt.py", line 64, in test_history_results_and_raw_repair_error_are_never_in_prompt
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '265f8bf84987', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 21.922}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'b6a47c6b-7efc-4a1c-ae6b-49a018e5c8bc', 'request_id': '265f8bf84987', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_model_cannot_remove_open_constraint (__main__.PublicPrompt.test_model_cannot_remove_open_constraint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_public_prompt.py", line 53, in test_model_cannot_remove_open_constraint
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'unsupported' != 'validation_rejected'
+- unsupported
++ validation_rejected
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '14618f46b4d1', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.082}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'e286352a-1e95-43fd-a26e-af2262bb2db8', 'request_id': '14618f46b4d1', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_public_question_reaches_real_generation_and_local_formatter (__main__.PublicPrompt.test_public_question_reaches_real_generation_and_local_formatter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_public_prompt.py", line 30, in test_public_question_reaches_real_generation_and_local_formatter
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '1da8385c8e39', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.078}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '53b0ef03-7a89-4e7d-83c6-8847c49ee9f9', 'request_id': '1da8385c8e39', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.376s
+
+FAILED (failures=3)

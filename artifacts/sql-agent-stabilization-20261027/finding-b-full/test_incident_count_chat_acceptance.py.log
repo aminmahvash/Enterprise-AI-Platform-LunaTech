@@ -1,0 +1,21 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 72, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 14, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 43, "subtest_failures": 0, "subtest_errors": 0}
+
+test_bigint_normal_and_sse (__main__.CountChatAcceptance.test_bigint_normal_and_sse) ... ok
+test_correct_count_normal_and_sse (__main__.CountChatAcceptance.test_correct_count_normal_and_sse) ... ok
+test_empty_rows_must_not_be_success (__main__.CountChatAcceptance.test_empty_rows_must_not_be_success) ... ok
+test_expired_or_incomplete_grant_stops_before_count (__main__.CountChatAcceptance.test_expired_or_incomplete_grant_stops_before_count) ... ok
+test_explicit_total_variants_normal_and_sse_without_model (__main__.CountChatAcceptance.test_explicit_total_variants_normal_and_sse_without_model) ... ok
+test_filtered_and_noncount_requests_never_match_unfiltered_total (__main__.CountChatAcceptance.test_filtered_and_noncount_requests_never_match_unfiltered_total) ... ok
+test_legacy_permission_error_propagates (__main__.CountChatAcceptance.test_legacy_permission_error_propagates) ... ok
+test_legacy_timeout_propagates (__main__.CountChatAcceptance.test_legacy_timeout_propagates) ... ok
+test_missing_count_must_not_be_success (__main__.CountChatAcceptance.test_missing_count_must_not_be_success) ... ok
+test_null_count_must_not_be_success (__main__.CountChatAcceptance.test_null_count_must_not_be_success) ... ok
+test_parallel_totals_keep_request_results_and_sessions_separate (__main__.CountChatAcceptance.test_parallel_totals_keep_request_results_and_sessions_separate) ... ok
+test_permission_error_normal_and_sse (__main__.CountChatAcceptance.test_permission_error_normal_and_sse) ... ok
+test_real_zero_normal_and_sse (__main__.CountChatAcceptance.test_real_zero_normal_and_sse) ... ok
+test_timeout_normal_and_sse (__main__.CountChatAcceptance.test_timeout_normal_and_sse) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.261s
+
+OK

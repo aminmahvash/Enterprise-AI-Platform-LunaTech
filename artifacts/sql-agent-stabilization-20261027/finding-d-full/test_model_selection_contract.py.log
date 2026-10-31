@@ -1,0 +1,38 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 116, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 14, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 26, "subtest_failures": 0, "subtest_errors": 0}
+
+test_a_b_normal_and_sse_wire_matches_selection (__main__.ModelSelectionContract.test_a_b_normal_and_sse_wire_matches_selection) ... ok
+test_concurrency_records_actual_wire_arguments (__main__.ModelSelectionContract.test_concurrency_records_actual_wire_arguments) ... ok
+test_early_clarify_reports_requested_not_executed_model (__main__.ModelSelectionContract.test_early_clarify_reports_requested_not_executed_model) ... ok
+test_general_concurrency_preserves_wire_model_and_session (__main__.ModelSelectionContract.test_general_concurrency_preserves_wire_model_and_session) ... ok
+test_general_service_failures_are_errors_not_success_or_history (__main__.ModelSelectionContract.test_general_service_failures_are_errors_not_success_or_history) ... [CHAT] model_service_failed request_id=0ab28f557814 code=MODEL_SERVICE_UNAVAILABLE
+[CHAT] model_service_failed request_id=e295233aa4d6 code=MODEL_TIMEOUT
+[OLLAMA] http_error model=ModelB:1 status=400 response_chars=31 payload_shape=messages=2 chars=707 options=['num_predict'] stream=False
+[CHAT] model_service_failed request_id=e1ff4263f7a1 code=MODEL_REQUEST_REJECTED
+[STREAM] model_service_failed request_id=e1554f20e76e code=MODEL_SERVICE_UNAVAILABLE
+[STREAM] model_service_failed request_id=b66a4153b4d9 code=MODEL_TIMEOUT
+[OLLAMA] http_error model=ModelB:1 status=400 response_chars=31 payload_shape=messages=2 chars=707 options=['num_predict'] stream=False
+[STREAM] model_service_failed request_id=a082eb52f73d code=MODEL_REQUEST_REJECTED
+ok
+test_generation_failures_are_terminal_safe_and_not_empty (__main__.ModelSelectionContract.test_generation_failures_are_terminal_safe_and_not_empty) ... [OLLAMA] http_error model=ModelA:1 status=400 response_chars=31 payload_shape=messages=2 chars=12619 options=['num_predict'] stream=False
+[OLLAMA] http_error model=ModelA:1 status=500 response_chars=31 payload_shape=messages=2 chars=12619 options=['num_predict'] stream=False
+[OLLAMA] http_error model=ModelA:1 status=400 response_chars=31 payload_shape=messages=2 chars=12619 options=['num_predict'] stream=False
+[OLLAMA] http_error model=ModelA:1 status=500 response_chars=31 payload_shape=messages=2 chars=12619 options=['num_predict'] stream=False
+ok
+test_invalid_agent_intent_is_failure_without_sql_or_history (__main__.ModelSelectionContract.test_invalid_agent_intent_is_failure_without_sql_or_history) ... ok
+test_local_ambiguous_and_crm_questions_keep_separate_routes (__main__.ModelSelectionContract.test_local_ambiguous_and_crm_questions_keep_separate_routes) ... ok
+test_local_greeting_and_capabilities_use_existing_general_route (__main__.ModelSelectionContract.test_local_greeting_and_capabilities_use_existing_general_route) ... ok
+test_other_environments_keep_static_policy (__main__.ModelSelectionContract.test_other_environments_keep_static_policy) ... ok
+test_registry_cache_is_endpoint_scoped_exact_names (__main__.ModelSelectionContract.test_registry_cache_is_endpoint_scoped_exact_names) ... ok
+test_repair_same_provider_and_snapshot (__main__.ModelSelectionContract.test_repair_same_provider_and_snapshot) ... ok
+test_snapshot_retry_uses_same_model_without_provider_mutation (__main__.ModelSelectionContract.test_snapshot_retry_uses_same_model_without_provider_mutation) ... [SQL_AGENT] generation_unparsable request_id=5e5fbd026e77 stage=generate outcome=parse_failure raw_chars=8
+ok
+test_unknown_discovery_down_and_timeout_prevent_inference (__main__.ModelSelectionContract.test_unknown_discovery_down_and_timeout_prevent_inference) ... Ollama discovery failed type=ConnectError
+Ollama discovery failed type=ReadTimeout
+Ollama discovery failed type=ConnectError
+Ollama discovery failed type=ReadTimeout
+ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.543s
+
+OK

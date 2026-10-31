@@ -3,7 +3,7 @@
 'نیرو فراب چند فرصت دارد؟' -> QuestionRoute.OPPORTUNITY_COUNT_SQL (opportunity count request)
   params: {'kind': 'opportunity_count', 'name': 'نیرو فراب', 'statuses': None, 'status_canonicals': []}
 'فرصت\u200cهای باز نیرو فراب' -> QuestionRoute.OPPORTUNITY_LIST_SQL (opportunity list request)
-  params: {'kind': 'opportunity_list', 'name': 'نیرو فراب', 'statuses': [1, 2, 5], 'status_canonicals': ['open']}
+  params: {'kind': 'opportunity_list', 'name': 'نیرو فراب', 'statuses': [1, 2], 'status_canonicals': ['open']}
 'فرصت\u200cهای برنده نیرو فراب' -> QuestionRoute.OPPORTUNITY_LIST_SQL (opportunity list request)
   params: {'kind': 'opportunity_list', 'name': 'نیرو فراب', 'statuses': [3], 'status_canonicals': ['won']}
 'لیست فرصت\u200cهای نیرو فراب' -> QuestionRoute.OPPORTUNITY_LIST_SQL (opportunity list request)

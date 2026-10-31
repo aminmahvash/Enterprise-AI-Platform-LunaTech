@@ -1,0 +1,16 @@
+PASS exact ticket tool is parameterized and formatted
+PASS count tool uses SQL COUNT_BIG on IncidentId
+PASS latest tool uses ORDER BY CreatedOn DESC
+PASS singular latest request is TOP 1 and renders as one record
+PASS owner count uses parameterized normalized LIKE
+PASS abbreviated owner name returns numeric count, never ticket number
+PASS top owners uses GROUP BY owner
+PASS customer list rejects missing customer_id mapping before SQL
+PASS customer list rejects missing GUID before SQL
+PASS customer list rejects invalid GUID before SQL
+PASS customer list binds GUID and type without name LIKE
+PASS date count uses index-friendly parameterized range
+PASS date-range count is parameterized (no user dates interpolated into SQL)
+PASS ChatService exposes deterministic incident SQL helper
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 0, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+

@@ -1,0 +1,29 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 34, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 21, "cases_run": 21, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 20, "subtest_failures": 0, "subtest_errors": 0}
+
+test_concurrent_foreign_cancel_and_cleanup_are_isolated (__main__.CancelOwnership.test_concurrent_foreign_cancel_and_cleanup_are_isolated) ... ok
+test_duplicate_id_preserves_original_owner_event_and_lease (__main__.CancelOwnership.test_duplicate_id_preserves_original_owner_event_and_lease) ... [STREAM] duplicate_request_id request_id=cancel-duplicate
+ok
+test_foreign_session_denied_normal_and_sse (__main__.CancelOwnership.test_foreign_session_denied_normal_and_sse) ... ok
+test_missing_request_keeps_existing_api_contract (__main__.CancelOwnership.test_missing_request_keeps_existing_api_contract) ... ok
+test_other_user_other_org_cannot_cancel (__main__.CancelOwnership.test_other_user_other_org_cannot_cancel) ... ok
+test_owner_can_cancel_repeatedly (__main__.CancelOwnership.test_owner_can_cancel_repeatedly) ... ok
+test_rejected_or_failed_model_preflight_releases_reservation (__main__.CancelOwnership.test_rejected_or_failed_model_preflight_releases_reservation) ... ok
+test_same_org_other_user_cannot_cancel (__main__.CancelOwnership.test_same_org_other_user_cannot_cancel) ... ok
+test_same_user_other_org_cannot_cancel (__main__.CancelOwnership.test_same_user_other_org_cannot_cancel) ... ok
+test_stale_cleanup_cannot_settle_reused_id (__main__.CancelOwnership.test_stale_cleanup_cannot_settle_reused_id) ... ok
+test_untrusted_client_identity_cannot_cancel (__main__.CancelOwnership.test_untrusted_client_identity_cannot_cancel) ... ok
+test_cancel_before_first_read_creates_zero_reads_normal_and_sse (__main__.PreparedCancellation.test_cancel_before_first_read_creates_zero_reads_normal_and_sse) ... ok
+test_cancel_during_group_read_does_not_start_total_normal_and_sse (__main__.PreparedCancellation.test_cancel_during_group_read_does_not_start_total_normal_and_sse) ... ok
+test_cancel_during_metadata_stops_active_count_normal_and_sse (__main__.PreparedCancellation.test_cancel_during_metadata_stops_active_count_normal_and_sse) ... ok
+test_cancel_during_metadata_stops_summary_normal_and_sse (__main__.PreparedCancellation.test_cancel_during_metadata_stops_summary_normal_and_sse) ... ok
+test_cancel_during_validation_prevents_executor_normal_and_sse (__main__.PreparedCancellation.test_cancel_during_validation_prevents_executor_normal_and_sse) ... ok
+test_cancel_is_not_overridden_by_incomplete_metadata_normal_and_sse (__main__.PreparedCancellation.test_cancel_is_not_overridden_by_incomplete_metadata_normal_and_sse) ... ok
+test_http_cancel_during_model_preflight_starts_no_prepared_read (__main__.PreparedCancellation.test_http_cancel_during_model_preflight_starts_no_prepared_read) ... ok
+test_http_sse_terminal_cancelled_without_success_history (__main__.PreparedCancellation.test_http_sse_terminal_cancelled_without_success_history) ... ok
+test_inflight_read_finishes_but_no_next_read_starts (__main__.PreparedCancellation.test_inflight_read_finishes_but_no_next_read_starts) ... ok
+test_parallel_prepared_cancellation_does_not_cancel_other_request (__main__.PreparedCancellation.test_parallel_prepared_cancellation_does_not_cancel_other_request) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.857s
+
+OK

@@ -1,0 +1,44 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 162, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 18, "cases_run": 18, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 20, "subtest_failures": 0, "subtest_errors": 0}
+
+test_agent_cannot_replace_explicit_entity_or_list_with_other_count (__main__.CrmDispatchContract.test_agent_cannot_replace_explicit_entity_or_list_with_other_count) ... [SQL_AGENT] validator_rejected request_id=4fc461d22cce qlen=31 sql_len=38
+[SQL_AGENT] validator_rejected request_id=d4e84bac9db9 qlen=31 sql_len=64
+[SQL_AGENT] validator_rejected request_id=a5e07fc70a37 qlen=31 sql_len=38
+[SQL_AGENT] validator_rejected request_id=59f5073eae7b qlen=31 sql_len=64
+ok
+test_agent_open_status_cannot_be_partial_missing_or_in_unrelated_or (__main__.CrmDispatchContract.test_agent_open_status_cannot_be_partial_missing_or_in_unrelated_or) ... [SQL_AGENT] validator_rejected request_id=53405b7655fe qlen=31 sql_len=85
+[SQL_AGENT] validator_rejected request_id=e637a53effc9 qlen=31 sql_len=66
+[SQL_AGENT] validator_rejected request_id=ed10e676364c qlen=31 sql_len=112
+ok
+test_date_gate_fixed_clock_and_verified_utc_preserves_boundaries (__main__.CrmDispatchContract.test_date_gate_fixed_clock_and_verified_utc_preserves_boundaries) ... ok
+test_explicit_requested_column_cannot_be_dropped (__main__.CrmDispatchContract.test_explicit_requested_column_cannot_be_dropped) ... [SQL_AGENT] validator_rejected request_id=0e8ab346dd1c qlen=36 sql_len=64
+[SQL_AGENT] validator_rejected request_id=2ce30ae67616 qlen=36 sql_len=64
+ok
+test_grouped_count_formats_all_rows_and_values_without_scalar_label (__main__.CrmDispatchContract.test_grouped_count_formats_all_rows_and_values_without_scalar_label) ... ok
+test_latest_template_reuses_builder_and_orders_one_row_without_llm (__main__.CrmDispatchContract.test_latest_template_reuses_builder_and_orders_one_row_without_llm) ... ok
+test_local_customer_lookup_uses_same_validator_reader_and_snapshot (__main__.CrmDispatchContract.test_local_customer_lookup_uses_same_validator_reader_and_snapshot) ... ok
+test_model_cannot_transliterate_filter_or_change_latest_order (__main__.CrmDispatchContract.test_model_cannot_transliterate_filter_or_change_latest_order) ... [SQL_AGENT] validator_rejected request_id=f9c6ed8bfbf9 qlen=39 sql_len=110
+[SQL_AGENT] validator_rejected request_id=695db99f7772 qlen=25 sql_len=89
+[SQL_AGENT] validator_rejected request_id=c8c4ea635f65 qlen=39 sql_len=110
+[SQL_AGENT] validator_rejected request_id=efaf832dd976 qlen=25 sql_len=89
+ok
+test_opportunity_variants_are_prepared_lists_with_all_open_codes (__main__.CrmDispatchContract.test_opportunity_variants_are_prepared_lists_with_all_open_codes) ... ok
+test_prepared_error_is_terminal_without_llm_fallback (__main__.CrmDispatchContract.test_prepared_error_is_terminal_without_llm_fallback) ... ok
+test_repair_keeps_question_contract_snapshot_and_selected_model (__main__.CrmDispatchContract.test_repair_keeps_question_contract_snapshot_and_selected_model) ... [SQL_AGENT] validator_rejected request_id=c4d86cfcc00a qlen=31 sql_len=66
+ok
+test_same_session_reverse_order_and_concurrent_results_do_not_mix (__main__.CrmDispatchContract.test_same_session_reverse_order_and_concurrent_results_do_not_mix) ... ok
+test_source_column_and_config_fail_closed_without_legacy_lookup (__main__.CrmDispatchContract.test_source_column_and_config_fail_closed_without_legacy_lookup) ... [SQL_AGENT_VALIDATOR] rejected sql_len=281 rule=SqlValidationError
+ok
+test_system_messages_call_neither_agent_model_nor_sql (__main__.CrmDispatchContract.test_system_messages_call_neither_agent_model_nor_sql) ... ok
+test_typo_is_ambiguous_not_customer_count (__main__.CrmDispatchContract.test_typo_is_ambiguous_not_customer_count) ... ok
+test_unmatched_and_extra_conditions_reach_actual_agent_intact (__main__.CrmDispatchContract.test_unmatched_and_extra_conditions_reach_actual_agent_intact) ... ok
+test_unresolved_relative_period_never_runs_unfiltered_query (__main__.CrmDispatchContract.test_unresolved_relative_period_never_runs_unfiltered_query) ... ok
+test_zero_count_empty_list_and_rejection_are_distinct (__main__.CrmDispatchContract.test_zero_count_empty_list_and_rejection_are_distinct) ... [SQL_AGENT] validator_rejected request_id=098db3cb3764 qlen=21 sql_len=32
+[SQL_AGENT] validator_rejected request_id=d00a589b46a8 qlen=21 sql_len=24
+[SQL_AGENT] validator_rejected request_id=3bd8f01206ba qlen=21 sql_len=67
+[SQL_AGENT] validator_rejected request_id=e4ef7bd858a5 qlen=21 sql_len=47
+ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.657s
+
+OK

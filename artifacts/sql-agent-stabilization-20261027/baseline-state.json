@@ -1,0 +1,303 @@
+{
+  "branch": "feature/crm-user-panel",
+  "head": "d795fef91a7ee5e1446487cf4e262759b63ef3ee",
+  "status": [
+    "1 .M N... 100644 100644 100644 758b39ee897d10e8dd44a2506cf904dfba2a6dd3 758b39ee897d10e8dd44a2506cf904dfba2a6dd3 NOTES_phase3.md",
+    "1 .M N... 100644 100644 100644 29d53df269be80ed1a790f5dc442ce179a2e8e28 29d53df269be80ed1a790f5dc442ce179a2e8e28 resolve_output.txt",
+    "1 .M N... 100644 100644 100644 1afa22a854329edd11b31ec5fac49c7a7fb43529 1afa22a854329edd11b31ec5fac49c7a7fb43529 routing_output.txt",
+    "? artifacts/phase4_package1/",
+    "? artifacts/phase4_package1_step_d/",
+    "? artifacts/sales_demo_stats.json",
+    "? artifacts/sales_demo_stats.md",
+    "? artifacts/snapshot_pre_c2/",
+    "? artifacts/snapshot_pre_c3_20261007_1505/",
+    "? backend/test_router_fixes.py.pre-gatea-router-sensitivity-20261010-110743263.bak",
+    "? chat_service.py",
+    "? docs/AGENT_HANDOFF.md",
+    "? docs/crm_metadata_LunaGroup_MSCRM.csv",
+    "? docs/crm_metadata_LunaGroup_MSCRM_paged.csv",
+    "? docs/metadata_discovery.sql",
+    "? docs/metadata_discovery_paged.sql",
+    "? docs/pilot-controller-assessment.md",
+    "? incident_sql.py",
+    "? temp_today.txt"
+  ],
+  "initial_index": [],
+  "prior_files": [
+    {
+      "path": "NOTES_phase3.md",
+      "sha256": "14BA9F0F389745F238E659AE6D68311369C3047DF9B67A9B51C38C25783D2D36",
+      "length": 9651
+    },
+    {
+      "path": "resolve_output.txt",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "length": 0
+    },
+    {
+      "path": "routing_output.txt",
+      "sha256": "B1B29B5C3922EB13C38983394EC5E2F08D7ABB163059C0294615B9B294DEB018",
+      "length": 1380
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_completion_output.txt",
+      "sha256": "9672F0ECA68865732AE484403704E08C07F8EFAA0FF38C8C696E870ECF7E3177",
+      "length": 8512
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_completion_telemetry.json",
+      "sha256": "CA202396C05CF03573F06656B8C689E7DB04DD55BD1BB099B25BAA8FDAA8E6B9",
+      "length": 4158
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_golden_output.txt",
+      "sha256": "89D8CB7D021792C34F9D3296CD36E355A680FA727EE13E81F0C5A493A480DCD9",
+      "length": 4148
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_golden_telemetry.json",
+      "sha256": "E349ACA5F252A503C1C45FF412CA71FF62D67A6BECEFFEE4227E82F05E9262FB",
+      "length": 4124
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_security_output.txt",
+      "sha256": "CDA0D0C535874C2D8C593F25DA8FCB6003EA6F3FC6C30AB72416C187815341E9",
+      "length": 17111
+    },
+    {
+      "path": "artifacts/phase4_package1/pkg1_security_telemetry.json",
+      "sha256": "81617902A15F0380D4624B8DFC3E0845577B65FC56A013DCA056B3133AE62A8B",
+      "length": 4157
+    },
+    {
+      "path": "artifacts/phase4_package1/resolve_matrix_30_completion.json",
+      "sha256": "E8A2360FDC7EDBD7BCB837B8697CA96CAC13DDDFA3A24D8E541146FF986CD221",
+      "length": 14791
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_completion_output.txt",
+      "sha256": "3054E53C126BBA508CF35504E8A446C9CF8976932D4018097AF1C1CB4A9CE747",
+      "length": 8511
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_completion_telemetry.json",
+      "sha256": "A70E489A9F033C7590130E662262ECBDA0921F5E724002CC9FE319F7050724B3",
+      "length": 4245
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_golden_output.txt",
+      "sha256": "89D8CB7D021792C34F9D3296CD36E355A680FA727EE13E81F0C5A493A480DCD9",
+      "length": 4148
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_golden_telemetry.json",
+      "sha256": "8370A7982ACEC533D57180D79CBED81F15ED27C0D6B448285D1EB94C69BEAB6E",
+      "length": 4211
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_security_output.txt",
+      "sha256": "4E00E470272CA8306CB327C9602A1E95370EF35AFBC6503C0D44B95330F9D414",
+      "length": 25565
+    },
+    {
+      "path": "artifacts/phase4_package1_step_d/step_d_security_telemetry.json",
+      "sha256": "94D0FAE5C2E49865EF1A258DD6839A53C760A40F07A940900EF037A60EF4042F",
+      "length": 4169
+    },
+    {
+      "path": "artifacts/sales_demo_stats.json",
+      "sha256": "AF31222575D4BDE15F060E83353DE1FAD80ADD7E3DBC4F1F0BA5458ECA3524FE",
+      "length": 4913
+    },
+    {
+      "path": "artifacts/sales_demo_stats.md",
+      "sha256": "0524B957358DB4F69B44FE01934D8D58E744F2C6C970D6A0E3A5CF417BE678E0",
+      "length": 3802
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/audit_addendum_2.md",
+      "sha256": "E00E9A844368089BC48E30BA0343701AB61BAF19183CA0CE864D065EAADD2514",
+      "length": 7302
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/resolve_matrix_30_detailed.json",
+      "sha256": "A771410117074ABEA13623F2A9213163BDC003D4F159CD8AE8859F3D12A9376C",
+      "length": 14949
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_audit_report.md",
+      "sha256": "018B20A89761CB074A15843A71B966F5A7D5969B36276305AAD3640BE45CE94C",
+      "length": 15056
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_filter_coverage_20261007_output.txt",
+      "sha256": "416047C15E85482934440B1C882170A73578BE9D2A273D55978D84F79235026E",
+      "length": 3218
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_filter_coverage_20261007_telemetry.json",
+      "sha256": "E53AFFD1A6541952F17FC6DBAC1BFB5BC563D3072F8913C732D4F23D0DBED885",
+      "length": 3129
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_frozen_harness_20261007_output.txt",
+      "sha256": "FDBB2EF64E3ABEC4D4F8F336D3F1F385642F3D67EB192921BA06774AAB98D91C",
+      "length": 7214
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_frozen_harness_20261007_telemetry.json",
+      "sha256": "EF4E16FBCCC4916DD82666E0B134CA8A044C84A77D8BFB884221663C708C0D88",
+      "length": 3121
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_golden_offline_20261007_output.txt",
+      "sha256": "89D8CB7D021792C34F9D3296CD36E355A680FA727EE13E81F0C5A493A480DCD9",
+      "length": 4148
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_golden_offline_20261007_telemetry.json",
+      "sha256": "68C32C28C8F50F8C19E7639BF1ED0732B144BD20853748FD47019D258DD6E214",
+      "length": 3098
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_matrix_30_20261007_output.txt",
+      "sha256": "90FAB4AF84ACB55A004737540FB8C567ACC7FAA12459DB8C0E8F2A753E4F0A9B",
+      "length": 7968
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_matrix_30_20261007_telemetry.json",
+      "sha256": "FB0BBDEC8A45509901BB37C6E7B74BC51F8F43393AED61AB74E3583D9F0B006F",
+      "length": 3114
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_scope_faults_20261007_output.txt",
+      "sha256": "DF199C90359940460E152609586185E73129286E4F85F01569ACE69E84894842",
+      "length": 7180
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_scope_faults_20261007_telemetry.json",
+      "sha256": "FCFA96FAF4F665D679DCCFD13F2A3A97FDA524E55F9AEDF61B9D5FC9D389E39A",
+      "length": 3187
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_verification_20261007_output.txt",
+      "sha256": "60AF4959735E27ECB67EF701ABE0BCCB831F412A6C4D3B5D21959253E608E2DE",
+      "length": 5908
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_verification_20261007_telemetry.json",
+      "sha256": "59E85F231F25737602F88099D679C852716327544E8C9F8DCB051B98E1C1B527",
+      "length": 3090
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/backend/app/services/chat_service.py",
+      "sha256": "3F3CDE2011FAB58ECC98AA904FD4B8C8C0E96409750CF2134C2915AD11842551",
+      "length": 508064
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/backend/app/services/incident_sql.py",
+      "sha256": "5D90FAC5C6575CA423CCD4BB91F7D2A7659683512063D412F8D48729F394B0AC",
+      "length": 227692
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/backend/test_phase3_completion_suite.py",
+      "sha256": "C9C1AC0DD6CFFA303E742C2370CC2CF030B432EF4ECEF405710E967C8CBD1865",
+      "length": 23063
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/backend/test_phase3_turn_c.py",
+      "sha256": "10F1444E0724E5D968E3C2B3085A2D0DDB80C8B09A65319819CEBB257C64FEF5",
+      "length": 23616
+    },
+    {
+      "path": "artifacts/snapshot_pre_c2/pre_c2_git_diff.patch",
+      "sha256": "C45E303937F03FC7B77682768B04C00C801871FCD94C8196F29331DFBD276144",
+      "length": 70290
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/chat_service.py",
+      "sha256": "B58D2CA1EF7CDA83F4E4353A71A45BA4941B7F416E02A068DBB78C44108840EA",
+      "length": 515672
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/git_diff_pre_c3.patch",
+      "sha256": "E5EFE207DD7F0552735EBD4850F72D1B63700235D705D8E5289588C67006BC73",
+      "length": 132686
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/git_status_pre_c3.txt",
+      "sha256": "82A76723A9AF423411AB436AC48D5F8BF1403AB6D08BB10B8FC0C828E264AF39",
+      "length": 2134
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/incident_sql.py",
+      "sha256": "C27A2CFD9BA2D5A12774B507AC57E35DA7BE80ED2F5E43DCC06A190AAF0685C0",
+      "length": 228813
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/test_golden_offline.py",
+      "sha256": "572CDE08CE821B58D0A504A59A27AFFFFE0663F011A9CFC1D0F5FDECD8B7AEFC",
+      "length": 36701
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/test_phase3_completion_suite.py",
+      "sha256": "2DA9F276C42A8708B59BA0248A3C45F4DBCF667AE2142AA3C120F29A4252432C",
+      "length": 23051
+    },
+    {
+      "path": "artifacts/snapshot_pre_c3_20261007_1505/test_phase3_turn_c2.py",
+      "sha256": "0AB152EFAC46577BD1EE904385D03AA2D92CCA694AF7E1BE4116A43A74A8F4D7",
+      "length": 38092
+    },
+    {
+      "path": "backend/test_router_fixes.py.pre-gatea-router-sensitivity-20261010-110743263.bak",
+      "sha256": "EAEACC5209E759566572D8566E1FC0C3620409196D4BCD4798C1304895DF1E5D",
+      "length": 88341
+    },
+    {
+      "path": "chat_service.py",
+      "sha256": "B58D2CA1EF7CDA83F4E4353A71A45BA4941B7F416E02A068DBB78C44108840EA",
+      "length": 515672
+    },
+    {
+      "path": "docs/AGENT_HANDOFF.md",
+      "sha256": "34290A2A8C9D70DD48E116C7FC3F15FAFF4462390960410C53A9089A06AB16CF",
+      "length": 110000
+    },
+    {
+      "path": "docs/crm_metadata_LunaGroup_MSCRM.csv",
+      "sha256": "EE2404C556534A3D8A6890C584F4400DC402E9839EC2B1C4E59C3703C1C468E4",
+      "length": 92043
+    },
+    {
+      "path": "docs/crm_metadata_LunaGroup_MSCRM_paged.csv",
+      "sha256": "2B714236A6A5A8B4D00E8384AA4342939CB00CC916A4BFFC2F416DF8E84B5421",
+      "length": 302714
+    },
+    {
+      "path": "docs/metadata_discovery.sql",
+      "sha256": "C225AE9104DB4F5D0F74A50BA14358D0E752DA02ECA8A11389C2D08472574C98",
+      "length": 2200
+    },
+    {
+      "path": "docs/metadata_discovery_paged.sql",
+      "sha256": "DF10416B924A50B5ED9A588A60899A45180C064BC342F8A6A5F794C4C5CDB29A",
+      "length": 2401
+    },
+    {
+      "path": "docs/pilot-controller-assessment.md",
+      "sha256": "E9D930E5AC3680BD792BDD8FD25C4A906C6F90E35B54D3104E4F75F387100CAD",
+      "length": 21443
+    },
+    {
+      "path": "incident_sql.py",
+      "sha256": "C27A2CFD9BA2D5A12774B507AC57E35DA7BE80ED2F5E43DCC06A190AAF0685C0",
+      "length": 228813
+    },
+    {
+      "path": "temp_today.txt",
+      "sha256": "B5C89342FB7E61FB4D06932BC1E83D7F1D6EDE685387EDF125C2DA99605EC195",
+      "length": 139
+    }
+  ]
+}

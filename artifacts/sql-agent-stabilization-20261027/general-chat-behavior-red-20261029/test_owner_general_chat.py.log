@@ -1,0 +1,293 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 76, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 5, "failures": 25, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 36, "subtest_failures": 24, "subtest_errors": 0}
+
+FFFFFE.FFFFFFFFFFFFFFFFFFFF
+======================================================================
+ERROR: test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text (__main__.GeneralChat.test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 68, in test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text
+    context['semantic_pending']=dict(slot='role',name='NAME_SENTINEL',question='\u062a\u0639\u062f\u0627\u062f \u062a\u06cc\u06a9\u062a\u0647\u0627\u06cc NAME_SENTINEL',catalog_version=fixture.catalog.get_active_sources().catalog_version)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^
+TypeError: 'NoneType' object does not support item assignment
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (__main__.GeneralChat.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_TIMEOUT', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 108, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+AssertionError: 'unsupported' != 'timeout'
+- unsupported
++ timeout
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '9c806930e4c0', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 5.643}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '8a3fc5fa-3151-4f2c-9b98-2192dca17992', 'request_id': '9c806930e4c0', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (__main__.GeneralChat.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_TIMEOUT', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 108, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+AssertionError: 'unsupported' != 'timeout'
+- unsupported
++ timeout
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '7f84f758-3842-469e-8d49-9497402de33d', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'f98611da611a', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.446}}}
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (__main__.GeneralChat.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_QUOTA', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 108, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+AssertionError: 'unsupported' != 'generation_failed'
+- unsupported
++ generation_failed
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'cdbc9a4aebaf', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.405}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '83b7f059-4145-4077-98da-2ea00833b890', 'request_id': 'cdbc9a4aebaf', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (__main__.GeneralChat.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_QUOTA', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 108, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+AssertionError: 'unsupported' != 'generation_failed'
+- unsupported
++ generation_failed
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '09a39d20-512b-4f2a-8171-c6df63f4ff81', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '8cbaa9345ddf', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.454}}}
+
+======================================================================
+FAIL: test_expired_sql_authorization_does_not_block_general_or_admit_data (__main__.GeneralChat.test_expired_sql_authorization_does_not_block_general_or_admit_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 96, in test_expired_sql_authorization_does_not_block_general_or_admit_data
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '99d60618432f', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.444}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '5553084a-e33b-42ce-bf92-b92e90d446c4', 'request_id': '99d60618432f', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062f\u0627\u06cc\u0646\u0627\u0645\u06cc\u06a9\u0633 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'fa5d6e878a8b', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.636}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'f9e7b215-f19a-4bd7-81b6-94af5ffa866c', 'request_id': 'fa5d6e878a8b', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062f\u0627\u06cc\u0646\u0627\u0645\u06cc\u06a9\u0633 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'f6d9c313-801b-427d-9673-2f216c8dd9e6', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '1827c78096b4', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.438}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Microsoft Dynamics 365 \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '07bc4667f45e', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.756}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '7463767c-767b-40a5-836a-3b91bdf5bfc8', 'request_id': '07bc4667f45e', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Microsoft Dynamics 365 \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '1305d99b-2043-44ad-b910-f67476860b74', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'fee1c7bd500d', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.596}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Incident \u062f\u0631 Dynamics \u0686\u0647 \u06a9\u0627\u0631\u0628\u0631\u062f\u06cc \u062f\u0627\u0631\u062f\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0628\u062e\u0634\u06cc \u0627\u0632 \u0634\u0631\u0637 \u0633\u0624\u0627\u0644 \u062f\u0631 \u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0642\u0627\u0628\u0644 \u0627\u062b\u0628\u0627\u062a \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0634\u0631\u0637\u06cc \u062d\u0630\u0641 \u0648 \u062e\u0648\u0627\u0646\u062f\u0646 \u0639\u0645\u0648\u0645\u06cc \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': 'fa7ba64af65a', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.275}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '4fff4e61-799d-45b0-95fd-05d045d6daf8', 'request_id': 'fa7ba64af65a', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Incident \u062f\u0631 Dynamics \u0686\u0647 \u06a9\u0627\u0631\u0628\u0631\u062f\u06cc \u062f\u0627\u0631\u062f\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'a17b91fc-3beb-416d-b3bc-f223bfd3f337', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '338a373f7a67', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.294}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0641\u0631\u0642 \u0633\u0631\u0646\u062e \u0648 \u0641\u0631\u0635\u062a \u0641\u0631\u0648\u0634 \u0686\u06cc\u0633\u062a\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0633\u0624\u0627\u0644 \u0628\u0647 \u0686\u0646\u062f \u0645\u0648\u062c\u0648\u062f\u06cc\u062a \u0645\u0631\u0628\u0648\u0637 \u0627\u0633\u062a\u061b \u0631\u0627\u0628\u0637\u0647 \u0648 \u062f\u0627\u0645\u0646\u0647\u0654 \u0645\u062c\u0627\u0632 \u0622\u0646 \u0628\u0627\u06cc\u062f \u0645\u0634\u062e\u0635 \u0628\u0627\u0634\u062f. \u0647\u06cc\u0686 JOIN \u062d\u062f\u0633\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': 'cf962d9f1e34', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'lead', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.043}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'cbc07754-de0a-4081-b70a-6a22f085c08e', 'request_id': 'cf962d9f1e34', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0641\u0631\u0642 \u0633\u0631\u0646\u062e \u0648 \u0641\u0631\u0635\u062a \u0641\u0631\u0648\u0634 \u0686\u06cc\u0633\u062a\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '2992ff0b-464f-469d-8aa3-e010cd129474', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '09fb2d914e52', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'lead', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.355}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0686\u0637\u0648\u0631 \u0645\u0639\u0645\u0648\u0644\u0627\u064b \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u062f\u0631 CRM \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0628\u062e\u0634\u06cc \u0627\u0632 \u0634\u0631\u0637 \u0633\u0624\u0627\u0644 \u062f\u0631 \u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0642\u0627\u0628\u0644 \u0627\u062b\u0628\u0627\u062a \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0634\u0631\u0637\u06cc \u062d\u0630\u0641 \u0648 \u062e\u0648\u0627\u0646\u062f\u0646 \u0639\u0645\u0648\u0645\u06cc \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '403df05c089b', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.8}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '8911126c-2298-4448-909a-a0ccdad6705e', 'request_id': '403df05c089b', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0686\u0637\u0648\u0631 \u0645\u0639\u0645\u0648\u0644\u0627\u064b \u06cc\u06a9 \u062a\u06cc\u06a9\u062a \u0631\u0627 \u062f\u0631 CRM \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '11848b51-4812-4f66-9d82-e734b03a949d', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': 'd9f48564cce2', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.935}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0633\u0644\u0627\u0645', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 54, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['route'],'GENERAL_CHAT')
+AssertionError: 'GENERAL' != 'GENERAL_CHAT'
+- GENERAL
++ GENERAL_CHAT
+?        +++++
+
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0633\u0644\u0627\u0645', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 54, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['route'],'GENERAL_CHAT')
+AssertionError: 'GENERAL' != 'GENERAL_CHAT'
+- GENERAL
++ GENERAL_CHAT
+?        +++++
+
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0633\u0644\u0627\u0645\u060c \u062d\u0627\u0644\u062a \u0686\u0637\u0648\u0631\u0647\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0647\u0646\u0648\u0632 \u0628\u0631\u0627\u06cc \u0627\u062c\u0631\u0627\u06cc \u0628\u062f\u0648\u0646 \u0627\u0631\u0633\u0627\u0644 \u0645\u062a\u0646 \u0627\u0635\u0644\u06cc \u0633\u0624\u0627\u0644 \u0648 \u0646\u0627\u0645\u200c\u0647\u0627 \u0628\u0647 \u0645\u062f\u0644 \u0622\u0645\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0645\u062f\u0644 \u06cc\u0627 \u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': '3553b90dbd4c', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.051}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '3a5f2348-924a-49aa-8c66-58c4bc96324a', 'request_id': '3553b90dbd4c', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u0633\u0644\u0627\u0645\u060c \u062d\u0627\u0644\u062a \u0686\u0637\u0648\u0631\u0647\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '0b0a6bd8-a99a-44e3-bb93-a3a133d80ef2', 'table': None, 'meta': {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'provider_payload_unverified', 'query_executed': False, 'request_id': 'ce8f357a0282', 'llm_calls': 0, 'data_reads': 0, 'sql_agent_invoked': False, 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.048}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062f\u0631\u0628\u0627\u0631\u0647 \u0645\u062f\u06cc\u0631\u06cc\u062a \u0627\u0631\u062a\u0628\u0627\u0637 \u0628\u0627 \u0645\u0634\u062a\u0631\u06cc \u06cc\u06a9 \u067e\u0627\u0631\u0627\u06af\u0631\u0627\u0641 \u0628\u0646\u0648\u06cc\u0633', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0628\u062e\u0634\u06cc \u0627\u0632 \u0634\u0631\u0637 \u0633\u0624\u0627\u0644 \u062f\u0631 \u0642\u0631\u0627\u0631\u062f\u0627\u062f \u0642\u0627\u0628\u0644 \u0627\u062b\u0628\u0627\u062a \u0646\u06cc\u0633\u062a\u061b \u0647\u06cc\u0686 \u0634\u0631\u0637\u06cc \u062d\u0630\u0641 \u0648 \u062e\u0648\u0627\u0646\u062f\u0646 \u0639\u0645\u0648\u0645\u06cc \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': 'a03cd68b1aa8', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 4.608}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '5222bb30-0672-4ac7-8c20-541eddbede3c', 'request_id': 'a03cd68b1aa8', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062f\u0631\u0628\u0627\u0631\u0647 \u0645\u062f\u06cc\u0631\u06cc\u062a \u0627\u0631\u062a\u0628\u0627\u0637 \u0628\u0627 \u0645\u0634\u062a\u0631\u06cc \u06cc\u06a9 \u067e\u0627\u0631\u0627\u06af\u0631\u0627\u0641 \u0628\u0646\u0648\u06cc\u0633', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'a84483bc-bce1-4e52-8b38-9b8181e11248', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '922d4a2218cf', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'filter_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.563}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u06a9\u0627\u0631\u0628\u0631\u062f \u0641\u0639\u0627\u0644\u06cc\u062a\u200c\u0647\u0627 \u062f\u0631 CRM \u0631\u0627 \u0628\u0647 \u0632\u0628\u0627\u0646 \u0633\u0627\u062f\u0647 \u0634\u0631\u062d \u0628\u062f\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0645\u0646\u0628\u0639 \u0641\u0642\u0637 \u0647\u0645\u0631\u0627\u0647 \u0645\u0631\u062c\u0639 \u0645\u0631\u062a\u0628\u0637 \u0645\u062c\u0627\u0632 \u0627\u0633\u062a\u061b \u0631\u0627\u0628\u0637\u0647\u0654 \u0644\u0627\u0632\u0645 \u062f\u0631 \u062f\u0627\u0645\u0646\u0647\u0654 \u0641\u0639\u0644\u06cc \u0641\u0639\u0627\u0644 \u0646\u06cc\u0633\u062a.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': 'c2cf5657a6a7', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'activitypointer', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.144}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'f7f2b7bf-9fa6-4008-8c14-0f545d64d430', 'request_id': 'c2cf5657a6a7', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u06a9\u0627\u0631\u0628\u0631\u062f \u0641\u0639\u0627\u0644\u06cc\u062a\u200c\u0647\u0627 \u062f\u0631 CRM \u0631\u0627 \u0628\u0647 \u0632\u0628\u0627\u0646 \u0633\u0627\u062f\u0647 \u0634\u0631\u062d \u0628\u062f\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '963b9cb9-54d0-48c5-add5-92960b10e674', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '2cf5e5bce579', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'activitypointer', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.097}}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062a\u0641\u0627\u0648\u062a \u062d\u0633\u0627\u0628 \u0648 \u0645\u062e\u0627\u0637\u0628 \u062f\u0631 Dynamics \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'answer': '\u0627\u06cc\u0646 \u0633\u0624\u0627\u0644 \u0628\u0647 \u0686\u0646\u062f \u0645\u0648\u062c\u0648\u062f\u06cc\u062a \u0645\u0631\u0628\u0648\u0637 \u0627\u0633\u062a\u061b \u0631\u0627\u0628\u0637\u0647 \u0648 \u062f\u0627\u0645\u0646\u0647\u0654 \u0645\u062c\u0627\u0632 \u0622\u0646 \u0628\u0627\u06cc\u062f \u0645\u0634\u062e\u0635 \u0628\u0627\u0634\u062f. \u0647\u06cc\u0686 JOIN \u062d\u062f\u0633\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '562b86f5e316', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.529}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '6eebb558-ac12-44da-bdeb-621116bfd451', 'request_id': '562b86f5e316', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (__main__.GeneralChat.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='\u062a\u0641\u0627\u0648\u062a \u062d\u0633\u0627\u0628 \u0648 \u0645\u062e\u0627\u0637\u0628 \u062f\u0631 Dynamics \u0631\u0627 \u0628\u06cc\u0627\u0646 \u06a9\u0646', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 53, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': 'c9e8d509-07d2-4181-8422-5ce4ed0260be', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '21355d891524', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.415}}}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.761s
+
+FAILED (failures=25, errors=1)

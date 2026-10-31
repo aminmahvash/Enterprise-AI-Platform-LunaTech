@@ -1,0 +1,39 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 12, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 2, "failures": 4, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 11, "subtest_failures": 4, "subtest_errors": 0}
+
+FFFF.
+======================================================================
+FAIL: test_generic_contract_preserves_prefix_numbers_and_singular_latest (__main__.LatestLanguage.test_generic_contract_preserves_prefix_numbers_and_singular_latest) (question='\u06f3 \u0645\u062e\u0627\u0637\u0628 \u0622\u062e\u0631')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_latest_language.py", line 31, in test_generic_contract_preserves_prefix_numbers_and_singular_latest
+    self.assertEqual(request.limit,n)
+AssertionError: None != 3
+
+======================================================================
+FAIL: test_generic_contract_preserves_prefix_numbers_and_singular_latest (__main__.LatestLanguage.test_generic_contract_preserves_prefix_numbers_and_singular_latest) (question='\u0622\u062e\u0631\u06cc\u0646 \u0645\u062e\u0627\u0637\u0628')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_latest_language.py", line 31, in test_generic_contract_preserves_prefix_numbers_and_singular_latest
+    self.assertEqual(request.limit,n)
+AssertionError: None != 1
+
+======================================================================
+FAIL: test_generic_contract_preserves_prefix_numbers_and_singular_latest (__main__.LatestLanguage.test_generic_contract_preserves_prefix_numbers_and_singular_latest) (question='\u06f1\u06f0 \u0633\u0631\u0646\u062e \u0622\u062e\u0631')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_latest_language.py", line 31, in test_generic_contract_preserves_prefix_numbers_and_singular_latest
+    self.assertEqual(request.limit,n)
+AssertionError: None != 10
+
+======================================================================
+FAIL: test_generic_contract_preserves_prefix_numbers_and_singular_latest (__main__.LatestLanguage.test_generic_contract_preserves_prefix_numbers_and_singular_latest) (question='\u0622\u062e\u0631\u06cc\u0646 \u062a\u06cc\u06a9\u062a \u0628\u0627\u0632')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_latest_language.py", line 31, in test_generic_contract_preserves_prefix_numbers_and_singular_latest
+    self.assertEqual(request.limit,n)
+AssertionError: None != 1
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.375s
+
+FAILED (failures=4)

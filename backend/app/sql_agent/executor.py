@@ -457,3 +457,43 @@ class CatalogIncidentSqlService(IncidentSqlService):
             raise RuntimeError('پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.') from None
         return result.rows, {'source_type':'prepared_sql', 'query_executed':True,
                             'table':table, 'row_count':len(result.rows), 'truncated':result.truncated}
+
+
+    def get_latest_annotation_for_record(self, object_id: str, object_type_code: int):
+        from app.services.incident_sql import normalize_canonical_guid
+        from app.sql_agent.catalog import CatalogConfigError
+        norm_id = normalize_canonical_guid(object_id)
+        if not norm_id or type(object_type_code) is not int:
+            raise CatalogConfigError("شناسهٔ رکورد یا نوع موجودیت برای استخراج یادداشت نامعتبر است.")
+        spec = self._snapshot.sources.get("annotation", {})
+        if not spec or "AnnotationId" not in spec.get("columns", ()) or "NoteText" not in spec.get("columns", ()):
+            raise CatalogConfigError("منبع یادداشت‌ها (annotation) در کاتالوگ فعال نیست.")
+        _, qualified, _ = self._mapping("annotation")
+        sql = (
+            f"SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn] "
+            f"FROM {qualified} "
+            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL) "
+            f"ORDER BY [CreatedOn] DESC, [AnnotationId] DESC"
+        )
+        rows, meta = self._execute(sql, [norm_id, object_type_code], "annotation", 1)
+        if not rows:
+            return None, {**meta, "found": False}
+        return rows[0], {**meta, "found": True}
+
+    def get_ticket_annotations(self, ticket_no: str):
+        from app.sql_agent.catalog import CatalogConfigError
+        if not ticket_no or not isinstance(ticket_no, str):
+            return [], {}
+        _, q_inc, _ = self._mapping("incident")
+        _, q_ann, _ = self._mapping("annotation")
+        sql = (
+            f"SELECT TOP 50 a.[NoteText], a.[CreatedOn] "
+            f"FROM {q_ann} a "
+            f"JOIN {q_inc} i ON a.[ObjectId] = i.[IncidentId] "
+            f"WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL "
+            f"AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL) "
+            f"ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC"
+        )
+        rows, meta = self._execute(sql, [ticket_no.strip()], "annotation", 50)
+        notes = [str(r.get("NoteText") or "").strip() for r in rows if r.get("NoteText")]
+        return [n for n in notes if n], {**meta, "annotation_count": len(notes)}

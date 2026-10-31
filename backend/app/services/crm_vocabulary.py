@@ -162,7 +162,7 @@ def resolve_statuses(
 # --------------------------------------------------------------------------
 
 OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
-    "در جریان": "open",
+    "در جریان": "in_progress",
     "باز": "open",
     "بازها": "open",
     "باز ها": "open",
@@ -195,6 +195,7 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
 }
 
 OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
+    "in_progress": [1],
     "open": [1, 2],
     "won": [3],
     "onhold": [2],
@@ -204,7 +205,7 @@ OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
 # won); "lost" overrides everything (unknown-status message); "cancelled"
 # applies no filter (legacy); "foreign" (Lead words under Opportunity) also
 # applies no filter and is always uncovered by any plan (fail-closed).
-OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "open", "won", "cancelled", "foreign")
+OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "in_progress", "open", "won", "cancelled", "foreign")
 
 # Words that count as a KNOWN status for the unknown-status honesty check.
 # "cancelled" words are deliberately excluded: «چند فرصت لغو داریم؟» keeps
@@ -299,6 +300,7 @@ LEAD_CODES_TO_CANONICAL: dict[tuple[int, ...], str] = {
 # --------------------------------------------------------------------------
 
 OPPORTUNITY_CANONICAL_LABELS: dict[str, str] = {
+    "in_progress": "در جریان",
     "open": "باز",
     "won": "برنده",
     "onhold": "معلق",

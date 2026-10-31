@@ -1,0 +1,33 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 56, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 4, "cases_run": 5, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+....F
+======================================================================
+FAIL: test_relative_priority_typo_variants_preserve_filter_and_count (__main__.LiveRepairs.test_relative_priority_typo_variants_preserve_filter_and_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 68, in test_relative_priority_typo_variants_preserve_filter_and_count
+    self.assertEqual(self.ids(result),self.reference_ids())
+AssertionError: Lists differ: ['000[27 chars]000704', '00000000-0000-0000-0000-000000000702[77 chars]703'] != ['000[27 chars]000702', '00000000-0000-0000-0000-000000000701[37 chars]703']
+
+First differing element 0:
+'00000000-0000-0000-0000-000000000704'
+'00000000-0000-0000-0000-000000000702'
+
+First list contains 1 additional elements.
+First extra element 3:
+'00000000-0000-0000-0000-000000000703'
+
+- ['00000000-0000-0000-0000-000000000704',
+?                                      ^
+
++ ['00000000-0000-0000-0000-000000000702',
+?                                      ^
+
+-  '00000000-0000-0000-0000-000000000702',
+   '00000000-0000-0000-0000-000000000701',
+   '00000000-0000-0000-0000-000000000703']
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.720s
+
+FAILED (failures=1)

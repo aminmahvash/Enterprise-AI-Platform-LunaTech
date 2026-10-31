@@ -1,0 +1,29 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 88, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 18, "cases_run": 18, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 6, "subtest_failures": 0, "subtest_errors": 0}
+
+test_date_contract_keeps_guard_and_half_open_boundaries (__main__.CrmSemanticsContract.test_date_contract_keeps_guard_and_half_open_boundaries) ... ok
+test_definition_and_schema_never_retrieve_records (__main__.CrmSemanticsContract.test_definition_and_schema_never_retrieve_records) ... ok
+test_duplicate_output_name_cannot_prove_record_identity (__main__.CrmSemanticsContract.test_duplicate_output_name_cannot_prove_record_identity) ... ok
+test_followup_cannot_use_disabled_source_or_history_as_identity (__main__.CrmSemanticsContract.test_followup_cannot_use_disabled_source_or_history_as_identity) ... ok
+test_inactive_prefix_column_is_never_sent_to_generation (__main__.CrmSemanticsContract.test_inactive_prefix_column_is_never_sent_to_generation) ... ok
+test_late_completion_cannot_replace_newer_record_reference (__main__.CrmSemanticsContract.test_late_completion_cannot_replace_newer_record_reference) ... ok
+test_latest_commits_id_and_followup_rechecks_access_then_reports_unknown_source (__main__.CrmSemanticsContract.test_latest_commits_id_and_followup_rechecks_access_then_reports_unknown_source) ... ok
+test_model_alias_cannot_promote_a_customer_id_into_ticket_reference (__main__.CrmSemanticsContract.test_model_alias_cannot_promote_a_customer_id_into_ticket_reference) ... ok
+test_other_user_cannot_consume_reference_or_session (__main__.CrmSemanticsContract.test_other_user_cannot_consume_reference_or_session) ... ok
+test_permission_loss_stops_followup_before_model_and_sql (__main__.CrmSemanticsContract.test_permission_loss_stops_followup_before_model_and_sql) ... ok
+test_prefix_condition_cannot_be_dropped_weakened_or_transliterated (__main__.CrmSemanticsContract.test_prefix_condition_cannot_be_dropped_weakened_or_transliterated) ... [SQL_AGENT] validator_rejected request_id=52e283bd60b3 qlen=39 sql_len=104
+[SQL_AGENT] validator_rejected request_id=e57016a70e36 qlen=39 sql_len=125
+[SQL_AGENT] validator_rejected request_id=760eb2bc2587 qlen=39 sql_len=123
+[SQL_AGENT] validator_rejected request_id=e6e353d1e063 qlen=39 sql_len=123
+ok
+test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate (__main__.CrmSemanticsContract.test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate) ... ok
+test_record_status_is_not_a_concept_definition (__main__.CrmSemanticsContract.test_record_status_is_not_a_concept_definition) ... ok
+test_reply_without_reference_clarifies_without_generation (__main__.CrmSemanticsContract.test_reply_without_reference_clarifies_without_generation) ... ok
+test_schema_discloses_only_active_verified_columns (__main__.CrmSemanticsContract.test_schema_discloses_only_active_verified_columns) ... ok
+test_sessions_keep_distinct_structured_references_and_no_text_history_fallback (__main__.CrmSemanticsContract.test_sessions_keep_distinct_structured_references_and_no_text_history_fallback) ... ok
+test_single_record_formatter_never_hides_other_returned_rows (__main__.CrmSemanticsContract.test_single_record_formatter_never_hides_other_returned_rows) ... ok
+test_trace_never_contains_literal_record_id_or_alias_data (__main__.CrmSemanticsContract.test_trace_never_contains_literal_record_id_or_alias_data) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.870s
+
+OK

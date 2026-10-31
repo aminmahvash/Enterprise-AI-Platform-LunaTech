@@ -1,0 +1,46 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 230, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 22, "cases_run": 23, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 0, "subtest_errors": 0}
+
+[SQL_AGENT] validator_rejected request_id=a30f4fc1aa5f qlen=22 sql_len=37
+[SQL_AGENT] validator_rejected request_id=13b70d61b78c qlen=22 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=e48a96725a4c qlen=46 sql_len=53
+[SQL_AGENT] validator_rejected request_id=cfa4182fd255 qlen=46 sql_len=53
+.F..[SQL_AGENT] validator_rejected request_id=a1b9aa06893c qlen=25 sql_len=37
+[SQL_AGENT] validator_rejected request_id=70be6dcb2a54 qlen=25 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=c3dce252106b qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=2a76fe992956 qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=9a45f6f415fa qlen=12 sql_len=55
+[SQL_AGENT] validator_rejected request_id=0d745a72b242 qlen=12 sql_len=55
+.........[SQL_AGENT] validator_rejected request_id=ccfe6ee232f9 qlen=22 sql_len=57
+[SQL_AGENT] validator_rejected request_id=f4f823601389 qlen=22 sql_len=57
+.[SQL_AGENT] validator_rejected request_id=7ec4b9d99700 qlen=22 sql_len=68
+[SQL_AGENT] stage_failed request_id=60591821d168 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=60591821d168 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] validator_rejected request_id=085b7488aaa9 qlen=22 sql_len=68
+[SQL_AGENT] stage_failed request_id=dbf1edb6c1c9 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=dbf1edb6c1c9 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+.[SQL_AGENT] stage_failed request_id=895b8ac2ce80 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=895b8ac2ce80 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=4b7eb1dc4c36 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=4b7eb1dc4c36 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+...[SQL_AGENT] validator_rejected request_id=c4a8a9755278 qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=9863a4f09104 qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=5336b86a7169 qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=14a6dabafe76 qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=2029fa73dcb0 qlen=51 sql_len=118
+[SQL_AGENT] validator_rejected request_id=c57a47bbd754 qlen=51 sql_len=118
+...
+======================================================================
+FAIL: test_ambiguous_dimension_continuation_preserves_entity_and_filter (__main__.GeneralCrmContract.test_ambiguous_dimension_continuation_preserves_entity_and_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_crm_general_contract.py", line 280, in test_ambiguous_dimension_continuation_preserves_entity_and_filter
+    self.assertEqual(second['meta']['status'],'done',second)
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : {'answer': '\u0633\u0627\u062e\u062a\u0627\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0634\u0645\u0627\u0631\u0634 \u0645\u0639\u062a\u0628\u0631 \u0646\u0628\u0648\u062f\u061b \u0634\u0645\u0627\u0631\u0634 \u0635\u0641\u0631 \u06cc\u0627 \u0645\u0648\u0641\u0642\u06cc\u062a \u0627\u0639\u0644\u0627\u0645 \u0646\u0634\u062f.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'bb9245e5c902', 'status': 'execution_failed', 'intent': 'DATA', 'answer_type': '', 'generated_sql': 'SELECT TOP 200 StateCode, COUNT(*) AS n FROM [dbo].LeadBase GROUP BY StateCode', 'generated_sqls': ['SELECT TOP 200 StateCode, COUNT(*) AS n FROM [dbo].LeadBase GROUP BY StateCode'], 'row_count': 0, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'route': 'SQL_AGENT', 'classifier_route': 'LEAD_COUNT_SQL', 'context_status': 'unchanged', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.677, 'prompt': 0.59, 'generation': 1.533, 'validation': 4.327, 'sql': 1}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'fixture-model', 'session_id': 'e4c3d525-e5ab-4b20-8995-2ff360829ba6', 'request_id': 'bb9245e5c902', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 23 tests in 3.163s
+
+FAILED (failures=1)

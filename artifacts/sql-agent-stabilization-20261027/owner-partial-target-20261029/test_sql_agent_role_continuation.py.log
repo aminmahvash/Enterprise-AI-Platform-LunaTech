@@ -1,0 +1,16 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 52, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 7, "failures": 0, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 2, "subtest_failures": 0, "subtest_errors": 0}
+
+......E
+======================================================================
+ERROR: test_partial_owner_does_not_silently_choose_a_matching_user (__main__.RoleContinuation.test_partial_owner_does_not_silently_choose_a_matching_user)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_role_continuation.py", line 122, in test_partial_owner_does_not_silently_choose_a_matching_user
+    self.turn('\u0633\u0644\u0627\u0645',session=first['session_id'])
+                             ^^^^^
+NameError: name 'first' is not defined. Did you mean: 'list'?
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.985s
+
+FAILED (errors=1)

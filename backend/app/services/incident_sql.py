@@ -539,6 +539,10 @@ _COLUMN_CANDIDATES = {
     # without changing the incident/opportunity mappings.
     "company": ("companyname", "CompanyName"),
     "lead_id": ("leadid", "LeadId"),
+    "opportunity_id": ("opportunityid", "OpportunityId"),
+    "name": ("name", "Name"),
+    "estimated_value": ("estimatedvalue", "EstimatedValue"),
+    "actual_close_date": ("actualclosedate", "ActualCloseDate"),
     "firstname": ("firstname", "FirstName"),
     "lastname": ("lastname", "LastName"),
     "subject": ("subject", "Subject"),
@@ -1191,7 +1195,7 @@ class IncidentSqlService:
         normalized = self._normalize_entity_value(resolved_key, name)
         if not normalized:
             raise ValueError("نام فیلتر قابل تشخیص نیست.")
-        limit = max(1, min(int(limit), 50))
+        limit = max(1, min(int(limit or 10), 20))
         selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
         expression = self._normalized_sql_expression(columns[resolved_key])
@@ -1495,7 +1499,8 @@ class IncidentSqlService:
             base_params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         all_params = [*base_params, *date_params]
-        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        count_id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
         rows, meta = self._execute(count_sql, all_params, table, max_rows=1)
         count = int((rows[0] if rows else {}).get("total_count") or 0)
         latest: dict | None = None
@@ -1535,19 +1540,44 @@ class IncidentSqlService:
         )
         return rows, year, meta
 
+    def get_latest_annotation_for_record(
+        self, object_id: str, object_type_code: int
+    ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+        """Deterministic, latest text note for an entity record from AnnotationBase.
+
+        ORDER BY CreatedOn DESC, AnnotationId DESC guarantees deterministic ordering
+        even when timestamps match down to the second.
+        Filters out file attachments (IsDocument = 1).
+        """
+        norm_id = normalize_canonical_guid(object_id)
+        if not norm_id or type(object_type_code) is not int:
+            return None, {"error": "invalid_parameters", "object_id": object_id, "object_type_code": object_type_code}
+
+        sql = """
+            SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn]
+            FROM [dbo].[AnnotationBase]
+            WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL)
+            ORDER BY [CreatedOn] DESC, [AnnotationId] DESC
+        """
+        rows, meta = self._execute(sql, [norm_id, object_type_code], "AnnotationBase", 1)
+        if not rows:
+            return None, {**meta, "found": False}
+        return rows[0], {**meta, "found": True}
+
     def get_ticket_annotations(self, ticket_no: str) -> tuple[list[str], dict]:
-        """Fetches notes/resolutions for a ticket from AnnotationBase."""
-        if not ticket_no:
+        """Fetches notes/resolutions for a ticket from AnnotationBase with deterministic ordering."""
+        if not ticket_no or not isinstance(ticket_no, str):
             return [], {}
 
-        sql = '''
-            SELECT a.NoteText, a.CreatedOn
-            FROM AnnotationBase a
-            JOIN IncidentBase i ON a.ObjectId = i.IncidentId
-            WHERE i.TicketNumber = %s AND a.NoteText IS NOT NULL
-            ORDER BY a.CreatedOn DESC
-        '''
-        rows, meta = self._execute(sql, [ticket_no], "AnnotationBase", 50)
+        sql = """
+            SELECT a.[NoteText], a.[CreatedOn]
+            FROM [dbo].[AnnotationBase] a
+            JOIN [dbo].[Incident] i ON a.[ObjectId] = i.[IncidentId]
+            WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL
+              AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL)
+            ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC
+        """
+        rows, meta = self._execute(sql, [ticket_no.strip()], "AnnotationBase", 50)
         if not rows:
             return [], {}
 
@@ -1614,7 +1644,8 @@ class IncidentSqlService:
             params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         params.extend(date_params)
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
         rows, meta = self._execute(sql, params, table, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
@@ -1682,7 +1713,8 @@ class IncidentSqlService:
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         params.extend(date_params)
 
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
         rows, meta = self._execute(sql, params, t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
@@ -1702,7 +1734,8 @@ class IncidentSqlService:
             status_params = [int(s) for s in statuses]
         else:
             status_clause = " WHERE 1 = 1"
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
+        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
@@ -1756,9 +1789,9 @@ class IncidentSqlService:
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
         params.extend(date_params)
 
-        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
-        if "opportunity_id" in columns:
-            order += f", {self._qi(columns['opportunity_id'])} DESC"
+        created_col = self._qi(columns.get('created', 'CreatedOn'))
+        opp_id_col = self._qi(columns.get('opportunity_id', 'OpportunityId'))
+        order = f" ORDER BY {created_col} DESC, {opp_id_col} DESC"
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
         rows, meta = self._execute(sql, params, t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
@@ -1768,6 +1801,14 @@ class IncidentSqlService:
             for row in rows:
                 code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
+                fn = str(row.get("first_name") or "").strip()
+                ln = str(row.get("last_name") or "").strip()
+                cn = str(row.get("company_name") or "").strip()
+                name_part = f"{fn} {ln}".strip() if fn or ln else ""
+                if name_part and cn:
+                    row["full_name"] = f"{name_part} - {cn}"
+                else:
+                    row["full_name"] = name_part or cn or "بدون نام"
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
         return rows, meta
@@ -1808,6 +1849,14 @@ class IncidentSqlService:
             labels = self._optionset_labels(codes, "opportunity_status", "opportunity") if codes else {}
             code = _code_text(row.get("status_code"))
             row["status_label"] = labels.get(code, code) if code else ""
+            fn = str(row.get("first_name") or "").strip()
+            ln = str(row.get("last_name") or "").strip()
+            cn = str(row.get("company_name") or "").strip()
+            name_part = f"{fn} {ln}".strip() if fn or ln else ""
+            if name_part and cn:
+                row["full_name"] = f"{name_part} - {cn}"
+            else:
+                row["full_name"] = name_part or cn or "بدون نام"
             val = row.get("estimated_value")
             row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
         return row, meta
@@ -1819,7 +1868,7 @@ class IncidentSqlService:
         EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
         """
         t, qualified, columns = self._mapping("opportunity")
-        limit = max(1, min(int(limit), 50))
+        limit = max(1, min(int(limit or 10), 20))
         # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
@@ -1857,6 +1906,14 @@ class IncidentSqlService:
             for row in rows:
                 code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
+                fn = str(row.get("first_name") or "").strip()
+                ln = str(row.get("last_name") or "").strip()
+                cn = str(row.get("company_name") or "").strip()
+                name_part = f"{fn} {ln}".strip() if fn or ln else ""
+                if name_part and cn:
+                    row["full_name"] = f"{name_part} - {cn}"
+                else:
+                    row["full_name"] = name_part or cn or "بدون نام"
                 val = row.get("estimated_value")
                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
         return rows, meta
@@ -1890,28 +1947,36 @@ class IncidentSqlService:
             status_col = self._qi(columns.get("status", "StatusCode"))
             status_clause = f" AND {status_col} IN ({placeholders})"
             status_params = [int(s) for s in statuses]
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
+        id_col = self._qi(columns.get("lead_id", "LeadId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
         rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
-    def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
-        """Count all leads (whole-system) with optional status filter.
-
-        ``statuses`` filters by StatusCode.
-        """
+    def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None, state_code: int | None = None, has_qualifying_opportunity: bool | None = None) -> tuple[int, dict]:
+        """Count all leads (whole-system) with optional status filter, state_code, or qualifying opportunity condition."""
         t, qualified, columns = self._mapping("lead")
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        status_clause = ""
-        status_params: list[str] = []
+        where_parts: list[str] = []
+        where_params: list[Any] = []
+        status_col = self._qi(columns.get("status", "StatusCode"))
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
-            status_col = self._qi(columns.get("status", "StatusCode"))
-            status_clause = f" WHERE {status_col} IN ({placeholders})"
-            status_params = [int(s) for s in statuses]
-        else:
-            status_clause = " WHERE 1 = 1"
-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
-        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
+            where_parts.append(f"{status_col} IN ({placeholders})")
+            where_params.extend([int(s) for s in statuses])
+        if state_code is not None and ("state" in columns or "statecode" in columns):
+            sc_col = columns.get("state") or columns.get("statecode") or "StateCode"
+            where_parts.append(f"{self._qi(sc_col)} = ?")
+            where_params.append(int(state_code))
+        if has_qualifying_opportunity is True:
+            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
+            where_parts.append(f"{self._qi(opp_col)} IS NOT NULL")
+        elif has_qualifying_opportunity is False:
+            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
+            where_parts.append(f"{self._qi(opp_col)} IS NULL")
+        where_str = f" WHERE {' AND '.join(where_parts)}" if where_parts else " WHERE 1 = 1"
+        id_col = self._qi(columns.get("lead_id", "LeadId"))
+        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified}{where_str}{date_clause}"
+        rows, meta = self._execute(sql, [*where_params, *date_params], t, max_rows=1)
         return int((rows[0] if rows else {}).get("total_count") or 0), meta
 
     def list_leads_of(self, company_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
@@ -1969,6 +2034,14 @@ class IncidentSqlService:
             for row in rows:
                 code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
+                fn = str(row.get("first_name") or "").strip()
+                ln = str(row.get("last_name") or "").strip()
+                cn = str(row.get("company_name") or "").strip()
+                name_part = f"{fn} {ln}".strip() if fn or ln else ""
+                if name_part and cn:
+                    row["full_name"] = f"{name_part} - {cn}"
+                else:
+                    row["full_name"] = name_part or cn or "بدون نام"
         rows = _filter_scope_rows(rows, "company_name", company_name)
         return rows, meta
 
@@ -1989,13 +2062,8 @@ class IncidentSqlService:
                            "reason": "invalid_record_id"}
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
-        select_parts.append(
-            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
-            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
-            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
-            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
-            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
-        )
+        select_parts.append(f"{self._qi(columns.get('firstname', 'FirstName'))} AS [first_name]")
+        select_parts.append(f"{self._qi(columns.get('lastname', 'LastName'))} AS [last_name]")
         select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
         select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
         status_col = columns.get("status", "StatusCode")
@@ -2013,25 +2081,28 @@ class IncidentSqlService:
             labels = self._optionset_labels(codes, "lead_status", "lead") if codes else {}
             code = _code_text(row.get("status_code"))
             row["status_label"] = labels.get(code, code) if code else ""
+            fn = str(row.get("first_name") or "").strip()
+            ln = str(row.get("last_name") or "").strip()
+            cn = str(row.get("company_name") or "").strip()
+            name_part = f"{fn} {ln}".strip() if fn or ln else ""
+            if name_part and cn:
+                row["full_name"] = f"{name_part} - {cn}"
+            else:
+                row["full_name"] = name_part or cn or "بدون نام"
         return row, meta
 
-    def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+    def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None, state_code: int | None = None, has_qualifying_opportunity: bool | None = None) -> tuple[list[dict], dict]:
         """List all leads (whole-system) with status labels.
 
         Returns LeadId, FullName, CompanyName, Subject, StatusCode (with Persian label),
         CreatedOn, QualifiedOpportunityId.
         """
         t, qualified, columns = self._mapping("lead")
-        limit = max(1, min(int(limit), 50))
+        limit = max(1, min(int(limit or 10), 20))
         select_parts = []
         select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
-        select_parts.append(
-            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
-            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
-            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
-            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
-            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
-        )
+        select_parts.append(f"{self._qi(columns.get('firstname', 'FirstName'))} AS [first_name]")
+        select_parts.append(f"{self._qi(columns.get('lastname', 'LastName'))} AS [last_name]")
         select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
         select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
         status_col = columns.get("status", "StatusCode")
@@ -2043,17 +2114,27 @@ class IncidentSqlService:
             select_parts.append(f"{self._qi(columns['qualified_opportunity_id'])} AS [qualified_opportunity_id]")
         select = ", ".join(select_parts)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
-        status_clause = ""
-        status_params: list[str] = []
+        where_parts: list[str] = []
+        where_params: list[Any] = []
         if statuses:
             placeholders = ", ".join(["?"] * len(statuses))
-            status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
-            status_params = [int(s) for s in statuses]
-        else:
-            status_clause = " WHERE 1 = 1"
-        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
-        if "lead_id" in columns:
-            order += f", {self._qi(columns['lead_id'])} DESC"
+            where_parts.append(f"{self._qi(status_col)} IN ({placeholders})")
+            where_params.extend([int(s) for s in statuses])
+        if state_code is not None and ("state" in columns or "statecode" in columns):
+            sc_col = columns.get("state") or columns.get("statecode") or "StateCode"
+            where_parts.append(f"{self._qi(sc_col)} = ?")
+            where_params.append(int(state_code))
+        if has_qualifying_opportunity is True:
+            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
+            where_parts.append(f"{self._qi(opp_col)} IS NOT NULL")
+        elif has_qualifying_opportunity is False:
+            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
+            where_parts.append(f"{self._qi(opp_col)} IS NULL")
+        status_clause = f" WHERE {' AND '.join(where_parts)}" if where_parts else " WHERE 1 = 1"
+        status_params = where_params
+        created_col = self._qi(columns.get('created', 'CreatedOn'))
+        lead_id_col = self._qi(columns.get('lead_id', 'LeadId'))
+        order = f" ORDER BY {created_col} DESC, {lead_id_col} DESC"
         sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
         # Post-process: decode StatusCode via StringMap join (catalog-driven)
@@ -2063,6 +2144,14 @@ class IncidentSqlService:
             for row in rows:
                 code = _code_text(row.get("status_code"))
                 row["status_label"] = labels.get(code, code)
+                fn = str(row.get("first_name") or "").strip()
+                ln = str(row.get("last_name") or "").strip()
+                cn = str(row.get("company_name") or "").strip()
+                name_part = f"{fn} {ln}".strip() if fn or ln else ""
+                if name_part and cn:
+                    row["full_name"] = f"{name_part} - {cn}"
+                else:
+                    row["full_name"] = name_part or cn or "بدون نام"
         return rows, meta
 
     def top_customers(self, limit: int = 10, order: str = "desc", start_date=None, end_date=None) -> tuple[list[dict], dict]:
@@ -2774,9 +2863,13 @@ class IncidentSqlService:
                 # «باز و برنده و معلق») are ALL removed, with the «و» joining
                 # them. A single-strip left «و برنده …» behind and the company
                 # was lost (or misread as «و»).
+                # Strip leading status qualifier prefix like «با وضعیت» or «وضعیت»
+                rest = re.sub(r"^(?:با[\s\u200c]+)?وضعیت[\s\u200c]+", "", rest, flags=re.IGNORECASE).strip()
                 rest = _strip_leading_statuses(rest, _OPP_STRIP_RE)
-                candidate = _validate_candidate(_candidate_name(rest))
-                if candidate:
+                rest = re.sub(r"^(?:برای|براي)[\s\u200c]+", "", rest, flags=re.IGNORECASE).strip()
+                cand = _candidate_name(rest)
+                candidate = _validate_candidate(cand) if cand else None
+                if candidate and is_plausible_entity_name(candidate):
                     return (None, candidate)
 
         # Lead (سرنخ/لید) forms — entity BEFORE lead term:
@@ -3495,6 +3588,8 @@ def opportunity_status_label(statuses: list[int] | None) -> str:
     """
     if not statuses:
         return ""
+    if set(statuses) == {1}:
+        return " (در جریان)"
     if set(statuses) in ({1, 2}, {1, 2, 5}):
         return " (باز)"
     if set(statuses) == {3}:
@@ -4013,6 +4108,7 @@ _NON_NAME_TOKENS = frozenset({
     "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
     "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
     "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی", "هایش", "هاش",
+    "فروش", "فروشها", "فروشهای", "فروش‌ها", "با", "به", "از", "در", "برای", "براي",
     "برنده", "برده", "موفق", "فقط", "بازها", "بسته‌ها", "بستهها",
     "اولش", "اولینش", "دومیش", "سومیش", "چهارمش", "پنجمش", "آخریش", "آخرینش",
 })

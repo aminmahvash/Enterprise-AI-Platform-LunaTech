@@ -1,0 +1,23 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 4, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 2, "failures": 2, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+FF
+======================================================================
+FAIL: test_open_lists_have_persian_headings_and_known_state_labels (__main__.PreparedDisplay.test_open_lists_have_persian_headings_and_known_state_labels)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_prepared_display.py", line 18, in test_open_lists_have_persian_headings_and_known_state_labels
+    self.assertEqual(table.get('column_labels',{}).get('ticket'),'\u0634\u0645\u0627\u0631\u0647 \u062a\u06cc\u06a9\u062a')
+AssertionError: None != '\u0634\u0645\u0627\u0631\u0647 \u062a\u06cc\u06a9\u062a'
+
+======================================================================
+FAIL: test_unmapped_status_is_transparent_not_guessed_or_translated (__main__.PreparedDisplay.test_unmapped_status_is_transparent_not_guessed_or_translated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_prepared_display.py", line 33, in test_unmapped_status_is_transparent_not_guessed_or_translated
+    self.assertTrue(table.get('display_notes'))
+AssertionError: None is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.291s
+
+FAILED (failures=2)

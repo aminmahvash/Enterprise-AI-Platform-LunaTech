@@ -1,0 +1,11 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 116, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 14, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 44, "subtest_failures": 0, "subtest_errors": 0}
+
+.......[SQL_AGENT] validator_rejected request_id=212e0a79f5f9 qlen=34 sql_len=56
+[SQL_AGENT] validator_rejected request_id=758c97643d9b qlen=34 sql_len=56
+[SQL_AGENT] validator_rejected request_id=4671fe40dcc3 qlen=34 sql_len=59
+[SQL_AGENT] validator_rejected request_id=d27ce065e308 qlen=34 sql_len=59
+.......
+----------------------------------------------------------------------
+Ran 14 tests in 2.951s
+
+OK

@@ -1,0 +1,14 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 50, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 7, "cases_run": 7, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 10, "subtest_failures": 0, "subtest_errors": 0}
+
+test_display_aliases_and_labels_keep_raw_data_and_request_identity (__main__.LimitedSqlAcceptance.test_display_aliases_and_labels_keep_raw_data_and_request_identity) ... ok
+test_provider_429_and_timeout_are_terminal_no_retry_no_sql_no_history (__main__.LimitedSqlAcceptance.test_provider_429_and_timeout_are_terminal_no_retry_no_sql_no_history) ... ok
+test_selected_matrix_normal_and_sse (__main__.LimitedSqlAcceptance.test_selected_matrix_normal_and_sse) ... ok
+test_single_group_is_not_a_numeric_winner_comparison (__main__.LimitedSqlAcceptance.test_single_group_is_not_a_numeric_winner_comparison) ... ok
+test_sse_cancel_during_driver_execute_keeps_task_and_cleanup_observable (__main__.LimitedSqlAcceptance.test_sse_cancel_during_driver_execute_keeps_task_and_cleanup_observable) ... ok
+test_status_labels_require_unambiguous_same_source_metadata (__main__.LimitedSqlAcceptance.test_status_labels_require_unambiguous_same_source_metadata) ... ok
+test_two_concurrent_questions_keep_distinct_filters_sources_and_context (__main__.LimitedSqlAcceptance.test_two_concurrent_questions_keep_distinct_filters_sources_and_context) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.984s
+
+OK

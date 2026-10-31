@@ -1,0 +1,44 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 96, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 15, "cases_run": 15, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 8, "subtest_failures": 0, "subtest_errors": 0}
+
+test_ambiguous_status_clarifies_before_provider_or_executor (__main__.GroupingContract.test_ambiguous_status_clarifies_before_provider_or_executor) ... ok
+test_dimension_must_be_projected_unmodified (__main__.GroupingContract.test_dimension_must_be_projected_unmodified) ... [SQL_AGENT] validator_rejected request_id=9f1dc147be8b qlen=28 sql_len=81
+[SQL_AGENT] validator_rejected request_id=53761ed58c1a qlen=28 sql_len=81
+[SQL_AGENT] validator_rejected request_id=65f9a4d94f2c qlen=28 sql_len=108
+[SQL_AGENT] validator_rejected request_id=f4cc2306f2c1 qlen=28 sql_len=108
+ok
+test_explicit_column_does_not_need_persian_label_mapping (__main__.GroupingContract.test_explicit_column_does_not_need_persian_label_mapping) ... ok
+test_failure_after_valid_repair_is_not_done_or_zero (__main__.GroupingContract.test_failure_after_valid_repair_is_not_done_or_zero) ... ok
+test_format_retry_preserves_grouping_and_request_snapshot (__main__.GroupingContract.test_format_retry_preserves_grouping_and_request_snapshot) ... [SQL_AGENT] generation_unparsable request_id=fc98879c04fc stage=generate outcome=parse_failure raw_chars=13
+[SQL_AGENT] generation_unparsable request_id=f9b951aefd40 stage=generate outcome=parse_failure raw_chars=13
+ok
+test_invalid_repair_never_executes_its_sql (__main__.GroupingContract.test_invalid_repair_never_executes_its_sql) ... [SQL_AGENT] validator_rejected request_id=d0323d77962c qlen=28 sql_len=61
+[SQL_AGENT] validator_rejected request_id=20485e508e71 qlen=28 sql_len=61
+[SQL_AGENT] validator_rejected request_id=06654ef51ae6 qlen=28 sql_len=119
+[SQL_AGENT] validator_rejected request_id=bf30fc72782b qlen=28 sql_len=119
+ok
+test_nested_count_is_not_a_grouping_contract (__main__.GroupingContract.test_nested_count_is_not_a_grouping_contract) ... [SQL_AGENT] validator_rejected request_id=a00b3326e418 qlen=28 sql_len=120
+[SQL_AGENT] validator_rejected request_id=794dd387c8a5 qlen=28 sql_len=120
+ok
+test_scalar_total_and_count_latest_contract_are_preserved (__main__.GroupingContract.test_scalar_total_and_count_latest_contract_are_preserved) ... [SQL_AGENT] validator_rejected request_id=48a0b361470e qlen=25 sql_len=67
+[SQL_AGENT] validator_rejected request_id=74456af0c6d8 qlen=25 sql_len=67
+ok
+test_terminal_request_verbs_preserve_the_group_dimension (__main__.GroupingContract.test_terminal_request_verbs_preserve_the_group_dimension) ... ok
+test_total_cannot_replace_grouped_count (__main__.GroupingContract.test_total_cannot_replace_grouped_count) ... [SQL_AGENT] validator_rejected request_id=f2db88584cd6 qlen=28 sql_len=61
+[SQL_AGENT] validator_rejected request_id=b83ae4ee2cf4 qlen=28 sql_len=61
+ok
+test_unavailable_or_unsupported_dimension_does_not_fall_back (__main__.GroupingContract.test_unavailable_or_unsupported_dimension_does_not_fall_back) ... ok
+test_valid_count_and_latest_batch_preserves_both_results (__main__.GroupingContract.test_valid_count_and_latest_batch_preserves_both_results) ... ok
+test_valid_grouping_returns_both_groups_and_same_request (__main__.GroupingContract.test_valid_grouping_returns_both_groups_and_same_request) ... ok
+test_valid_repair_keeps_provider_snapshot_and_grouping_contract (__main__.GroupingContract.test_valid_repair_keeps_provider_snapshot_and_grouping_contract) ... ok
+test_wrong_or_extra_group_dimension_is_rejected (__main__.GroupingContract.test_wrong_or_extra_group_dimension_is_rejected) ... [SQL_AGENT] validator_rejected request_id=41105315526c qlen=28 sql_len=97
+[SQL_AGENT] validator_rejected request_id=64784617ea0a qlen=28 sql_len=121
+[SQL_AGENT] validator_rejected request_id=681389b0c413 qlen=28 sql_len=111
+[SQL_AGENT] validator_rejected request_id=ed99f126c19c qlen=28 sql_len=97
+[SQL_AGENT] validator_rejected request_id=050579c99a58 qlen=28 sql_len=121
+[SQL_AGENT] validator_rejected request_id=340d4fe55880 qlen=28 sql_len=111
+ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.842s
+
+OK

@@ -1,0 +1,15 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 112, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 7, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+..F....
+======================================================================
+FAIL: test_each_read_reaches_validator_and_rechecks_access (__main__.SharedAgent.test_each_read_reaches_validator_and_rechecks_access)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_shared_conversational_agent.py", line 68, in test_each_read_reaches_validator_and_rechecks_access
+    self.assertEqual(r['meta']['data_reads'],1)
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.382s
+
+FAILED (failures=1)

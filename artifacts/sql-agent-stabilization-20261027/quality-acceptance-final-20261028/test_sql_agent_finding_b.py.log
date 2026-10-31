@@ -1,0 +1,511 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 60, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 4, "cases_run": 5, "failures": 24, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 48, "subtest_failures": 24, "subtest_errors": 0}
+
+....FFFFFFFFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[319 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[319 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631[314 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631[314 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a "\u062f\u06cc\u0631\u0648\u0632" \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote="'", noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647"}
+
++ []
+- [{'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647", 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote="'", noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647"}
+
++ []
+- [{'content': "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647", 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote="'", noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647"}
+
++ []
+- [{'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647", 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote="'", noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647"}
+
++ []
+- [{'content': "\u062a\u064a\u0643\u062a \u0647\u0627\u064a '\u062f\u06cc\u0631\u0648\u0632' \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647", 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627[321 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (__main__.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_b.py", line 35, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(self.service._sessions.get(result['session_id']),[])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc[316 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647'}
+
++ []
+- [{'content': '\u062a\u064a\u0643\u062a \u0647\u0627\u064a �\u062f\u06cc\u0631\u0648\u0632� \u0631\u0627 \u0646\u0634\u0627\u0646 \u0628\u062f\u0647', 'role': 'user'},
+-  {'content': '\u0628\u0627\u0632\u0647 \u0645\u0624\u062b\u0631: 2026-10-26 \u062a\u0627 2026-10-26 (\u062f\u06cc\u0631\u0648\u0632)\u061b \u0645\u0646\u0637\u0642\u0647\u0654 \u0646\u0645\u0627\u06cc\u0634 '
+-              'Asia/Tehran\u061b \u0634\u0631\u0648\u0639 \u0647\u0641\u062a\u0647=5 (\u062f\u0648\u0634\u0646\u0628\u0647=\u06f0\u060c \u0634\u0646\u0628\u0647=\u06f5). \u0645\u0628\u0646\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u0654 \u062a\u0627\u0631\u06cc\u062e '
+-              'CRM \u06cc\u0627 \u0641\u06cc\u0644\u062f \u062a\u0627\u0631\u06cc\u062e \u0647\u0646\u0648\u0632 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0641\u06cc\u0644\u062a\u0631 \u062d\u0630\u0641 \u0646\u0634\u062f \u0648 \u0647\u06cc\u0686 '
+-              '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc\u06cc \u0627\u062c\u0631\u0627 \u0646\u0634\u062f.',
+-   'meta': {'source_type': 'sql_agent', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.689s
+
+FAILED (failures=24)

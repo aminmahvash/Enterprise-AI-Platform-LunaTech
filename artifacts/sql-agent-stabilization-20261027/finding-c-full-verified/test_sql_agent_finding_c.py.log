@@ -1,0 +1,19 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 84, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 6, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 38, "subtest_failures": 0, "subtest_errors": 0}
+
+.[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=be1af74560dc qlen=29 sql_len=69
+[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=19d74be8f880 qlen=29 sql_len=69
+.[SQL_AGENT] validator_rejected request_id=c384b7b63285 qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=82ff8fbb1a4e qlen=20 sql_len=67
+..[SQL_AGENT] validator_rejected request_id=da5677f69e09 qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=daa97feaf2b5 qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=c4c812825334 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=b7ea6eacddd7 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=46de6e2df442 qlen=20 sql_len=60
+[SQL_AGENT] validator_rejected request_id=4d402479d006 qlen=20 sql_len=60
+..
+----------------------------------------------------------------------
+Ran 6 tests in 1.313s
+
+OK

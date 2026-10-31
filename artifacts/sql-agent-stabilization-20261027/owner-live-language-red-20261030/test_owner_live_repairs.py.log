@@ -1,0 +1,42 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 16, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 4, "failures": 1, "errors": 2, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+.EEF
+======================================================================
+ERROR: test_colloquial_advice_rereads_current_and_labels_policy_b (__main__.LiveRepairs.test_colloquial_advice_rereads_current_and_labels_policy_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 28, in test_colloquial_advice_rereads_current_and_labels_policy_b
+    self.assertEqual(self.ids(result),[self.ids(first)[1]],result['meta'])
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+ERROR: test_repeat_and_sort_followups_use_the_existing_list_scope (__main__.LiveRepairs.test_repeat_and_sort_followups_use_the_existing_list_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 36, in test_repeat_and_sort_followups_use_the_existing_list_scope
+    self.assertEqual(self.ids(second),[self.ids(first)[1]],second['meta'])
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_unproven_answer_actor_never_falls_into_customer_count (__main__.LiveRepairs.test_unproven_answer_actor_never_falls_into_customer_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 51, in test_unproven_answer_actor_never_falls_into_customer_count
+    self.assertEqual(result['meta'].get('reason'),'response_relationship_unverified',result['meta'])
+AssertionError: 'relationship_unsupported' != 'response_relationship_unverified'
+- relationship_unsupported
++ response_relationship_unverified
+ : {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '333512883815', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.102, 'routing': 4.773}}
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.607s
+
+FAILED (failures=1, errors=2)

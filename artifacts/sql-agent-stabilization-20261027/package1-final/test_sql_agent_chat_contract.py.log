@@ -1,0 +1,9 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 9, "cases_run": 9, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 32, "subtest_failures": 0, "subtest_errors": 0}
+
+.[SQL_AGENT] pipeline failed request_id=- exc_type=RuntimeError
+[SQL_AGENT] pipeline failed request_id=- exc_type=RuntimeError
+........
+----------------------------------------------------------------------
+Ran 9 tests in 0.995s
+
+OK

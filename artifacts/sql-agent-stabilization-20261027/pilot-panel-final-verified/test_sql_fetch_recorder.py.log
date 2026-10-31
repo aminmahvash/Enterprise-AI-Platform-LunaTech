@@ -1,0 +1,19 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 12, "cases_run": 12, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 8, "subtest_failures": 0, "subtest_errors": 0}
+
+test_execute_error_propagates_and_cannot_become_empty_success (__main__.RecorderContract.test_execute_error_propagates_and_cannot_become_empty_success) ... ok
+test_fetch_failure_keeps_batches_but_forbids_success (__main__.RecorderContract.test_fetch_failure_keeps_batches_but_forbids_success) ... ok
+test_genuinely_empty_result_is_not_a_zero_count (__main__.RecorderContract.test_genuinely_empty_result_is_not_a_zero_count) ... ok
+test_invalid_fetched_counts_are_not_coerced (__main__.RecorderContract.test_invalid_fetched_counts_are_not_coerced) ... ok
+test_multiple_batches_then_empty_preserve_every_row (__main__.RecorderContract.test_multiple_batches_then_empty_preserve_every_row) ... ok
+test_one_batch_then_empty_keeps_data_and_batch_order (__main__.RecorderContract.test_one_batch_then_empty_keeps_data_and_batch_order) ... ok
+test_preliminary_queries_are_not_recorded_or_rewritten (__main__.RecorderContract.test_preliminary_queries_are_not_recorded_or_rewritten) ... ok
+test_real_zero_is_preserved_as_one_row (__main__.RecorderContract.test_real_zero_is_preserved_as_one_row) ... ok
+test_request_recordings_do_not_share_batches (__main__.RecorderContract.test_request_recordings_do_not_share_batches) ... ok
+test_response_boolean_is_not_the_integer_count (__main__.RecorderContract.test_response_boolean_is_not_the_integer_count) ... ok
+test_response_mismatch_and_missing_evidence_fail (__main__.RecorderContract.test_response_mismatch_and_missing_evidence_fail) ... ok
+test_unfinished_fetch_cannot_be_reported_as_complete (__main__.RecorderContract.test_unfinished_fetch_cannot_be_reported_as_complete) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.005s
+
+OK

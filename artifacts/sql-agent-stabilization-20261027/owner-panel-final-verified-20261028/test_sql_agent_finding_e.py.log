@@ -1,0 +1,11 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 40, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 6, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 24, "subtest_failures": 0, "subtest_errors": 0}
+
+.[SQL_AGENT] validator_rejected request_id=3828e1a5a610 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=f446dcc10f89 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=aa48a91b4f34 qlen=43 sql_len=78
+[SQL_AGENT] validator_rejected request_id=01ef22057f64 qlen=43 sql_len=78
+.....
+----------------------------------------------------------------------
+Ran 6 tests in 0.893s
+
+OK

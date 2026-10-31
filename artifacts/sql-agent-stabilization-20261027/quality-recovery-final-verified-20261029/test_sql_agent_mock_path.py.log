@@ -1,0 +1,109 @@
+PASS (a) first-time success: 1 LLM call, 1 SQL execution, code-built answer
+PASS (b) bad JSON -> retry -> success: exactly 2 LLM calls
+PASS (c) exec error -> repair -> success: exactly 2 calls, 2 SQL runs
+PASS (d) slot spent on JSON retry: no third call, clean failure message
+PASS (e) intent=CHAT: no SQL executed, intent in meta
+PASS (f) intent=DOCS: no SQL executed, intent in meta
+PASS (g) clarify: surfaced, nothing executed
+PASS (h) R12 out-of-schema: clean clarify, nothing executed
+PASS (i) multi-query batch: 1 call, 2 executions, combined answer
+PASS (j) empty result: no extra LLM call
+PASS ChatService wiring: only SQL_AGENT route invokes the model pipeline
+PASS prompt-context: Jalali conversion matches the spec anchors
+PASS prompt-context: runtime placeholders substituted, contract text intact
+PASS validator: 6 allowed queries accepted (+ TOP forcing/clamping)
+PASS validator: 4 malicious queries rejected (; / UPDATE / xp_cmdshell / DELETE)
+PASS validator: A2 schema allowlist + comments enforced
+PASS validator: approved T-SQL date functions/signatures accepted
+PASS validator: date-function injection attempts rejected
+PASS formatter: single number with thousands separator
+PASS formatter: numbered Persian list for single column
+PASS formatter: markdown table for multi-column rows
+PASS formatter: truncation notice rendered
+PASS formatter: single_record rendered with Persian field labels
+PASS formatter: R9 comparison with code-computed difference
+PASS catalog-guardrail: relationship joins accepted (incl. polymorphic parents)
+PASS catalog-guardrail: non-catalog joins rejected
+PASS catalog-guardrail: standalone only-child tables rejected
+PASS route expected=GENERAL actual=GENERAL
+PASS route expected=DOCUMENT_RAG actual=DOCUMENT_RAG
+PASS route expected=INCIDENT_TICKET_SQL actual=INCIDENT_TICKET_SQL
+PASS route expected=INCIDENT_COUNT_SQL actual=INCIDENT_COUNT_SQL
+PASS route expected=INCIDENT_LATEST_SQL actual=INCIDENT_LATEST_SQL
+PASS route expected=INCIDENT_TOP_CUSTOMERS_SQL actual=INCIDENT_TOP_CUSTOMERS_SQL
+PASS route expected=INCIDENT_YEAR_COUNT_SQL actual=INCIDENT_YEAR_COUNT_SQL
+PASS route expected=INCIDENT_AVG_CUSTOMER_SQL actual=INCIDENT_AVG_CUSTOMER_SQL
+PASS route expected=GLOBAL_SQL_ANALYTICS actual=GLOBAL_SQL_ANALYTICS
+PASS route expected=SQL_AGENT actual=SQL_AGENT
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-29', 'end_date': '2026-09-03', 'date_kind': 'this_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-29', 'end_date': '2026-09-03', 'date_kind': 'this_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-22', 'end_date': '2026-08-29', 'date_kind': 'last_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-22', 'end_date': '2026-08-29', 'date_kind': 'last_week'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-23', 'end_date': '2026-09-03', 'date_kind': 'this_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-23', 'end_date': '2026-09-03', 'date_kind': 'this_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-07-23', 'end_date': '2026-08-23', 'date_kind': 'last_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-07-23', 'end_date': '2026-08-23', 'date_kind': 'last_month'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-09-02', 'end_date': '2026-09-03', 'date_kind': 'today'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-09-01', 'end_date': '2026-09-02', 'date_kind': 'yesterday'}
+PASS relative-date route=INCIDENT_DATE_COUNT_SQL params={'start_date': '2026-08-27', 'end_date': '2026-09-03', 'date_kind': 'recent_days'}
+PASS allowed SQL
+PASS allowed SQL
+PASS allowed SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+PASS blocked unsafe SQL
+CONFIG_BOUNDARY False broken 0 0 0 pipeline_failed
+CONFIG_BOUNDARY False empty 0 0 0 pipeline_failed
+CONFIG_BOUNDARY False inactive 0 0 0 pipeline_failed
+CONFIG_BOUNDARY False partial 0 0 0 pipeline_failed
+CONFIG_BOUNDARY False missing 2 2 2 done
+CONFIG_BOUNDARY False valid 2 2 2 done
+CONFIG_BOUNDARY True broken 0 0 0 pipeline_failed
+CONFIG_BOUNDARY True empty 0 0 0 pipeline_failed
+CONFIG_BOUNDARY True inactive 0 0 0 pipeline_failed
+CONFIG_BOUNDARY True partial 0 0 0 pipeline_failed
+CONFIG_BOUNDARY True missing 2 2 2 done
+CONFIG_BOUNDARY True valid 2 2 2 done
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 0, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 14, "cases_run": 14, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 52, "subtest_failures": 0, "subtest_errors": 0}
+
+...[SQL_AGENT_VALIDATOR] rejected sql_len=19 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=4 sql_len=19
+.[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=16
+[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=7
+[SQL_AGENT_VALIDATOR] rejected sql_len=18 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=22 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=38 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=57 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=60 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=54 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=71 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=76 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=90 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=106 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=43 rule=SqlValidationError
+..[SQL_AGENT_VALIDATOR] rejected sql_len=139 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=4 sql_len=139
+[SQL_AGENT_VALIDATOR] rejected sql_len=139 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=4 sql_len=139
+.[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=64
+[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=64
+[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=64
+..[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=11 sql_len=35
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=11 sql_len=39
+[SQL_AGENT_VALIDATOR] rejected sql_len=81 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=11 sql_len=81
+.[SQL_AGENT] generation_unparsable request_id=- stage=generate outcome=parse_failure raw_chars=8
+....
+----------------------------------------------------------------------
+Ran 14 tests in 1.922s
+
+OK

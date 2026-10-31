@@ -1,0 +1,41 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 132, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 13, "cases_run": 14, "failures": 4, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 42, "subtest_failures": 4, "subtest_errors": 0}
+
+....[HISTORY] write_failed request_id=2e364c945bf9 error_type=RuntimeError
+[HISTORY] write_failed request_id=5e1d24c58eab error_type=RuntimeError
+..FFFF.......
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (__main__.GeneralChat.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 97, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+AssertionError: 'GENERAL_CHAT' == 'GENERAL_CHAT' : {'answer': '\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0639\u0645\u0648\u0645\u06cc \u0633\u0627\u062e\u062a\u06af\u06cc \u062f\u0631\u0628\u0627\u0631\u0647 Dynamics.', 'kind': 'general', 'sources': [], 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'done', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': '67196e264d21', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.062}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': {'input_tokens': 10, 'output_tokens': 5, 'total_tokens': 15}, 'provider': 'custom', 'model': 'fixture-model', 'session_id': 'c9a64101-9ada-45d3-8134-d6efa73d8172', 'request_id': '67196e264d21', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (__main__.GeneralChat.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u062f\u06cc\u0631\u0648\u0632 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 97, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+AssertionError: 'GENERAL_CHAT' == 'GENERAL_CHAT' : {'type': 'meta', 'provider': 'custom', 'model': 'fixture-model', 'kind': 'general', 'sources': [], 'session_id': 'e1450da1-d01a-4835-9eba-1234e0ca7381', 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'done', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': '269e0661296d', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.058}}}
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (__main__.GeneralChat.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0628\u0627\u0632 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 97, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+AssertionError: 'GENERAL_CHAT' == 'GENERAL_CHAT' : {'answer': '\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0639\u0645\u0648\u0645\u06cc \u0633\u0627\u062e\u062a\u06af\u06cc \u062f\u0631\u0628\u0627\u0631\u0647 Dynamics.', 'kind': 'general', 'sources': [], 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'done', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': '8181aa138050', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.047}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': {'input_tokens': 10, 'output_tokens': 5, 'total_tokens': 15}, 'provider': 'custom', 'model': 'fixture-model', 'session_id': '7bff8577-879d-450d-bf74-037c63ef8393', 'request_id': '8181aa138050', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (__main__.GeneralChat.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0628\u0627\u0632 \u0631\u0627 \u062a\u0648\u0636\u06cc\u062d \u0628\u062f\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 97, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+AssertionError: 'GENERAL_CHAT' == 'GENERAL_CHAT' : {'type': 'meta', 'provider': 'custom', 'model': 'fixture-model', 'kind': 'general', 'sources': [], 'session_id': '4c396be5-ad66-44a4-a6c7-b952d9ce1ad5', 'table': None, 'meta': {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'done', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': 'da3bc981b57f', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.06}}}
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.335s
+
+FAILED (failures=4)

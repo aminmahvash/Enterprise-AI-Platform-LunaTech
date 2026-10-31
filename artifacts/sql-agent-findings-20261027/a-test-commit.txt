@@ -1,0 +1,8 @@
+test(sql-agent): reproduce finding A (expected red)
+
+Standard unittest discovery: 5 methods, 39 failures, 0 errors, exit 1.
+Inflected secret nouns and disclosure structures reach the SQL model/executor
+or produce an uncontrolled non-refusal; benign security explanations can reach
+SQL instead of a local non-SQL answer. Cases exercise real HTTP, routing,
+service and agent with synthetic provider/executor spies and isolated history.
+The ordinary count control passes. No external manifest is required.

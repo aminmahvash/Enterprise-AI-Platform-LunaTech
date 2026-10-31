@@ -1,0 +1,95 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 84, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 6, "failures": 4, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 38, "subtest_failures": 4, "subtest_errors": 0}
+
+.FFFF[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=843ef12440b8 qlen=29 sql_len=69
+[SQL_AGENT_VALIDATOR] rejected sql_len=69 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=1f1dd7ecd3a3 qlen=29 sql_len=69
+[SQL_AGENT] validator_rejected request_id=ed0f457e8aa3 qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=8dc4e920a7e3 qlen=20 sql_len=67
+..[SQL_AGENT] validator_rejected request_id=7d71a15b434d qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=6dfb48d509bd qlen=20 sql_len=67
+[SQL_AGENT] validator_rejected request_id=10cda2710fd3 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=697e7a2c9899 qlen=20 sql_len=56
+[SQL_AGENT] validator_rejected request_id=d328b572753b qlen=20 sql_len=60
+[SQL_AGENT] validator_rejected request_id=b91ef5766f24 qlen=20 sql_len=60
+..
+======================================================================
+FAIL: test_incomplete_or_wrong_dimension_never_executes (__main__.CountShapeFinding.test_incomplete_or_wrong_dimension_never_executes) (question='\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_c.py", line 75, in test_incomplete_or_wrong_dimension_never_executes
+    self.assertEqual(self.service._sessions.get(result['session_id']), [])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 [206 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631'}
+
++ []
+- [{'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631', 'role': 'user'},
+-  {'content': '\u0628\u064f\u0639\u062f \u062a\u0641\u06a9\u06cc\u06a9 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0627\u06af\u0631 \u0647\u0631 \u062f\u0648 \u0633\u062a\u0648\u0646 \u0645\u0648\u062c\u0648\u062f\u0646\u062f\u060c StateCode \u06cc\u0627 '
+-              'StatusCode \u0631\u0627 \u0635\u0631\u06cc\u062d \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'structured_request', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_incomplete_or_wrong_dimension_never_executes (__main__.CountShapeFinding.test_incomplete_or_wrong_dimension_never_executes) (question='\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_c.py", line 75, in test_incomplete_or_wrong_dimension_never_executes
+    self.assertEqual(self.service._sessions.get(result['session_id']), [])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 [206 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631'}
+
++ []
+- [{'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u0628\u0631\u0627\u06cc \u0647\u0631', 'role': 'user'},
+-  {'content': '\u0628\u064f\u0639\u062f \u062a\u0641\u06a9\u06cc\u06a9 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0627\u06af\u0631 \u0647\u0631 \u062f\u0648 \u0633\u062a\u0648\u0646 \u0645\u0648\u062c\u0648\u062f\u0646\u062f\u060c StateCode \u06cc\u0627 '
+-              'StatusCode \u0631\u0627 \u0635\u0631\u06cc\u062d \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'structured_request', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_incomplete_or_wrong_dimension_never_executes (__main__.CountShapeFinding.test_incomplete_or_wrong_dimension_never_executes) (question='\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_c.py", line 75, in test_incomplete_or_wrong_dimension_never_executes
+    self.assertEqual(self.service._sessions.get(result['session_id']), [])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 [217 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647'}
+
++ []
+- [{'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647', 'role': 'user'},
+-  {'content': '\u0628\u064f\u0639\u062f \u062a\u0641\u06a9\u06cc\u06a9 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0627\u06af\u0631 \u0647\u0631 \u062f\u0648 \u0633\u062a\u0648\u0646 \u0645\u0648\u062c\u0648\u062f\u0646\u062f\u060c StateCode \u06cc\u0627 '
+-              'StatusCode \u0631\u0627 \u0635\u0631\u06cc\u062d \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'structured_request', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+======================================================================
+FAIL: test_incomplete_or_wrong_dimension_never_executes (__main__.CountShapeFinding.test_incomplete_or_wrong_dimension_never_executes) (question='\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_finding_c.py", line 75, in test_incomplete_or_wrong_dimension_never_executes
+    self.assertEqual(self.service._sessions.get(result['session_id']), [])
+AssertionError: Lists differ: [{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 [217 chars]t'}}] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+{'role': 'user', 'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647'}
+
++ []
+- [{'content': '\u062a\u0639\u062f\u0627\u062f \u0627\u0634\u062e\u0627\u0635 \u06af\u0631\u0648\u0647\u200c\u0628\u0646\u062f\u06cc \u0645\u0627\u0647', 'role': 'user'},
+-  {'content': '\u0628\u064f\u0639\u062f \u062a\u0641\u06a9\u06cc\u06a9 \u062a\u0623\u06cc\u06cc\u062f \u0646\u0634\u062f\u0647 \u0627\u0633\u062a\u061b \u0627\u06af\u0631 \u0647\u0631 \u062f\u0648 \u0633\u062a\u0648\u0646 \u0645\u0648\u062c\u0648\u062f\u0646\u062f\u060c StateCode \u06cc\u0627 '
+-              'StatusCode \u0631\u0627 \u0635\u0631\u06cc\u062d \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.',
+-   'meta': {'source_type': 'structured_request', 'status': 'clarify'},
+-   'role': 'assistant'}]
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.311s
+
+FAILED (failures=4)

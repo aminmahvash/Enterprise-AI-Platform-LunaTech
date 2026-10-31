@@ -1,0 +1,13 @@
+Q096_REPLAY_NOT_REPRODUCED [{"stream": false, "status": "clarify", "llm_calls": 0, "data_reads": 0}, {"stream": true, "status": "clarify", "llm_calls": 0, "data_reads": 0}]
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 16, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 3, "cases_run": 3, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 4, "subtest_failures": 0, "subtest_errors": 0}
+
+[SQL_AGENT] pipeline failed request_id=9437e407e40c exc_type=ParseError
+[SQL_AGENT] pipeline failed request_id=b171147787d4 exc_type=ParseError
+.[CHAT] exception request_id=synthetic-parser-error-False type=ParseError
+[STREAM] stream_error_original request_id=synthetic-parser-error-True type=ParseError
+[STREAM] stream_error_mapped request_id=synthetic-parser-error-True component=FASTAPI
+..
+----------------------------------------------------------------------
+Ran 3 tests in 0.228s
+
+OK

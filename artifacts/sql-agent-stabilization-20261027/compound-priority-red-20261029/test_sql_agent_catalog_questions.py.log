@@ -1,0 +1,62 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 110, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 12, "cases_run": 14, "failures": 5, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 44, "subtest_failures": 4, "subtest_errors": 0}
+
+.......F.FFFF....
+======================================================================
+FAIL: test_model_cannot_drop_either_open_or_priority_from_compound_filter (__main__.CatalogQuestions.test_model_cannot_drop_either_open_or_priority_from_compound_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 244, in test_model_cannot_drop_either_open_or_priority_from_compound_filter
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'clarify' != 'validation_rejected'
+- clarify
++ validation_rejected
+ : {'answer': '\u0628\u0631\u0686\u0633\u0628 \u0648\u0636\u0639\u06cc\u062a \u0628\u0647 \u0686\u0646\u062f \u0633\u062a\u0648\u0646 \u0645\u0631\u0628\u0648\u0637 \u0627\u0633\u062a\u061b \u0633\u062a\u0648\u0646 \u0648\u0636\u0639\u06cc\u062a \u0631\u0627 \u0635\u0631\u06cc\u062d \u0645\u0634\u062e\u0635 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'f4ee21f36aa1', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.34}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'ea4c19c7-64cd-4f5c-b94e-59371ba622ae', 'request_id': 'f4ee21f36aa1', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_open_plus_priority_is_a_conjunction_not_status_ambiguity (__main__.CatalogQuestions.test_open_plus_priority_is_a_conjunction_not_status_ambiguity) (question='\u0686\u0646\u062f \u062a\u06cc\u06a9\u062a \u0628\u0627\u0632 \u0628\u0627 \u0627\u0648\u0644\u0648\u06cc\u062a \u0628\u0627\u0644\u0627 \u062f\u0627\u0631\u06cc\u0645\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 234, in test_open_plus_priority_is_a_conjunction_not_status_ambiguity
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0628\u0631\u0686\u0633\u0628 \u0648\u0636\u0639\u06cc\u062a \u0628\u0647 \u0686\u0646\u062f \u0633\u062a\u0648\u0646 \u0645\u0631\u0628\u0648\u0637 \u0627\u0633\u062a\u061b \u0633\u062a\u0648\u0646 \u0648\u0636\u0639\u06cc\u062a \u0631\u0627 \u0635\u0631\u06cc\u062d \u0645\u0634\u062e\u0635 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '911857f2f640', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.558}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '46095d8b-34ab-4e27-9569-a6a51002a9aa', 'request_id': '911857f2f640', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_open_plus_priority_is_a_conjunction_not_status_ambiguity (__main__.CatalogQuestions.test_open_plus_priority_is_a_conjunction_not_status_ambiguity) (question='\u0686\u0646\u062f \u062a\u06cc\u06a9\u062a \u0628\u0627\u0632 \u0628\u0627 \u0627\u0648\u0644\u0648\u06cc\u062a \u0628\u0627\u0644\u0627 \u062f\u0627\u0631\u06cc\u0645\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 234, in test_open_plus_priority_is_a_conjunction_not_status_ambiguity
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '6199cd9b-75e4-444b-988b-6439b75f267b', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '9ec3a3ba9850', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.437}}}
+
+======================================================================
+FAIL: test_open_plus_priority_is_a_conjunction_not_status_ambiguity (__main__.CatalogQuestions.test_open_plus_priority_is_a_conjunction_not_status_ambiguity) (question='\u0686\u0646\u062f \u062a\u06cc\u06a9\u062a \u0641\u0639\u0627\u0644 \u0628\u0627 \u0627\u0648\u0644\u0648\u06cc\u062a \u0628\u0627\u0644\u0627 \u062f\u0627\u0631\u06cc\u0645\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 234, in test_open_plus_priority_is_a_conjunction_not_status_ambiguity
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0628\u0631\u0686\u0633\u0628 \u0648\u0636\u0639\u06cc\u062a \u0628\u0647 \u0686\u0646\u062f \u0633\u062a\u0648\u0646 \u0645\u0631\u0628\u0648\u0637 \u0627\u0633\u062a\u061b \u0633\u062a\u0648\u0646 \u0648\u0636\u0639\u06cc\u062a \u0631\u0627 \u0635\u0631\u06cc\u062d \u0645\u0634\u062e\u0635 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'b73b908e2fb8', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.698}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'aefa00f1-1405-4354-a016-f0977946f1ff', 'request_id': 'b73b908e2fb8', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_open_plus_priority_is_a_conjunction_not_status_ambiguity (__main__.CatalogQuestions.test_open_plus_priority_is_a_conjunction_not_status_ambiguity) (question='\u0686\u0646\u062f \u062a\u06cc\u06a9\u062a \u0641\u0639\u0627\u0644 \u0628\u0627 \u0627\u0648\u0644\u0648\u06cc\u062a \u0628\u0627\u0644\u0627 \u062f\u0627\u0631\u06cc\u0645\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 234, in test_open_plus_priority_is_a_conjunction_not_status_ambiguity
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'type': 'meta', 'provider': 'system', 'model': '', 'kind': 'clarification', 'sources': [], 'session_id': '7cf0c95d-3bc7-49fe-ae8d-13f78d793e61', 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'fc944115b271', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.37}}}
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.650s
+
+FAILED (failures=5)

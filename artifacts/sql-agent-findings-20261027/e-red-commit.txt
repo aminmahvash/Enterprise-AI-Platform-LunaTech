@@ -1,0 +1,11 @@
+test(sql-agent): reproduce finding E (expected red)
+
+Direct standard unittest: 6 methods, 18 failures, 0 errors, exit 1.
+Router scope extraction changes Arabic letters, case, ZWNJ and spacing.
+Prefix literals with ZWNJ are rejected despite preserving the original SQL.
+The approved synthetic prepared fixture observes rewritten name parameters
+or a failed exact lookup. The fixture uses only disposable SQLite records.
+The initial draft assumed classifier params were always present; its four
+AttributeErrors were corrected before this commit and are not defect evidence.
+Command: backend/.venv/Scripts/python.exe -I -S -B -m unittest discover -s backend -p test_sql_agent_finding_e.py
+Log: artifacts/sql-agent-findings-20261027/e-red-confirmed.log

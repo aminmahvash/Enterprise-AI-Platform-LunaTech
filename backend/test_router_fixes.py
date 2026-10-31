@@ -983,7 +983,7 @@ def test_opportunity_unsupported_words() -> None:
     check("بازنده lost", resolved("فرصت‌های بازنده"), [("بازنده", "lost")])
     check("لغو شده cancelled", [c for _, c in resolved("فرصت‌های لغو شده")], ["cancelled"])
     check("لغوشده cancelled", [c for _, c in resolved("فرصت‌های لغوشده")], ["cancelled"])
-    check("در جریان open", [c for _, c in resolved("فرصت‌های در جریان")], ["open"])
+    check("در جریان in_progress", [c for _, c in resolved("فرصت‌های در جریان")], ["in_progress"])
     check("متوقف onhold", [c for _, c in resolved("فرصت‌های متوقف")], ["onhold"])
     check("باز open", [c for _, c in resolved("فرصت‌های باز")], ["open"])
     check("برنده won", [c for _, c in resolved("فرصت‌های برنده")], ["won"])
@@ -1020,11 +1020,11 @@ def test_opportunity_subject_variants() -> None:
         check(f"{question[:20]} codes", (decision.params or {}).get("statuses"), [1, 2])
         check(f"{question[:20]} canonicals", (decision.params or {}).get("status_canonicals"), ["open"])
     for question, codes, canonicals in (
-        ("فرصت‌های در جریان", [1, 2], ["open"]),
+        ("فرصت‌های در جریان", [1], ["in_progress"]),
         ("فرصت‌های متوقف", [2], ["onhold"]),
         ("فرصت‌های برنده", [3], ["won"]),
         ("فرصت‌های باز و برنده", [1, 2, 3], ["open", "won"]),
-        ("فرصت‌های در جریان و متوقف", [1, 2], ["onhold", "open"]),
+        ("فرصت‌های در جریان و متوقف", [1, 2], ["onhold", "in_progress"]),
     ):
         decision = router.classify(question)
         check(f"{question[:24]} codes", (decision.params or {}).get("statuses"), codes)

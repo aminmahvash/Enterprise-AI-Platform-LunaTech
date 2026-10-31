@@ -1,0 +1,18 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 92, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 11, "cases_run": 12, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 5, "subtest_failures": 0, "subtest_errors": 0}
+
+.......F....
+======================================================================
+FAIL: test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter (__main__.OwnerFollowups.test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_language_followups.py", line 140, in test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter
+    self.assertEqual(second['meta']['status'],'done',second)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': '\u062a\u0641\u0633\u06cc\u0631 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u06a9\u0627\u0645\u0644 \u062f\u0631\u06cc\u0627\u0641\u062a \u0646\u0634\u062f\u061b \u0647\u06cc\u0686 SQL \u0627\u062c\u0631\u0627 \u0646\u0634\u062f. \u0633\u0624\u0627\u0644 \u0631\u0627 \u0631\u0648\u0634\u0646\u200c\u062a\u0631 \u0628\u0646\u0648\u06cc\u0633\u06cc\u062f \u06cc\u0627 \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': '47a4cf03983d', 'query_executed': False, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.19, 'interpretation': 0.153}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'custom', 'model': 'fixture-model', 'session_id': '7f0922d9-4dd7-474b-9655-16ab19084807', 'request_id': '47a4cf03983d', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.341s
+
+FAILED (failures=1)

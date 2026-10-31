@@ -1,0 +1,34 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 30, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 3, "cases_run": 5, "failures": 2, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only) ... ok
+test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference) ... FAIL
+test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry) ... ok
+test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic) ... ok
+test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally) ... FAIL
+
+======================================================================
+FAIL: test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 80, in test_continuity_general_entity_resolves_data_reference
+    self.assertEqual(result['meta']['status'],'done',result)
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : {'answer': '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0622\u0645\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f\u061b \u0627\u062a\u0635\u0627\u0644 \u06cc\u0627 \u0645\u0647\u0644\u062a \u0627\u062c\u0631\u0627 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.', 'kind': 'prepared_sql_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_OPEN_COUNT_SQL', 'template_id': 'INCIDENT_OPEN_COUNT_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'count', 'request_id': '1c7d7abcb089', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'execution_failed', 'reason': 'structured_execution_failed', 'llm_calls': 0, 'context_status': 'unchanged', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 21.153}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '3090c06c-1084-45cf-9a75-dea6e922b575', 'request_id': '1c7d7abcb089', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 60, in test_continuity_sql_adds_priority_and_explains_locally
+    self.assertEqual(first['meta']['status'],'done',first)
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : {'answer': '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0622\u0645\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f\u061b \u0627\u062a\u0635\u0627\u0644 \u06cc\u0627 \u0645\u0647\u0644\u062a \u0627\u062c\u0631\u0627 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.', 'kind': 'prepared_sql_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_OPEN_COUNT_SQL', 'template_id': 'INCIDENT_OPEN_COUNT_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'count', 'request_id': '2e6ef842ebfe', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'execution_failed', 'reason': 'structured_execution_failed', 'llm_calls': 0, 'context_status': 'unchanged', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.364}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '20318630-8c41-4157-bf15-9fc301b44644', 'request_id': '2e6ef842ebfe', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.424s
+
+FAILED (failures=2)

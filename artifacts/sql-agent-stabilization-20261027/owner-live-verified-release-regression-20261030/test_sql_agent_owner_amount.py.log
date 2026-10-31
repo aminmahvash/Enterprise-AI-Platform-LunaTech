@@ -1,0 +1,8 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 52, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 9, "cases_run": 9, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 6, "subtest_failures": 0, "subtest_errors": 0}
+
+........[HISTORY] write_failed request_id=21602f1cb3f8 error_type=RuntimeError
+.
+----------------------------------------------------------------------
+Ran 9 tests in 1.141s
+
+OK

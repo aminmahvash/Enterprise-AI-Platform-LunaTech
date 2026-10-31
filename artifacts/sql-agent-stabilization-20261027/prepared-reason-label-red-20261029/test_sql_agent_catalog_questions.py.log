@@ -1,0 +1,15 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 98, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 11, "cases_run": 12, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 0, "subtest_errors": 0}
+
+........F...
+======================================================================
+FAIL: test_prepared_open_list_resolves_missing_reason_label_from_same_environment_metadata (__main__.CatalogQuestions.test_prepared_open_list_resolves_missing_reason_label_from_same_environment_metadata)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_catalog_questions.py", line 213, in test_prepared_open_list_resolves_missing_reason_label_from_same_environment_metadata
+    self.assertEqual(self.executor.execute.call_count,2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.455s
+
+FAILED (failures=1)

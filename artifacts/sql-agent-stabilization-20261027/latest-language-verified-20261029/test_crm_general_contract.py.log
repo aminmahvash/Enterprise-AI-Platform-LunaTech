@@ -1,0 +1,35 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 234, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 23, "cases_run": 23, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 40, "subtest_failures": 0, "subtest_errors": 0}
+
+[SQL_AGENT] validator_rejected request_id=6a7824a6579a qlen=22 sql_len=37
+[SQL_AGENT] validator_rejected request_id=3a2f37d89115 qlen=22 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=56da46000715 qlen=46 sql_len=53
+[SQL_AGENT] validator_rejected request_id=a17f87d61c26 qlen=46 sql_len=53
+....[SQL_AGENT] validator_rejected request_id=5f4198e7d5c3 qlen=25 sql_len=37
+[SQL_AGENT] validator_rejected request_id=6e6a7dbfe3d4 qlen=25 sql_len=37
+.[SQL_AGENT] validator_rejected request_id=f8387702d5fb qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=24519b703057 qlen=22 sql_len=40
+[SQL_AGENT] validator_rejected request_id=24a0f8968915 qlen=12 sql_len=55
+[SQL_AGENT] validator_rejected request_id=feb9348d2254 qlen=12 sql_len=55
+.........[SQL_AGENT] validator_rejected request_id=2fc28f72d75a qlen=22 sql_len=57
+[SQL_AGENT] validator_rejected request_id=7804032ae991 qlen=22 sql_len=57
+.[SQL_AGENT] validator_rejected request_id=25dc34ec4ac6 qlen=22 sql_len=68
+[SQL_AGENT] stage_failed request_id=47feed04c321 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=47feed04c321 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] validator_rejected request_id=b4851b8b0bb8 qlen=22 sql_len=68
+[SQL_AGENT] stage_failed request_id=94d46832caa5 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=94d46832caa5 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+.[SQL_AGENT] stage_failed request_id=116b52ec3fee stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=116b52ec3fee stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=baaac6e85581 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+[SQL_AGENT] stage_failed request_id=baaac6e85581 stage=generate outcome=generation_failed exc_type=IndexError elapsed_ms=0
+...[SQL_AGENT] validator_rejected request_id=4f922bee045d qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=219ba5e34a7a qlen=51 sql_len=75
+[SQL_AGENT] validator_rejected request_id=b0b7bc9b8885 qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=f8d834cea55d qlen=51 sql_len=71
+[SQL_AGENT] validator_rejected request_id=1ffe1a66eeb2 qlen=51 sql_len=118
+[SQL_AGENT] validator_rejected request_id=94240bc2de72 qlen=51 sql_len=118
+...
+----------------------------------------------------------------------
+Ran 23 tests in 3.303s
+
+OK

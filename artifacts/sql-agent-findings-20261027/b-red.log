@@ -1,0 +1,217 @@
+.FFFFFFFFFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote="'", prefix='\u0634\u0631\u06a9\u062a')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote="'", prefix='\u0645\u0634\u062a\u0631\u06cc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote="'", prefix='\u0646\u0627\u0645')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote="'", prefix='\u0639\u0646\u0648\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0634\u0631\u06a9\u062a')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0645\u0634\u062a\u0631\u06cc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0646\u0627\u0645')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0639\u0646\u0648\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0634\u0631\u06a9\u062a')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0645\u0634\u062a\u0631\u06cc')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0646\u0627\u0645')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_explicit_quoted_names_are_not_temporal_filters (test_sql_agent_finding_b.QuotedDateFinding.test_explicit_quoted_names_are_not_temporal_filters) (quote='�', prefix='\u0639\u0646\u0648\u0627\u0646')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 46, in test_explicit_quoted_names_are_not_temporal_filters
+    self.assertFalse(timefilter.has_temporal_filter(question))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_prepared_entry_cannot_discard_original_temporal_request (test_sql_agent_finding_b.QuotedDateFinding.test_prepared_entry_cannot_discard_original_temporal_request)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 57, in test_prepared_entry_cannot_discard_original_temporal_request
+    self.assertEqual(result.meta.get('reason'),'date_configuration_unverified')
+AssertionError: None != 'date_configuration_unverified'
+
+======================================================================
+FAIL: test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor (test_sql_agent_finding_b.QuotedDateFinding.test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor) (replacement=('', []), stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 73, in test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '14699621c232', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'effective_range': {'start_date': '2026-10-25T20:30:00', 'end_date': '2026-10-26T20:30:00', 'label': '\u062f\u06cc\u0631\u0648\u0632', 'storage_timezone': 'UTC', 'display_timezone': 'Asia/Tehran'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.934}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'cca6c38a-220f-40e3-b80f-90dadbb037ef', 'request_id': '14699621c232', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor (test_sql_agent_finding_b.QuotedDateFinding.test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor) (replacement=('', []), stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 73, in test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '0f698b55-a3d4-4230-a14e-6a59d1a16ad4', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': 'ea37fe4694c7', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'effective_range': {'start_date': '2026-10-25T20:30:00', 'end_date': '2026-10-26T20:30:00', 'label': '\u062f\u06cc\u0631\u0648\u0632', 'storage_timezone': 'UTC', 'display_timezone': 'Asia/Tehran'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.866}}}
+
+======================================================================
+FAIL: test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor (test_sql_agent_finding_b.QuotedDateFinding.test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor) (replacement=(' WHERE [CreatedOn] >= ? AND [CreatedOn] < ?', ['2026-10-25T20:30:00', '2026-10-25T20:30:00']), stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 73, in test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '85ad812f454e', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'effective_range': {'start_date': '2026-10-25T20:30:00', 'end_date': '2026-10-26T20:30:00', 'label': '\u062f\u06cc\u0631\u0648\u0632', 'storage_timezone': 'UTC', 'display_timezone': 'Asia/Tehran'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.884}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'c0873f92-902a-4ff4-a363-2ac632ba6663', 'request_id': '85ad812f454e', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor (test_sql_agent_finding_b.QuotedDateFinding.test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor) (replacement=(' WHERE [CreatedOn] >= ? AND [CreatedOn] < ?', ['2026-10-25T20:30:00', '2026-10-25T20:30:00']), stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 73, in test_prepared_sql_missing_or_misbound_range_is_rejected_before_executor
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '7a91209c-687b-41f0-9034-58513c70caba', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '495dab1bd2a4', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'effective_range': {'start_date': '2026-10-25T20:30:00', 'end_date': '2026-10-26T20:30:00', 'label': '\u062f\u06cc\u0631\u0648\u0632', 'storage_timezone': 'UTC', 'display_timezone': 'Asia/Tehran'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.947}}}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '004caf013a8c', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.866}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '7943d387-e39a-45a1-aeef-1f3707a7a16d', 'request_id': '004caf013a8c', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': 'cd468b01-e1a5-43db-ab14-54495ec4d03a', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '1d4adb735704', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.991}}}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '651603ccdce4', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.915}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '6ca3dc8b-bd21-4aa1-b735-4313594c8c5c', 'request_id': '651603ccdce4', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='�', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '6df1428e-81de-43ca-826b-036af47ca31f', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '8bf7cd782cc0', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.907}}}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '852c7df0f6b5', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 1.188}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': 'a1720058-1b55-4ddb-aacc-15e9b82c6666', 'request_id': '852c7df0f6b5', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '45eb4218-3ab6-42d4-9c27-ed23738e80c7', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': 'bd75fe041dff', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 0.969}}}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'answer': '1 \u062a\u06cc\u06a9\u062a \u062f\u0631 \u0646\u062a\u06cc\u062c\u0647\u0654 \u0645\u062d\u062f\u0648\u062f \u0627\u06cc\u0646 \u067e\u0631\u0633\u200c\u0648\u062c\u0648 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u062f.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '0e8de43f3bf7', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 1.085}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '1df94c5a-1396-440c-8098-dba2a993602c', 'request_id': '0e8de43f3bf7', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_quoted_yesterday_matches_unquoted_without_execution (test_sql_agent_finding_b.QuotedDateFinding.test_quoted_yesterday_matches_unquoted_without_execution) (quote='"', noun='\u062a\u064a\u0643\u062a \u0647\u0627\u064a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_b.py", line 32, in test_quoted_yesterday_matches_unquoted_without_execution
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: None != 'date_configuration_unverified' : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql', 'sources': [], 'session_id': '06ced122-358c-4564-9586-4d412dcf1b01', 'table': {'columns': ['n'], 'rows': [{'n': 7}]}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_LIST_SQL', 'template_id': 'INCIDENT_DATE_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '574b06f1d750', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'response_row_count': 1, 'llm_calls': 0, 'data_reads': 1, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'routing': 1.643}}}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.731s
+
+FAILED (failures=25)

@@ -1,0 +1,34 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 154, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 15, "cases_run": 16, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_concurrent_sessions_and_late_turn_do_not_replace_reference (__main__.CrmContextContract.test_concurrent_sessions_and_late_turn_do_not_replace_reference) ... ok
+test_context_does_not_create_missing_description_or_owner_meaning (__main__.CrmContextContract.test_context_does_not_create_missing_description_or_owner_meaning) ... ok
+test_context_reauthorizes_columns_and_retains_reference_after_missing_field (__main__.CrmContextContract.test_context_reauthorizes_columns_and_retains_reference_after_missing_field) ... ok
+test_current_owner_does_not_guess_user_team_or_historical_manager (__main__.CrmContextContract.test_current_owner_does_not_guess_user_team_or_historical_manager) ... ok
+test_customer_ambiguity_none_and_read_error_never_drop_filter (__main__.CrmContextContract.test_customer_ambiguity_none_and_read_error_never_drop_filter) ... ok
+test_disabled_customer_relations_block_before_lookup_and_inference (__main__.CrmContextContract.test_disabled_customer_relations_block_before_lookup_and_inference) ... ok
+test_explain_manager_status_sequence_preserves_same_reference (__main__.CrmContextContract.test_explain_manager_status_sequence_preserves_same_reference) ... ok
+test_extra_customer_conditions_cannot_escape_into_unbound_generation (__main__.CrmContextContract.test_extra_customer_conditions_cannot_escape_into_unbound_generation) ... ok
+test_followup_qualifiers_and_historical_owner_are_not_silently_dropped (__main__.CrmContextContract.test_followup_qualifiers_and_historical_owner_are_not_silently_dropped) ... ok
+test_fresh_anaphora_clarifies_without_records_or_model (__main__.CrmContextContract.test_fresh_anaphora_clarifies_without_records_or_model) ... ok
+test_measured_model_and_executor_calls_include_repair_without_cross_request_state (__main__.CrmContextContract.test_measured_model_and_executor_calls_include_repair_without_cross_request_state) ... ok
+test_social_and_definition_are_no_data_no_model (__main__.CrmContextContract.test_social_and_definition_are_no_data_no_model) ... ok
+test_status_read_failure_does_not_fall_back_to_cached_state_or_append_success (__main__.CrmContextContract.test_status_read_failure_does_not_fall_back_to_cached_state_or_append_success) ... ok
+test_supported_unmatched_noncustomer_request_keeps_full_text_for_agent (__main__.CrmContextContract.test_supported_unmatched_noncustomer_request_keeps_full_text_for_agent) ... ok
+test_unverified_or_incomplete_edge_never_starts_partial_lookup (__main__.CrmContextContract.test_unverified_or_incomplete_edge_never_starts_partial_lookup) ... ok
+test_verified_customer_latest_binds_id_type_and_never_guesses_contact (__main__.CrmContextContract.test_verified_customer_latest_binds_id_type_and_never_guesses_contact) ... FAIL
+
+======================================================================
+FAIL: test_verified_customer_latest_binds_id_type_and_never_guesses_contact (__main__.CrmContextContract.test_verified_customer_latest_binds_id_type_and_never_guesses_contact)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_crm_context_contract.py", line 112, in test_verified_customer_latest_binds_id_type_and_never_guesses_contact
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': '\u0645\u0634\u062a\u0631\u06cc \u0645\u062c\u0627\u0632 \u0628\u0627 \u0627\u06cc\u0646 \u0646\u0627\u0645 \u062f\u0642\u06cc\u0642 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f\u061b \u0646\u0627\u0645 \u06a9\u0627\u0645\u0644 \u062b\u0628\u062a\u200c\u0634\u062f\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f. \u0647\u06cc\u0686 \u062a\u06cc\u06a9\u062a\u06cc \u062e\u0648\u0627\u0646\u062f\u0647 \u0646\u0634\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_LATEST_ENTITY_SQL', 'template_id': 'INCIDENT_LATEST_ENTITY_SQL', 'entity': 'incident', 'intent': 'CLARIFY', 'answer_type': 'list', 'request_id': 'a117d5ece2a8', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'clarify', 'reason': 'customer_not_found', 'llm_calls': 0, 'data_reads': 2, 'context_status': 'unchanged', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.998}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '9516bf70-d005-4a48-be6a-754b1b42c891', 'request_id': 'a117d5ece2a8', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.827s
+
+FAILED (failures=1)

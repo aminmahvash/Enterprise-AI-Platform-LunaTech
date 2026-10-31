@@ -1,0 +1,13 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 8, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 6, "cases_run": 6, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 12, "subtest_failures": 0, "subtest_errors": 0}
+
+test_cardinal_and_digit_limits_share_the_existing_template (__main__.MinimalLatestContract.test_cardinal_and_digit_limits_share_the_existing_template) ... ok
+test_display_verbs_are_not_customer_identity (__main__.MinimalLatestContract.test_display_verbs_are_not_customer_identity) ... ok
+test_latest_keeps_limit_order_and_bound_date_params (__main__.MinimalLatestContract.test_latest_keeps_limit_order_and_bound_date_params) ... ok
+test_named_or_filtered_latest_never_becomes_a_global_list (__main__.MinimalLatestContract.test_named_or_filtered_latest_never_becomes_a_global_list) ... ok
+test_prepared_latest_normal_and_sse_read_only_minimal_fields (__main__.MinimalLatestContract.test_prepared_latest_normal_and_sse_read_only_minimal_fields) ... ok
+test_single_latest_display_normal_and_sse_never_resolves_customer (__main__.MinimalLatestContract.test_single_latest_display_normal_and_sse_never_resolves_customer) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.479s
+
+OK

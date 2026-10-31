@@ -1,0 +1,156 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 18, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 0, "cases_run": 7, "failures": 14, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 14, "subtest_failures": 9, "subtest_errors": 0}
+
+FFFFFFFFFFFFFF
+======================================================================
+FAIL: test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback (__main__.DateAcceptance.test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback) (question='\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u064a\u0631\u0648\u0632', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 38, in test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: 'structured_execution_failed' != 'date_configuration_unverified'
+- structured_execution_failed
++ date_configuration_unverified
+ : {'answer': '\u067e\u0631\u0633\u200c\u0648\u062c\u0648\u06cc \u0622\u0645\u0627\u062f\u0647 \u0627\u062c\u0631\u0627 \u0646\u0634\u062f\u061b \u0627\u062a\u0635\u0627\u0644 \u06cc\u0627 \u0645\u0647\u0644\u062a \u0627\u062c\u0631\u0627 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.', 'kind': 'prepared_sql_unavailable', 'sources': [], 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_COUNT_SQL', 'template_id': 'INCIDENT_DATE_COUNT_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'count', 'request_id': 'b20332b17fe7', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'execution_failed', 'reason': 'structured_execution_failed', 'llm_calls': 0, 'context_status': 'unchanged', 'response_row_count': 0, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.78}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '4003e6ad-60f3-4df1-a9f7-a7f928fa6c22', 'request_id': 'b20332b17fe7', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback (__main__.DateAcceptance.test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback) (question='\u062a\u064a\u0643\u062a \u0647\u0627\u064a \u062f\u064a\u0631\u0648\u0632', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 38, in test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback
+    self.assertEqual(result['meta'].get('reason'),'date_configuration_unverified',result)
+AssertionError: 'structured_execution_failed' != 'date_configuration_unverified'
+- structured_execution_failed
++ date_configuration_unverified
+ : {'type': 'meta', 'provider': 'system', 'model': 'template', 'kind': 'prepared_sql_unavailable', 'sources': [], 'session_id': '3e4d1421-597a-4c43-962e-c3ff3722dfaf', 'table': None, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_DATE_COUNT_SQL', 'template_id': 'INCIDENT_DATE_COUNT_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'count', 'request_id': '9bc9f9febdaa', 'query_executed': False, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'status': 'execution_failed', 'reason': 'structured_execution_failed', 'llm_calls': 0, 'context_status': 'unchanged', 'response_row_count': 0, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.756}}}
+
+======================================================================
+FAIL: test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback (__main__.DateAcceptance.test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 42, in test_Q357_spellings_both_stop_on_unapproved_storage_without_count_fallback
+    self.provider.generate.assert_not_called(); self.executor.execute.assert_not_called()
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'execute' to not have been called. Called 2 times.
+Calls: [call('SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident]', []),
+ call('SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident]', [])].
+
+======================================================================
+FAIL: test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds (__main__.DateAcceptance.test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 55, in test_approved_fixture_Q357_is_a_list_with_half_open_Tehran_UTC_bounds
+    self.assertEqual(result['meta']['answer_type'],'list')
+AssertionError: 'count' != 'list'
+- count
++ list
+
+
+======================================================================
+FAIL: test_direct_date_request_without_resolved_range_stops_before_model (__main__.DateAcceptance.test_direct_date_request_without_resolved_range_stops_before_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 105, in test_direct_date_request_without_resolved_range_stops_before_model
+    self.assertIn(result['meta']['status'],('clarify','unsupported'))
+AssertionError: 'done' not found in ('clarify', 'unsupported')
+
+======================================================================
+FAIL: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (__main__.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 98, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'clarify' != 'validation_rejected'
+- clarify
++ validation_rejected
+ : {'answer': '', 'clarify': '\u0627\u06cc\u0646 \u0646\u0627\u0645 \u0686\u0647 \u0646\u0642\u0634\u06cc \u062f\u0627\u0631\u062f: \u0646\u0627\u0645 \u062e\u0648\u062f \u0631\u06a9\u0648\u0631\u062f\u060c \u0645\u0627\u0644\u06a9 \u06cc\u0627 \u0645\u0634\u062a\u0631\u06cc \u0645\u0631\u062a\u0628\u0637\u061f \u0634\u0631\u0637\u200c\u0647\u0627\u06cc \u0633\u0624\u0627\u0644 \u062d\u0641\u0638 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.', 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'clarify', 'intent': 'DATA', 'answer_type': '', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'system', 'model': 'catalog'}}
+
+======================================================================
+FAIL: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (__main__.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 98, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+AssertionError: 'clarify' != 'validation_rejected'
+- clarify
++ validation_rejected
+ : {'answer': '', 'clarify': '\u0627\u06cc\u0646 \u0646\u0627\u0645 \u0686\u0647 \u0646\u0642\u0634\u06cc \u062f\u0627\u0631\u062f: \u0646\u0627\u0645 \u062e\u0648\u062f \u0631\u06a9\u0648\u0631\u062f\u060c \u0645\u0627\u0644\u06a9 \u06cc\u0627 \u0645\u0634\u062a\u0631\u06cc \u0645\u0631\u062a\u0628\u0637\u061f \u0634\u0631\u0637\u200c\u0647\u0627\u06cc \u0633\u0624\u0627\u0644 \u062d\u0641\u0638 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.', 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'clarify', 'intent': 'DATA', 'answer_type': '', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'system', 'model': 'catalog'}}
+
+======================================================================
+FAIL: test_normalization_and_original_name_value (__main__.DateAcceptance.test_normalization_and_original_name_value)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 83, in test_normalization_and_original_name_value
+    self.assertEqual(request.predicates[0].values,(original,))
+AssertionError: Tuples differ: ('\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646 \u0661',) != ('\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646 \u0661',)
+
+First differing element 0:
+'\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646 \u0661'
+'\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646 \u0661'
+
+- ('\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u06a9\u06cc\u0627\u0646 \u0661',)
+?               ^^
+
++ ('\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647 \u0643\u064a\u0627\u0646 \u0661',)
+?               ^^
+
+
+======================================================================
+FAIL: test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback (__main__.DateAcceptance.test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback) (question='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0647\u0641\u062a\u0647 \u067e\u06cc\u0634', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 68, in test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback
+    self.assertFalse(result['meta']['query_executed'],result)
+AssertionError: True is not false : {'answer': '1) 7\n\u0627\u06cc\u0646 \u0641\u0647\u0631\u0633\u062a\u0650 \u0645\u062d\u062f\u0648\u062f\u0650 \u0628\u0631\u06af\u0634\u062a\u06cc \u0627\u0633\u062a \u0648 \u062a\u0639\u062f\u0627\u062f \u06a9\u0644 CRM \u0646\u06cc\u0633\u062a.', 'kind': 'sql_agent', 'sources': [], 'table': {'columns': ['n'], 'rows': [{'n': 7}], 'column_labels': {'n': '\u0639\u0646\u0648\u0627\u0646'}, 'value_labels': {}}, 'meta': {'source_type': 'sql_agent', 'request_id': '162142fbf42f', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': 'SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId', 'generated_sqls': ['SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId'], 'row_count': 1, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'entity': 'incident', 'response_row_count': 1, 'result_set_row_counts': [1], 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_DATE_COUNT_SQL', 'context_status': 'committed', 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 0.933, 'prompt': 0.57, 'generation': 1.402, 'validation': 2.876, 'sql': 1, 'formatting': 0.348}}, 'retrieved_count': 1, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'fixture-model', 'session_id': 'dc8fd2b5-35ec-4a81-9b24-d1ea195c7544', 'request_id': '162142fbf42f', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback (__main__.DateAcceptance.test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback) (question='\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0647\u0641\u062a\u0647 \u067e\u06cc\u0634', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 68, in test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback
+    self.assertFalse(result['meta']['query_executed'],result)
+AssertionError: True is not false : {'type': 'meta', 'provider': 'local', 'model': 'fixture-model', 'kind': 'sql_agent', 'sources': [], 'session_id': '48f95e5e-e104-4523-b7c0-7215d8600d48', 'table': {'columns': ['n'], 'rows': [{'n': 7}], 'column_labels': {'n': '\u0639\u0646\u0648\u0627\u0646'}, 'value_labels': {}}, 'meta': {'source_type': 'sql_agent', 'request_id': 'cf7ac8bad5e9', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': 'SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId', 'generated_sqls': ['SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId'], 'row_count': 1, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'entity': 'incident', 'response_row_count': 1, 'result_set_row_counts': [1], 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_DATE_COUNT_SQL', 'context_status': 'committed', 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.173, 'prompt': 0.58, 'generation': 1.254, 'validation': 2.855, 'sql': 1, 'formatting': 0.344}}}
+
+======================================================================
+FAIL: test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback (__main__.DateAcceptance.test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 69, in test_recognized_but_unresolved_time_never_executes_or_uses_ui_fallback
+    self.executor.execute.assert_not_called()
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'execute' to not have been called. Called 4 times.
+Calls: [call('SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId'),
+ call('SELECT TOP 2 Title FROM [dbo].Incident ORDER BY IncidentId'),
+ call('SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident]', []),
+ call('SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident]', [])].
+
+======================================================================
+FAIL: test_time_words_inside_names_are_not_record_date_filters (__main__.DateAcceptance.test_time_words_inside_names_are_not_record_date_filters) (question='\u0634\u0631\u06a9\u062a \u062f\u06cc\u0631\u0648\u0632 \u0686\u0646\u062f \u062a\u06cc\u06a9\u062a \u062f\u0627\u0631\u062f\u061f')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 76, in test_time_words_inside_names_are_not_record_date_filters
+    self.assertIsNone(value.start)
+AssertionError: datetime.date(2026, 10, 26) is not None
+
+======================================================================
+FAIL: test_time_words_inside_names_are_not_record_date_filters (__main__.DateAcceptance.test_time_words_inside_names_are_not_record_date_filters) (question='\u062a\u0639\u062f\u0627\u062f \u0645\u0634\u062a\u0631\u06cc\u0627\u0646 \u0628\u0627 \u0646\u0627\u0645 �\u0634\u0631\u06a9\u062a \u062f\u06cc\u0631\u0648\u0632�')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 76, in test_time_words_inside_names_are_not_record_date_filters
+    self.assertIsNone(value.start)
+AssertionError: datetime.date(2026, 10, 26) is not None
+
+======================================================================
+FAIL: test_time_words_inside_names_are_not_record_date_filters (__main__.DateAcceptance.test_time_words_inside_names_are_not_record_date_filters) (question='\u0645\u0641\u0647\u0648\u0645 \u062f\u06cc\u0631\u0648\u0632 \u062f\u0631 CRM \u0686\u06cc\u0633\u062a\u061f')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_stabilization_dates.py", line 76, in test_time_words_inside_names_are_not_record_date_filters
+    self.assertIsNone(value.start)
+AssertionError: datetime.date(2026, 10, 26) is not None
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.457s
+
+FAILED (failures=14)

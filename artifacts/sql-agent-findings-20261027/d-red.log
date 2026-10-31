@@ -1,0 +1,51 @@
+FFF[SQL_AGENT_VALIDATOR] rejected sql_len=114 rule=SqlValidationError
+[SQL_AGENT] validator_rejected request_id=- qlen=13 sql_len=114
+..F
+======================================================================
+FAIL: test_all_batch_sources_are_checked_before_any_execution (test_sql_agent_finding_d.TemporalSourceFinding.test_all_batch_sources_are_checked_before_any_execution)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_d.py", line 45, in test_all_batch_sources_are_checked_before_any_execution
+    self.assertEqual(result['meta']['status'], 'validation_rejected', result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1) 7\n\n1) 7', 'clarify': None, 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': "SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId || SELECT TOP 2 FullName FROM [dbo].Contact WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY ContactId", 'generated_sqls': ["SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId", "SELECT TOP 2 FullName FROM [dbo].Contact WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY ContactId"], 'row_count': 2, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'answer_source': 'formatter', 'entity': None, 'response_row_count': 0, 'result_set_row_counts': [1, 1]}}
+
+======================================================================
+FAIL: test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis (test_sql_agent_finding_d.TemporalSourceFinding.test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis) (options={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_d.py", line 35, in test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis
+    self.assertEqual(result['meta']['status'], 'validation_rejected', result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1) 7', 'clarify': None, 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': "SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId", 'generated_sqls': ["SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId"], 'row_count': 1, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'answer_source': 'formatter', 'entity': 'account', 'response_row_count': 1, 'result_set_row_counts': [1]}, 'table': {'columns': ['n'], 'rows': [{'n': 7}], 'column_labels': {'n': '\u0646\u0627\u0645'}, 'value_labels': {}}}
+
+======================================================================
+FAIL: test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis (test_sql_agent_finding_d.TemporalSourceFinding.test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis) (options={'utc': True, 'column': 'ModifiedOn'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_d.py", line 35, in test_empty_entity_does_not_bypass_unconfirmed_or_missing_basis
+    self.assertEqual(result['meta']['status'], 'validation_rejected', result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1) 7', 'clarify': None, 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': "SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId", 'generated_sqls': ["SELECT TOP 2 Name FROM [dbo].Account WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY AccountId"], 'row_count': 1, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'answer_source': 'formatter', 'entity': 'account', 'response_row_count': 1, 'result_set_row_counts': [1]}, 'table': {'columns': ['n'], 'rows': [{'n': 7}], 'column_labels': {'n': '\u0646\u0627\u0645'}, 'value_labels': {}}}
+
+======================================================================
+FAIL: test_repair_cannot_switch_to_a_source_without_approved_time_basis (test_sql_agent_finding_d.TemporalSourceFinding.test_repair_cannot_switch_to_a_source_without_approved_time_basis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_finding_d.py", line 57, in test_repair_cannot_switch_to_a_source_without_approved_time_basis
+    self.assertEqual(result['meta']['status'], 'validation_rejected', result)
+AssertionError: 'done' != 'validation_rejected'
+- done
++ validation_rejected
+ : {'answer': '1) \u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647', 'clarify': None, 'meta': {'source_type': 'sql_agent', 'request_id': '', 'status': 'done', 'intent': 'DATA', 'answer_type': 'list', 'generated_sql': "SELECT TOP 2 FullName FROM [dbo].Contact WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY ContactId", 'generated_sqls': ["SELECT TOP 2 FullName FROM [dbo].Contact WHERE CreatedOn >= '2026-01-01' AND CreatedOn < '2026-02-01' ORDER BY ContactId"], 'row_count': 1, 'truncated': False, 'query_executed': True, 'provider': 'local', 'model': 'fixture-model', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'answer_source': 'formatter', 'entity': 'contact', 'response_row_count': 1, 'result_set_row_counts': [1]}, 'table': {'columns': ['FullName'], 'rows': [{'FullName': '\u0645\u062e\u0627\u0637\u0628 \u0646\u0645\u0648\u0646\u0647'}], 'column_labels': {'FullName': '\u0646\u0627\u0645 \u06a9\u0627\u0645\u0644'}, 'value_labels': {}}}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.363s
+
+FAILED (failures=4)

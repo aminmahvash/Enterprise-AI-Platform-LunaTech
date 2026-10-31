@@ -1,0 +1,46 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 524, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 58, "cases_run": 61, "failures": 3, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 104, "subtest_failures": 0, "subtest_errors": 0}
+
+.......[HISTORY] write_failed request_id=4b2b14533157 error_type=RuntimeError
+[HISTORY] write_failed request_id=f22d315f64ac error_type=RuntimeError
+..........F..................[HISTORY] write_failed request_id=0f6eddc2ba15 error_type=RuntimeError
+[HISTORY] write_failed request_id=4943f0ae542a error_type=RuntimeError
+..........F.......F......
+======================================================================
+FAIL: test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic (test_incident_natural_catalog.NaturalIncident.test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_incident_natural_catalog.py", line 140, in test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic
+    self.assertEqual(r['meta']['status'],'clarify');self.post.assert_not_called();self.executor.execute.assert_not_called()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'done' != 'clarify'
+- done
++ clarify
+
+
+======================================================================
+FAIL: test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic (__main__.SalesContextContinuity.test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_incident_natural_catalog.py", line 140, in test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic
+    self.assertEqual(r['meta']['status'],'clarify');self.post.assert_not_called();self.executor.execute.assert_not_called()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'done' != 'clarify'
+- done
++ clarify
+
+
+======================================================================
+FAIL: test_required_chain_keeps_second_and_original_scope (__main__.SalesContextContinuity.test_required_chain_keeps_second_and_original_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sales_context_continuity.py", line 18, in test_required_chain_keeps_second_and_original_scope
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': '\u062a\u0641\u0633\u06cc\u0631 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u06a9\u0627\u0645\u0644 \u062f\u0631\u06cc\u0627\u0641\u062a \u0646\u0634\u062f\u061b \u0647\u06cc\u0686 SQL \u0627\u062c\u0631\u0627 \u0646\u0634\u062f. \u0633\u0624\u0627\u0644 \u0631\u0627 \u0631\u0648\u0634\u0646\u200c\u062a\u0631 \u0628\u0646\u0648\u06cc\u0633\u06cc\u062f \u06cc\u0627 \u062f\u0648\u0628\u0627\u0631\u0647 \u062a\u0644\u0627\u0634 \u06a9\u0646\u06cc\u062f.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': 'df84aa7d62d5', 'query_executed': False, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.693, 'interpretation': 0.074}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'custom', 'model': 'fixture-model', 'session_id': '69d39a8e-b7eb-4cfa-a3bb-eea13b701490', 'request_id': 'df84aa7d62d5', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 61 tests in 8.752s
+
+FAILED (failures=3)

@@ -1,0 +1,9 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 84, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 10, "cases_run": 10, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 21, "subtest_failures": 0, "subtest_errors": 0}
+
+.....[HISTORY] write_failed request_id=6a8dae152ee0 error_type=RuntimeError
+[HISTORY] write_failed request_id=a842930a29f8 error_type=RuntimeError
+.....
+----------------------------------------------------------------------
+Ran 10 tests in 0.996s
+
+OK

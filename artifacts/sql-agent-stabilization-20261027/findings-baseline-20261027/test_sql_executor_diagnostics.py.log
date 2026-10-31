@@ -1,0 +1,28 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 28, "denied_network_events": 0, "approved_child_spawns": 1, "child_guard_verified": true, "cases_passed": 19, "cases_run": 19, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 41, "subtest_failures": 0, "subtest_errors": 0}
+
+test_absent_invalid_and_ambiguous_diagnostics (__main__.Diagnostics.test_absent_invalid_and_ambiguous_diagnostics) ... ok
+test_cleanup_failure_does_not_replace_primary_error (__main__.Diagnostics.test_cleanup_failure_does_not_replace_primary_error) ... [SQL] resource cleanup failed
+[SQL] resource cleanup failed
+ok
+test_client_timeout_cursor_execute_and_fetch_stages (__main__.Diagnostics.test_client_timeout_cursor_execute_and_fetch_stages) ... ok
+test_concurrent_requests_and_diagnostics_do_not_increment_attempts (__main__.Diagnostics.test_concurrent_requests_and_diagnostics_do_not_increment_attempts) ... ok
+test_conflicting_sqlstates_still_return_nulls (__main__.Diagnostics.test_conflicting_sqlstates_still_return_nulls) ... ok
+test_direct_connection_exception_type_and_cleanup_unchanged (__main__.Diagnostics.test_direct_connection_exception_type_and_cleanup_unchanged) ... ok
+test_executor_error_and_repair_input_remain_generic (__main__.Diagnostics.test_executor_error_and_repair_input_remain_generic) ... ok
+test_filter_failure_is_silent_and_does_not_replace_error (__main__.Diagnostics.test_filter_failure_is_silent_and_does_not_replace_error) ... ok
+test_import_has_no_cycle_or_eager_agent_dependency (__main__.Diagnostics.test_import_has_no_cycle_or_eager_agent_dependency) ... ok
+test_known_driver_diagnostics (__main__.Diagnostics.test_known_driver_diagnostics) ... ok
+test_multiple_records_keep_shared_sqlstate_without_choosing_native (__main__.Diagnostics.test_multiple_records_keep_shared_sqlstate_without_choosing_native) ... ok
+test_no_previous_request_id_and_nested_context_reset (__main__.Diagnostics.test_no_previous_request_id_and_nested_context_reset) ... ok
+test_normal_sse_actual_client_errors_and_real_zero (__main__.Diagnostics.test_normal_sse_actual_client_errors_and_real_zero) ... ok
+test_parser_and_logger_failures_do_not_change_execution (__main__.Diagnostics.test_parser_and_logger_failures_do_not_change_execution) ... ok
+test_real_connection_and_permission_boundaries (__main__.Diagnostics.test_real_connection_and_permission_boundaries) ... ok
+test_real_log_record_filters_formatters_and_sinks_are_secret_free (__main__.Diagnostics.test_real_log_record_filters_formatters_and_sinks_are_secret_free) ... ok
+test_real_permission_check_failure_is_identified (__main__.Diagnostics.test_real_permission_check_failure_is_identified) ... ok
+test_recognized_state_without_unambiguous_native (__main__.Diagnostics.test_recognized_state_without_unambiguous_native) ... ok
+test_untrusted_stage_and_error_type_are_not_logged (__main__.Diagnostics.test_untrusted_stage_and_error_type_are_not_logged) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.427s
+
+OK

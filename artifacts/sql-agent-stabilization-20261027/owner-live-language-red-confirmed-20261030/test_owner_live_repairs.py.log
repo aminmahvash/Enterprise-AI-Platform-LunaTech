@@ -1,0 +1,38 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 24, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 4, "failures": 2, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+.EFF
+======================================================================
+ERROR: test_colloquial_advice_rereads_current_and_labels_policy_b (__main__.LiveRepairs.test_colloquial_advice_rereads_current_and_labels_policy_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 29, in test_colloquial_advice_rereads_current_and_labels_policy_b
+    self.assertEqual(self.ids(result),[self.ids(first)[1]],result['meta'])
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_repeat_and_sort_followups_use_the_existing_list_scope (__main__.LiveRepairs.test_repeat_and_sort_followups_use_the_existing_list_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 37, in test_repeat_and_sort_followups_use_the_existing_list_scope
+    self.assertEqual(second['meta']['status'],'done',second['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': 'e6511baf728b', 'query_executed': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 2, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.094, 'routing': 0.764, 'interpretation': 0.133}}
+
+======================================================================
+FAIL: test_unproven_answer_actor_never_falls_into_customer_count (__main__.LiveRepairs.test_unproven_answer_actor_never_falls_into_customer_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 54, in test_unproven_answer_actor_never_falls_into_customer_count
+    self.assertIn(result['meta'].get('reason'),('response_relationship_unverified','relationship_unsupported'),result['meta'])
+AssertionError: 'role_ambiguous' not found in ('response_relationship_unverified', 'relationship_unsupported') : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '2cf35029aeaa', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'account', 'clarification_options': ['\u0645\u0634\u062a\u0631\u06cc', '\u0645\u0627\u0644\u06a9', '\u0646\u0627\u0645 \u0631\u06a9\u0648\u0631\u062f'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.089, 'routing': 3.218}}
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.715s
+
+FAILED (failures=2, errors=1)

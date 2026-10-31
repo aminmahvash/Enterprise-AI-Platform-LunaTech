@@ -1,0 +1,25 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 32, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 7, "cases_run": 7, "failures": 0, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 33, "subtest_failures": 0, "subtest_errors": 0}
+
+.[SQL_AGENT] validator_rejected request_id=- qlen=16 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=18 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=19 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=17 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=20 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=18 sql_len=57
+[SQL_AGENT] validator_rejected request_id=- qlen=17 sql_len=57
+.[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=71
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=65
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=109
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=88
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=93
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=71
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=65
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=109
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=88
+[SQL_AGENT] validator_rejected request_id=- qlen=42 sql_len=93
+.[SQL_AGENT] validator_rejected request_id=- qlen=22 sql_len=45
+....
+----------------------------------------------------------------------
+Ran 7 tests in 0.722s
+
+OK

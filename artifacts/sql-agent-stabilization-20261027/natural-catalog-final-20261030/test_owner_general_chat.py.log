@@ -1,0 +1,24 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 160, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 16, "cases_run": 17, "failures": 0, "errors": 1, "skip": 0, "expected_failures": 0, "subtests": 48, "subtest_failures": 0, "subtest_errors": 0}
+
+...E..[HISTORY] write_failed request_id=79b514aae1bc error_type=RuntimeError
+[HISTORY] write_failed request_id=107c9c667b22 error_type=RuntimeError
+...........
+======================================================================
+ERROR: test_expired_sql_launcher_builds_general_session_without_connect_or_renewal (__main__.GeneralChat.test_expired_sql_launcher_builds_general_session_without_connect_or_renewal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_general_chat.py", line 280, in test_expired_sql_launcher_builds_general_session_without_connect_or_renewal
+    app=runtime.build_runtime(18002)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 186, in build_runtime
+    principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant,catalog_admin=catalog_admin_enabled(config))
+                                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 128, in catalog_admin_enabled
+    return value==dict(schema_version=1,owner_sid=config['owner_sid'],profile_owner=config['profile_owner'],role='catalog_admin')
+                                                  ~~~~~~^^^^^^^^^^^^^
+KeyError: 'owner_sid'
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.572s
+
+FAILED (errors=1)

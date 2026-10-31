@@ -1,0 +1,55 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 22, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 1, "cases_run": 2, "failures": 6, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 6, "subtest_failures": 6, "subtest_errors": 0}
+
+FFFFFF.
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f\u062a\u0627 \u0627\u0632 \u0633\u0631\u0646\u062e \u0647\u0627 \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647 \u0627\u0646\u062f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f\u062a\u0627 \u0627\u0632 \u0633\u0631\u0646\u062e \u0647\u0627 \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647 \u0627\u0646\u062f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f \u0633\u0631\u0646\u062e \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647\u061f', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u0686\u0646\u062f \u0633\u0631\u0646\u062e \u0628\u0647 \u0641\u0631\u0635\u062a \u062a\u0628\u062f\u06cc\u0644 \u0634\u062f\u0647\u061f', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u062a\u0639\u062f\u0627\u062f \u0633\u0631\u0646\u062e\u200c\u0647\u0627\u06cc \u062a\u0628\u062f\u06cc\u0644\u200c\u0634\u062f\u0647 \u0628\u0647 \u0641\u0631\u0635\u062a', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+======================================================================
+FAIL: test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status (__main__.LinkedLeads.test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status) (question='\u062a\u0639\u062f\u0627\u062f \u0633\u0631\u0646\u062e\u200c\u0647\u0627\u06cc \u062a\u0628\u062f\u06cc\u0644\u200c\u0634\u062f\u0647 \u0628\u0647 \u0641\u0631\u0635\u062a', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_linked_leads.py", line 27, in test_link_count_normal_sse_uses_the_recorded_link_not_qualification_status
+    self.assertIn('[QualifyingOpportunityId] IS NOT NULL',self.calls[0][0])
+AssertionError: '[QualifyingOpportunityId] IS NOT NULL' not found in 'SELECT COUNT_BIG(*) AS [total_count] FROM [dbo].[LeadBase] WHERE NOT [QualifyingOpportunityId] IS NULL'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.462s
+
+FAILED (failures=6)

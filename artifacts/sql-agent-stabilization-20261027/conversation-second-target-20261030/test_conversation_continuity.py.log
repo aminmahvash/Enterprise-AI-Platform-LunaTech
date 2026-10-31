@@ -1,0 +1,23 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 36, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 4, "cases_run": 5, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+test_continuity_detail_budget_is_general_only (__main__.Continuity.test_continuity_detail_budget_is_general_only) ... ok
+test_continuity_general_entity_resolves_data_reference (__main__.Continuity.test_continuity_general_entity_resolves_data_reference) ... ok
+test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry (__main__.Continuity.test_continuity_incomplete_is_explicit_and_can_continue_without_auto_retry) ... ok
+test_continuity_public_two_followups_keep_roles_and_topic (__main__.Continuity.test_continuity_public_two_followups_keep_roles_and_topic) ... ok
+test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally) ... FAIL
+
+======================================================================
+FAIL: test_continuity_sql_adds_priority_and_explains_locally (__main__.Continuity.test_continuity_sql_adds_priority_and_explains_locally)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_conversation_continuity.py", line 63, in test_continuity_sql_adds_priority_and_explains_locally
+    self.assertEqual(second['meta']['status'],'done',second)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': '\u0645\u062f\u0644 \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647 \u062f\u0631 \u067e\u0631\u0648\u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0645\u062c\u0627\u0632 \u0627\u06cc\u0646 \u0627\u062c\u0631\u0627 \u0645\u0648\u062c\u0648\u062f \u0646\u06cc\u0633\u062a\u061b \u0645\u062f\u0644 \u062f\u06cc\u06af\u0631\u06cc \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0646\u0634\u062f.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'request_id': 'bdabbc6fa03e', 'status': 'generation_failed', 'intent': '', 'answer_type': '', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'local', 'model': 'ModelA:1', 'code': 'PROFILE_UNAVAILABLE', 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_COUNT_SQL', 'context_status': 'unchanged', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.414}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'ModelA:1', 'session_id': '12dc1b6f-2368-4732-adfd-6cbc0a7b0713', 'request_id': 'bdabbc6fa03e', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.483s
+
+FAILED (failures=1)

@@ -1,0 +1,8 @@
+test(sql-agent): reproduce finding B (expected red)
+
+Standard unittest: 5 methods, 25 failures, 0 errors, exit 1.
+Quoted yesterday can select a prepared date-list without a date predicate.
+Explicit named quotations and two quote styles are inconsistent. Direct
+prepared admission and missing/misbound builder date clauses reach execution.
+The approved UTC-fixture list/range control passes. Tests use real routing,
+service and structural validation with provider/executor spies and fixed clock.

@@ -1,0 +1,18 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 72, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 5, "cases_run": 6, "failures": 1, "errors": 0, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+F.....
+======================================================================
+FAIL: test_actual_adapter_requests_a_closed_semantic_response_schema (__main__.LiveRepairs.test_actual_adapter_requests_a_closed_semantic_response_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_owner_live_repairs.py", line 27, in test_actual_adapter_requests_a_closed_semantic_response_schema
+    self.assertEqual(detail['meta']['status'],'done',detail['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'OPENAI_REQUEST_FAILED', 'query_executed': False, 'request_id': '19dceb0452a4', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.255}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.007s
+
+FAILED (failures=1)

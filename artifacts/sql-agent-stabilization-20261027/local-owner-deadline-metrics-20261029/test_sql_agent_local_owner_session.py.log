@@ -1,0 +1,41 @@
+OFFLINE_RUN_RESULT {"allowed_control_socket_events": 60, "denied_network_events": 0, "approved_child_spawns": 0, "child_guard_verified": false, "cases_passed": 11, "cases_run": 13, "failures": 0, "errors": 2, "skip": 0, "expected_failures": 0, "subtests": 0, "subtest_failures": 0, "subtest_errors": 0}
+
+...........EE
+======================================================================
+ERROR: test_read_counter_is_atomic_and_different_clients_are_isolated (__main__.Sessions.test_read_counter_is_atomic_and_different_clients_are_isolated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 80, in test_read_counter_is_atomic_and_different_clients_are_isolated
+    client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(hours=1),clock=self.clock)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 20, in __init__
+    super().__init__(settings)
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 103, in __init__
+    self._driver = driver or self._resolve_driver()
+                             ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 113, in _resolve_driver
+    explicit = (self._settings.sql_driver or "").strip()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'sql_driver'
+
+======================================================================
+ERROR: test_sql_deadline_blocks_reads_and_closes_a_late_connection (__main__.Sessions.test_sql_deadline_blocks_reads_and_closes_a_late_connection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "backend/test_sql_agent_local_owner_session.py", line 66, in test_sql_deadline_blocks_reads_and_closes_a_late_connection
+    client=OwnerReadOnlyClient(SimpleNamespace(),self.now+timedelta(seconds=1),clock=self.clock)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 20, in __init__
+    super().__init__(settings)
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 103, in __init__
+    self._driver = driver or self._resolve_driver()
+                             ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 113, in _resolve_driver
+    explicit = (self._settings.sql_driver or "").strip()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'sql_driver'
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.652s
+
+FAILED (errors=2)
