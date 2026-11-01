@@ -93,7 +93,8 @@ class SemanticAdmin(base.GeneralChat):
         self.store.discover(0,3,check_data=True);self.assertEqual(self.reader.has_data.call_count,3)
         self.assertTrue(all(i['count'] is None for i in first['items']))
         self.assertEqual(next(i for i in first['items'] if i['id']=='account')['catalog_status'],'draft_only')
-        self.assertEqual(self.store.apply(self.snapshot).chat_entities,('incident',))
+        self.assertEqual(self.store.apply(self.snapshot).chat_entities,('incident','opportunity','lead'))
+        self.assertNotIn('activitypointer',self.store.apply(self.snapshot).sources)
         with self.assertRaises(CatalogConfigError):self.store.discover(0,100)
 
     def test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf(self):
@@ -230,7 +231,8 @@ class SemanticAdmin(base.GeneralChat):
         self.service._semantic_catalog_store=self.store
         first,blocked=self.service._sql_agent_sources('synthetic','first',access_grant=grant)
         self.assertIsNone(blocked)
-        self.assertNotIn('annotation',first.sources)
+        self.assertIn('annotation',first.sources)  # Stage 2: record-scoped note tool.
+        self.assertNotIn('activitypointer',first.sources)
         second,blocked=self.service._sql_agent_sources('synthetic','second',snapshot=first)
         self.assertIsNone(blocked)
         self.assertIs(second,first)

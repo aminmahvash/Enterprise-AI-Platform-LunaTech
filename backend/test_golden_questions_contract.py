@@ -318,7 +318,12 @@ class TestGoldenQuestions25Contract(unittest.TestCase):
         self.assertIn("TOP 1", call_sql)
         self.assertIn("AnnotationBase", call_sql)
         self.assertIn("ORDER BY [CreatedOn] DESC, [AnnotationId] DESC", call_sql)
-        self.assertIn("[IsDocument] = 0", call_sql)
+        # Stage 2 owner definition: latest includes attached and empty notes.
+        self.assertNotIn("[IsDocument] =", call_sql)
+        self.assertNotIn("[NoteText] IS NOT NULL", call_sql)
+        self.assertNotIn("DocumentBody", call_sql)
+        self.assertIn("[ObjectId] = ? AND [ObjectTypeCode] = ?", call_sql)
+        self.assertEqual(mock_exec.execute.call_args[0][1], [test_guid, 112])
 
     def test_g25_conversational_followup_note_routing(self):
         """GQ-25: «آخرین یادداشتش چیست؟» -> Follow-up routing with intent='notes'."""

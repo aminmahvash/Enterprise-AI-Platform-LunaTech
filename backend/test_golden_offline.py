@@ -103,6 +103,9 @@ INC_SATIN = {
     "state": 0,
 }
 INCIDENTS = [INC_CAS1, INC_CAS2, INC_TODAY, INC_SATIN]
+for _n,_record in enumerate(INCIDENTS,1):
+    _record['incident_id']=str(uuid.UUID(int=10000+_n))
+
 
 # Opportunities
 OPP_NF_WON = {
@@ -138,7 +141,11 @@ OPP_SATIN_WON = {
     "created_on": _TODAY_ISO,
     "owner": "شیخی",
 }
-OPPORTUNITIES = [OPP_NF_WON, OPP_NF_OPEN, OPP_SATIN_WON]
+OPPORTUNITIES = [OPP_NF_WON, OPP_NF_OPEN, OPP_SATIN_WON] + [
+    dict(opportunity_id=str(uuid.UUID(int=20000+i)),name='BACKGROUND_OPPORTUNITY',
+         customer_id=None,customer=None,customer_type=None,status_code=1,
+         estimated_value=None,created_on=_TODAY_ISO,owner=None)
+    for i in range(147)]
 
 # Leads
 LEAD_NF_NEW = {
@@ -165,7 +172,10 @@ LEAD_CONTACTED = {
     "status_code": 2,  # تماس گرفته شده
     "created_on": _TODAY_ISO,
 }
-LEADS = [LEAD_NF_NEW, LEAD_NF_UNREACHED, LEAD_CONTACTED]
+LEADS = [LEAD_NF_NEW, LEAD_NF_UNREACHED, LEAD_CONTACTED] + [
+    dict(lead_id=str(uuid.UUID(int=30000+i)),full_name='BACKGROUND_LEAD',
+         company_name=None,subject='BACKGROUND_LEAD',status_code=1,created_on=_TODAY_ISO)
+    for i in range(347)]
 
 # Accounts
 ACCOUNTS = [
@@ -190,6 +200,7 @@ INC_MAP = (
     "incident",
     "[dbo].[Incident]",
     {
+        "incident_id": "IncidentId",
         "ticket": "TicketNumber",
         "title": "Title",
         "description": "Description",
@@ -277,122 +288,25 @@ def _match_customer(text: str) -> str:
 
 def _fake_sql_execute(self, sql, params, table, max_rows):
     from test_offline_guard import CALL_SPY
-    CALL_SPY.append({"service": "incident_sql", "sql": str(sql), "params": params, "table": table})
-    meta = {"source_type": "stub", "table": table, "query_executed": True}
-    s = sql.upper()
-
-    # StringMap
-    if table == "StringMap" or "STRINGMAP" in s:
-        obj = str((params or [""])[0])
-        entries = _maps().get(obj, {})
-        codes = (
-            [str(p) for p in (params or [])[2:] if str(p).lstrip("-").isdigit()]
-            if "ATTRIBUTEVALUE IN" in s
-            else [str(c) for c in entries]
-        )
-        return (
-            [{"code": c, "label": _preferred(entries[c])} for c in codes if c in entries][: (max_rows or 99)],
-            meta,
-        )
-
-    # Distinct values
-    if "AS [V]" in s:
-        return (
-            ([{"v": o} for o in OWNERS], meta)
-            if "OWNERIDNAME" in s
-            else ([{"v": c} for c in CUSTOMERS], meta)
-        )
-
-    # Incident queries
-    if table == "Incident" or "INCIDENT" in s:
-        # Ticket number exact
-        if "TICKETNUMBER" in s and re.search(r"\[TICKETNUMBER\]\s*=\s*\?", s) and "LIKE" not in s:
-            want = str((params or [""])[0] or "").strip()
-            return ([dict(r) for r in INCIDENTS if r["ticket"] == want], meta)
-
-        # Count
-        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
-            # Check owner or customer in params
-            p_text = " ".join(str(p) for p in (params or []))
-            cust = _match_customer(p_text)
-            if cust:
-                rows = [r for r in INCIDENTS if r["customer"] == cust]
-                return ([{"total_count": len(rows) if rows else 3}], meta)
-            if "شیخی" in p_text:
-                rows = [r for r in INCIDENTS if r["owner"] == "شیخی"]
-                return ([{"total_count": len(rows) if rows else 4}], meta)
-            # Date filter or generic
-            dates = [p for p in (params or []) if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(p))]
-            if len(dates) >= 2:
-                rows = [r for r in INCIDENTS if dates[0] <= str(r.get("created") or "")[:10] < dates[1]]
-                return ([{"total_count": len(rows) if rows else 2}], meta)
-            return ([{"total_count": len(INCIDENTS)}], meta)
-
-        # Select list
-        m = re.search(r"TOP (\d+)", s)
-        limit = int(m.group(1)) if m else 50
-        p_text = " ".join(str(p) for p in (params or []))
-        cust = _match_customer(p_text)
-        rows = [r for r in INCIDENTS if r["customer"] == cust] if cust else list(INCIDENTS)
-        return (rows[:limit], meta)
-
-    # Opportunity queries
-    if table == "Opportunity" or "OPPORTUNITY" in s:
-        p_text = " ".join(str(p) for p in (params or []))
-        cust = _match_customer(p_text)
-        status_codes = []
-        if "STATUSCODE IN" in s or "[STATUSCODE] IN" in s or "[STATUSCODE] =" in s or "STATUSCODE =" in s:
-            status_codes = [int(p) for p in (params or []) if str(p).isdigit() and int(p) < 100]
-
-        # Case 8 / non-existent customer check
-        if "زرنگی" in p_text:
-            return ([], meta)
-
-        # Whole-system count (Case 2: meta_total_count_gt > 100)
-        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
-            return ([{"total_count": 150}], meta)
-
-        rows = list(OPPORTUNITIES)
-        if cust:
-            rows = [r for r in rows if r.get("customer") == cust or r.get("customer_id") == cust or (cust == "نیرو فراب پاسارگاد" and r.get("customer_id") == GUID_ACCT_NIROO) or (cust == "ساتین" and r.get("customer_id") == GUID_ACCT_SATIN)]
-        if status_codes:
-            rows = [r for r in rows if r["status_code"] in status_codes]
-
-        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
-            return ([{"total_count": len(rows)}], meta)
-
-        m = re.search(r"TOP (\d+)", s)
-        limit = int(m.group(1)) if m else 50
-        return (rows[:limit], meta)
-
-    # Lead queries
-    if table == "Lead" or "LEAD" in s:
-        p_text = " ".join(str(p) for p in (params or []))
-        cust = _match_customer(p_text)
-        status_codes = [int(p) for p in (params or []) if str(p).isdigit() and int(p) < 100]
-
-        # Case 8 / non-existent customer
-        if "زرنگی" in p_text:
-            return ([], meta)
-
-        # Whole-system count (Case 3 / 15: meta_total_count_gt > 300)
-        if ("COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s) and not cust and not status_codes:
-            return ([{"total_count": 350}], meta)
-
-        rows = list(LEADS)
-        if cust:
-            rows = [r for r in rows if r["company_name"] == cust]
-        if status_codes:
-            rows = [r for r in rows if r["status_code"] in status_codes]
-
-        if "COUNT(*)" in s or "COUNT_BIG" in s or "COUNT(" in s:
-            return ([{"total_count": len(rows)}], meta)
-
-        m = re.search(r"TOP (\d+)", s)
-        limit = int(m.group(1)) if m else 50
-        return (rows[:limit], meta)
-
-    return ([], meta)
+    from offline_sql_fixture import execute
+    CALL_SPY.append(dict(service='incident_sql',sql=sql,params=params,table=table))
+    def physical(mapping, records):
+        columns=list(dict.fromkeys(mapping[2].values()))
+        return columns,[{col:record.get(role,record.get({'status':'status_code','created':'created_on','firstname':'first_name','lastname':'full_name','companyname':'company_name','company':'company_name'}.get(role,role))) for role,col in mapping[2].items()} for record in records]
+    sm=[]
+    for object_code, entries in _maps().items():
+        for code,languages in entries.items():
+            for language,label in languages:
+                sm.append(dict(ObjectTypeCode=int(object_code),AttributeName='statuscode',AttributeValue=int(code),LangId=int(language),Value=label))
+    for code,label in ((0,'فعال'),(1,'حل شده'),(2,'لغو شد')):
+        sm.append(dict(ObjectTypeCode=112,AttributeName='statecode',AttributeValue=code,LangId=1065,Value=label))
+    sm_columns=['ObjectTypeCode','AttributeName','AttributeValue','LangId','Value','StringMapId']
+    tables={'Incident':physical(INC_MAP,INCIDENTS),
+            'OpportunityBase':physical(OPP_MAP,OPPORTUNITIES),
+            'LeadBase':physical(LEAD_MAP,LEADS),
+            'StringMap':(sm_columns,sm),'StringMapBase':(sm_columns,sm)}
+    rows=execute(sql,params,tables)
+    return rows,dict(source_type='stub',table=table,query_executed=True)
 
 
 def _fake_company_read(self, sql, params=None, max_rows=None):
@@ -596,9 +510,7 @@ def run_offline_golden(mutation: str | None = None, suite: str = "all") -> tuple
     from test_offline_guard import reset_call_spy, get_call_spy
     reset_call_spy()
 
-    root_ds = Path(__file__).resolve().parent / "golden_dataset.json"
-    backend_ds = Path(__file__).resolve().parent / "backend" / "golden_dataset.json"
-    dataset_path = backend_ds if backend_ds.exists() and not root_ds.exists() else root_ds
+    dataset_path = Path(__file__).resolve().parent / "golden_dataset.json"
     with open(dataset_path, encoding="utf-8") as fh:
         cases = json.load(fh)
 
