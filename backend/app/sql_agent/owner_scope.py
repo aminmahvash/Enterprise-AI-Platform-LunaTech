@@ -71,8 +71,33 @@ def public_sql_question(principal, question, snapshot=None):
     return question in PUBLIC_SQL_QUESTIONS
 
 
-def request_stop(request, prepared):
+def bounded_sales_count(request,snapshot):
+    """Cost-bounded compiler admission; grants and SQL validator still apply.
+
+    No arbitrary aggregate, JOIN, grouping, text resolver or new ACL is admitted.
+    Native owner dispatch separately enforces the durable quota and <=15s.
+    """
+    from app.sql_agent.catalog import require_pilot_data_access
+    if (request is None or request.entity not in ('opportunity','lead') or request.operation!='count'
+            or request.issue or request.unresolved_name or request.grouping):return False
+    try:require_pilot_data_access(snapshot)
+    except PermissionError:return False
+    spec=snapshot.sources.get(request.entity,{})
+    key=spec.get('id_column')
+    if (key not in spec.get('columns',()) or
+            spec.get('column_metadata',{}).get(key,{}).get('is_nullable') is not False):return False
+    for predicate in request.predicates:
+        info=spec.get('option_values',{}).get(predicate.column,{})
+        if (predicate.operator not in ('in','=') or not predicate.values or
+                info.get('status')!='observed_metadata_unambiguous' or
+                not set(predicate.values)<={v['value'] for v in info.get('values',())}):return False
+    return True
+
+
+def request_stop(request, prepared, *, bounded_sales=False):
     """D5/D7; an approved data grant is not a query-cost approval."""
+    if bounded_sales and request is not None and request.entity in ('opportunity','lead') and request.operation=='count':
+        return None
     if (prepared and prepared['method'] in ('count_incidents','count_opportunities','count_leads')
             and not prepared.get('statuses')):
         return 'full_count_cost_unverified','شمارش کل بدون معیار معتبر هزینه و اجرای امن فعلاً پشتیبانی نمی‌شود؛ هیچ شمارشی اجرا نشد.'

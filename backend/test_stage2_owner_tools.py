@@ -211,12 +211,6 @@ class OwnerTools(base.SharedAgent):
             for q,count in [('تعداد کل فرصتهای فروش',3),('تعداد فرصتهای برنده',1),('تعداد فرصتهای در جریان',1),
                             ('تعداد کل سرنخها',3),('تعداد سرنخهای باز',1)]:
                 self.calls.clear();r=self.request(q,stream)
-                if 'کل' in q:
-                    # Existing resource guard is mandatory; SELECT permission is not cost approval.
-                    self.assertEqual(r['meta']['status'],'unsupported',r['meta'])
-                    self.assertEqual(r['meta']['reason'],'full_count_cost_unverified')
-                    self.assertEqual(self.calls,[])
-                    continue
                 self.assertEqual(r['meta']['status'],'done',r['meta'])
                 self.assertEqual(r['table']['rows'],[{'total_count':count}])
                 self.assertEqual(len(self.calls),1);self.assertIn('COUNT_BIG',self.calls[0][0])

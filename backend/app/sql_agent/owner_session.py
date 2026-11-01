@@ -122,6 +122,9 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             allowed = path in (get_routes if request.method=='GET' else post_routes)
             allowed = allowed or (request.method=='POST' and path.startswith('/api/chat/stream/') and path.endswith('/cancel'))
             if not allowed:return denied(403,'Outside the local owner pilot')
+            if (getattr(container,'catalog_frozen',False) and request.method=='POST'
+                    and path.startswith('/api/catalog/') and path!='/api/catalog/check-data'):
+                return denied(403,'Catalog is pinned for this enrollment; review and re-enroll after expiry')
             if request.method=='POST' and path in ('/api/chat','/api/chat/stream'):
                 try: declared=int(request.headers.get('content-length','0'))
                 except ValueError:return denied(400,'Invalid request length')
@@ -185,7 +188,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':profile['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
                 'provider':profile['provider'],'profile_id':profile['id'],'expires_at':expires_at.isoformat(),
-                'data_access_ready':sessions.clock()<sql_end,'sql_authorized_until':sql_end.isoformat(),
+                'data_access_ready':sessions.clock()<sql_end and getattr(container,'sql_data_ready',lambda:True)(),
+                'sql_authorized_until':sql_end.isoformat(),
                 'sql_account_readonly':True if getattr(container,'sql_readonly_verified',False) else None,'date_filters_supported':False,
                 'general_chat_enabled':bool(getattr(principal,'general_chat_enabled',False)),
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
@@ -193,7 +197,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'model_choices':public_models(choices),
                 'model_notice':getattr(container,'owner_model_notice',''),
                 'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',
-                    'فهرست اشخاص فعال','فهرست ۵ یادداشت','فهرست ۵ فعالیت','جدول‌ها را توضیح بده']
+                    'فهرست اشخاص فعال','آخرین یادداشتش چیست؟','تعداد کل فرصتهای فروش','جدول‌ها را توضیح بده']
                     if getattr(principal,'catalog_questions',False) else
                     ['تعداد تیکتهای باز به تفکیک StateCode','تیکتهای باز','سلام'])}
 

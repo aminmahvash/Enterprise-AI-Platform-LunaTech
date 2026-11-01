@@ -527,6 +527,10 @@ class SqlAgentReadOnlyClient(SqlClient):
         from decimal import Decimal
         return format(value,'f') if isinstance(value,Decimal) else _coerce(value)
 
+    def _prepare_execution_connection(self, connection):
+        """Owner entrypoint wraps native cursors before permission SQL too."""
+        return connection
+
     def _connect(self):
         import pyodbc
         value = self._settings.sql_agent_readonly_dsn
@@ -539,8 +543,11 @@ class SqlAgentReadOnlyClient(SqlClient):
         try:
             conn = pyodbc.connect(value, autocommit=False, readonly=True,
                                   timeout=self._settings.sql_connect_timeout)
+            conn = self._prepare_execution_connection(conn)
             stage = 'permission_verification'
-            verify_execution_connection(conn, self._settings)
+            from app.sql_agent.sql_budget import sql_category
+            with sql_category('preflight'):
+                verify_execution_connection(conn, self._settings)
             return conn
         except Exception as exc:
             sql_failure(stage, exc)

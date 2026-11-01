@@ -13,7 +13,10 @@ class CatalogMetadataReader:
     def rows(self,sql,params,limit,*,existence=False):
         self.check()
         bounded=validate_and_bound(sql,snapshot=self.snapshot,max_rows=limit,max_length=self.settings.sql_agent_max_sql_length)
-        try:result=self.native.exec_readonly(bounded,params=params,max_rows=limit,timeout=self.settings.sql_agent_timeout)
+        try:
+            from app.sql_agent.sql_budget import sql_category
+            with sql_category('metadata'):
+                result=self.native.exec_readonly(bounded,params=params,max_rows=limit,timeout=self.settings.sql_agent_timeout)
         except Exception:raise MetadataReadBlocked('Metadata read stopped; no retry.') from None
         self.check()
         if result.get('truncated') and not existence:raise CatalogConfigError('metadata ناقص است؛ منتشر نشد.')
@@ -36,7 +39,10 @@ class CatalogMetadataReader:
         connection=cursor=None
         try:
             connection=self.native._connect();connection.timeout=self.settings.sql_agent_timeout
-            cursor=connection.cursor();cursor.execute(sql,[spec['schema']+'.'+spec['physical_name'],*spec['columns']])
+            cursor=connection.cursor()
+            from app.sql_agent.sql_budget import sql_category
+            with sql_category('metadata'):
+                cursor.execute(sql,[spec['schema']+'.'+spec['physical_name'],*spec['columns']])
             data=cursor.fetchmany(len(spec['columns'])+1)
             if len(data)!=len(spec['columns']):raise CatalogConfigError('ستون‌های خواندنی فعلی با کاتالوگ برابر نیستند.')
             return {r[0]:dict(data_type=r[1],max_length=r[2],precision=r[3],scale=r[4],is_nullable=bool(r[5])) for r in data}

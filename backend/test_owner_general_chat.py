@@ -265,6 +265,8 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
                     self.post.assert_called_once();self.executor.execute.assert_not_called()
 
     def test_expired_sql_launcher_builds_general_session_without_connect_or_renewal(self):
+        from pathlib import Path
+        import tempfile
         from app.sql_agent import owner_runtime as runtime
         from app.core.container import get_container
         from app.core import config as core_config
@@ -278,7 +280,8 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
         cfg=dict(authorized_until=past.isoformat(),profile_owner='general-fixture:general-fixture',
             profile_hash=runtime.fingerprint(json.dumps(self.profile,sort_keys=True)),
             dsn_hash=runtime.fingerprint(settings.sql_agent_readonly_dsn),scope_hash='scope-fixture')
-        with patch.object(runtime,'load_config',return_value=cfg),patch.object(runtime,'scope_fingerprint',return_value='scope-fixture'),\
+        with patch.object(runtime,'config_path',return_value=Path(tempfile.gettempdir())/'synthetic-owner.json'),\
+             patch.object(runtime,'load_config',return_value=cfg),patch.object(runtime,'scope_fingerprint',return_value='scope-fixture'),\
              patch.object(runtime,'existing_profile',return_value=('general-fixture:general-fixture',self.profile)),\
              patch.object(core_config,'get_settings',return_value=settings),\
              patch.object(runtime.OwnerReadOnlyClient,'_connect',side_effect=AssertionError('Expired SQL must not connect')) as connect,\

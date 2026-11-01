@@ -54,8 +54,38 @@ def main():
     parser.add_argument('--setup',action='store_true')
     parser.add_argument('--enable-catalog-admin',action='store_true',help='Explicitly assign this authenticated local owner the catalog-admin role')
     parser.add_argument('--authorize-until',help='Explicit owner authorization end, ISO8601 with timezone, at most four hours')
+    parser.add_argument('--review-enrollment',help='Write a metadata-only review outside Git; no SQL or server')
+    parser.add_argument('--enroll-review',help='Explicit interactive owner enrollment of this exact review')
+    parser.add_argument('--claim-owner-reserve',action='store_true',help='Interactive, one-way handoff of the running SQL budget to the owner')
     parser.add_argument('--port',type=int,default=18001)
     args=parser.parse_args()
+    if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
+    if sum(bool(v) for v in (args.review_enrollment,args.enroll_review,args.claim_owner_reserve))>1:
+        raise ValueError('ONE_ENROLLMENT_ACTION_REQUIRED')
+    if args.review_enrollment:
+        from app.sql_agent.owner_enrollment import write_review
+        value=write_review(args.review_enrollment)
+        print('Review fingerprint: '+value['review_hash'],flush=True)
+        print('No SQL submitted; no authorization registered.',flush=True)
+        return
+    preflight_client=None
+    if args.enroll_review or args.claim_owner_reserve:
+        if not sys.stdin.isatty():raise PermissionError('INTERACTIVE_OWNER_ACTION_REQUIRED')
+        from app.sql_agent.owner_enrollment import confirmation_for,claim_owner_reserve
+        from app.sql_agent.owner_runtime import setup_config,load_config
+        if args.enroll_review:
+            import json
+            value=json.loads(Path(args.enroll_review).read_text(encoding='utf-8'))
+            print('Review the exact account, database, columns, relationships, policy and 50+10 quota in the review file.',flush=True)
+            print('To authorize its budgeted preflight and up to four hours, type: '+confirmation_for(value['review_hash']),flush=True)
+            confirmation=input().strip()
+            _,preflight_client=setup_config(args.authorize_until,review=args.enroll_review,
+                confirmation=confirmation,keep_client=True)
+        else:
+            print('Automatic SQL will stop. To hand the remaining ten owner attempts to this running enrollment, type: OWNER RESERVE '+load_config()['review_hash'],flush=True)
+            claim_owner_reserve(input().strip())
+            print('Owner reserve claimed; the existing deadline and counter are unchanged.',flush=True)
+            return
     if args.enable_catalog_admin:
         from app.sql_agent.owner_runtime import enable_catalog_admin
         enable_catalog_admin()
@@ -63,7 +93,7 @@ def main():
     listener=loopback_listener(args.port)
     atexit.register(listener.close)
     from app.sql_agent.owner_runtime import setup_config,build_runtime,load_config
-    if args.setup or args.authorize_until:
+    if (args.setup or args.authorize_until) and not args.enroll_review:
         if not args.authorize_until:raise ValueError('EXPLICIT_AUTHORIZATION_END_REQUIRED')
         setup_config(args.authorize_until)
     if datetime.now(timezone.utc)>=datetime.fromisoformat(load_config()['authorized_until']):
@@ -77,7 +107,7 @@ def main():
     built=subprocess.run([node,str(vite),'build','--outDir','dist-owner-pilot'],cwd=ROOT/'frontend',
         env=env,capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW)
     if built.returncode:raise ValueError('FRONTEND_BUILD_FAILED')
-    app=build_runtime(args.port)
+    app=build_runtime(args.port,preflight_client=preflight_client)
     import uvicorn
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=args.port,workers=1,
         proxy_headers=False,access_log=False,log_config=None))

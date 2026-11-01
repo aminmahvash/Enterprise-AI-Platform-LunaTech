@@ -16,32 +16,93 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
-    def __init__(self, settings, expires_at, *, clock=None):
+    def __init__(self, settings, expires_at, *, clock=None, budget=None, actor='runtime'):
+        settings=settings.model_copy(deep=True)
+        if type(settings.sql_agent_timeout) is not int or settings.sql_agent_timeout<=0:
+            raise ValueError('INVALID_SQL_TIMEOUT')
+        settings.sql_agent_timeout=min(settings.sql_agent_timeout,15)
+        settings.sql_connect_timeout=min(settings.sql_connect_timeout,15)
         super().__init__(settings)
         self._expires_at=expires_at
         self._clock=clock or (lambda:datetime.now(timezone.utc))
         self._read_lock=Lock()
         self._read_calls=0
+        self.budget,self.actor=budget,actor
+        self._connection_lock=Lock()
+        self._cached_connection=None
+
+    def _prepare_execution_connection(self, connection):
+        from app.sql_agent.sql_budget import BudgetConnection,SqlBudgetDenied
+        if self.budget is None:raise SqlBudgetDenied('PERSISTENT_SQL_BUDGET_REQUIRED')
+        return BudgetConnection(connection,self.budget,actor=self.actor)
 
     def _authorized(self):
         if self._clock()>=self._expires_at:raise PermissionError('AUTHORIZATION_EXPIRED')
 
     def _connect(self):
         self._authorized()
-        connection=super()._connect()
-        try:self._authorized()
+        if self.budget is None:raise PermissionError('PERSISTENT_SQL_BUDGET_REQUIRED')
+        self.budget.inspect()
+        if not self._connection_lock.acquire(timeout=15):raise PermissionError('SQL_CONNECTION_BUSY')
+        try:
+            connection=self._cached_connection
+            if connection is None:
+                connection=super()._connect()
+                self._cached_connection=connection
+            self._authorized()
         except Exception:
-            connection.close()
+            if self._cached_connection is not None:
+                self._cached_connection.close();self._cached_connection=None
+            elif 'connection' in locals() and connection is not None:connection.close()
+            self._connection_lock.release()
             raise
-        return connection
+        client=self
+        class Lease:
+            closed=False
+            def __getattr__(self,name):return getattr(connection,name)
+            @property
+            def timeout(self):return connection.timeout
+            @timeout.setter
+            def timeout(self,value):connection.timeout=value
+            def close(self):
+                if self.closed:return
+                self.closed=True
+                try:
+                    if not getattr(connection,'healthy',True):
+                        connection.close();client._cached_connection=None
+                finally:client._connection_lock.release()
+        return Lease()
+
+    def close(self):
+        with self._connection_lock:
+            if self._cached_connection is not None:
+                self._cached_connection.close();self._cached_connection=None
+
+    def data_ready(self):
+        try:
+            self._authorized()
+            if self.budget is None:return False
+            state=self.budget.inspect();phase=state['phase']
+            return phase in ('automatic','owner') and state[phase]<state['limits'][phase]
+        except PermissionError:return False
 
     def exec_readonly(self,*args,**kwargs):
         self._authorized()
+        timeout=kwargs.get('timeout')
+        if type(timeout) is not int or not 1<=timeout<=15:raise PermissionError('SQL_TIMEOUT_OUTSIDE_APPROVAL')
         with self._read_lock:self._read_calls+=1
         return super().exec_readonly(*args,**kwargs)
 
     def metrics(self):
-        with self._read_lock:return {'business_sql_calls':self._read_calls}
+        with self._read_lock:result={'business_sql_calls':self._read_calls}
+        if self.budget is not None:
+            try:
+                state=self.budget.inspect()
+                result.update(sql_attempts=state['attempts'],sql_failed=len(state['failed_ids']),
+                    sql_automatic=state['automatic'],sql_owner=state['owner'],sql_total=state['automatic']+state['owner'],
+                    owner_reserve_remaining=10-state['owner'],sql_budget_phase=state['phase'])
+            except PermissionError:result['sql_budget_status']='closed'
+        return result
 
 
 def owner_sid():
@@ -131,31 +192,15 @@ def catalog_admin_enabled(config):
     return value==dict(schema_version=1,owner_sid=config['owner_sid'],profile_owner=config['profile_owner'],role='catalog_admin')
 
 
-def setup_config(until):
-    from app.core.config import get_settings
-    from app.services.cloud_connection import _crypt
-    from app.sql.client import SqlAgentReadOnlyClient
-    now=datetime.now(timezone.utc);expiry=datetime.fromisoformat(until.replace('Z','+00:00'))
-    if expiry.tzinfo is None or not now<expiry<=now+timedelta(hours=4):raise ValueError('INVALID_AUTHORIZATION_WINDOW')
-    path=config_path();sid=owner_sid()
-    previous=load_config() if path.exists() else None
-    settings=get_settings();pair,profile=existing_profile(settings)
-    connection=SqlAgentReadOnlyClient(settings)._connect();connection.close()
-    path.parent.mkdir(parents=True,exist_ok=True)
-    acl=subprocess.run(['icacls',str(path.parent),'/inheritance:r','/grant:r',f'*{sid}:(OI)(CI)F',
-        '*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F'],capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW)
-    if acl.returncode:raise ValueError('PRIVATE_CONFIG_ACL_FAILED')
-    config={'owner_sid':sid,'profile_owner':pair,'profile_id':profile['id'],
-        'profile_hash':fingerprint(json.dumps(profile,sort_keys=True)),
-        'dsn_hash':fingerprint(settings.sql_agent_readonly_dsn),'scope_hash':scope_fingerprint(),
-        'authorized_until':expiry.astimezone(timezone.utc).isoformat()}
-    if previous and any(config[k]!=previous.get(k) for k in ('owner_sid','profile_owner','profile_id','profile_hash','dsn_hash','scope_hash')):
-        raise ValueError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
-    path.write_bytes(_crypt(json.dumps(config).encode(),decrypt=False))
-    return config
+def setup_config(until=None, *, review=None, confirmation=None, keep_client=False):
+    from app.sql_agent.owner_enrollment import enroll
+    return enroll(until,review,confirmation,keep_client=keep_client)
 
 
-def build_runtime(port=18001):
+def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
+    # An explicitly owned verified client can outlive an HTTP app restart.
+    # Its physical connection, authorization deadline and durable quota remain.
+    if not owns_client and preflight_client is None:raise ValueError('VERIFIED_CLIENT_OWNER_REQUIRED')
     from app.core.config import get_settings
     from app.core.auth import Principal
     from app.sql_agent.catalog import get_active_sources, PersonalSqlGrant, with_approved_contracts
@@ -169,16 +214,25 @@ def build_runtime(port=18001):
     expiry=datetime.fromisoformat(config['authorized_until'])
     sql_authorized=datetime.now(timezone.utc)<expiry
     pair,profile=existing_profile(settings)
+    from app.sql_agent.owner_enrollment import authorization_fingerprint,registered_budget,restricted_snapshot,CONTRACTS
+    pinned_scope=authorization_fingerprint() if config.get('schema_version')==2 else scope_fingerprint()
     if (pair!=config['profile_owner'] or fingerprint(json.dumps(profile,sort_keys=True))!=config['profile_hash']
-            or fingerprint(settings.sql_agent_readonly_dsn)!=config['dsn_hash'] or scope_fingerprint()!=config['scope_hash']):
+            or fingerprint(settings.sql_agent_readonly_dsn)!=config['dsn_hash'] or pinned_scope!=config['scope_hash']):
         raise ValueError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
-    sql=OwnerReadOnlyClient(settings,expiry)
+    if sql_authorized and config.get('schema_version')!=2:raise PermissionError('EXPLICIT_ENROLLMENT_REQUIRED')
+    budget=registered_budget(config) if sql_authorized else None
+    if preflight_client is not None:
+        if (not sql_authorized or not isinstance(preflight_client,OwnerReadOnlyClient) or
+                preflight_client.budget.enrollment_id!=config['enrollment_id'] or preflight_client._expires_at!=expiry):
+            raise PermissionError('VERIFIED_PREFLIGHT_CLIENT_MISMATCH')
+        sql=preflight_client
+    else:sql=OwnerReadOnlyClient(settings,expiry,budget=budget)
     if sql_authorized:
         connection=sql._connect();connection.close()
-    snapshot=get_active_sources()
+    snapshot=restricted_snapshot() if sql_authorized else get_active_sources()
     grant=PersonalSqlGrant('LunaGroup_MSCRM',snapshot.catalog_version,
         tuple((f"{s['schema']}.{s['physical_name']}",tuple(s['columns'])) for s in snapshot.sources.values()),
-        expiry,approved_contracts=('incident_customer_account','standalone_annotation','standalone_activitypointer','lead_qualifying_opportunity_link'))
+        expiry,approved_contracts=CONTRACTS if sql_authorized else ())
     @dataclass(frozen=True)
     class LocalOwner(Principal):
         sql_grant: object = None
@@ -202,6 +256,8 @@ def build_runtime(port=18001):
     def unavailable(*a,**k):raise ValueError('OUTSIDE_LOCAL_OWNER_SCOPE')
     service=ChatService(None,SimpleNamespace(list=lambda:[]),router,unavailable,unavailable)
     service._settings=settings
+    if sql_authorized:service._owner_snapshot_loader=restricted_snapshot
+    settings.sql_agent_timeout=min(settings.sql_agent_timeout,15)
     from app.sql_agent.owner_provider import OwnerProviderFactory
     # The former five-call ceiling belonged to the demonstration, not normal
     # owner use. Existing per-request generation/repair/capacity limits remain.
@@ -221,9 +277,12 @@ def build_runtime(port=18001):
         owner_profiles=profiles,owner_model_notice=model_notice,
         semantic_catalog_store=semantic_store,catalog_admin_pair=principal.pair_key() if principal.catalog_admin else None,
         sql_readonly_verified=sql_authorized,
+        sql_data_ready=sql.data_ready,
+        catalog_frozen=sql_authorized,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
     # HTTP authentication is distinct from permission to execute SQL. The SQL
     # grant/client retain the original fixed deadline even after relaunch.
     session_expiry=datetime.now(timezone.utc)+timedelta(hours=4)
     app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
+    if owns_client:app.add_event_handler('shutdown',sql.close)
     return app

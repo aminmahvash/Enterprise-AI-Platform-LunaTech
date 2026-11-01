@@ -65,6 +65,13 @@ class Sessions(unittest.TestCase):
         from app.sql.client import SqlAgentReadOnlyClient
         from app.core.config import Settings
         client=OwnerReadOnlyClient(Settings(_env_file=None,sql_driver='synthetic-driver'),self.now+timedelta(seconds=1),clock=self.clock)
+        with patch.object(SqlAgentReadOnlyClient,'_connect') as unopened:
+            with self.assertRaises(PermissionError):client._connect()
+            unopened.assert_not_called()
+        def budget_state():
+            if self.now>=client._expires_at:raise PermissionError('SYNTHETIC_EXPIRED_BUDGET')
+            return {}
+        client.budget=Mock(inspect=Mock(side_effect=budget_state))
         connection=Mock()
         def connect():self.now+=timedelta(seconds=2);return connection
         with patch.object(SqlAgentReadOnlyClient,'_connect',side_effect=connect):
@@ -83,7 +90,7 @@ class Sessions(unittest.TestCase):
         client=OwnerReadOnlyClient(settings,self.now+timedelta(hours=1),clock=self.clock)
         other=OwnerReadOnlyClient(settings,self.now+timedelta(hours=1),clock=self.clock)
         with patch.object(SqlAgentReadOnlyClient,'exec_readonly',return_value={'rows':[]}):
-            with ThreadPoolExecutor(8) as pool:list(pool.map(lambda _:client.exec_readonly('SELECT 1'),range(16)))
+            with ThreadPoolExecutor(8) as pool:list(pool.map(lambda _:client.exec_readonly('SELECT 1',timeout=15),range(16)))
         self.assertEqual(client.metrics()['business_sql_calls'],16)
         self.assertEqual(other.metrics()['business_sql_calls'],0)
 

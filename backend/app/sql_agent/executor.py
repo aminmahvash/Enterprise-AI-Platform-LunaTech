@@ -455,8 +455,10 @@ class CatalogIncidentSqlService(IncidentSqlService):
         event(self._request_id, 'sql_validation_passed', **sql_shape(bounded, self._snapshot))
         self._check_cancelled()
         from app.sql_agent.semantic_catalog import execute_authorized
-        result = execute_authorized(self._executor,self._snapshot,bounded,params,
-            on_admit=lambda:(self._check_cancelled(),event(self._request_id,'sql_execution_started',**sql_shape(bounded,self._snapshot))))
+        from app.sql_agent.sql_budget import sql_category
+        with sql_category('lookup' if table in ('account','contact') else 'product'):
+            result = execute_authorized(self._executor,self._snapshot,bounded,params,
+                on_admit=lambda:(self._check_cancelled(),event(self._request_id,'sql_execution_started',**sql_shape(bounded,self._snapshot))))
         event(self._request_id, 'sql_execution_completed' if result.ok else 'sql_execution_failed', rows=len(result.rows))
         # An already-admitted driver call retains its existing timeout/cleanup.
         # Once it returns, cancellation wins before result parsing or any next read.

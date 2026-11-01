@@ -3970,7 +3970,9 @@ class ChatService:
                 result.meta['context_status']=self._commit_conversation_context(session_id,result,turn_version,source_snapshot=snapshot)
                 return result
         if owner_scope:
-            stopped=None if temporal_scope else request_stop(semantic_request,prepared)
+            from app.sql_agent.owner_scope import bounded_sales_count
+            stopped=None if temporal_scope else request_stop(semantic_request,prepared,
+                bounded_sales=bounded_sales_count(semantic_request,snapshot))
             if stopped is not None:
                 return owner_stop(*stopped)
         if semantic_request is not None and not temporal_scope:
@@ -4405,7 +4407,8 @@ class ChatService:
         message = None
         try:
             if snapshot is None:
-                snapshot = catalog.get_active_sources()
+                owner_loader=getattr(self,'_owner_snapshot_loader',None)
+                snapshot = owner_loader() if owner_loader is not None else catalog.get_active_sources()
                 if access_grant is not None:
                     from dataclasses import replace
                     snapshot = replace(snapshot, access_grant=access_grant)
