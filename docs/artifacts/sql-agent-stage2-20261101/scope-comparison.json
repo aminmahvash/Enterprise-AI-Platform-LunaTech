@@ -1,0 +1,632 @@
+{
+  "evidence_class": "OFFLINE_CATALOG_NOT_RUNTIME_AUTHORIZATION",
+  "baseline": {
+    "sources": {
+      "incident": {
+        "schema": "dbo",
+        "physical_name": "Incident",
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "ModifiedOn",
+          "OwnerId",
+          "OwnerIdName",
+          "CustomerId",
+          "CustomerIdName",
+          "CustomerIdType",
+          "SubjectIdName",
+          "StateCode",
+          "StatusCode",
+          "PriorityCode"
+        ]
+      },
+      "account": {
+        "schema": "dbo",
+        "physical_name": "Account",
+        "columns": [
+          "AccountId",
+          "Name",
+          "AccountNumber",
+          "Telephone1",
+          "EMailAddress1",
+          "Address1_City",
+          "Address1_Line1",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "contact": {
+        "schema": "dbo",
+        "physical_name": "Contact",
+        "columns": [
+          "ContactId",
+          "FullName",
+          "FirstName",
+          "LastName",
+          "EMailAddress1",
+          "Telephone1",
+          "ParentCustomerId",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "stringmap": {
+        "schema": "dbo",
+        "physical_name": "StringMapBase",
+        "columns": [
+          "StringMapId",
+          "ObjectTypeCode",
+          "AttributeName",
+          "AttributeValue",
+          "Value",
+          "LangId"
+        ]
+      },
+      "systemuser": {
+        "schema": "dbo",
+        "physical_name": "SystemUser",
+        "columns": [
+          "SystemUserId",
+          "FullName",
+          "DomainName",
+          "InternalEMailAddress",
+          "IsDisabled",
+          "BusinessUnitId",
+          "Title",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "annotation": {
+        "schema": "dbo",
+        "physical_name": "AnnotationBase",
+        "columns": [
+          "AnnotationId",
+          "ObjectId",
+          "ObjectTypeCode",
+          "Subject",
+          "NoteText",
+          "CreatedOn",
+          "CreatedBy",
+          "ModifiedOn",
+          "IsDocument"
+        ]
+      },
+      "activitypointer": {
+        "schema": "dbo",
+        "physical_name": "ActivityPointerBase",
+        "columns": [
+          "ActivityId",
+          "RegardingObjectId",
+          "RegardingObjectTypeCode",
+          "Subject",
+          "Description",
+          "ActivityTypeCode",
+          "CreatedOn",
+          "OwnerId",
+          "ModifiedOn"
+        ]
+      },
+      "opportunity": {
+        "schema": "dbo",
+        "physical_name": "OpportunityBase",
+        "columns": [
+          "OpportunityId",
+          "Name",
+          "CustomerId",
+          "CustomerIdName",
+          "StatusCode",
+          "EstimatedValue",
+          "CreatedOn",
+          "ActualCloseDate",
+          "OwnerId"
+        ]
+      },
+      "lead": {
+        "schema": "dbo",
+        "physical_name": "LeadBase",
+        "columns": [
+          "LeadId",
+          "FirstName",
+          "LastName",
+          "CompanyName",
+          "Subject",
+          "StatusCode",
+          "StateCode",
+          "CreatedOn",
+          "QualifyingOpportunityId",
+          "CustomerId",
+          "CustomerIdName"
+        ]
+      }
+    },
+    "effective_sources": {
+      "incident": {
+        "schema": "dbo",
+        "physical_name": "Incident",
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "ModifiedOn",
+          "OwnerId",
+          "OwnerIdName",
+          "CustomerId",
+          "CustomerIdName",
+          "CustomerIdType",
+          "SubjectIdName",
+          "StateCode",
+          "StatusCode",
+          "PriorityCode"
+        ]
+      },
+      "account": {
+        "schema": "dbo",
+        "physical_name": "Account",
+        "columns": [
+          "AccountId",
+          "Name",
+          "AccountNumber",
+          "Telephone1",
+          "EMailAddress1",
+          "Address1_City",
+          "Address1_Line1",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "contact": {
+        "schema": "dbo",
+        "physical_name": "Contact",
+        "columns": [
+          "ContactId",
+          "FullName",
+          "FirstName",
+          "LastName",
+          "EMailAddress1",
+          "Telephone1",
+          "ParentCustomerId",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "stringmap": {
+        "schema": "dbo",
+        "physical_name": "StringMapBase",
+        "columns": [
+          "StringMapId",
+          "ObjectTypeCode",
+          "AttributeName",
+          "AttributeValue",
+          "Value",
+          "LangId"
+        ]
+      },
+      "systemuser": {
+        "schema": "dbo",
+        "physical_name": "SystemUser",
+        "columns": [
+          "SystemUserId",
+          "FullName",
+          "DomainName",
+          "InternalEMailAddress",
+          "IsDisabled",
+          "BusinessUnitId",
+          "Title",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      }
+    },
+    "relationships": [
+      {
+        "name": "incident_customer_account",
+        "pilot_enabled": true,
+        "from": "incident",
+        "from_column": "CustomerId",
+        "to": "account",
+        "to_column": "AccountId",
+        "polymorphic": {
+          "from_type_column": "CustomerIdType",
+          "to_type_value": "1"
+        }
+      }
+    ],
+    "pending": {
+      "invoice": {
+        "enabled": false,
+        "physical_name": null
+      },
+      "contract": {
+        "enabled": false,
+        "physical_name": null
+      }
+    },
+    "chat_entities": [
+      "incident"
+    ]
+  },
+  "final": {
+    "sources": {
+      "incident": {
+        "schema": "dbo",
+        "physical_name": "Incident",
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "ModifiedOn",
+          "OwnerId",
+          "OwnerIdName",
+          "CustomerId",
+          "CustomerIdName",
+          "CustomerIdType",
+          "SubjectIdName",
+          "StateCode",
+          "StatusCode",
+          "PriorityCode"
+        ]
+      },
+      "account": {
+        "schema": "dbo",
+        "physical_name": "Account",
+        "columns": [
+          "AccountId",
+          "Name",
+          "AccountNumber",
+          "Telephone1",
+          "EMailAddress1",
+          "Address1_City",
+          "Address1_Line1",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "contact": {
+        "schema": "dbo",
+        "physical_name": "Contact",
+        "columns": [
+          "ContactId",
+          "FullName",
+          "FirstName",
+          "LastName",
+          "EMailAddress1",
+          "Telephone1",
+          "ParentCustomerId",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "stringmap": {
+        "schema": "dbo",
+        "physical_name": "StringMapBase",
+        "columns": [
+          "StringMapId",
+          "ObjectTypeCode",
+          "AttributeName",
+          "AttributeValue",
+          "Value",
+          "LangId"
+        ]
+      },
+      "systemuser": {
+        "schema": "dbo",
+        "physical_name": "SystemUser",
+        "columns": [
+          "SystemUserId",
+          "FullName",
+          "DomainName",
+          "InternalEMailAddress",
+          "IsDisabled",
+          "BusinessUnitId",
+          "Title",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "annotation": {
+        "schema": "dbo",
+        "physical_name": "AnnotationBase",
+        "columns": [
+          "AnnotationId",
+          "ObjectId",
+          "ObjectTypeCode",
+          "Subject",
+          "NoteText",
+          "CreatedOn",
+          "CreatedBy",
+          "ModifiedOn",
+          "IsDocument"
+        ]
+      },
+      "activitypointer": {
+        "schema": "dbo",
+        "physical_name": "ActivityPointerBase",
+        "columns": [
+          "ActivityId",
+          "RegardingObjectId",
+          "RegardingObjectTypeCode",
+          "Subject",
+          "Description",
+          "ActivityTypeCode",
+          "CreatedOn",
+          "OwnerId",
+          "ModifiedOn"
+        ]
+      },
+      "opportunity": {
+        "schema": "dbo",
+        "physical_name": "OpportunityBase",
+        "columns": [
+          "OpportunityId",
+          "Name",
+          "CustomerId",
+          "CustomerIdName",
+          "StatusCode",
+          "EstimatedValue",
+          "CreatedOn",
+          "ActualCloseDate",
+          "OwnerId"
+        ]
+      },
+      "lead": {
+        "schema": "dbo",
+        "physical_name": "LeadBase",
+        "columns": [
+          "LeadId",
+          "FirstName",
+          "LastName",
+          "CompanyName",
+          "Subject",
+          "StatusCode",
+          "StateCode",
+          "CreatedOn",
+          "QualifyingOpportunityId",
+          "CustomerId",
+          "CustomerIdName"
+        ]
+      }
+    },
+    "effective_sources": {
+      "incident": {
+        "schema": "dbo",
+        "physical_name": "Incident",
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "ModifiedOn",
+          "OwnerId",
+          "OwnerIdName",
+          "CustomerId",
+          "CustomerIdName",
+          "CustomerIdType",
+          "SubjectIdName",
+          "StateCode",
+          "StatusCode",
+          "PriorityCode"
+        ]
+      },
+      "account": {
+        "schema": "dbo",
+        "physical_name": "Account",
+        "columns": [
+          "AccountId",
+          "Name",
+          "AccountNumber",
+          "Telephone1",
+          "EMailAddress1",
+          "Address1_City",
+          "Address1_Line1",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "contact": {
+        "schema": "dbo",
+        "physical_name": "Contact",
+        "columns": [
+          "ContactId",
+          "FullName",
+          "FirstName",
+          "LastName",
+          "EMailAddress1",
+          "Telephone1",
+          "ParentCustomerId",
+          "StateCode",
+          "OwnerId",
+          "OwnerIdName",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "stringmap": {
+        "schema": "dbo",
+        "physical_name": "StringMapBase",
+        "columns": [
+          "StringMapId",
+          "ObjectTypeCode",
+          "AttributeName",
+          "AttributeValue",
+          "Value",
+          "LangId"
+        ]
+      },
+      "systemuser": {
+        "schema": "dbo",
+        "physical_name": "SystemUser",
+        "columns": [
+          "SystemUserId",
+          "FullName",
+          "DomainName",
+          "InternalEMailAddress",
+          "IsDisabled",
+          "BusinessUnitId",
+          "Title",
+          "CreatedOn",
+          "ModifiedOn"
+        ]
+      },
+      "annotation": {
+        "schema": "dbo",
+        "physical_name": "AnnotationBase",
+        "columns": [
+          "AnnotationId",
+          "ObjectId",
+          "ObjectTypeCode",
+          "Subject",
+          "NoteText",
+          "CreatedOn",
+          "CreatedBy",
+          "ModifiedOn",
+          "IsDocument"
+        ]
+      },
+      "opportunity": {
+        "schema": "dbo",
+        "physical_name": "OpportunityBase",
+        "columns": [
+          "OpportunityId",
+          "Name",
+          "CustomerId",
+          "CustomerIdName",
+          "StatusCode",
+          "EstimatedValue",
+          "CreatedOn",
+          "ActualCloseDate",
+          "OwnerId"
+        ]
+      },
+      "lead": {
+        "schema": "dbo",
+        "physical_name": "LeadBase",
+        "columns": [
+          "LeadId",
+          "FirstName",
+          "LastName",
+          "CompanyName",
+          "Subject",
+          "StatusCode",
+          "StateCode",
+          "CreatedOn",
+          "QualifyingOpportunityId",
+          "CustomerId",
+          "CustomerIdName"
+        ]
+      }
+    },
+    "relationships": [
+      {
+        "name": "incident_customer_account",
+        "pilot_enabled": true,
+        "from": "incident",
+        "from_column": "CustomerId",
+        "to": "account",
+        "to_column": "AccountId",
+        "polymorphic": {
+          "from_type_column": "CustomerIdType",
+          "to_type_value": "1"
+        }
+      }
+    ],
+    "chat_entities": [
+      "incident",
+      "opportunity",
+      "lead"
+    ],
+    "pending": {
+      "invoice": {
+        "enabled": false,
+        "physical_name": "InvoiceBase"
+      },
+      "contract": {
+        "enabled": false,
+        "physical_name": null
+      },
+      "quote": {
+        "enabled": false,
+        "physical_name": "QuoteBase"
+      },
+      "quotedetail": {
+        "enabled": false,
+        "physical_name": "QuoteDetailBase"
+      },
+      "salesorder": {
+        "enabled": false,
+        "physical_name": "SalesOrderBase"
+      },
+      "salesorderdetail": {
+        "enabled": false,
+        "physical_name": "SalesOrderDetailBase"
+      },
+      "invoicedetail": {
+        "enabled": false,
+        "physical_name": "InvoiceDetailBase"
+      },
+      "opportunityproduct": {
+        "enabled": false,
+        "physical_name": "OpportunityProductBase"
+      },
+      "product": {
+        "enabled": false,
+        "physical_name": "ProductBase"
+      },
+      "transactioncurrency": {
+        "enabled": false,
+        "physical_name": "TransactionCurrencyBase"
+      }
+    }
+  },
+  "active_base_sources_columns_unchanged": true,
+  "added_effective_sources": [
+    "annotation",
+    "lead",
+    "opportunity"
+  ],
+  "added_effective_relationships": [],
+  "activitypointer_effective": false,
+  "official_startup_grant_still_uses_base_nine_sources": true,
+  "documentbody_active": false,
+  "note_projection": [
+    "AnnotationId",
+    "Subject",
+    "NoteText",
+    "CreatedOn",
+    "IsDocument"
+  ],
+  "note_predicates": [
+    "ObjectId",
+    "ObjectTypeCode"
+  ],
+  "pending_enabled": []
+}
