@@ -1627,9 +1627,9 @@ class QuestionRouter:
         count = r'(?:چندتا|چند تا|چنتا|چند)'
         patterns = (
             r'شرکت\s+'+name+r'\s+'+count+r'\s+'+entity+
-            r'(?:\s+(?P<state>باز|فعال))?(?:\s+(?:دارد|داره|دارند|دارن|داریم|است|هست))?',
+            r'(?:\s+(?P<state>باز|فعال|بسته|لغو|لغوشده))?(?:\s+(?:دارد|داره|دارند|دارن|داریم|است|هست))?',
             r'(?:(?P<count>تعداد|شمارش|چندتا|چند تا|چنتا|چند)\s+)?(?:فهرست\s+)?'+entity+
-            r'(?:\s+(?P<state>باز|فعال))?\s+(?:برای\s+)?شرکت\s+'+name+
+            r'(?:\s+(?P<state>باز|فعال|بسته|لغو|لغوشده))?\s+(?:برای\s+)?شرکت\s+'+name+
             r'(?:\s+(?:(?:را|رو)\s+)?(?:نشان بده|نمایش بده|بگو|بشمار|داریم|دارد|داره))?')
         for index, pattern in enumerate(patterns):
             match = re.fullmatch(pattern, q)
@@ -1646,7 +1646,8 @@ class QuestionRouter:
             return dict(template_id='INCIDENT_CUSTOMER_COUNT_SQL' if is_count else 'INCIDENT_COMPANY_LIST_SQL',
                         domain='incident',method='count_customer_incidents' if is_count else 'list_customer_incidents',
                         name=literal,statuses=(),limit=1 if is_count else 10,
-                        account_only=True,open_only=bool(match.groupdict().get('state')))
+                        account_only=True,open_only=match.groupdict().get('state') in ('باز','فعال'),
+                        **({'state_intent':'closed' if match.group('state')=='بسته' else 'cancelled'} if match.groupdict().get('state') in ('بسته','لغو','لغوشده') else {}))
         return None
 
     def match_prepared(self, question: str, decision: RouteDecision, *, status_templates: bool = False,

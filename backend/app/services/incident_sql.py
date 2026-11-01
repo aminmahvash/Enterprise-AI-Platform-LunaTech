@@ -1547,16 +1547,16 @@ class IncidentSqlService:
 
         ORDER BY CreatedOn DESC, AnnotationId DESC guarantees deterministic ordering
         even when timestamps match down to the second.
-        Filters out file attachments (IsDocument = 1).
+        Includes the latest note even with an attachment or an empty body.
         """
         norm_id = normalize_canonical_guid(object_id)
         if not norm_id or type(object_type_code) is not int:
             return None, {"error": "invalid_parameters", "object_id": object_id, "object_type_code": object_type_code}
 
         sql = """
-            SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn]
+            SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument]
             FROM [dbo].[AnnotationBase]
-            WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL)
+            WHERE [ObjectId] = ? AND [ObjectTypeCode] = ?
             ORDER BY [CreatedOn] DESC, [AnnotationId] DESC
         """
         rows, meta = self._execute(sql, [norm_id, object_type_code], "AnnotationBase", 1)
@@ -1570,14 +1570,13 @@ class IncidentSqlService:
             return [], {}
 
         sql = """
-            SELECT a.[NoteText], a.[CreatedOn]
+            SELECT TOP 1 a.[AnnotationId], a.[Subject], a.[NoteText], a.[CreatedOn], a.[IsDocument]
             FROM [dbo].[AnnotationBase] a
             JOIN [dbo].[Incident] i ON a.[ObjectId] = i.[IncidentId]
-            WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL
-              AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL)
+            WHERE i.[TicketNumber] = ? AND a.[ObjectTypeCode] = ?
             ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC
         """
-        rows, meta = self._execute(sql, [ticket_no.strip()], "AnnotationBase", 50)
+        rows, meta = self._execute(sql, [ticket_no.strip(), catalog.object_type_code("incident")], "AnnotationBase", 1)
         if not rows:
             return [], {}
 
@@ -1627,7 +1626,7 @@ class IncidentSqlService:
         count, meta = self.count_by("incident", field_key, owner_name, start_date, end_date)
         return count, field_key, field_key == "modified_by", meta
 
-    def count_by_customer(self, customer_name: str, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+    def count_by_customer(self, customer_name: str, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None, state_codes=()) -> tuple[int, dict]:
         """Count tickets for one customer by customer_id/type equality or normalized parameterized exact match."""
         table, qualified, columns = self._mapping()
         if "customer_id" not in columns:
@@ -1643,6 +1642,9 @@ class IncidentSqlService:
             where_parts.append(f"{type_col} = ?")
             params.append(customer_type)
         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+        if state_codes:
+            where_parts.append('[StateCode] IN (' + ','.join('?' for _ in state_codes) + ')')
+            params.extend(state_codes)
         params.extend(date_params)
         count_id_col = self._qi(columns.get("incident_id", "IncidentId"))
         sql = f"SELECT COUNT_BIG({count_id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
@@ -1654,7 +1656,7 @@ class IncidentSqlService:
             raise ValueError("ستون مالک در schema جدول incident پیدا نشد.")
         return self.top_by("incident", "owner", "desc", limit, start_date, end_date)
 
-    def list_by_customer(self, customer_name: str, limit: int = 50, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+    def list_by_customer(self, customer_name: str, limit: int = 50, customer_id: str | None = None, customer_type: int | None = None, start_date=None, end_date=None, state_codes=()) -> tuple[list[dict], dict]:
         table, qualified, columns = self._mapping()
         if "customer_id" not in columns:
             raise ValueError("ستون شناسه مشتری (customer_id) در schema جدول incident پیدا نشد.")
@@ -1680,6 +1682,9 @@ class IncidentSqlService:
             type_col = self._qi(columns["customer_type"])
             where_parts.append(f"{type_col} = ?")
             params.append(customer_type)
+        if state_codes:
+            where_parts.append('[StateCode] IN (' + ','.join('?' for _ in state_codes) + ')')
+            params.extend(state_codes)
         params.extend(date_params)
         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
         return self._execute(sql, params, table, max_rows=limit)

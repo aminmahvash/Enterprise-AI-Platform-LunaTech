@@ -94,6 +94,14 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'CLARIFY',version,answer='این انتخاب دیگر به درخواست فعالی مربوط نیست؛ سؤال نام‌دار را دوباره مشخص کنید.',reason='selection_no_longer_pending')
     if q in ('مالک','مشتری','مسئول','نام رکورد') and pending and not pending_live:
         return TurnPlan(question,'CLARIFY',version,answer='انتخاب قبلی منقضی یا نامعتبر است؛ سؤال و نقش را دوباره مشخص کنید.',reason='pending_expired')
+    note=bool(re.fullmatch(r'(?:آخرین|اخرین) (?:یادداشتش|یادداشت این رکورد|نوتش)(?: چیست| چیه)?',q))
+    if note:
+        current=state.get('current_record') or {};reference=state.get('row_reference')
+        if live and reference and current.get('result_id')==reference.get('result_id'):
+            return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],row_reference=reference,row_mode='note')
+        return TurnPlan(question,'CLARIFY',version,answer='رکورد جاری مشخص نیست؛ ابتدا ردیف موردنظر را انتخاب کنید.',reason='current_record_missing')
+    if sql and sql.get('bound_customer') and re.fullmatch(r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|لیست کن|نمایش بده|نشان بده|(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن',q):
+        return TurnPlan(question,'DATA',version,sql=sql,row_reference=state.get('row_reference'))
     followup=public_followup(question)
     from app.sql_agent.incident_natural import ordinal
     ordinal_index=ordinal(question)

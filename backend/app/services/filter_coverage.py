@@ -115,8 +115,9 @@ def _question_statuses(question_norm: str, route: str | None = None) -> set[str]
         # covers, so it must surface as missing, never be silently ignored.
         namespaces = [("lead", crm_vocabulary.LEAD_STATUS_ALIASES, crm_vocabulary.LEAD_PRECEDENCE)]
     elif route_name.startswith("INCIDENT_"):
-        # Incident routes do not share Opportunity or Lead CRM status namespaces
-        namespaces = []
+        # Own namespace: dropping an Incident state must fail closed.
+        from app.sql_agent.incident_states import requested
+        return {'incident:' + key for key in requested(question_norm)}
     else:
         namespaces = [
             ("opp", crm_vocabulary.OPPORTUNITY_STATUS_ALIASES, crm_vocabulary.OPPORTUNITY_PRECEDENCE),
@@ -208,6 +209,14 @@ def _plan_statuses(
     elif route_name.startswith("OPPORTUNITY_"):
         codes_map = crm_vocabulary.OPPORTUNITY_STATUS_CODES
         prefix = "opp"
+    elif route_name.startswith('INCIDENT_'):
+        from app.sql_agent.catalog import get_active_sources
+        from app.sql_agent.incident_states import resolve
+        intents=set(status_canonicals or [])
+        try:expected=resolve(get_active_sources().sources['incident'],intents)
+        except Exception:return set()
+        if not intents or tuple(sorted(statuses or []))!=expected:return set()
+        return {'incident:' + c for c in intents}
     else:
         key = tuple(sorted(int(s) for s in (statuses or [])))
         return {f"codes:{'.'.join(str(s) for s in key)}"} if key else set()

@@ -63,7 +63,7 @@ def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,quest
             'catalog_version':snapshot.catalog_version,'semantic_version':snapshot.semantic_version,
             'context_projection':{c:c for c in fields},'sort_by':request.sort_by or 'created_desc'})
 
-ORDINAL=re.compile(r'(?<!\w)(اولیش|دومیش|سومیش|اولی|دومی|سومی|اولین|دومین|سومین)(?!\w)')
+ORDINAL=re.compile(r'(?<!\w)(اولیش|دومیش|سومیش|اولی|دومی|سومی|اولین|دومین|سومین|اول|دوم|سوم)(?!\w)')
 
 def restrict_list_display(result,snapshot):
     """Display selection does not widen readable columns; aliases need proof."""
@@ -91,9 +91,9 @@ def ordinal(question):
 
 def result_reference(result,snapshot,turn):
     meta=result.meta or {};table=result.table or {}
-    if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity')!='incident' or meta.get('answer_type')!='list':return None
+    if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity') not in ('incident','opportunity','lead') or meta.get('answer_type')!='list':return None
     from app.services.incident_sql import normalize_canonical_guid
-    spec=snapshot.sources['incident'];idcol=spec['id_column'];projection=meta.get('context_projection') or {}
+    spec=snapshot.sources[meta['entity']];idcol=spec['id_column'];projection=meta.get('context_projection') or {}
     identifiers=[]
     for row in table.get('rows',[]):
         values=[v for k,v in row.items() if k==idcol or projection.get(k)==idcol]
@@ -101,15 +101,16 @@ def result_reference(result,snapshot,turn):
         identifiers.append(normalize_canonical_guid(values[0]))
     if len(identifiers)!=len(set(identifiers)):return None
     result_id=secrets.token_hex(16);meta['result_id']=result_id;table['result_id']=result_id
-    return dict(result_id=result_id,entity='incident',created=time.time(),turn=turn,
+    return dict(result_id=result_id,entity=meta['entity'],created=time.time(),turn=turn,
         semantic_version=snapshot.semantic_version or snapshot.catalog_version,
         row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'),
         truncated=bool(meta.get('truncated')),displayed_count=len(identifiers))
 
 def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None,*,mode='detail'):
     from app.services.incident_sql import normalize_canonical_guid
-    policy=policy_for(snapshot)
-    if (not reference or reference.get('entity')!='incident' or index<0 or
+    entity=(reference or {}).get('entity')
+    policy=policy_for(snapshot) if entity=='incident' else {'result_ttl_seconds':900}
+    if (not reference or entity not in ('incident','opportunity','lead') or entity not in snapshot.sources or index<0 or
             reference.get('semantic_version')!=(snapshot.semantic_version or snapshot.catalog_version) or
             time.time()-reference.get('created',0)>policy['result_ttl_seconds'] or
             not 0<=index<len(reference.get('row_ids',()))):
@@ -117,6 +118,19 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     identifier=normalize_canonical_guid(reference['row_ids'][index])
     if not identifier:raise CatalogConfigError('مرجع ردیف معتبر نیست.')
     service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+    if mode=='note' or entity!='incident':
+        spec=snapshot.sources[entity];key=spec['id_column']
+        fields=[key] if mode=='note' else list(spec['columns'])
+        _,source,_=service._mapping(entity)
+        rows,meta=service._execute('SELECT TOP 2 '+', '.join('['+c+']' for c in fields)+' FROM '+source+' WHERE ['+key+'] = ? ORDER BY ['+key+']',[identifier],entity,2)
+        if len(rows)!=1 or str(rows[0].get(key,'')).lower()!=identifier.lower():
+            raise CatalogConfigError('رکورد جاری دیگر یکتا یا در دسترس نیست.')
+        if mode=='note':
+            from app.sql_agent.record_notes import read_current_note
+            data=read_current_note(service,identifier,entity);data['meta']['request_id']=rid
+            return data
+        return dict(answer='اطلاعات ثبت‌شدهٔ همان ردیف.',kind='prepared_sql',sources=[],provider='system',model='catalog',table=dict(columns=fields,rows=rows),
+            meta={**meta,'status':'done','entity':entity,'answer_type':'detail','result_id':reference['result_id'],'request_id':rid,'response_source':'prepared_sql'})
     fields=[c for c in policy['detail_fields'] if c in snapshot.sources['incident']['columns']]
     if not fields:raise CatalogConfigError('فیلد جزئیات تأیید نشده است.')
     rows,meta=service.incident_record(identifier,fields,detect_duplicate=True)

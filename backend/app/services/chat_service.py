@@ -3604,7 +3604,12 @@ class ChatService:
                     result=ChatResult(session_id=session_id,**data)
                 except PreparedReadCancelled:
                     return self._cancelled_result(session_id,rid)
-                except Exception:
+                except Exception as exc:
+                    from app.sql_agent.catalog import SqlAccessDenied
+                    reason=('note_access_denied' if isinstance(exc,(SqlAccessDenied,PermissionError)) or getattr(exc,'reason','')=='permission' else
+                            'note_timeout' if isinstance(exc,TimeoutError) or getattr(exc,'reason','')=='timeout' else 'note_read_error')
+                    if dialogue_plan.row_mode=='note':
+                        return self._defer_policy_history(ChatResult(answer={'note_access_denied':'دسترسی خواندن یادداشت مجاز نیست.','note_timeout':'مهلت خواندن یادداشت پایان یافت.','note_read_error':'خواندن یادداشت با خطا متوقف شد.'}[reason],kind='clarification',sources=[],session_id=session_id,provider='system',model='',meta=dict(status='timeout' if reason=='note_timeout' else 'execution_failed',reason=reason,query_executed=False,request_id=rid)))
                     result=ChatResult(answer='جزئیات این ردیف خوانده نشد؛ مرجع، مجوز، نسخه منابع یا مهلت را بررسی و فهرست را دوباره درخواست کنید.',
                         kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                         meta=dict(status='clarify',reason='row_read_unavailable',query_executed=False,request_id=rid))
@@ -3825,6 +3830,28 @@ class ChatService:
             return self._personal_record_followup(reference_kind, reference, snapshot, session_id, rid,
                                                   question=question, cancel_event=cancel_event)
         if owner_scope and getattr(principal,'catalog_questions',False):
+            from app.sql_agent.local_role_read import incident_role
+            from app.core.text_normalization import original_span
+            customer_role=incident_role(question)
+            if customer_role and customer_role['role']=='مشتری':
+                role_text=original_span(question,*customer_role['role_span'])
+                if role_text:question=question.replace(role_text,'شرکت',1)
+        prepared = get_question_router().match_prepared(question, decision,
+            status_templates=getattr(self._settings,'pilot_incident_status_templates',False),
+            account_customer=any(r['name']=='incident_customer_account' for r in snapshot.relationships),owner_open=owner_scope)
+        if owner_scope and getattr(principal,'catalog_questions',False) and date_filter in (None,'','all') and (time_filter is None or getattr(time_filter,'preset','all')=='all' and not getattr(time_filter,'start',None) and not getattr(time_filter,'end',None)):
+            from app.sql_agent.owner_tools import customer_read
+            try:
+                scoped=customer_read(question,dialogue_plan,prepared,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+            except PreparedReadCancelled:return self._cancelled_result(session_id,rid)
+            except Exception:
+                scoped=(dict(answer='خواندن دامنهٔ مشتری انجام نشد؛ فیلتر، مرجع یا دسترسی را بررسی کنید.',kind='clarification',sources=[],provider='system',model='',meta=dict(status='execution_failed',reason='customer_scope_unavailable',query_executed=False)),None)
+            if scoped is not None:
+                data,scope=scoped;result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True
+                result._semantic_snapshot=snapshot
+                if scope is not None:result._dialogue_sql=scope
+                return result
+        if owner_scope and getattr(principal,'catalog_questions',False):
             from app.sql_agent.local_role_read import incident_role,answer_owner
             from app.core.text_normalization import original_span
             scope=incident_role(question)
@@ -3946,6 +3973,17 @@ class ChatService:
             stopped=None if temporal_scope else request_stop(semantic_request,prepared)
             if stopped is not None:
                 return owner_stop(*stopped)
+        if semantic_request is not None and not temporal_scope:
+            from app.sql_agent.owner_tools import sales_read
+            try:data=sales_read(semantic_request,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+            except PreparedReadCancelled:return self._cancelled_result(session_id,rid)
+            except Exception:
+                data=dict(answer='پرس‌وجوی فروش انجام نشد؛ نتیجهٔ خالی یا عدد جایگزین ساخته نشد.',kind='clarification',sources=[],provider='system',model='',meta=dict(status='execution_failed',reason='sales_read_failed',query_executed=False,request_id=rid))
+            if data is not None:
+                from app.services.conversation_flow import validated_sql
+                result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True
+                result._semantic_snapshot=snapshot;result._dialogue_sql=validated_sql(question,snapshot,result.meta)
+                return result
         if prepared and prepared['method'] == 'clarify_open_incidents':
             result = clarify('منظورتان از «باز»، تیکت‌های «فعال» است؟ تعریف کسب‌وکاری «باز» هنوز تأیید نشده و شمارش اجرا نشد. برای شمارش وضعیت ثبت‌شدهٔ فعال بپرسید «چند تیکت فعال داریم؟».')
             result.meta.update(source_type='structured_request', response_source='policy', route='CLARIFY',
@@ -4262,6 +4300,7 @@ class ChatService:
                 options = ({'account_only':True,'open_only':match.get('open_only',False)}
                            if match.get('account_only') else {})
                 if match['method']=='list_customer_incidents':options['limit']=match['limit']
+                if match.get('state_intent'):options['state_intent']=match['state_intent']
                 value, details = getattr(service,match['method'])(match['name'],effective_range.start,effective_range.end,**options)
                 resolution = details['resolution']
                 from app.sql_agent.trace import fingerprint
@@ -5093,6 +5132,10 @@ class ChatService:
         # follow-up or explicit required scope), fail closed if the route's query builder
         # cannot guarantee customer scope. Never fall back to whole-organization count or unscoped SQL.
         rid = request_id or ""
+        from app.sql_agent.incident_states import requested as requested_states
+        if (decision.route.value.startswith('INCIDENT_') and decision.route is not QuestionRoute.INCIDENT_CUSTOMER_SQL
+                and requested_states(question)):
+            return self._followup_clarification('این مسیر predicate وضعیت تیکت را پشتیبانی نمی‌کند؛ درخواست با فیلتر تأییدشده لازم است.','status_predicate_unsupported',session_id,rid)
         has_required_customer_scope = bool(
             (decision.params or {}).get("is_inherited_context")
             or (decision.params or {}).get("required_customer_scope")
@@ -5671,9 +5714,15 @@ class ChatService:
                 table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
             elif decision.route is QuestionRoute.INCIDENT_CUSTOMER_SQL:
                 _params = decision.params or {}
+                from app.sql_agent.incident_states import requested, resolve
+                from app.sql_agent.catalog import get_active_sources
+                _state_intents=requested(question)
+                try:_state_codes=resolve(get_active_sources().sources['incident'],_state_intents)
+                except Exception:
+                    return self._followup_clarification('وضعیت درخواست از metadata تأیید نشد؛ هیچ داده‌ای خوانده نشد.','status_unverified',session_id,rid)
                 _coverage = _coverage_guard(
                     question=question, route=decision.route.value,
-                    name_param=_params.get("name"),
+                    name_param=_params.get("name"), statuses=list(_state_codes), status_canonicals=list(_state_intents),
                     effective_range=effective_range, session_id=session_id,
                     is_inherited_context=_params.get("is_inherited_context", False),
                 )
@@ -5722,12 +5771,12 @@ class ChatService:
                     if _params.get("inherited_count_intent"):
                         # A count follow-up routed here by inheritance («چندتاست؟»)
                         # answers with a count, not a list, scoped to the customer.
-                        count, meta = service.count_by_customer(name, customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
+                        count, meta = service.count_by_customer(name, customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end, state_codes=_state_codes)
                         answer = format_customer_count_answer(name, count)
                         table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
                         meta = {**meta, "context_customer": name, "context_customer_id": cust_id, "context_customer_type": cust_type}
                     else:
-                        rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end)
+                        rows, meta = service.list_by_customer(name, service.extract_limit(question, default=50), customer_id=cust_id, customer_type=cust_type, start_date=range_start, end_date=range_end, state_codes=_state_codes)
                         answer = format_customer_answer(name, rows) + _resolution_note(resolution)
                         table = {"columns": list(rows[0].keys()) if rows else [], "rows": rows}
                         meta = {**meta, "context_customer": name, "context_customer_id": cust_id, "context_customer_type": cust_type,

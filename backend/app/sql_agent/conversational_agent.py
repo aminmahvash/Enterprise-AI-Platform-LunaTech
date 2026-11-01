@@ -14,7 +14,7 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'route is SQL or CLARIFY; entity is an approved logical name or empty; operation is list or count; '
     'status is preserve, open or all; priority is preserve, high, normal, low or all; '
     'sort is none, created or priority; reference is none, current or row:N for a 1-based ordinal; '
-    'mode is detail, summary or advice; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
+    'mode is detail, summary, advice or note; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
     'The proposed_tool is only a hint, not a decision to echo: repair a mistaken local interpretation using semantic tokens. '
     'For a list follow-up keep the previous entity, filters and limit unless explicitly changed. '
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
@@ -84,7 +84,7 @@ def response_schema(request):
         status=['preserve','open'] if 'open' in kinds else ['preserve'],
         priority=['preserve',*[x for x in ('high','normal','low') if x in kinds]],
         sort=['priority'] if 'priority' in kinds and kinds&{'sort','relative'} else ['none','created'],
-        mode=['advice' if 'advice' in kinds else 'summary' if 'summary' in kinds else 'detail'])
+        mode=['advice' if 'advice' in kinds else 'note' if 'note' in kinds else 'summary' if 'summary' in kinds else 'detail'])
     if 'count' in kinds:enums['operation']=['count']
     elif 'list' in kinds:enums['operation']=['list']
     properties={k:dict(type='string',enum=v) for k,v in enums.items()}
@@ -94,7 +94,7 @@ def response_schema(request):
     ordinals=[i+1 for i,k in enumerate(('first','second','third')) if k in kinds]
     references=['none']
     if len(ordinals)==1:references=['row:'+str(ordinals[0])]
-    elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary'}:
+    elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary','note'}:
         references=['current']
     properties['reference']=dict(type='string',enum=references)
     limits=[t['value'] for t in safe['tokens'] if t['kind']=='limit']
@@ -136,7 +136,7 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
             if item in ('none','preserve'):value[field]=None
             else:value[field]=int(item.split(':',1)[1])
     choices=dict(route=('SQL','CLARIFY'),operation=('list','count'),status=('preserve','open','all'),
-        priority=('preserve','high','normal','low','all'),sort=('none','created','priority'),mode=('detail','summary','advice'))
+        priority=('preserve','high','normal','low','all'),sort=('none','created','priority'),mode=('detail','summary','advice','note'))
     ref=value.get('reference');limit=value.get('limit')
     if (set(value)!=expected or any(value[k] not in allowed for k,allowed in choices.items()) or
             value['relationships']!=[] or value['entity'] not in ('',*request.document()['request']['schema']) or
@@ -160,12 +160,13 @@ def resolve(proposal,request,snapshot,plan,context):
         if (doc['unknown_values'] and plan.route!='ROW_DETAIL') or not reference or proposal['entity']!=reference['entity']:
             raise ModelServiceError('AGENT_REFERENCE_INVALID','مرجع قابل اثبات نیست.')
         if ref=='current':
-            if explicit or not current or not kinds&{'current','advice','detail','summary'}:raise ModelServiceError('AGENT_REFERENCE_INVALID','رکورد جاری قابل اثبات نیست.')
+            if explicit or not current or not kinds&{'current','advice','detail','summary','note'}:raise ModelServiceError('AGENT_REFERENCE_INVALID','رکورد جاری قابل اثبات نیست.')
             index=current['index']
         else:
             if len(explicit)!=1 or ref!=explicit[0]+1:raise ModelServiceError('AGENT_REFERENCE_INVALID','شماره ردیف با سؤال یکسان نیست.')
             index=ref-1
         mode=proposal['mode']
+        if mode=='note' and 'note' not in kinds:raise ModelServiceError('AGENT_REFERENCE_INVALID','نوع پاسخ با سؤال یکسان نیست.')
         if mode=='advice' and 'advice' not in kinds or mode=='summary' and 'summary' not in kinds:
             raise ModelServiceError('AGENT_REFERENCE_INVALID','نوع پاسخ با سؤال یکسان نیست.')
         from app.sql_agent.catalog import _freeze

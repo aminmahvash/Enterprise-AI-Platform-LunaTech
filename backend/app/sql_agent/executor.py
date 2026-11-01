@@ -91,6 +91,12 @@ class IncidentStatusClarification(ValueError):
     """An unverified status meaning is not an execution failure or a zero."""
 
 
+class PreparedReadFailure(RuntimeError):
+    def __init__(self, reason):
+        self.reason=reason
+        super().__init__('PREPARED_READ_'+reason.upper())
+
+
 class PreparedReadCancelled(Exception):
     """Cooperative stop at a prepared read boundary, not a driver abort."""
 
@@ -378,7 +384,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
                              if account_only and matches else {})}
         return matches[0], {'resolution':'unique','lookup_count':len(resolved_edges)}
 
-    def count_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=False, open_only=False):
+    def count_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=False, open_only=False, state_intent=None):
         from app.sql_agent.catalog import CatalogConfigError
         _, _, columns = self._mapping('incident')
         spec = self._snapshot.sources['incident']
@@ -386,7 +392,8 @@ class CatalogIncidentSqlService(IncidentSqlService):
                 spec.get('column_metadata', {}).get(columns.get('incident_id'), {}).get('is_nullable') is not False):
             raise CatalogConfigError('قرارداد ستون شناسهٔ غیرNULL برای شمارش تأیید نشده است.')
         from app.sql_agent.pilot_contracts import incident_open_code
-        state = incident_open_code(self._snapshot) if open_only else None
+        from app.sql_agent.incident_states import resolve
+        state=resolve(self._snapshot.sources['incident'],{state_intent})[0] if state_intent else incident_open_code(self._snapshot) if open_only else None
         resolved, details = self._resolve_customer_reference(name,account_only=account_only)
         if resolved is None:
             return None, details
@@ -395,9 +402,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
         date_clause, date_params = self._date_clause(columns,start_date,end_date)
         sql = (f'SELECT COUNT_BIG({self._qi(columns["incident_id"])}) AS [total_count] FROM {qualified} '
                f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
-               + (' AND [StateCode] = ?' if open_only else '') + date_clause)
+               + (' AND [StateCode] = ?' if state is not None else '') + date_clause)
         try:
-            rows, meta = self._execute(sql,[cid,ctype,*([state] if open_only else []),*date_params],'incident',1)
+            rows, meta = self._execute(sql,[cid,ctype,*([state] if state is not None else []),*date_params],'incident',1)
             valid = (isinstance(meta,dict) and meta.get('query_executed') is True
                      and isinstance(rows,list) and len(rows)==1 and isinstance(rows[0],dict)
                      and type(rows[0].get('total_count')) is int and rows[0]['total_count']>=0)
@@ -408,9 +415,10 @@ class CatalogIncidentSqlService(IncidentSqlService):
         return rows[0]['total_count'], {**meta,**details,'context_customer':canonical,
                       'context_customer_id':cid,'context_customer_type':ctype}
 
-    def list_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=True, open_only=False, limit=10):
+    def list_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=True, open_only=False, limit=10, state_intent=None):
         from app.sql_agent.pilot_contracts import incident_open_code
-        state = incident_open_code(self._snapshot) if open_only else None
+        from app.sql_agent.incident_states import resolve
+        state=resolve(self._snapshot.sources['incident'],{state_intent})[0] if state_intent else incident_open_code(self._snapshot) if open_only else None
         resolved, details = self._resolve_customer_reference(name,require_created=True,account_only=account_only)
         if resolved is None:return [],details
         cid,ctype,canonical=resolved
@@ -419,9 +427,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
         limit=min(int(limit),self._settings.sql_agent_max_rows)
         sql=(f'SELECT TOP {limit} {self._select_list(columns)} FROM {qualified} '
              f'WHERE {self._qi(columns["customer_id"])} = ? AND {self._qi(columns["customer_type"])} = ?'
-             + (' AND [StateCode] = ?' if open_only else '') + date_clause +
+             + (' AND [StateCode] = ?' if state is not None else '') + date_clause +
              f' ORDER BY {self._qi(columns["created"])} DESC, {self._qi(columns["incident_id"])} DESC')
-        rows,meta=self._execute(sql,[cid,ctype,*([state] if open_only else []),*date_params],'incident',limit)
+        rows,meta=self._execute(sql,[cid,ctype,*([state] if state is not None else []),*date_params],'incident',limit)
         return rows,{**meta,**details,'context_customer':canonical,'context_customer_id':cid,'context_customer_type':ctype}
 
     def _execute(self, sql, params, table, max_rows):
@@ -454,7 +462,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
         # Once it returns, cancellation wins before result parsing or any next read.
         self._check_cancelled()
         if not result.ok:
-            raise RuntimeError('پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.') from None
+            raise PreparedReadFailure('timeout' if any(code in result.error.upper() for code in ('HYT00','HYT01','TIMEOUT')) else 'permission' if '42501' in result.error else 'execution') from None
         return result.rows, {'source_type':'prepared_sql', 'query_executed':True,
                             'table':table, 'row_count':len(result.rows), 'truncated':result.truncated}
 
@@ -466,13 +474,13 @@ class CatalogIncidentSqlService(IncidentSqlService):
         if not norm_id or type(object_type_code) is not int:
             raise CatalogConfigError("شناسهٔ رکورد یا نوع موجودیت برای استخراج یادداشت نامعتبر است.")
         spec = self._snapshot.sources.get("annotation", {})
-        if not spec or "AnnotationId" not in spec.get("columns", ()) or "NoteText" not in spec.get("columns", ()):
+        if not spec or not {"AnnotationId","Subject","NoteText","CreatedOn","IsDocument","ObjectId","ObjectTypeCode"} <= set(spec.get("columns", ())):
             raise CatalogConfigError("منبع یادداشت‌ها (annotation) در کاتالوگ فعال نیست.")
         _, qualified, _ = self._mapping("annotation")
         sql = (
-            f"SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn] "
+            f"SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] "
             f"FROM {qualified} "
-            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL) "
+            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? "
             f"ORDER BY [CreatedOn] DESC, [AnnotationId] DESC"
         )
         rows, meta = self._execute(sql, [norm_id, object_type_code], "annotation", 1)
@@ -487,13 +495,14 @@ class CatalogIncidentSqlService(IncidentSqlService):
         _, q_inc, _ = self._mapping("incident")
         _, q_ann, _ = self._mapping("annotation")
         sql = (
-            f"SELECT TOP 50 a.[NoteText], a.[CreatedOn] "
+            f"SELECT TOP 1 a.[AnnotationId], a.[Subject], a.[NoteText], a.[CreatedOn], a.[IsDocument] "
             f"FROM {q_ann} a "
             f"JOIN {q_inc} i ON a.[ObjectId] = i.[IncidentId] "
-            f"WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL "
-            f"AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL) "
+            f"WHERE i.[TicketNumber] = ? AND a.[ObjectTypeCode] = ? "
             f"ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC"
         )
-        rows, meta = self._execute(sql, [ticket_no.strip()], "annotation", 50)
-        notes = [str(r.get("NoteText") or "").strip() for r in rows if r.get("NoteText")]
-        return [n for n in notes if n], {**meta, "annotation_count": len(notes)}
+        code=self._snapshot.entity_codes.get("incident")
+        if type(code) is not int:raise CatalogConfigError("نوع تیکت در metadata تأیید نشده است.")
+        rows, meta = self._execute(sql, [ticket_no.strip(), code], "annotation", 1)
+        notes = [str(r.get("NoteText") or "").strip() for r in rows]
+        return notes, {**meta, "annotation_count": len(notes)}

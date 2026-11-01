@@ -209,6 +209,14 @@ def parse_request(question, snapshot):
             consumed.extend(m.span() for m in re.finditer(r'(?<!\w)باز(?!\w)',status_text))
         except CatalogConfigError as exc:
             return stop('status_unverified',str(exc),'status')
+    if key=='incident':
+        from app.sql_agent.incident_states import requested,resolve
+        intents=requested(status_text)-{'open'}
+        if intents:
+            try:matched.append(Predicate('StateCode','in',resolve(spec,intents)))
+            except Exception:return stop('status_unverified','وضعیت تیکت در metadata یکتا نیست.','status')
+            for word in ('بسته','لغو','لغوشده'):
+                consumed.extend(m.span() for m in re.finditer(r'(?<!\w)'+word+r'(?!\w)',status_text))
     for column, info in spec.get('option_values',{}).items():
         if column.lower() not in columns or info.get('status')!='observed_metadata_unambiguous':
             continue
@@ -308,6 +316,8 @@ def parse_request(question, snapshot):
     # A bare name after an entity/status is genuinely role-ambiguous. This
     # conservative check never treats grouping or calendar words as names.
     tail = q
+    if key=='opportunity':
+        tail=re.sub(r'(?<!\w)فرصت(?:\s*(?:ها|های))?\s+فروش(?!\w)',lambda m:' '*len(m.group()),tail)
     for start,end in sorted(consumed,reverse=True):
         tail=tail[:start]+' '*(end-start)+tail[end:]
     for alias in sorted((key,spec['physical_name'],*semantic.get('aliases_fa',())),key=len,reverse=True):

@@ -189,13 +189,18 @@ class SemanticCatalogStore:
             spec['semantic_catalog'].update(priority_values=list(semantic_values(doc)[1]),
                 list_fields=doc['list_fields'],detail_fields=doc['detail_fields'],open_values=list(semantic_values(doc)[0]))
         relations=tuple(r for r in snapshot.relationships if r['from']!='incident' or r['name'] in doc['relationships'])
-        # New activation in this round is Incident only. Existing approved
-        # dependencies may serve its bounded reads, not standalone chat.
-        dependencies={'incident','stringmap','account','contact','systemuser','opportunity','lead'}
+        # Stage 2 owner scope: existing sales sources and record-bound notes.
+        # No pending source or unrelated activity data becomes executable.
+        dependencies={'incident','stringmap','account','contact','systemuser','opportunity','lead','annotation'}
         sources={k:v for k,v in sources.items() if k in dependencies}
-        relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources)
+        # Metadata discovery in 497a82f is not approval to activate new JOINs.
+        # Current-record notes use typed predicates; sales list/count tools need no new JOIN.
+        metadata_only_edges={'opportunity_lead','lead_qualifying_opportunity',
+                             'annotation_object_opportunity','annotation_object_lead'}
+        relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources
+                        and r['name'] not in metadata_only_edges)
         return replace(snapshot,sources=sources,relationships=relations,semantic_version=state['active']+':'+str(state['epoch']),
-                       execution_policy=self,chat_entities=('incident',))
+                       execution_policy=self,chat_entities=tuple(k for k in ('incident','opportunity','lead') if k in sources))
 
     def assert_execution(self,snapshot,sql):
         from sqlglot import parse_one,exp
@@ -226,7 +231,10 @@ class SemanticCatalogStore:
         global_stop=False
         for key in names[offset:offset+limit]:
             spec=self.base.sources[key];data=self._existence.get(key)
-            if check_data and self.reader and not global_stop:
+            if check_data and key in ('activitypointer','annotation'):
+                # No unrelated activity/note row is probed from the admin panel.
+                data=dict(status='record_scope_required',checked_at=None)
+            elif check_data and self.reader and not global_stop:
                 if not data or (datetime.now(timezone.utc)-datetime.fromisoformat(data['checked_at'])).total_seconds()>60:
                     try:data=dict(status='has_data' if self.reader.has_data(key) else 'no_visible_data_observed',checked_at=now())
                     except (MetadataReadBlocked,SqlAccessDenied,PermissionError):
