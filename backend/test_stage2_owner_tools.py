@@ -147,6 +147,46 @@ class OwnerTools(base.SharedAgent):
             self.assertEqual(self.ids(filtered),[self.id(5)],filtered['meta'])
             self.assertEqual(self.calls[-1][1],[OTHER,1,0])
 
+    def test_redacted_customer_literal_has_a_typed_hint_without_data_egress(self):
+        original=self.post.side_effect
+        def interpret(url,headers,payload,**kwargs):
+            doc=json.loads(payload['messages'][-1]['content'].split('=',1)[1])
+            self.assertGreater(doc['request']['unknown_values'],0)
+            self.assertEqual(doc['state']['server_value_role'],'account_customer_name')
+            self.assertIn('server_value_role is account_customer_name',payload['messages'][0]['content'])
+            self.assertNotIn(NAME,json.dumps(payload))
+            self.assertNotIn(CUSTOMER,json.dumps(payload))
+            return original(url,headers,payload,**kwargs)
+        self.post.side_effect=interpret
+        for stream in (False,True):
+            self.calls.clear()
+            result=self.request('تعداد تیکتهای شرکت «'+NAME+'»',stream)
+            self.assertEqual(result['meta']['status'],'done',result['meta'])
+            self.assertEqual(result['table']['rows'],[{'total_count':4}])
+            self.assertEqual(len(self.calls),2)
+            self.assertEqual(self.calls[0][1],[NAME])
+            self.assertEqual(self.calls[1][1],[CUSTOMER,1])
+            self.assertIn('COUNT_BIG([IncidentId])',self.calls[1][0])
+            state=self.service.session_store.get_conversation_context(result['session_id'])['dialogue_v1']
+            self.assertEqual(state['sql']['bound_customer']['id'],CUSTOMER)
+
+    def test_unknown_conditions_do_not_receive_customer_literal_hint_or_run_sql(self):
+        from app.sql_agent.conversational_agent import prepare,SafeTurnRequest
+        from app.services.conversation_flow import plan_turn
+        questions=('تعداد تیکتهای شرکت «'+NAME+'» با شرایط UNKNOWN_CONDITION_SENTINEL',
+            'تعداد تیکتهایی که آقای PERSON_SENTINEL از شرکت «'+NAME+'» پاسخ داده؟')
+        for question in questions:
+            plan=plan_turn(question,{},[],None,None)
+            doc=prepare(question,self.store.apply(self.snapshot),plan,{}).document()
+            self.assertNotIn('server_value_role',doc['state'])
+            for stream in (False,True):
+                self.calls.clear()
+                result=self.request(question,stream)
+                self.assertNotEqual(result['meta']['status'],'done',result['meta'])
+                self.assertEqual(self.calls,[])
+        doc['state']['server_value_role']='unapproved_role'
+        with self.assertRaises(ValueError):SafeTurnRequest(json.dumps(doc)).document()
+
     def test_state_codes_are_read_from_tenant_metadata(self):
         from app.sql_agent.incident_states import resolve
         from app.sql_agent.catalog import CatalogConfigError
