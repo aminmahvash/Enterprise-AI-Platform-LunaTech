@@ -19,7 +19,11 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'For a list follow-up keep the previous entity, filters and limit unless explicitly changed. '
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
     'A priority plus relative/list/sort token means ordering, not an implicit high-priority filter. '
-    'Unknown value tokens require clarification; do not equate answered with owner, assigned or resolved. '
+    'Unknown value tokens require clarification unless state.server_value_role is account_customer_name: '
+    'that role means the whole local question matched the closed customer read grammar and the name was redacted, '
+    'not that a condition is missing. Propose the requested SQL read/count with reference=none; '
+    'the server will resolve the exact name and validate the original question and every filter. '
+    'Never invent the redacted name or drop an unknown condition. Do not equate answered with owner, assigned or resolved. '
     'The state.scope is a value-free summary of the successful query: enum filters are catalog metadata, not record data. '
     'When an active list exists and tokens request relative priority ordering, use SQL/list/priority, reference=none, '
     'preserving its scope; do not ask what list. For an ordinal choose that number, not current. '
@@ -39,7 +43,8 @@ class SafeTurnRequest:
         request=SafeLanguageRequest(json.dumps(doc['request'])).document()
         state=doc['state']
         flags={'has_current','has_pending','has_list','has_scope'}
-        if set(state)-{'scope'}!=flags or any(type(state[k]) is not bool for k in flags):
+        if (set(state)-{'scope','server_value_role'}!=flags or any(type(state[k]) is not bool for k in flags) or
+                'server_value_role' in state and state['server_value_role']!='account_customer_name'):
             raise ValueError('AGENT_CONTRACT')
         if 'scope' in state:
             scope=state['scope']
@@ -71,9 +76,16 @@ def prepare(question,snapshot,plan,context):
     scope=dict(entity=entity,operation=sql.get('operation') if sql.get('operation') in ('list','count') else '',
         filters=filters[:3],limit=sql.get('limit') if type(sql.get('limit')) is int and 1<=sql['limit']<=20 else None)
     tool='read' if plan.route in ('DATA','ROW_DETAIL') else 'context' if plan.route=='LOCAL' else 'clarify'
-    value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=dict(
+    safe_state=dict(
         has_current=bool(state.get('current_record')),has_pending=bool((context or {}).get('semantic_pending')),
-        has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')),scope=scope)),ensure_ascii=True))
+        has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')),scope=scope)
+    # A redacted literal is different from an unsupported condition. Reuse the
+    # existing whole-question grammar; neither the literal nor an identity is
+    # sent to the model. The real tool still resolves and authorizes it.
+    from app.services.question_router import QuestionRouter
+    if QuestionRouter._match_incident_company(question) is not None:
+        safe_state['server_value_role']='account_customer_name'
+    value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=safe_state),ensure_ascii=True))
     value.document();return value
 
 
