@@ -29,6 +29,23 @@ def loopback_listener(port):
     return listener
 
 
+def wait_until_ready(server, port, *, attempts=30, pause=time.sleep, client_factory=None):
+    """Only the normal loopback readiness endpoint permits browser bootstrap."""
+    if not 18001 <= port <= 18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
+    if client_factory is None:
+        import httpx
+        client_factory=httpx.Client
+    for _ in range(attempts):
+        if server.should_exit:return False
+        try:
+            with client_factory(trust_env=False,timeout=2) as local:
+                check=local.get(f'http://127.0.0.1:{port}/api/local-owner/ready')
+            if check.status_code==200 and check.json().get('ready') is True:return True
+        except Exception:pass
+        pause(.2)
+    return False
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     os.chdir(ROOT)
@@ -68,18 +85,7 @@ def main():
         for _ in range(100):
             if server.should_exit:return
             if server.started:
-                ready=False
-                for _attempt in range(30):
-                    if server.should_exit:return
-                    try:
-                        import httpx
-                        with httpx.Client(trust_env=False,timeout=2) as local:
-                            check=local.get(f'http://127.0.0.1:{args.port}/api/local-owner/ready')
-                        if check.status_code==200 and check.json().get('ready') is True:
-                            ready=True
-                            break
-                    except Exception:pass
-                    time.sleep(.2)
+                ready=wait_until_ready(server,args.port)
                 if not ready:
                     server.should_exit=True
                     print('آماده‌بودن backend تأیید نشد؛ پنل باز نشد.',flush=True)

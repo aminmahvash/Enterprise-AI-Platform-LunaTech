@@ -109,7 +109,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 or any(k in request.headers for k in ('forwarded','x-forwarded-for','x-forwarded-host','x-forwarded-proto'))):
             return denied(403,'Direct loopback Host required')
         supplied_origin = request.headers.get('origin')
-        valid_origins = {origin, f'http://localhost:{port}'}
+        valid_origins = {f'http://{req_host}'}  # Match the already allowlisted Host, including its port.
         if (supplied_origin is not None and supplied_origin not in valid_origins) or (
                 request.method not in ('GET','HEAD') and (supplied_origin not in valid_origins
                     or request.headers.get('sec-fetch-site') not in (None,'same-origin'))):
