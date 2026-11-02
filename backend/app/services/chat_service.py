@@ -3504,7 +3504,8 @@ class ChatService:
             write_run_log(dict(request_id=rid,status=result.meta.get('status'),event='owner_dispatch',stage='owner_dispatch',
                 code=result.meta.get('code'),reason=result.meta.get('reason'),route=result.meta.get('route'),
                 provider_status='failed' if agent_failure is not None else 'response_validated' if coordinated else 'not_called',
-                llm_calls=counts['llm_calls'],attempts=[]),self._settings)
+                llm_calls=counts['llm_calls'],attempts=[],
+                **({'provider_diagnostic':counts['provider_diagnostic']} if 'provider_diagnostic' in counts else {})),self._settings)
         return result
 
     @staticmethod

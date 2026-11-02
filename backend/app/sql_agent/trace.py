@@ -60,6 +60,74 @@ def external_model_attempt(provider, model):
         event(counts['request_id'],'external_model_attempt',provider=provider,model=model)
 
 
+def _rate_headers(headers):
+    rates = {}
+    for key in ('retry-after', 'x-ratelimit-limit-requests',
+                'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests',
+                'x-ratelimit-limit-tokens', 'x-ratelimit-remaining-tokens',
+                'x-ratelimit-reset-tokens'):
+        value = headers.get(key)
+        if not isinstance(value, str) or len(value) > 64:
+            continue
+        if key == 'retry-after':
+            valid = re.fullmatch(r'[0-9]{1,10}(?:\.[0-9]{1,6})?', value)
+        elif '-reset-' in key:
+            valid = re.fullmatch(r'(?:[0-9]{1,10}(?:\.[0-9]{1,6})?(?:ms|s|m|h|d))+|[0-9]{1,20}', value)
+        else:
+            valid = re.fullmatch(r'[0-9]{1,20}', value)
+        if valid:
+            rates[key] = value
+    return rates
+
+
+def safe_provider_diagnostic(value):
+    """Revalidate the closed diagnostic contract at the persistent log sink."""
+    try:
+        from datetime import datetime, timezone
+        if (not isinstance(value, dict) or value.get('status') != 429 or value.get('code') != 'OPENAI_QUOTA'
+                or value.get('stage') not in ('chat_completion', 'chat_stream')
+                or value.get('provider') not in ('Groq', 'OpenAI', 'other')):
+            return None
+        observed = datetime.fromisoformat(value['observed_utc'])
+        if observed.tzinfo is None or not isinstance(value.get('rate_headers'), dict):
+            return None
+        request_hash = value.get('provider_request_id_hash')
+        return dict(status=429, code='OPENAI_QUOTA', stage=value['stage'], provider=value['provider'],
+            observed_utc=observed.astimezone(timezone.utc).isoformat(),
+            provider_request_id_hash=request_hash if isinstance(request_hash, str)
+                and re.fullmatch(r'[a-f0-9]{16}', request_hash) else None,
+            rate_headers=_rate_headers(value['rate_headers']))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def provider_rate_limit(headers, *, url, stage):
+    """Best-effort 429 evidence; no body, URL, raw request ID or free text.
+
+    Absence of these headers cannot distinguish rate, token or account quota.
+    This diagnostic does not change the error, retry or authorization policy.
+    """
+    try:
+        from datetime import datetime, timezone
+        from urllib.parse import urlsplit
+        request_id = next((headers.get(key) for key in
+            ('x-request-id', 'x-groq-request-id', 'request-id') if headers.get(key)), None)
+        request_hash = (fingerprint(request_id) if isinstance(request_id, str)
+            and re.fullmatch(r'[A-Za-z0-9_-]{1,128}', request_id) else None)
+        host = urlsplit(url).hostname
+        diagnostic = dict(status=429, code='OPENAI_QUOTA',
+            stage=stage if stage in ('chat_completion', 'chat_stream') else 'unknown',
+            provider={'api.groq.com': 'Groq', 'api.openai.com': 'OpenAI'}.get(host, 'other'),
+            observed_utc=datetime.now(timezone.utc).isoformat(),
+            provider_request_id_hash=request_hash, rate_headers=_rate_headers(headers))
+        counts = _measurement.get()
+        if counts is not None:
+            counts['provider_diagnostic'] = diagnostic
+        event(counts['request_id'] if counts else None, 'provider_http_failure', **diagnostic)
+    except Exception:
+        pass  # Diagnostics must never replace the original provider error.
+
+
 SQL_VALIDATION_CODES = frozenset(('SQL_VALIDATION_REJECTED',
     'REQUEST_CONSTRAINT_REQUIRED', 'GROUPING_DIMENSION_REQUIRED',
     'COUNT_PROJECTION_REQUIRED', 'SOURCE_NOT_ALLOWED', 'COLUMN_NOT_ALLOWED',

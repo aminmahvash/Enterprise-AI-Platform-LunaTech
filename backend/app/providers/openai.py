@@ -172,6 +172,8 @@ class OpenAIProvider(ModelProvider):
                 if response.status_code == 404:
                     raise ModelServiceError("OPENAI_MODEL_UNAVAILABLE", f"مدل «{self._model}» در این ارائه‌دهنده یافت نشد یا در دسترس نیست.", 404)
                 if response.status_code == 429:
+                    from app.sql_agent.trace import provider_rate_limit
+                    provider_rate_limit(response.headers, url=url, stage='chat_completion')
                     raise ModelServiceError("OPENAI_QUOTA", "ارائه‌دهنده درخواست را با خطای 429 (محدودیت نرخ یا سهمیه) نپذیرفت. لطفاً کمی بعد دوباره امتحان کنید.", 429)
                 if response.status_code >= 400:
                     raise ModelServiceError("OPENAI_REQUEST_FAILED", f"درخواست مدل با خطای {response.status_code} مواجه شد.", response.status_code)
@@ -342,7 +344,10 @@ class OpenAIProvider(ModelProvider):
                 external_model_attempt(self.name,self._model)
                 with client.stream('POST',url,headers=headers,json=payload) as response:
                     if response.status_code in (401,403):raise ModelServiceError('OPENAI_AUTH_FAILED','احراز هویت مدل پذیرفته نشد.',response.status_code)
-                    if response.status_code==429:raise ModelServiceError('OPENAI_QUOTA','ارائه‌دهنده با محدودیت نرخ یا سهمیه پاسخ داد.',429)
+                    if response.status_code==429:
+                        from app.sql_agent.trace import provider_rate_limit
+                        provider_rate_limit(response.headers, url=url, stage='chat_stream')
+                        raise ModelServiceError('OPENAI_QUOTA','ارائه‌دهنده با محدودیت نرخ یا سهمیه پاسخ داد.',429)
                     if response.status_code>=400:raise ModelServiceError('OPENAI_REQUEST_FAILED','درخواست پاسخ جریانی پذیرفته نشد.',response.status_code)
                     for line in response.iter_lines():
                         if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.')

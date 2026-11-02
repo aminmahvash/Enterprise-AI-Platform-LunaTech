@@ -110,6 +110,10 @@ def write_run_log(record: dict[str, Any], settings: Settings | None = None) -> N
         for key in ('event','stage','code','reason','route','provider_status'):
             value=record.get(key)
             if isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',value):safe[key]=value
+        from app.sql_agent.trace import safe_provider_diagnostic
+        provider_diagnostic = safe_provider_diagnostic(record.get('provider_diagnostic'))
+        if provider_diagnostic is not None:
+            safe['provider_diagnostic'] = provider_diagnostic
         line = json.dumps(safe, ensure_ascii=False, default=str)
         with _WRITE_LOCK:
             with path.open("a", encoding="utf-8") as fh:
