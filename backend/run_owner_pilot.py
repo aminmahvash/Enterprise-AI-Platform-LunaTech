@@ -15,6 +15,29 @@ import atexit
 
 ROOT=Path(__file__).resolve().parent.parent
 
+SAFE_STARTUP_CODES=frozenset('''INTERACTIVE_OWNER_ACTION_REQUIRED EXPLICIT_ENROLLMENT_REVIEW_REQUIRED
+INVALID_ENROLLMENT_REVIEW EXPLICIT_OWNER_CONFIRMATION_REQUIRED ENROLLMENT_REVIEW_CHANGED
+INVALID_AUTHORIZATION_WINDOW EXISTING_AUTHORIZATION_STILL_ACTIVE DIFFERENT_ENROLLMENT_ALREADY_PENDING
+ENROLLMENT_PHASE_INVALID ENROLLMENT_SCOPE_CHANGED_DURING_PREFLIGHT WRONG_LAUNCHER_OWNER
+LOCAL_OWNER_SETUP_REQUIRED EXISTING_CONNECTION_OR_PROVIDER_CHANGED EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED
+PRIVATE_CONFIG_ACL_UNAVAILABLE PRIVATE_CONFIG_ACL_NOT_PROTECTED PRIVATE_CONFIG_ACL_TOO_BROAD
+PRIVATE_CONFIG_ACL_FORM_UNSUPPORTED PRIVATE_CONFIG_ACL_FAILED WINDOWS_OWNER_REQUIRED
+APPROVED_CONNECTION_OR_SCOPE_CHANGED SQL_BUDGET_UNAVAILABLE SQL_BUDGET_INVALID_OR_SCOPE_CHANGED
+AUTHORIZATION_EXPIRED SQL_BUDGET_EXHAUSTED LOOPBACK_PORT_REQUIRED ONE_ENROLLMENT_ACTION_REQUIRED
+EXISTING_FRONTEND_DEPENDENCIES_REQUIRED FRONTEND_BUILD_FAILED EXPLICIT_AUTHORIZATION_END_REQUIRED
+REVIEWED_SEMANTIC_CATALOG_REQUIRED REVIEWED_SEMANTIC_CATALOG_INVALID RECOMMENDED_PROFILE_CHANGED
+EXISTING_PROVIDER_CREDENTIAL_MISSING'''.split())
+
+
+def startup_error_code(exc):
+    """Expose only known diagnostic enums, never native errors or secrets."""
+    if isinstance(exc,EOFError):return 'OWNER_INPUT_CLOSED'
+    value=str(exc)
+    if isinstance(exc,(ValueError,PermissionError)) and value in SAFE_STARTUP_CODES:return value
+    if isinstance(exc,PermissionError) and value=='Approved read-only SQL connection could not be verified.':
+        return 'READONLY_SQL_PREFLIGHT_FAILED'
+    return 'LOCAL_STARTUP_FAILED'
+
 
 def loopback_listener(port):
     if type(port) is not int or not 18001<=port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
@@ -78,7 +101,7 @@ def main():
             value=json.loads(Path(args.enroll_review).read_text(encoding='utf-8'))
             print('Review the exact account, database, columns, relationships, policy and 50+10 quota in the review file.',flush=True)
             print('To authorize its budgeted preflight and up to four hours, type: '+confirmation_for(value['review_hash']),flush=True)
-            confirmation=input().strip()
+            confirmation=input('تأیید مالک> ').strip()
             _,preflight_client=setup_config(args.authorize_until,review=args.enroll_review,
                 confirmation=confirmation,keep_client=True)
         else:
@@ -140,10 +163,15 @@ def main():
         listener.close()
 
 
-if __name__=='__main__':
+def cli():
     try:main()
     except KeyboardInterrupt:pass
     except Exception as exc:
-        code=str(exc) if isinstance(exc,ValueError) and str(exc).isascii() and str(exc).replace('_','').isalnum() else 'LOCAL_STARTUP_FAILED'
+        code=startup_error_code(exc)
         print('راه‌اندازی انجام نشد؛ کد: '+code)
+        if code in ('EXPLICIT_OWNER_CONFIRMATION_REQUIRED','OWNER_INPUT_CLOSED'):
+            print('عبارت نمایش‌داده‌شده باید شخصاً در خط «تأیید مالک>» همین ترمینال وارد شود؛ تأیید چت جای آن نیست.')
         raise SystemExit(1)
+
+
+if __name__=='__main__':cli()
