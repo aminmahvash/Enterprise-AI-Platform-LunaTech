@@ -188,20 +188,15 @@ def confirmation_for(review_hash):
     return 'ENROLL lunatech_local_reader LunaGroup_MSCRM '+review_hash
 
 
-def enroll(until, review_path, confirmation, *, keep_client=False, consent_source='interactive'):
+def enroll(until, review_path, confirmation, *, keep_client=False):
     from app.sql_agent import owner_runtime as runtime
     if not review_path or not isinstance(confirmation,str):
         raise PermissionError('EXPLICIT_ENROLLMENT_REVIEW_REQUIRED')
     supplied=json.loads(Path(review_path).read_text(encoding='utf-8'))
     if set(supplied)!={'review','review_hash'} or supplied['review_hash']!=digest(supplied['review']):
         raise PermissionError('INVALID_ENROLLMENT_REVIEW')
-    if consent_source not in ('interactive','owner_instruction'):
-        raise PermissionError('OWNER_CONSENT_SOURCE_INVALID')
-    if (consent_source=='interactive' and confirmation!=confirmation_for(supplied['review_hash'])):
+    if confirmation!=confirmation_for(supplied['review_hash']):
         raise PermissionError('EXPLICIT_OWNER_CONFIRMATION_REQUIRED')
-    if consent_source=='owner_instruction' and (not confirmation.strip() or len(confirmation)>4096):
-        raise PermissionError('EXPLICIT_OWNER_CONFIRMATION_REQUIRED')
-    consent=dict(source=consent_source,decision_hash=hashlib.sha256(confirmation.encode()).hexdigest())
     current,pins,settings=review_document()
     if current!=supplied['review']:raise PermissionError('ENROLLMENT_REVIEW_CHANGED')
     now=datetime.now(timezone.utc)
@@ -226,7 +221,7 @@ def enroll(until, review_path, confirmation, *, keep_client=False, consent_sourc
         fresh=intent is None
         if fresh:
             intent=dict(enrollment_id=secrets.token_hex(16),review_hash=supplied['review_hash'],
-                        scope_hash=current['scope_hash'],start=now.isoformat(),end=end.isoformat(),owner_consent=consent)
+                        scope_hash=current['scope_hash'],start=now.isoformat(),end=end.isoformat())
             pending.write(intent)
         state_path=folder/('sql-budget-'+intent['enrollment_id']+'.bin')
         budget=SqlBudget(BudgetStore(state_path),intent['enrollment_id'],current['scope_hash'],
@@ -243,7 +238,7 @@ def enroll(until, review_path, confirmation, *, keep_client=False, consent_sourc
             config=dict(pins,schema_version=2,scope_hash=current['scope_hash'],raw_scope_hash=current['raw_catalog_hash'],
                 authorized_from=now.isoformat(),authorized_until=end.isoformat(),enrollment_id=intent['enrollment_id'],
                 review_hash=supplied['review_hash'],scope=current,
-                cloud_policy='existing_minimal_payload_no_crm',owner_consent=intent.get('owner_consent',consent))
+                cloud_policy='existing_minimal_payload_no_crm')
             BudgetStore(runtime.config_path()).write(config)  # Existing protected DPAPI owner.bin only.
             client.actor='runtime';client._cached_connection.actor='runtime'
             bind_registered_budget(budget,config)

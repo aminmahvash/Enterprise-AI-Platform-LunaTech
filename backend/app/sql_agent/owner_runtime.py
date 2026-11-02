@@ -195,9 +195,9 @@ def catalog_admin_enabled(config):
     return value==dict(schema_version=1,owner_sid=config['owner_sid'],profile_owner=config['profile_owner'],role='catalog_admin')
 
 
-def setup_config(until=None, *, review=None, confirmation=None, keep_client=False, consent_source='interactive'):
+def setup_config(until=None, *, review=None, confirmation=None, keep_client=False):
     from app.sql_agent.owner_enrollment import enroll
-    return enroll(until,review,confirmation,keep_client=keep_client,consent_source=consent_source)
+    return enroll(until,review,confirmation,keep_client=keep_client)
 
 
 def build_runtime(port=18001, *, preflight_client=None, owns_client=True):

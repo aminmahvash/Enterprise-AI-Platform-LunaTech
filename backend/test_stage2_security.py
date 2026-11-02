@@ -190,32 +190,6 @@ class Enrollment(unittest.TestCase):
             opened.assert_not_called()
         self.assertEqual(json.loads(self.owner.read_text()),self.previous)
 
-    def test_explicit_owner_instruction_uses_formal_preflight_and_records_provenance(self):
-        decision='SYNTHETIC_OWNER_READONLY_INSTRUCTION';native=Native()
-        with patch('pyodbc.connect',return_value=native):
-            config,client=owner_runtime.setup_config(review=self.review,confirmation=decision,
-                consent_source='owner_instruction',keep_client=True)
-        self.addCleanup(client.close)
-        self.assertEqual(len(native.calls),4+len(catalog.load_catalog()['tables']))
-        self.assertEqual(config['owner_consent']['source'],'owner_instruction')
-        self.assertEqual(config['owner_consent']['decision_hash'],owner_enrollment.hashlib.sha256(decision.encode()).hexdigest())
-        self.assertNotIn(decision,json.dumps(config))
-        self.assertEqual(client.budget.inspect()['automatic'],len(native.calls))
-        with self.assertRaisesRegex(PermissionError,'EXISTING_AUTHORIZATION_STILL_ACTIVE'):
-            owner_runtime.setup_config(review=self.review,confirmation=decision,consent_source='owner_instruction')
-
-    def test_owner_instruction_does_not_accept_missing_decision_changed_review_or_bad_source(self):
-        with patch('pyodbc.connect') as opened:
-            for decision,source in (('', 'owner_instruction'),(' ', 'owner_instruction'),
-                                    ('SYNTHETIC','unrecognized'),(None,'owner_instruction')):
-                with self.assertRaises(PermissionError):
-                    owner_runtime.setup_config(review=self.review,confirmation=decision,consent_source=source)
-            with patch.object(owner_enrollment,'review_document',return_value=({'scope_hash':'changed'},{},self.settings)):
-                with self.assertRaisesRegex(PermissionError,'ENROLLMENT_REVIEW_CHANGED'):
-                    owner_runtime.setup_config(review=self.review,confirmation='SYNTHETIC',consent_source='owner_instruction')
-            opened.assert_not_called()
-        self.assertEqual(json.loads(self.owner.read_text()),self.previous)
-
     def test_failed_preflight_keeps_old_authorization_retry_keeps_window_and_counter(self):
         bad=Native()
         def wrong(sql,params=()):bad.calls.append((sql,params));raise RuntimeError('SYNTHETIC_PREFLIGHT_FAILURE')
