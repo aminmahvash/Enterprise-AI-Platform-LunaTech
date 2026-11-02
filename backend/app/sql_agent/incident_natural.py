@@ -50,7 +50,7 @@ def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,quest
     validate_semantics(tree.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,'incident',limit)
     if request.limit==1 and request.order_column:
-        answer='آخرین تیکت منطبق، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
+        answer='آخرین تیکت منطبق در دامنهٔ مجاز، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
     elif request.sort_by:
         answer='تیکت‌های منطبق به ترتیب اولویت بالا، عادی و پایین؛ سپس تاریخ ایجاد و شناسه مرتب شده‌اند.'
     else:answer='فهرست محدود تیکت‌های منطبق با شرط‌های درخواست.'

@@ -69,7 +69,7 @@ class OwnerProviderFactory:
         from app.sql_agent.language_interpreter import SafeLanguageRequest,SYSTEM
         if not isinstance(request,SafeLanguageRequest):raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','قرارداد تفسیر تأیید نشده است.',403)
         doc=request.document();snapshot=request_snapshot
-        allowed=set(snapshot.chat_entities or snapshot.sources)-{'stringmap'}
+        allowed=(set(snapshot.chat_entities or snapshot.sources)|({'account'}&set(snapshot.sources)))-{'stringmap'}
         compatible=(set(doc['schema'])<=allowed and all(set(cols)<=set(snapshot.sources[k]['columns']) for k,cols in doc['schema'].items()))
         url=urlsplit(self.profile.get('base_url',''))
         if (url.scheme!='https' or url.hostname!='api.groq.com' or not compatible

@@ -105,6 +105,11 @@ def write_run_log(record: dict[str, Any], settings: Settings | None = None) -> N
             "session_id", "request_id", "status", "total_latency_ms", "llm_calls", "tokens")}
         safe["attempts"] = [{key: attempt.get(key) for key in ("ok", "rows", "latency_ms")}
                             for attempt in record.get("attempts", [])]
+        # Diagnostic tags only, never question/option/row/driver contents.
+        import re
+        for key in ('event','stage','code','reason','route','provider_status'):
+            value=record.get(key)
+            if isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',value):safe[key]=value
         line = json.dumps(safe, ensure_ascii=False, default=str)
         with _WRITE_LOCK:
             with path.open("a", encoding="utf-8") as fh:

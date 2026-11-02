@@ -25,6 +25,7 @@ export function sqlAgentFailed(meta) {
 
 export function settledStatus(meta, kind) {
   if (meta?.status === 'cancelled' || kind === 'cancelled') return STATUS.CANCELLED
+  if (['generation_failed','execution_failed','timeout','provider_wait_timeout'].includes(meta?.status)) return STATUS.ERROR
   if (meta?.source_type === 'general_chat' && meta.status === 'incomplete' && meta.finish_reason === 'length'
       && meta.intent === 'GENERAL' && meta.query_executed === false && meta.can_continue === true) return STATUS.INCOMPLETE
   return sqlAgentFailed(meta) ? STATUS.ERROR : STATUS.DONE

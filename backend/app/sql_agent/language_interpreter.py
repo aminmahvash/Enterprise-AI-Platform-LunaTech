@@ -23,6 +23,7 @@ WORDS={
     'relative':'نسبت براساس اساس مطابق حسب', 'group':'تفکیک گروه دسته',
     'note':'یادداشت یادداشتش نوت نوتش note', 'closed':'بسته', 'cancelled':'لغو لغوشده',
     'detail':'توضیح شرح جزئیات', 'summary':'خلاصه', 'current':'این همین',
+    'latest':'آخرین اخرین جدیدترین آخر',
     'first':'اولی اولیش اولین اول', 'second':'دومی دومیش دومین دوم', 'third':'سومی سومیش سومین سوم',
     'owner_role':'مالک مسئول', 'customer_role':'مشتری شرکت',
     'advice':'حلش جوابش جوابشو پاسخش پاسخشو',
@@ -69,7 +70,8 @@ def contract(question,snapshot,plan=None):
         if len(a)>len(b):a,b=b,a
         return any(a==b[:i]+b[i+1:] for i in range(len(b)))
     aliases={}
-    for key in snapshot.chat_entities or snapshot.sources:
+    allowed=tuple(dict.fromkeys((*tuple(snapshot.chat_entities or snapshot.sources),*(('account',) if 'account' in snapshot.sources else ()))))
+    for key in allowed:
         spec=snapshot.sources.get(key,{})
         for a in (key,*spec.get('semantic',{}).get('aliases_fa',())):aliases[normalize_text(a)]=key
     tokens=[];unknown=0
@@ -88,7 +90,7 @@ def contract(question,snapshot,plan=None):
         operation=sql.get('operation','') if sql.get('operation') in ('list','count') else '',
         has_list=bool(getattr(plan,'row_reference',None)),has_current=False,
         has_bound_scope=bool(sql and not sql.get('refinable')))
-    allowed=tuple(k for k in snapshot.chat_entities or snapshot.sources if k!='stringmap')
+    allowed=tuple(k for k in allowed if k!='stringmap')
     relevant=tuple(k for k in entities(question,snapshot) if k in allowed)
     if not relevant and context['entity']:relevant=(context['entity'],)
     schema={k:[c for c in (snapshot.sources[k].get('id_column'),'StateCode','PriorityCode','CreatedOn') if c in snapshot.sources[k]['columns']]

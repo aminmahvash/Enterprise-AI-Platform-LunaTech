@@ -146,6 +146,29 @@ test('only the current clarification offers bounded role choices', () => {
   assert.doesNotMatch(old,/aria-label="انتخاب نقش نام"/)
 })
 
+test('owner names survive SSE settlement and render as bounded escaped choices', async () => {
+  const {createPending,applyMeta,applyChunk,applyDone}=await import('../src/utils/messageState.js')
+  let message=createPending({question:'SYNTHETIC',requestId:'synthetic-run'})
+  const names=['SYNTHETIC_OWNER_ONE','<script>SYNTHETIC</script>','SYNTHETIC_OWNER_THREE','NOT_DISPLAYED']
+  message=applyMeta(message,{request_id:'synthetic-run',kind:'clarification',meta:{status:'clarify',reason:'owner_name_confirmation',name_options:names}})
+  message=applyChunk(message,'نام کامل مالک را انتخاب کنید')
+  message=applyDone(message,{request_id:'synthetic-run'})
+  const html=render('ChatPanel.jsx',{messages:[message],selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all'})
+  assert.match(html,/انتخاب نام کامل مالک/);assert.match(html,/SYNTHETIC_OWNER_ONE/)
+  assert.doesNotMatch(html,/<script>|NOT_DISPLAYED/)
+  assert.deepEqual(message.meta.name_options,names)
+})
+
+test('provider failures are not labelled as a question needing clarification', async () => {
+  const {settledStatus,STATUS}=await import('../src/utils/messageState.js')
+  assert.equal(settledStatus({source_type:'conversation_agent',status:'generation_failed'},'clarification'),STATUS.ERROR)
+  const html=render('ChatPanel.jsx',{messages:[{role:'assistant',status:'done',kind:'clarification',provider:'system',model:'context',
+    content:'دریافت طرح مدل ناموفق بود',meta:{status:'generation_failed',code:'MODEL_TIMEOUT',llm_calls:1,query_executed:false}}],
+    selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all'})
+  assert.doesNotMatch(html,/تفسیر درخواست با مدل؛ نیاز به روشن‌سازی/)
+  assert.match(html,/تفسیر درخواست با مدل ناموفق بود/)
+})
+
 test('owner model selector exposes configured choices and an honest local-service notice', () => {
   const html=render('OwnerModelPanel.jsx',{provider:'custom',model:'fixture-groq',
     choices:[{provider:'custom',id:'fixture-groq',available:true},{provider:'local',id:'fixture-local',available:false}],

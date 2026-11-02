@@ -348,8 +348,13 @@ export default function ChatPanel({
                         : m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed
                           ? m.meta?.interpretation_attempts
                             ? `خواندن SQL؛ تفسیر درخواست با مدل ${m.meta.interpreter_provider || ''} · ${m.meta.interpreter_model || ''} و اجرای پارامتری`
-                            : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
-                        : Number(m.meta?.llm_calls) > 0 && !m.meta?.query_executed && badge.type === 'system' ? 'تفسیر درخواست با مدل؛ نیاز به روشن‌سازی'
+                            : m.meta?.conversation_agent && Number(m.meta?.llm_calls)>0
+                              ? 'خواندن SQL؛ تفسیر مکالمه با مدل و اجرای ابزار پارامتری'
+                              : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
+                        : Number(m.meta?.llm_calls) > 0 && !m.meta?.query_executed && badge.type === 'system'
+                          ? m.meta?.status === 'generation_failed' ? 'تفسیر درخواست با مدل ناموفق بود'
+                            : m.meta?.status === 'unsupported' ? 'تفسیر درخواست با مدل؛ درخواست پشتیبانی نمی‌شود'
+                              : 'تفسیر درخواست با مدل؛ نیاز به روشن‌سازی'
                         : m.meta?.source_type === 'sql_agent' && m.meta?.query_executed ? `خواندن داده CRM با SQL مدل · ${badge.text}` : badge.text}
                     </span>
                   )}

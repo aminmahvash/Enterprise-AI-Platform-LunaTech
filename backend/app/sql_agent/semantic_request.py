@@ -104,7 +104,9 @@ def parse_request(question, snapshot):
                 return SemanticRequest(entity=key,issue='entity_unsupported',message=spec['message_fa'])
         return SemanticRequest()
     key = targets[0]
-    if snapshot.chat_entities and key not in snapshot.chat_entities:
+    account_list=(key=='account' and len(targets)==1 and not is_count_request(q) and
+                  any(contains(q,w) for w in ('فهرست','لیست','نمایش','نشان')))
+    if snapshot.chat_entities and key not in snapshot.chat_entities and not account_list:
         return SemanticRequest(key,issue='entity_unsupported',message='این موجودیت در کاتالوگ این دور فقط برای پیش‌نویس یا وابستگی تیکت است؛ خواندن مستقل آن فعال نیست.')
     spec = snapshot.sources[key]
     semantic = spec.get('semantic', {})

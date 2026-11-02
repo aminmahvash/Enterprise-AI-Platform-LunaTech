@@ -1088,6 +1088,37 @@ def _pending_is_live(pending: dict | None, turn_version: int) -> bool:
     return 0 <= age <= SessionStore.PENDING_TTL_TURNS
 
 
+def _semantic_continuation(question,pending,snapshot,turn_version):
+    """Complete the existing server-bound request before model admission."""
+    from app.sql_agent.semantic_request import norm,entities
+    if (not pending or not _pending_is_live(pending,turn_version) or
+            pending.get('catalog_version')!=snapshot.catalog_version or
+            pending.get('semantic_version',snapshot.semantic_version)!=snapshot.semantic_version):return None
+    reply=norm(question).strip(' ؟?');slot=pending.get('slot');name=pending.get('name','')
+    if slot=='priority_confirmation' and reply in ('بله','آره','اره','بلی'):
+        from app.services.conversation_flow import QUOTED
+        parts=re.split(QUOTED,pending['question'])
+        for i in range(0,len(parts),2):parts[i]=re.sub(r'(?<!\w)مهم(?!\w)','با اولویت بالا',parts[i])
+        return ''.join(parts)
+    if slot=='role' and reply in ('مالک','مشتری','مسئول','نام رکورد'):
+        role='شرکت' if reply=='مشتری' else 'با نام' if reply=='نام رکورد' else reply
+        return pending['question'].replace(name,role+' «'+name+'»',1) if name and pending['question'].count(name)==1 else None
+    if slot=='dimension' and reply in ('statecode','statuscode','prioritycode','وضعیت کلی','دلیل وضعیت','جزئیات وضعیت'):
+        dimension={'وضعیت کلی':'StateCode','دلیل وضعیت':'StatusCode','جزئیات وضعیت':'StatusCode'}.get(reply,reply)
+        return re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+dimension,pending['question'])
+    if slot=='status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):return pending['question']+'؛ '+reply
+    if slot=='owner_name' and question.strip() in pending.get('names',()):
+        return pending['question'].replace(name,question.strip(),1) if name and pending['question'].count(name)==1 else None
+    from app.services.current_message_intent import current_message_route
+    from app.sql_agent.semantic_request import is_count_request
+    if (slot in ('owner_correction','owner_name') and re.fullmatch(r'[\w\u200c]+(?:\s+[\w\u200c]+){1,3}',question.strip())
+            and current_message_route(question)=='DATA' and not is_count_request(question)
+            and not re.search(r'(?<!\w)(?:فهرست|لیست|مرتب|نشان|نمایش|لغو|موضوع)(?!\w)',reply)
+            and not entities(question,snapshot)):
+        return pending['question'].replace(name,question.strip(),1) if name and pending['question'].count(name)==1 else None
+    return None
+
+
 def _active_comparison(ctx: dict, turn_version: int) -> dict | None:
     """The live two-customer comparison, or None (absent/expired/malformed).
 
@@ -3405,7 +3436,10 @@ class ChatService:
                     snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=grant)
                     if blocked is not None:return blocked
                     try:
-                        request=prepare(question,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
+                        context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                        continued=_semantic_continuation(question,context.get('semantic_pending') or {},snapshot,turn_version)
+                        if continued:plan=replace(plan,question=continued,route='DATA')
+                        request=prepare(plan.question,snapshot,plan,context)
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
                         approved=admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event)
                         if isinstance(approved,dict):
@@ -3465,6 +3499,12 @@ class ChatService:
         event(rid,'dispatch_outcome',route=result.meta.get('route'),reason=result.meta.get('reason'),
               response_source=result.meta.get('response_source'),llm_calls=counts['llm_calls'],
               data_reads=counts['data_reads'],reference_entity=result.meta.get('reference_entity'))
+        if getattr(self,'_owner_snapshot_loader',None) is not None:
+            from app.sql_agent.log import write_run_log
+            write_run_log(dict(request_id=rid,status=result.meta.get('status'),event='owner_dispatch',stage='owner_dispatch',
+                code=result.meta.get('code'),reason=result.meta.get('reason'),route=result.meta.get('route'),
+                provider_status='failed' if agent_failure is not None else 'response_validated' if coordinated else 'not_called',
+                llm_calls=counts['llm_calls'],attempts=[]),self._settings)
         return result
 
     @staticmethod
@@ -3623,7 +3663,10 @@ class ChatService:
                 QuestionRoute.LEAD_COUNT_SQL,
                 QuestionRoute.LEAD_LIST_SQL,
             )
-            if (declared and declared[0]!='incident'
+            from app.sql_agent.owner_scope import catalog_request
+            account_contract=catalog_request(question,snapshot) if declared and declared[0]=='account' else None
+            account_list=bool(account_contract and account_contract['entity']=='account' and account_contract['operation']=='list')
+            if (declared and declared[0]!='incident' and not account_list
                     and declared[0] not in (snapshot.chat_entities or tuple(snapshot.sources))
                     and decision.route not in _allowed_sales_routes):
                 label=semantic_store.base.sources[declared[0]].get('semantic',{}).get('label_fa') or declared[0]
@@ -3651,33 +3694,7 @@ class ChatService:
             return self._defer_policy_history(ChatResult(answer='لطفاً سؤال کامل و نام موردنظر را بنویسید؛ سؤال نام‌داری برای ادامه در این گفتگو ندارم.',
                 kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                 meta={'status':'clarify','reason':'role_without_question','query_executed':False,'llm_calls':0,'data_reads':0,'request_id':rid}))
-        continuation = None
-        if snapshot is not None and pending.get('catalog_version') == snapshot.catalog_version:
-            if pending.get('slot')=='priority_confirmation' and reply in ('بله','آره','اره','بلی'):
-                from app.services.conversation_flow import QUOTED
-                parts=re.split(QUOTED,pending['question'])
-                for i in range(0,len(parts),2):parts[i]=re.sub(r'(?<!\w)مهم(?!\w)','با اولویت بالا',parts[i])
-                continuation=''.join(parts)
-            if pending.get('slot') == 'role' and reply in ('مالک','مشتری','مسئول','نام رکورد'):
-                name=pending.get('name','')
-                if name and pending['question'].count(name)==1:
-                    role='شرکت' if reply=='مشتری' else 'با نام' if reply=='نام رکورد' else reply
-                    continuation=pending['question'].replace(name,role+' «'+name+'»',1)
-            elif pending.get('slot') == 'dimension' and reply in ('statecode','statuscode','prioritycode','وضعیت کلی','دلیل وضعیت','جزئیات وضعیت'):
-                dimension={'وضعیت کلی':'StateCode','دلیل وضعیت':'StatusCode','جزئیات وضعیت':'StatusCode'}.get(reply,reply)
-                continuation = re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+dimension,pending['question'])
-            elif pending.get('slot') == 'status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):
-                continuation = pending['question']+'؛ '+reply
-            elif pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()):
-                name=pending.get('name','')
-                if name and pending['question'].count(name)==1:
-                    continuation=pending['question'].replace(name,question.strip(),1)
-            elif (pending.get('slot')=='owner_correction' and general_route=='DATA'
-                    and re.fullmatch(r'[\w\u200c]+(?:\s+[\w\u200c]+){1,3}',question.strip())
-                    and not entities(question,snapshot)):
-                name=pending.get('name','')
-                if name and pending['question'].count(name)==1:
-                    continuation=pending['question'].replace(name,question.strip(),1)
+        continuation=_semantic_continuation(question,pending,snapshot,turn_version) if snapshot is not None else None
         if continuation:
             question = continuation
             context_before.pop('semantic_pending',None)

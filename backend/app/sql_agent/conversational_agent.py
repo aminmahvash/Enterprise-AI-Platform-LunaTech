@@ -16,6 +16,8 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'sort is none, created or priority; reference is none, current or row:N for a 1-based ordinal; '
     'mode is detail, summary, advice or note; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
     'The proposed_tool is only a hint, not a decision to echo: repair a mistaken local interpretation using semantic tokens. '
+    'A local_contract marks a complete server-validated grammar, not an omitted unknown condition. '
+    'Use that existing read/clarification tool; never replace its literal, limit, filters or pending request. '
     'For a list follow-up keep the previous entity, filters and limit unless explicitly changed. '
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
     'A priority plus relative/list/sort token means ordering, not an implicit high-priority filter. '
@@ -43,8 +45,10 @@ class SafeTurnRequest:
         request=SafeLanguageRequest(json.dumps(doc['request'])).document()
         state=doc['state']
         flags={'has_current','has_pending','has_list','has_scope'}
-        if (set(state)-{'scope','server_value_role'}!=flags or any(type(state[k]) is not bool for k in flags) or
+        if (set(state)-{'scope','server_value_role','local_contract'}!=flags or any(type(state[k]) is not bool for k in flags) or
                 'server_value_role' in state and state['server_value_role']!='account_customer_name'):
+            raise ValueError('AGENT_CONTRACT')
+        if 'local_contract' in state and state['local_contract'] not in ('catalog_read','named_read','clarification'):
             raise ValueError('AGENT_CONTRACT')
         if 'scope' in state:
             scope=state['scope']
@@ -85,6 +89,16 @@ def prepare(question,snapshot,plan,context):
     from app.services.question_router import QuestionRouter
     if QuestionRouter._match_incident_company(question) is not None:
         safe_state['server_value_role']='account_customer_name'
+        safe_state['local_contract']='named_read'
+    else:
+        from app.sql_agent.local_role_read import incident_role
+        from app.sql_agent.owner_scope import catalog_request
+        from app.sql_agent.semantic_request import parse_request
+        if incident_role(question) is not None:safe_state['local_contract']='named_read'
+        elif catalog_request(question,snapshot) is not None:safe_state['local_contract']='catalog_read'
+        elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
+                not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
+            safe_state['local_contract']='clarification'
     value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=safe_state),ensure_ascii=True))
     value.document();return value
 
@@ -164,6 +178,11 @@ def resolve(proposal,request,snapshot,plan,context):
     from app.sql_agent.language_interpreter import canonical
     from app.providers.base import ModelServiceError
     doc=request.document()['request'];kinds={t['kind'] for t in doc['tokens']}
+    # Model output is never an access grant. A complete existing local
+    # contract remains authoritative about its original conditions. Invalid
+    # provider output still fails in admit before any tool is invoked.
+    if request.document()['state'].get('local_contract'):
+        return plan
     if proposal['route']=='CLARIFY':return replace(plan,route='CLARIFY',answer='منبع، مرجع یا نقش شرط‌های سؤال روشن نیست؛ لطفاً آن را مشخص کنید.',reason='agent_clarification')
     state=(context or {}).get('dialogue_v1') or {};ref=proposal['reference']
     if ref is not None:

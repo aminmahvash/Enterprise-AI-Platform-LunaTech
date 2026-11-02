@@ -85,8 +85,9 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
               'response_source':'prepared_sql', 'request_id':rid}), scope
 
 def sales_read(request, snapshot, settings, executor, rid, cancel_event=None):
-    if request.entity not in ('opportunity', 'lead') or request.issue or request.grouping:
+    if request.entity not in ('opportunity', 'lead','account') or request.issue or request.grouping:
         return None
+    if request.entity=='account' and request.operation!='list':return None
     if request.operation not in ('count','list') or any(p.operator not in ('in','=') for p in request.predicates):
         return None
     from sqlglot import parse_one, exp
@@ -110,7 +111,8 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None):
     validate_semantics(proof.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,request.entity,1 if count else limit)
     if count and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
-    return dict(answer='تعداد رکوردهای منطبق: '+str(rows[0]['total_count']) if count else 'فهرست محدود رکوردهای منطبق.',
+    return dict(answer='تعداد رکوردهای منطبق: '+str(rows[0]['total_count']) if count else
+                ('فهرست مشتریان حقوقی در دامنهٔ مجاز؛ حداکثر '+str(limit)+' رکورد.' if request.entity=='account' else 'فهرست محدود رکوردهای منطبق.'),
         kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
         meta={**meta,'status':'done','entity':request.entity,'answer_type':request.operation,

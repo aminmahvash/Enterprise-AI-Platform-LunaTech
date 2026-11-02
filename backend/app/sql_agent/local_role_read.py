@@ -38,16 +38,18 @@ def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
         ' WHERE [OwnerIdName] IN ('+','.join('?' for _ in names)+') AND [OwnerId] IS NOT NULL ORDER BY [OwnerId]',names,'incident',2)
     # A surname/honorific is not an identity. Offer bounded existing full
     # names for explicit confirmation, never silently pick one or count all.
-    users=snapshot.sources.get('systemuser',{})
-    if not owners and (stripped!=name or len(name.split())==1) and {'SystemUserId','FullName'}<=set(users.get('columns',())):
-        _,user_source,_=service._mapping('systemuser')
+    if not owners and (stripped!=name or len(name.split())==1):
         escaped=''.join('\\'+c if c in '\\%_[' else c for c in stripped)
-        candidates,_=service._execute('SELECT TOP 3 [FullName] FROM '+user_source+
-            " WHERE [FullName] = ? OR [FullName] LIKE ? ESCAPE '\\' ORDER BY [FullName], [SystemUserId]",
-            [stripped,'% '+escaped],'systemuser',min(3,settings.sql_agent_max_rows))
-        names=list(dict.fromkeys(r['FullName'] for r in candidates if isinstance(r.get('FullName'),str) and r['FullName']))
+        # Resolve only owners actually recorded on accessible tickets. OwnerId
+        # is polymorphic; do not assume every owner is a SystemUser or JOIN a
+        # team source that is outside this runtime's approved catalog.
+        candidates,_=service._execute('SELECT DISTINCT TOP 3 [OwnerIdName] FROM '+source+
+            " WHERE [OwnerId] IS NOT NULL AND ([OwnerIdName] = ? OR [OwnerIdName] LIKE ? ESCAPE '\\') ORDER BY [OwnerIdName]",
+            [stripped,'% '+escaped],'incident',min(3,settings.sql_agent_max_rows))
+        names=list(dict.fromkeys(r['OwnerIdName'] for r in candidates if isinstance(r.get('OwnerIdName'),str) and r['OwnerIdName']))
         if names:
-            return dict(answer='نام کامل مالک را از گزینه‌های محدود انتخاب کنید؛ شمارش اصلی هنوز اجرا نشده است.',
+            return dict(answer='نام کامل مالک را از گزینه‌های محدود انتخاب کنید؛ شمارش اصلی هنوز اجرا نشده است.\n'+
+                '\n'.join(str(i+1)+'. '+value for i,value in enumerate(names)),
                 kind='clarification',sources=[],provider='system',model='',meta={**details,'status':'clarify',
                 'reason':'owner_name_confirmation','name_options':names,'llm_calls':0,'data_reads':2,'sql_agent_invoked':False})
     if len(owners)!=1:
