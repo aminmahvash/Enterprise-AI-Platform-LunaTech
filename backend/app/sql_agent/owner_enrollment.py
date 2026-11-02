@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
-from app.sql_agent.sql_budget import BudgetStore, SqlBudget, SqlBudgetDenied
+from app.sql_agent.sql_budget import BudgetStore, SqlBudget, SqlBudgetDenied, ENROLLMENT_LIMITS, approved_limits
 
 BASELINE = Path(__file__).with_name('owner_scope_baseline.v1.json')
 CONTRACTS = ('incident_customer_account','standalone_annotation')
@@ -22,6 +22,13 @@ CONTRACTS = ('incident_customer_account','standalone_annotation')
 
 def digest(value):
     return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def review_budget_limits(document):
+    value = document.get('limits') if isinstance(document, dict) else None
+    if not isinstance(value, dict):
+        raise SqlBudgetDenied('SQL_BUDGET_POLICY_UNSUPPORTED')
+    return approved_limits({key: value.get(key) for key in ('automatic', 'owner', 'total')})
 
 
 def read_private_acl(path):
@@ -168,7 +175,7 @@ def review_document(settings=None):
                  for key,spec in effective.sources.items()},relationships=plain(effective.relationships),
         chat_entities=list(effective.chat_entities),pending=plain(effective.pending_entities),
         provider=dict(host='api.groq.com',model=profile['model'],policy='existing_minimal_payload_no_crm'),
-        limits=dict(total=60,automatic=50,owner=10,statement_seconds=15,maximum_hours=4))
+        limits=dict(ENROLLMENT_LIMITS,statement_seconds=15,maximum_hours=4))
     return document,pins,settings
 
 
@@ -199,6 +206,7 @@ def enroll(until, review_path, confirmation, *, keep_client=False):
         raise PermissionError('EXPLICIT_OWNER_CONFIRMATION_REQUIRED')
     current,pins,settings=review_document()
     if current!=supplied['review']:raise PermissionError('ENROLLMENT_REVIEW_CHANGED')
+    limits=review_budget_limits(current)
     now=datetime.now(timezone.utc)
     end=datetime.fromisoformat(until.replace('Z','+00:00')) if until else now+timedelta(hours=4)
     if end.tzinfo is None or not now<end<=now+timedelta(hours=4):
@@ -225,7 +233,7 @@ def enroll(until, review_path, confirmation, *, keep_client=False):
             pending.write(intent)
         state_path=folder/('sql-budget-'+intent['enrollment_id']+'.bin')
         budget=SqlBudget(BudgetStore(state_path),intent['enrollment_id'],current['scope_hash'],
-            scope_check=lambda:(private_acl(folder),authorization_fingerprint())[1])
+            scope_check=lambda:(private_acl(folder),authorization_fingerprint())[1],limits=limits)
         budget.initialize(now,end,create=fresh)
         phase=budget.inspect()['phase']
         if phase not in ('preflight','automatic'):raise PermissionError('ENROLLMENT_PHASE_INVALID')
@@ -264,7 +272,8 @@ def registered_budget(config):
     identifier=config.get('enrollment_id','')
     if config.get('schema_version')!=2 or not re.fullmatch('[0-9a-f]{32}',identifier):
         raise PermissionError('EXPLICIT_ENROLLMENT_REQUIRED')
-    budget=SqlBudget(BudgetStore(config_path().parent/('sql-budget-'+identifier+'.bin')),identifier,config['scope_hash'])
+    budget=SqlBudget(BudgetStore(config_path().parent/('sql-budget-'+identifier+'.bin')),identifier,config['scope_hash'],
+                     limits=review_budget_limits(config.get('scope')))
     bind_registered_budget(budget,config);budget.inspect()
     return budget
 

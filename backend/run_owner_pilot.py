@@ -22,7 +22,7 @@ ENROLLMENT_PHASE_INVALID ENROLLMENT_SCOPE_CHANGED_DURING_PREFLIGHT WRONG_LAUNCHE
 LOCAL_OWNER_SETUP_REQUIRED EXISTING_CONNECTION_OR_PROVIDER_CHANGED EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED
 PRIVATE_CONFIG_ACL_UNAVAILABLE PRIVATE_CONFIG_ACL_NOT_PROTECTED PRIVATE_CONFIG_ACL_TOO_BROAD
 PRIVATE_CONFIG_ACL_FORM_UNSUPPORTED PRIVATE_CONFIG_ACL_FAILED WINDOWS_OWNER_REQUIRED
-APPROVED_CONNECTION_OR_SCOPE_CHANGED SQL_BUDGET_UNAVAILABLE SQL_BUDGET_INVALID_OR_SCOPE_CHANGED
+APPROVED_CONNECTION_OR_SCOPE_CHANGED SQL_BUDGET_UNAVAILABLE SQL_BUDGET_INVALID_OR_SCOPE_CHANGED SQL_BUDGET_POLICY_UNSUPPORTED
 AUTHORIZATION_EXPIRED SQL_BUDGET_EXHAUSTED LOOPBACK_PORT_REQUIRED ONE_ENROLLMENT_ACTION_REQUIRED
 EXISTING_FRONTEND_DEPENDENCIES_REQUIRED FRONTEND_BUILD_FAILED EXPLICIT_AUTHORIZATION_END_REQUIRED
 REVIEWED_SEMANTIC_CATALOG_REQUIRED REVIEWED_SEMANTIC_CATALOG_INVALID RECOMMENDED_PROFILE_CHANGED
@@ -99,13 +99,17 @@ def main():
         if args.enroll_review:
             import json
             value=json.loads(Path(args.enroll_review).read_text(encoding='utf-8'))
-            print('Review the exact account, database, columns, relationships, policy and 50+10 quota in the review file.',flush=True)
+            limits=value.get('review',{}).get('limits',{})
+            quota=(str(limits['automatic'])+'+'+str(limits['owner'])
+                if all(type(limits.get(k)) is int for k in ('automatic','owner')) else 'review-defined')
+            print('Review the exact account, database, columns, relationships, policy and '+quota+' quota in the review file.',flush=True)
             print('To authorize its budgeted preflight and up to four hours, type: '+confirmation_for(value['review_hash']),flush=True)
             confirmation=input('تأیید مالک> ').strip()
             _,preflight_client=setup_config(args.authorize_until,review=args.enroll_review,
                 confirmation=confirmation,keep_client=True)
         else:
-            print('Automatic SQL will stop. To hand the remaining ten owner attempts to this running enrollment, type: OWNER RESERVE '+load_config()['review_hash'],flush=True)
+            config=load_config()
+            print('Automatic SQL will stop. To hand the reviewed owner reserve to this running enrollment, type: OWNER RESERVE '+config['review_hash'],flush=True)
             claim_owner_reserve(input().strip())
             print('Owner reserve claimed; the existing deadline and counter are unchanged.',flush=True)
             return

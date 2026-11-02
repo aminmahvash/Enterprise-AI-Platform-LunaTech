@@ -103,7 +103,7 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
                 state=self.budget.inspect()
                 result.update(sql_attempts=state['attempts'],sql_failed=len(state['failed_ids']),
                     sql_automatic=state['automatic'],sql_owner=state['owner'],sql_total=state['automatic']+state['owner'],
-                    owner_reserve_remaining=10-state['owner'],sql_budget_phase=state['phase'])
+                    owner_reserve_remaining=state['limits']['owner']-state['owner'],sql_budget_phase=state['phase'])
             except PermissionError:result['sql_budget_status']='closed'
         return result
 

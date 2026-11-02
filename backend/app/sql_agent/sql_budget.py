@@ -14,6 +14,10 @@ import secrets
 import threading
 
 CATEGORIES = ('preflight', 'metadata', 'lookup', 'product', 'reference')
+# Legacy enrollments retain their exact issued ceiling. Only a fresh reviewed
+# enrollment may select the owner-approved acceptance policy.
+LEGACY_LIMITS = dict(automatic=50, owner=10, total=60)
+ENROLLMENT_LIMITS = dict(automatic=150, owner=50, total=200)
 _CATEGORY = ContextVar('owner_sql_category', default='product')
 _LOCKS = {}
 _LOCKS_GATE = threading.Lock()
@@ -21,6 +25,14 @@ _LOCKS_GATE = threading.Lock()
 
 class SqlBudgetDenied(PermissionError):
     pass
+
+
+def approved_limits(value):
+    if (not isinstance(value, dict) or set(value) != {'automatic', 'owner', 'total'}
+            or any(type(n) is not int for n in value.values())
+            or value not in (LEGACY_LIMITS, ENROLLMENT_LIMITS)):
+        raise SqlBudgetDenied('SQL_BUDGET_POLICY_UNSUPPORTED')
+    return dict(value)
 
 
 @contextmanager
@@ -90,10 +102,11 @@ class BudgetStore:
 
 
 class SqlBudget:
-    def __init__(self, store, enrollment_id, scope_hash, *, clock=None, scope_check=None):
+    def __init__(self, store, enrollment_id, scope_hash, *, clock=None, scope_check=None, limits=None):
         self.store, self.enrollment_id, self.scope_hash = store, enrollment_id, scope_hash
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.scope_check = scope_check or (lambda: scope_hash)
+        self.limits = approved_limits(LEGACY_LIMITS if limits is None else limits)
 
     def initialize(self, start, end, *, create=False):
         if start.tzinfo is None or end.tzinfo is None or not start < end or (end-start).total_seconds() > 14400:
@@ -105,7 +118,7 @@ class SqlBudget:
             if not create:raise SqlBudgetDenied('SQL_BUDGET_UNAVAILABLE')
             self.store.write(dict(version=1, enrollment_id=self.enrollment_id, scope_hash=self.scope_hash,
                 start=start.isoformat(), end=end.isoformat(), phase='preflight',
-                limits=dict(automatic=50, owner=10, total=60), automatic=0, owner=0,
+                limits=dict(self.limits), automatic=0, owner=0,
                 attempts={key:0 for key in CATEGORIES}, failed_ids=[]))
 
     def _checked(self, state):
@@ -114,7 +127,7 @@ class SqlBudget:
                              'automatic','owner','attempts','failed_ids'} or state['version'] != 1 or
                     state['enrollment_id'] != self.enrollment_id or state['scope_hash'] != self.scope_hash or
                     self.scope_check() != self.scope_hash or
-                    state['limits'] != dict(automatic=50, owner=10, total=60) or
+                    state['limits'] != self.limits or
                     state['phase'] not in ('preflight','automatic','owner') or
                     set(state['attempts']) != set(CATEGORIES)):
                 raise ValueError()
@@ -123,8 +136,8 @@ class SqlBudget:
                 raise ValueError()
             counts = [state['automatic'],state['owner'],*state['attempts'].values()]
             total = state['automatic'] + state['owner']
-            if (any(type(n) is not int or n < 0 for n in counts) or state['automatic'] > 50 or
-                    state['owner'] > 10 or total > 60 or sum(state['attempts'].values()) != total or
+            if (any(type(n) is not int or n < 0 for n in counts) or state['automatic'] > self.limits['automatic'] or
+                    state['owner'] > self.limits['owner'] or total > self.limits['total'] or sum(state['attempts'].values()) != total or
                     not isinstance(state['failed_ids'],list) or len(set(state['failed_ids'])) != len(state['failed_ids']) or
                     any(type(n) is not int or not 1 <= n <= total for n in state['failed_ids'])):
                 raise ValueError()
@@ -170,7 +183,7 @@ class SqlBudget:
                 charged = phase if actor == 'runtime' else actor
                 if charged != phase:
                     raise SqlBudgetDenied('SQL_BUDGET_ACTOR_BLOCKED')
-            if state[charged] >= state['limits'][charged] or state['automatic'] + state['owner'] >= 60:
+            if state[charged] >= state['limits'][charged] or state['automatic'] + state['owner'] >= state['limits']['total']:
                 raise SqlBudgetDenied('SQL_BUDGET_EXHAUSTED')
             state[charged] += 1; state['attempts'][category] += 1
             ticket = state['automatic'] + state['owner']

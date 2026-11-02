@@ -163,7 +163,8 @@ class Enrollment(unittest.TestCase):
         self.owner=self.root/'owner.synthetic.json';self.review=self.root/'review.json'
         self.previous=dict(authorized_until=(datetime.now(timezone.utc)-timedelta(hours=1)).isoformat())
         self.owner.write_text(json.dumps(self.previous))
-        self.document=dict(scope_hash='scope',raw_catalog_hash='raw',sources={})
+        self.document=dict(scope_hash='scope',raw_catalog_hash='raw',sources={},
+            limits=dict(automatic=50,owner=10,total=60,statement_seconds=15,maximum_hours=4))
         self.review.write_text(json.dumps(dict(review=self.document,review_hash=owner_enrollment.digest(self.document))))
         self.settings=Settings(_env_file=None,sql_driver='synthetic-driver',sql_agent_readonly_dsn='SYNTHETIC_NOT_A_DSN')
         class SyntheticStore(BudgetStore):
