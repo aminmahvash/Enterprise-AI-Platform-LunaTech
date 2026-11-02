@@ -220,6 +220,68 @@ def load_catalog() -> dict[str, Any]:
     return _parse_catalog(contents)
 
 
+# Requested coverage is inventory, never an execution allowlist.
+MVP_TARGETS = dict(incident='Incident', opportunity='OpportunityBase', lead='LeadBase',
+    account='Account', contact='Contact', annotation='AnnotationBase', activitypointer='ActivityPointerBase',
+    systemuser='SystemUser', stringmap='StringMapBase', quote='QuoteBase', quotedetail='QuoteDetailBase',
+    salesorder='SalesOrderBase', salesorderdetail='SalesOrderDetailBase', invoice='InvoiceBase',
+    invoicedetail='InvoiceDetailBase', opportunityproduct='OpportunityProductBase', product='ProductBase',
+    transactioncurrency='TransactionCurrencyBase')
+
+
+def catalog_coverage(snapshot=None):
+    """Read stored SQL/application evidence through the existing catalog.
+
+    No probes, access activation, guessed bindings or inferred JOINs. Retain
+    all metadata layers/options so an ambiguous label cannot become a code.
+    Runtime authorization is reported separately from metadata visibility.
+    """
+    from app.sql_agent.semantic_catalog import plain
+    base=load_catalog();items=[]
+    for key,physical in MVP_TARGETS.items():
+        stored=base.get('metadata_only_entities',{}).get(key,{})
+        active=base['tables'].get(key,{})
+        variant=stored.get('variants',{}).get('dbo.'+physical,{})
+        matched=bool(variant and variant.get('schema')=='dbo' and variant.get('physical_name')==physical)
+        if matched:
+            columns={c['column_name']:dict(c) for c in variant.get('columns',[])}
+            kind=variant.get('sql_object_kind');primary=variant.get('primary_key',{})
+        elif active.get('physical_name')==physical and active.get('metadata_status')=='verified_visible_metadata':
+            columns=dict(active.get('column_metadata',{}));kind=active.get('sql_object_kind')
+            primary=active.get('primary_key',{})
+            matched=True
+        else:columns={};kind=None;primary={}
+        runtime=snapshot.sources.get(key) if snapshot is not None else None
+        access='not_currently_verified'
+        if runtime and snapshot.access_grant:
+            try:require_pilot_data_access(snapshot);access='request_grant_bound'
+            except SqlAccessDenied:access='expired_or_scope_mismatch'
+        logical_keys={a.get('PhysicalName') for a in stored.get('attributes',[]) if a.get('IsPKAttribute') is True}
+        logical_keys={name for name in logical_keys if name in columns}
+        items.append(dict(logical_name=key,label_fa=stored.get('description_fa') or active.get('semantic',{}).get('label_fa') or key,
+            source=dict(schema='dbo',physical_name=physical,object_kind=kind) if matched else None,
+            schema_status='observed_stored_metadata' if matched else 'unconfirmed',
+            evidence=dict(source='schema_catalog.json',checked_at=stored.get('checked_at') or active.get('metadata_verified_at'),
+                          current_live_check=False),
+            columns=columns,primary_key=primary,logical_keys=sorted(logical_keys),attributes=stored.get('attributes',[]),
+            options=stored.get('options',[]),relationships=[dict(r,cardinality='unconfirmed',
+                evidence='stored_Dynamics_relationship_metadata',execution_status='metadata_only')
+                for r in stored.get('relationships',[])],
+            relationship_conditions=stored.get('relationship_conditions',[]),
+            executable_relationships=[plain(r) for r in snapshot.relationships if r.get('pilot_enabled') and
+                key in (r['from'],r['to'])] if snapshot is not None else [],
+            catalog_status='runtime_selected' if runtime else 'disabled_pending_access_or_scope',
+            runtime_connected=runtime is not None,approved_columns=list(runtime['columns']) if runtime else [],
+            access_status=access,
+            record_acl='SQL_grant_scope_only_not_general_Dynamics_record_ACL',model_record_columns=[],
+            semantics=dict(total='all_accessible_records_in_approved_scope',count_key=active.get('id_column'),
+                time_basis='unknown_unless_explicitly_catalogued',financial='pending_owner_definition',
+                currency='unknown',nulls='retain_missing_relationships',
+                joins='only_approved_edges; deduplicate_document_counts_before_one_to_many_joins',
+                custom_business_meanings='pending_owner_definition')))
+    return dict(items=items,total=len(items),data_probed=False)
+
+
 @lru_cache(maxsize=4)
 def _parse_catalog(contents: str) -> dict[str, Any]:
     try:
@@ -246,6 +308,18 @@ def _parse_catalog(contents: str) -> dict[str, Any]:
                                not isinstance(spec["column_metadata"][c].get("data_type"), str) or
                                not spec["column_metadata"][c]["data_type"] for c in cols)):
                     raise ValueError()
+        # Complete disabled inventory from the already stored, exact SQL
+        # variant. This does not move it into tables or approve any columns.
+        for key,pending in base.get('pending_entities',{}).items():
+            variants=base.get('metadata_only_entities',{}).get(key,{}).get('variants',{})
+            matches=[v for v in variants.values() if v.get('physical_name')==pending.get('physical_name')]
+            if pending.get('enabled') is False and len(matches)==1:
+                variant=matches[0]
+                pending.update(schema=variant['schema'],sql_object_kind=variant['sql_object_kind'],
+                    columns=[c['column_name'] for c in variant['columns']],
+                    column_metadata={c['column_name']:dict(c) for c in variant['columns']},
+                    primary_key=variant.get('primary_key',{}),
+                    metadata_status='observed_stored_metadata_not_data_access')
         return base
     except (ValueError, TypeError, KeyError, AttributeError):
         raise CatalogConfigError("ساختار یا metadata کاتالوگ SQL نامعتبر است.") from None

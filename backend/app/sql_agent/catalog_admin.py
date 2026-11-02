@@ -41,6 +41,10 @@ def install(app,container):
         return guarded(lambda:store().discover(offset,limit))
     @local.get('/state')
     def state(current=Depends(admin)):return guarded(lambda:store().current())
+    @local.get('/coverage')
+    def coverage(current=Depends(admin)):
+        from app.sql_agent.catalog import catalog_coverage
+        return guarded(lambda:catalog_coverage(store().apply(store().base)))
     def application_reader(current):
         reader=getattr(container,'catalog_application_reader',None)
         if reader is None:raise CatalogConfigError('اتصال رسمی metadata با هویت و مهلت مجاز تنظیم نشده است؛ اتصال SQL جای آن نیست.')

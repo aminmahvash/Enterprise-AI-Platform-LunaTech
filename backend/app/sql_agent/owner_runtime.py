@@ -30,6 +30,7 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
         self.budget,self.actor=budget,actor
         self._connection_lock=Lock()
         self._cached_connection=None
+        self._approved_dsn_fingerprint=hashlib.sha256(settings.sql_agent_readonly_dsn.encode()).hexdigest()
 
     def _prepare_execution_connection(self, connection):
         from app.sql_agent.sql_budget import BudgetConnection,SqlBudgetDenied
@@ -38,6 +39,8 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
 
     def _authorized(self):
         if self._clock()>=self._expires_at:raise PermissionError('AUTHORIZATION_EXPIRED')
+        if hashlib.sha256(self._settings.sql_agent_readonly_dsn.encode()).hexdigest()!=self._approved_dsn_fingerprint:
+            raise PermissionError('APPROVED_CONNECTION_CHANGED')
 
     def _connect(self):
         self._authorized()

@@ -93,7 +93,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     public = {'/api/local-owner/status','/api/local-owner/bootstrap','/api/local-owner/ready'}
     get_routes = {'/api/local-pilot','/api/files','/api/chat/models','/api/llm/connection/profiles'}
     post_routes = {'/api/chat','/api/chat/stream','/api/local-owner/logout'}
-    get_routes.update({'/api/catalog/entities','/api/catalog/state','/api/catalog/metadata/entities'})
+    get_routes.update({'/api/catalog/entities','/api/catalog/state','/api/catalog/coverage','/api/catalog/metadata/entities'})
     post_routes.update({'/api/catalog/check-data','/api/catalog/extract','/api/catalog/review','/api/catalog/publish',
         '/api/catalog/metadata/extract','/api/catalog/metadata/semantics'})
 

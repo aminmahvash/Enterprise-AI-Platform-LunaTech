@@ -108,11 +108,38 @@ def restricted_snapshot():
 
 
 def authorization_fingerprint():
-    from app.sql_agent.owner_runtime import scope_fingerprint,config_path
+    from app.sql_agent.owner_runtime import config_path
+    from app.sql_agent.semantic_catalog import validate,plain
     semantic=config_path().parent/'semantic-catalog/semantic-catalog.json'
     if not semantic.is_file():raise PermissionError('REVIEWED_SEMANTIC_CATALOG_REQUIRED')
-    return digest(dict(raw_catalog=scope_fingerprint(),baseline=hashlib.sha256(BASELINE.read_bytes()).hexdigest(),
-                       semantic=hashlib.sha256(semantic.read_bytes()).hexdigest()))
+    base=restricted_snapshot()
+    # The store publishes by atomic replace. Read/validate that immutable file
+    # without acquiring its lock: SQL admission may already hold that lock
+    # when the native budget checks the authorization fingerprint.
+    try:
+        state=json.loads(semantic.read_text(encoding='utf-8'))
+        if (set(state)!={'schema_version','generation','epoch','active','versions','drafts','audit'} or
+                state['schema_version']!=1 or type(state['epoch']) is not int or type(state['generation']) is not int):
+            raise ValueError()
+        document=state['versions'][state['active']]
+        if digest(document)!=state['active']:raise ValueError()
+        validate(document,base)
+    except (ValueError,TypeError,KeyError,OSError):
+        raise PermissionError('REVIEWED_SEMANTIC_CATALOG_INVALID') from None
+    # Pending inventory, metadata extraction times, drafts and source-code
+    # bytes are trace evidence, not permission to read data. Scope-bearing
+    # mappings, types, enums and business semantics remain pinned. Connection
+    # and provider identity are separately pinned by review/runtime setup.
+    fields=('schema','physical_name','columns','id_column','column_metadata',
+            'option_values','semantic','semantic_catalog')
+    policy_fields=('enabled','source','columns','list_fields','detail_fields','relationships','policy','option_values','column_metadata')
+    return digest(dict(contract='owner_ceiling_and_active_policy_v1',
+        sources={key:{field:plain(spec[field]) for field in fields if field in spec}
+                 for key,spec in base.sources.items()},
+        active_policy={key:plain(document[key]) for key in policy_fields},
+        relationships=plain(base.relationships),entity_codes={k:v for k,v in base.entity_codes.items() if k in base.sources},
+        contracts=list(CONTRACTS),
+        cloud_policy='existing_minimal_payload_no_crm'))
 
 
 def review_document(settings=None):
