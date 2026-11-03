@@ -83,6 +83,11 @@ def prepare(question,snapshot,plan,context):
     safe_state=dict(
         has_current=bool(state.get('current_record')),has_pending=bool((context or {}).get('semantic_pending')),
         has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')),scope=scope)
+    # plan_turn admits ROW_DETAIL only through its closed ordinal/current
+    # grammar and a server-held reference. The read tool still checks the
+    # index, TTL, version, record identity and grant before native execution.
+    if plan.route=='ROW_DETAIL' and plan.row_reference is not None:
+        safe_state['local_contract']='catalog_read'
     # A redacted literal is different from an unsupported condition. Reuse the
     # existing whole-question grammar; neither the literal nor an identity is
     # sent to the model. The real tool still resolves and authorizes it.
