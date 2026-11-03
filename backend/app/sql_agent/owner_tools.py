@@ -8,15 +8,21 @@ from app.sql_agent.incident_states import requested, resolve
 from app.sql_agent.incident_natural import policy_for, order_sql
 from app.sql_agent.formatter import prepared_display
 
+def customer_followup(question):
+    """The existing closed follow-up grammar, shared with agent admission."""
+    q = normalize_text(question).strip(' ؟?!.،,')
+    return bool(re.fullmatch(
+        r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|'
+        r'(?:لیست کن|نمایش بده|نشان بده)|'
+        r'(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن', q))
+
+
 def customer_read(question, plan, match, snapshot, settings, executor, rid, cancel_event=None):
     """The original exact resolver owns identity. Only explicit follow-ups reuse scope."""
     q = normalize_text(question).strip(' ؟?!.،,')
     previous = getattr(plan, 'sql', None) or {}
     bound = previous.get('bound_customer')
-    followup = bool(re.fullmatch(
-        r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|'
-        r'(?:لیست کن|نمایش بده|نشان بده)|'
-        r'(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن', q))
+    followup = customer_followup(question)
     initial = match and match.get('method') in ('count_customer_incidents', 'list_customer_incidents')
     if not initial and not (followup and bound):
         return None

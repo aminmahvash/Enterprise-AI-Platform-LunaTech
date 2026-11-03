@@ -93,8 +93,11 @@ def prepare(question,snapshot,plan,context):
     else:
         from app.sql_agent.local_role_read import incident_role
         from app.sql_agent.owner_scope import catalog_request
+        from app.sql_agent.owner_tools import customer_followup
         from app.sql_agent.semantic_request import parse_request
         if incident_role(question) is not None:safe_state['local_contract']='named_read'
+        elif plan.route=='DATA' and sql.get('bound_customer') and customer_followup(question):
+            safe_state['local_contract']='named_read'
         elif catalog_request(question,snapshot) is not None:safe_state['local_contract']='catalog_read'
         elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
                 not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
