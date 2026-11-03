@@ -83,6 +83,11 @@ def prepare(question,snapshot,plan,context):
     safe_state=dict(
         has_current=bool(state.get('current_record')),has_pending=bool((context or {}).get('semantic_pending')),
         has_list=bool(state.get('row_reference')),has_scope=bool(state.get('sql')),scope=scope)
+    # plan_turn admits ROW_DETAIL only through its closed ordinal/current
+    # grammar and a server-held reference. The read tool still checks the
+    # index, TTL, version, record identity and grant before native execution.
+    if plan.route=='ROW_DETAIL' and plan.row_reference is not None:
+        safe_state['local_contract']='catalog_read'
     # A redacted literal is different from an unsupported condition. Reuse the
     # existing whole-question grammar; neither the literal nor an identity is
     # sent to the model. The real tool still resolves and authorizes it.
@@ -93,8 +98,11 @@ def prepare(question,snapshot,plan,context):
     else:
         from app.sql_agent.local_role_read import incident_role
         from app.sql_agent.owner_scope import catalog_request
+        from app.sql_agent.owner_tools import customer_followup
         from app.sql_agent.semantic_request import parse_request
         if incident_role(question) is not None:safe_state['local_contract']='named_read'
+        elif plan.route=='DATA' and sql.get('bound_customer') and customer_followup(question):
+            safe_state['local_contract']='named_read'
         elif catalog_request(question,snapshot) is not None:safe_state['local_contract']='catalog_read'
         elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
                 not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
