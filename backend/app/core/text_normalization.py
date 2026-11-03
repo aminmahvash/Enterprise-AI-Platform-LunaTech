@@ -30,7 +30,7 @@ def normalize_question_spelling(text):
     def operator_fix(m):
         if any(a<=m.start()<b for a,b in protected):return m[0]
         word=m[0];before=value[:m.start()];after=value[m.end():]
-        candidates= ('لیست','فهرست') if re.search(r'را\s*$',before) and re.match(r'\s+کن(?:ید)?\b',after) else ('ثبت','ایجاد') if re.match(r'\s+شده\b',after) else ()
+        candidates= ('لیست','فهرست') if re.search(r'را\s*$',before) and re.match(r'\s+کن(?:ید)?\b',after) else ('ثبت','ایجاد') if re.match(r'\s+شده\b',after) else ('یعنی',) if re.match(r'\s+(?:چی|چیست|چیه|چه)\b',after) and not re.search(r'\b(?:تعداد|چند|شمارش|فهرست|لیست)\b',before) else ()
         matches=[v for v in candidates if one_edit(word,v)]
         return matches[0] if len(matches)==1 else word
     return re.sub(r'\w+',operator_fix,value)

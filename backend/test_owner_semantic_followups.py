@@ -108,6 +108,12 @@ class Followups(OwnerLLM):
    self.propose(route='CONCEPT',entity='opportunity');value=self.request('فرصت برنده یعین چی؟',stream)
    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept')
    wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1]);self.assertEqual(wire['state']['local_contract'],'clarification_candidate')
+ def test_grammatical_operator_edits_preserve_literal_names(self):
+  from app.core.text_normalization import normalize_question_spelling
+  for typo in ('یعین','یغنی','یعن'):
+   self.assertEqual(normalize_question_spelling('فرصت برنده '+typo+' چی؟'),'فرصت برنده یعنی چی؟')
+  for q in ('تعداد تیکتهای شرکت یعین چی','فرصت «یعین» چی؟','تیکت با نام یعن چی','فرصت یعین','تعداد تیکتهای یعین چی'):
+   self.assertEqual(normalize_question_spelling(q),q)
  def test_record_constraints_no_current_expiry_and_missing_record(self):
   for stream in (False,True):
    self.propose(route='CLARIFY');self.calls.clear();value=self.request('چه جوابی بهش بدم؟',stream)
