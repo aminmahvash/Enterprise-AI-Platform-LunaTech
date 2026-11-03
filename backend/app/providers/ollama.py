@@ -128,7 +128,8 @@ class OllamaProvider(ModelProvider):
             options["num_thread"] = self._settings.ollama_num_threads
         return options
 
-    def _request(self, messages: list[dict[str, str]], max_tokens: int | None = None, json_mode: bool = False) -> ModelResponse:
+    def _request(self, messages: list[dict[str, str]], max_tokens: int | None = None, json_mode: bool = False,
+                 *, json_schema=None, timeout_seconds=None) -> ModelResponse:
         payload = {
             "model": self._model,
             "messages": messages,
@@ -139,13 +140,21 @@ class OllamaProvider(ModelProvider):
             # Ollama's structured-output guarantee: the model is constrained
             # to emit a single JSON value. Used by callers (e.g. the SQL
             # agent) that must never fail to parse the model's output.
-            payload["format"] = "json"
+            payload["format"] = json_schema.get('schema',json_schema) if isinstance(json_schema,dict) else "json"
         if self._settings.ollama_keep_alive.strip():
             payload["keep_alive"] = self._settings.ollama_keep_alive.strip()
         started = time.perf_counter()
+        timeout=self._timeout()
+        if timeout_seconds is not None:
+            timeout=min(float(timeout_seconds),float(timeout)) if isinstance(timeout,(int,float)) else float(timeout_seconds)
+            if timeout<=0:raise ModelServiceError('MODEL_TIMEOUT','مهلت درخواست مدل پایان یافت.',504)
+        from app.sql_agent.trace import external_model_attempt,provider_response,model_payload
+        model_payload(messages[-1]['content'],'provider_transport')
         try:
-            with httpx.Client(timeout=self._timeout()) as client:
+            with httpx.Client(timeout=timeout,follow_redirects=False) as client:
+                external_model_attempt(self.name,self.model)
                 resp = client.post(self._endpoint(), json=payload)
+                provider_response(self.name,self.model,resp.status_code,round((time.perf_counter()-started)*1000,3))
                 resp.raise_for_status()
                 data = resp.json()
         except httpx.HTTPStatusError as exc:
@@ -178,7 +187,8 @@ class OllamaProvider(ModelProvider):
 
         content = (data.get("message", {}) or {}).get("content", "")
         usage = self._usage(data)
-        return ModelResponse(content=content, usage=usage, provider=self.name, model=self._model)
+        finish=data.get('done_reason') if data.get('done') is True else None
+        return ModelResponse(content=content, usage=usage, provider=self.name, model=self._model,finish_reason=finish)
 
     @staticmethod
     def _usage(data: dict) -> dict[str, Any] | None:
@@ -224,7 +234,8 @@ class OllamaProvider(ModelProvider):
         messages.append({"role": "user", "content": prompt})
         if kwargs.get("image_b64"):
             messages = self._attach_image(messages, kwargs["image_b64"])
-        return self._request(messages, max_tokens=max_tokens, json_mode=bool(kwargs.get("json_mode")))
+        return self._request(messages, max_tokens=max_tokens, json_mode=bool(kwargs.get("json_mode")),
+            json_schema=kwargs.get('json_schema'),timeout_seconds=kwargs.get('timeout_seconds'))
 
     def chat(
         self,
@@ -239,7 +250,8 @@ class OllamaProvider(ModelProvider):
         full.extend(messages)
         if kwargs.get("image_b64"):
             full = self._attach_image(full, kwargs["image_b64"])
-        return self._request(full, max_tokens=max_tokens, json_mode=bool(kwargs.get("json_mode")))
+        return self._request(full, max_tokens=max_tokens, json_mode=bool(kwargs.get("json_mode")),
+            json_schema=kwargs.get('json_schema'),timeout_seconds=kwargs.get('timeout_seconds'))
 
     def stream_chat(
         self,

@@ -42,13 +42,13 @@ class TraceSink:
         self.max_bytes=max_bytes;self.backups=backups;self.lock=RLock();self.requests={}
         self.sql_attempts=0;self.provider_attempts=0;self.sql_limit=None;self.provider_limit=None
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
-        self.tags.update(('gemini','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed'))
+        self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]
         for name in ('services/chat_service.py','services/question_router.py','sql_agent/owner_tools.py',
                      'sql_agent/local_role_read.py','sql_agent/record_notes.py','sql_agent/conversational_agent.py',
-                     'providers/openai.py','sql_agent/trace.py','sql_agent/sql_budget.py'):
+                     'providers/openai.py','providers/gemini.py','providers/ollama.py','sql_agent/trace.py','sql_agent/sql_budget.py'):
             for node in ast.walk(ast.parse((app/name).read_text(encoding='utf-8'))):
                 if isinstance(node,ast.Constant) and isinstance(node.value,str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',node.value):
                     self.tags.add(node.value)

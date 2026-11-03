@@ -15,6 +15,7 @@ class OwnerProviderFactory:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
         self.factory=factory
+        self.settings=settings
         self.profile=dict(profile)
         self.profiles=tuple(dict(p) for p in (profile,*profiles))
         self.max_calls=max_calls
@@ -23,8 +24,37 @@ class OwnerProviderFactory:
         self.authorization_check=authorization_check
         self.catalog_llm=catalog_llm is True
         self._lock=Lock()
-        self.calls=0
-        self.blocked=0
+        self._counts={'calls':0,'blocked':0}
+
+    @property
+    def calls(self):return self._counts['calls']
+    @calls.setter
+    def calls(self,value):self._counts['calls']=value
+    @property
+    def blocked(self):return self._counts['blocked']
+    @blocked.setter
+    def blocked(self,value):self._counts['blocked']=value
+
+    def for_profile(self,profile):
+        """Request-local selection; approved destinations and counters stay shared."""
+        if not any(dict(profile)==p for p in self.profiles):
+            raise ModelServiceError('PROFILE_CHANGED','پروفایل انتخاب‌شده مجاز نیست.',403)
+        if dict(profile)==self.profile:return self
+        child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
+            catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
+            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm)
+        child._counts=self._counts;child._lock=self._lock
+        return child
+
+    def _approved_language_destination(self):
+        from urllib.parse import urlsplit
+        if self.catalog_llm and self.profile.get('provider')=='local':
+            # Local profiles carry only an installed model; URL is server-owned.
+            return self.settings.ollama_base_url.rstrip('/') in self.settings.pilot_allowed_ollama_url_set
+        url=urlsplit(self.profile.get('base_url',''))
+        return bool(url.scheme=='https' and not url.username and not url.password and
+            (url.hostname=='api.groq.com' or self.catalog_llm and self.profile.get('provider')=='gemini'
+             and url.hostname=='generativelanguage.googleapis.com'))
 
     def metrics(self):
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
@@ -84,9 +114,7 @@ class OwnerProviderFactory:
         doc=request.document();snapshot=request_snapshot
         allowed=(set(snapshot.chat_entities or snapshot.sources)|({'account'}&set(snapshot.sources)))-{'stringmap'}
         compatible=(set(doc['schema'])<=allowed and all(set(cols)<=set(snapshot.sources[k]['columns']) for k,cols in doc['schema'].items()))
-        url=urlsplit(self.profile.get('base_url',''))
-        approved_host=url.hostname=='api.groq.com' or self.catalog_llm and self.profile.get('provider')=='gemini' and url.hostname=='generativelanguage.googleapis.com'
-        if (url.scheme!='https' or not approved_host or not compatible
+        if (not self._approved_language_destination() or not compatible
                 or doc['semantic_version']!=(snapshot.semantic_version or snapshot.catalog_version)):
             raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','سقف منابع تفسیر تأیید نشده است.',403)
         delegate=self.factory.create_from_profile(dict(self.profile));policy=self
@@ -150,10 +178,7 @@ class OwnerProviderFactory:
                     or pair[0]!=('user' if i%2==0 else 'assistant') for i,pair in enumerate(public_window.messages))
                 or sum(len(text) for _,text in public_window.messages)>MAX_PUBLIC_CHARS):
             raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','منشأ بخش عمومی گفتگو تأیید نشده است.',403)
-        url=urlsplit(self.profile.get('base_url',''))
-        approved_host=(url.hostname=='api.groq.com' and self.profile.get('provider') in ('custom','openai')
-            or self.catalog_llm and url.hostname=='generativelanguage.googleapis.com' and self.profile.get('provider')=='gemini')
-        if (url.scheme!='https' or not approved_host
+        if (not self._approved_language_destination()
                 or not (current_message_route(current_message)=='GENERAL_CHAT'
                     or public_window.messages and public_followup(current_message))):
             raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','پیام عمومی یا پروفایل Groq این درخواست تأیید نشد.',403)

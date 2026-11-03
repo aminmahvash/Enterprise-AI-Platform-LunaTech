@@ -290,6 +290,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     registry=ModelRegistry(settings)
     state=CloudConnectionStore(settings)._read_state(principal)
     profiles,model_notice=model_choices(settings,profile,state.get('profiles',[]) if state.get('consent_given') else [],registry)
+    if diagnostics is not None:diagnostics.tags.update(p['model'] for p in profiles)
     local_names=[p['model'] for p in profiles if p['provider']=='local']
     settings.pilot_allowed_models=','.join(sorted(set(settings.pilot_allowed_model_set)|set(local_names)))
     router=HybridRouter(settings)

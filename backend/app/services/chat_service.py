@@ -3408,6 +3408,13 @@ class ChatService:
         )
         return False, None, None, None, res
 
+    def _owner_policy_for_turn(self,connection_profile,provider_mode,model_override):
+        policy=getattr(self._sql_agent(),'_profile_factory',None)
+        if getattr(policy,'catalog_llm',False) is True:
+            selected=connection_profile or policy.select_profile(provider_mode,model_override)
+            return policy.for_profile(selected)
+        return policy
+
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
@@ -3433,7 +3440,7 @@ class ChatService:
             # coordinator. Prepared reads/local formatters are internal tools,
             # not an alternate conversational route. Legacy isolated tool
             # fixtures can still exercise the tools without a real provider.
-            policy=getattr(self._sql_agent(),'_profile_factory',None)
+            policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
             if plan and getattr(policy,'conversational',False) and plan.route!='GENERAL_CHAT':
                 from app.sql_agent.readonly_policy import policy_reason
@@ -3588,6 +3595,7 @@ class ChatService:
         from app.services.question_router import get_question_router, QuestionRoute
         from app.sql_agent.executor import PreparedReadCancelled
         from app.sql_agent.catalog import CatalogConfigError
+        turn_policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
 
         if self._cancel_requested(cancel_event):
             return self._cancelled_result(session_id, rid)
@@ -3638,7 +3646,7 @@ class ChatService:
                         kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                         meta=dict(status='clarify',route='CLARIFY',reason='public_record_value_blocked',query_executed=False,request_id=rid)))
                 return self._answer_general(question,[],session_id,max_tokens=max_tokens,
-                    current_message_only=True,owner_policy=self._sql_agent()._profile_factory,
+                    current_message_only=True,owner_policy=turn_policy,
                     request_id=rid,cancel_event=cancel_event,public_window=dialogue_plan.window if dialogue_plan else None,emit_chunk=emit_chunk)
             if general_route=='CLARIFY':
                 return self._defer_policy_history(ChatResult(answer='لطفاً سؤال عمومی و درخواست داده واقعی CRM را جدا بپرسید، یا رکورد و فیلتر موردنظر را روشن کنید؛ هیچ مدل یا SQL اجرا نشد.',
@@ -3672,7 +3680,7 @@ class ChatService:
             if dialogue_plan and dialogue_plan.route=='ROW_DETAIL':
                 from app.sql_agent.incident_natural import read_ordinal
                 try:
-                    policy=getattr(self._sql_agent(),'_profile_factory',None)
+                    policy=turn_policy
                     analyze=(getattr(policy,'catalog_llm',False) is True and dialogue_plan.row_mode in ('advice','summary'))
                     data=read_ordinal(dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
                         self._settings,self._sql_agent()._executor,rid,cancel_event,mode='detail' if analyze else dialogue_plan.row_mode)
@@ -3770,7 +3778,7 @@ class ChatService:
             from app.sql_agent.language_interpreter import contract,interpret,canonical,row_target
             from dataclasses import replace
             from app.sql_agent.trace import request_remaining
-            policy=self._sql_agent()._profile_factory
+            policy=turn_policy
             try:
                 remaining=request_remaining(float(self._settings.stream_buffer_timeout_seconds))
                 if remaining<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
@@ -3793,7 +3801,7 @@ class ChatService:
                     cancel_event,date_filter,time_filter,max_tokens=max_tokens,turn_version=turn_version,
                     connection_profile=connection_profile,dialogue_plan=plan,language_attempted=True,request_snapshot=snapshot)
                 result._interpreted_row_plan=plan
-                result.meta.update(interpretation_attempts=1,interpreter_provider='Groq',interpreter_model=policy.profile['model'])
+                result.meta.update(interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
                 return result
             if rewritten is None:
                 if request and request.issue:return None
@@ -3805,7 +3813,7 @@ class ChatService:
             result=self._personal_sql_answer_impl(rewritten,session_id,rid,principal,history,provider_mode,model_override,
                 cancel_event,date_filter,time_filter,max_tokens=max_tokens,turn_version=turn_version,
                 connection_profile=connection_profile,dialogue_plan=plan,language_attempted=True,request_snapshot=snapshot)
-            result.meta.update(interpretation_attempts=1,interpreter_provider='Groq',interpreter_model=policy.profile['model'])
+            result.meta.update(interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
             return result
         if owner_scope:
             temporal_rejection = temporal_stop(question, date_filter, time_filter)

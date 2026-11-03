@@ -122,6 +122,8 @@ class OpenAIProvider(ModelProvider):
 
     def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
         from app.providers.base import ModelServiceError
+        from app.sql_agent.trace import model_payload
+        if payload.get('messages'):model_payload(payload['messages'][-1]['content'],'provider_transport')
         try:
             with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                 from app.sql_agent.trace import external_model_attempt
