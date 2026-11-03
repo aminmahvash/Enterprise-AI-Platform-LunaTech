@@ -92,6 +92,7 @@ class ActiveSourcesSnapshot:
     semantic_version: str = ""
     execution_policy: Any = field(default=None,repr=False,compare=False)
     chat_entities: tuple[str, ...] = ()
+    catalog_llm: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "sources", _freeze(self.sources))

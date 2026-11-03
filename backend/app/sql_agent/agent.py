@@ -690,6 +690,20 @@ class SqlAgent:
             raise SqlValidationError("فیلتر بازه مؤثر باید به‌صورت کامل در SQL منبع فعال باشد.")
         return bound, params
 
+    @staticmethod
+    def _bind_generated_literals(sql,existing_params):
+        """Bind generated string values in SQL order; never substitute text into SQL."""
+        import sqlglot
+        tokens=sqlglot.Dialect.get_or_raise('tsql').tokenize(sql)
+        output=[];params=[];cursor=0;prior=iter(existing_params or [])
+        for token in tokens:
+            kind=token.token_type.name
+            if kind in ('STRING','NATIONAL_STRING','UNICODE_STRING'):
+                output.extend((sql[cursor:token.start],'?'));cursor=token.end+1;params.append(token.text)
+            elif token.text=='?':params.append(next(prior))
+        if next(prior,None) is not None:raise SqlValidationError('پارامترهای SQL با placeholderها منطبق نیستند.')
+        output.append(sql[cursor:]);return ''.join(output),params
+
     def _execute_batch(self, bounded_sql: list[str], run_log: SqlAgentRunLog, start_date=None, end_date=None,
                        cancel_event=None, *, snapshot=None) -> list[ExecutionResult]:
         if _is_cancelled(cancel_event):
@@ -699,6 +713,8 @@ class SqlAgent:
             )
             raise ProviderCancelled()
         executable = [self._bind_effective_range(sql, start_date, end_date) for sql in bounded_sql]
+        if getattr(self._profile_factory,'catalog_llm',False) is True:
+            executable=[self._bind_generated_literals(sql,params) for sql,params in executable]
         # Keep compatibility with existing executor implementations/test fakes
         # when no range parameters are needed.
         from app.sql_agent.trace import event, sql_shape

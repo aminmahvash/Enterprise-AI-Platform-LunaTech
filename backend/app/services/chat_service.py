@@ -3411,6 +3411,9 @@ class ChatService:
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
+        from app.core.text_normalization import normalize_question_spelling
+        corrected=normalize_question_spelling(question)
+        if corrected!=question:question=corrected;owner_turn_plan=None
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid,budget_seconds=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))) as counts:
             from app.sql_agent.trace import owner_sink,public_trace_id
@@ -3449,7 +3452,9 @@ class ChatService:
                         if continued:plan=replace(plan,question=continued,route='DATA')
                         request=prepare(plan.question,snapshot,plan,context)
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
-                        approved=admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event)
+                        dynamic_catalog=(getattr(policy,'catalog_llm',False) is True and plan.route=='DATA'
+                            and not request.document()['state'].get('local_contract'))
+                        approved=(True if dynamic_catalog else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
                         if isinstance(approved,dict):
                             plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                             approved=True
@@ -3661,11 +3666,20 @@ class ChatService:
             if dialogue_plan and dialogue_plan.route=='ROW_DETAIL':
                 from app.sql_agent.incident_natural import read_ordinal
                 try:
+                    policy=getattr(self._sql_agent(),'_profile_factory',None)
+                    analyze=(getattr(policy,'catalog_llm',False) is True and dialogue_plan.row_mode in ('advice','summary'))
                     data=read_ordinal(dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
-                        self._settings,self._sql_agent()._executor,rid,cancel_event,mode=dialogue_plan.row_mode)
+                        self._settings,self._sql_agent()._executor,rid,cancel_event,mode='detail' if analyze else dialogue_plan.row_mode)
+                    if analyze:
+                        from app.sql_agent.record_analysis import analyze_current
+                        data=analyze_current(data,question,dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
+                            self._settings,self._sql_agent()._executor,policy,profile=connection_profile,rid=rid,cancel_event=cancel_event)
                     result=ChatResult(session_id=session_id,**data)
                 except PreparedReadCancelled:
                     return self._cancelled_result(session_id,rid)
+                except ModelServiceError as exc:
+                    result=ChatResult(answer=str(exc),kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                        meta=dict(status='timeout' if exc.status_code==504 else 'generation_failed',reason='record_analysis_failed',code=exc.code,request_id=rid))
                 except Exception as exc:
                     from app.sql_agent.catalog import SqlAccessDenied
                     reason=('note_access_denied' if isinstance(exc,(SqlAccessDenied,PermissionError)) or getattr(exc,'reason','')=='permission' else
@@ -3674,7 +3688,7 @@ class ChatService:
                         return self._defer_policy_history(ChatResult(answer={'note_access_denied':'دسترسی خواندن یادداشت مجاز نیست.','note_timeout':'مهلت خواندن یادداشت پایان یافت.','note_read_error':'خواندن یادداشت با خطا متوقف شد.'}[reason],kind='clarification',sources=[],session_id=session_id,provider='system',model='',meta=dict(status='timeout' if reason=='note_timeout' else 'execution_failed',reason=reason,query_executed=False,request_id=rid)))
                     result=ChatResult(answer='جزئیات این ردیف خوانده نشد؛ مرجع، مجوز، نسخه منابع یا مهلت را بررسی و فهرست را دوباره درخواست کنید.',
                         kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                        meta=dict(status='clarify',reason='row_read_unavailable',query_executed=False,request_id=rid))
+                        meta=dict(status='execution_failed' if analyze else 'clarify',reason='analysis_data_read_failed' if analyze else 'row_read_unavailable',query_executed=False,request_id=rid))
                 result._policy_history_pending=True
                 return result
             semantic_store=getattr(self,'_semantic_catalog_store',None)
@@ -4009,9 +4023,11 @@ class ChatService:
                 result.meta['context_status']=self._commit_conversation_context(session_id,result,turn_version,source_snapshot=snapshot)
                 return result
         if owner_scope:
-            from app.sql_agent.owner_scope import bounded_sales_count
+            from app.sql_agent.owner_scope import bounded_sales_count,bounded_catalog_count
             stopped=None if temporal_scope else request_stop(semantic_request,prepared,
-                bounded_sales=bounded_sales_count(semantic_request,snapshot))
+                bounded_sales=bounded_sales_count(semantic_request,snapshot),
+                catalog_count=getattr(getattr(self._sql_agent(),'_profile_factory',None),'catalog_llm',False) is True
+                    and bounded_catalog_count(semantic_request or parse_request(question,snapshot),snapshot))
             if stopped is not None:
                 return owner_stop(*stopped)
         if semantic_request is not None and not temporal_scope:
@@ -4109,7 +4125,8 @@ class ChatService:
                 result._dialogue_sql=validated_sql(question,snapshot,result.meta)
             return result
         from app.sql_agent.owner_scope import public_sql_question
-        if owner_scope and not public_sql_question(principal, question, snapshot):
+        if (owner_scope and not public_sql_question(principal, question, snapshot)
+                and getattr(getattr(self._sql_agent(),'_profile_factory',None),'catalog_llm',False) is not True):
             if getattr(principal,'auth_source','')=='local_owner_session':
                 if getattr(principal,'catalog_questions',False):
                     if not language_attempted and getattr(principal,'general_chat_enabled',False):

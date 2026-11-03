@@ -51,16 +51,23 @@ class GeminiProvider(ModelProvider):
     def _with_model(self, model: str) -> "GeminiProvider":
         return GeminiProvider(self._settings, model=model, api_key=self._explicit_key)
 
-    def _request(self, method, path, *, payload=None, texts=(), stage='generate'):
+    def _request(self, method, path, *, payload=None, texts=(), stage='generate', timeout_seconds=None):
         if self._explicit_key:
             key = self._explicit_key
             remaining = self._timeout
+            if timeout_seconds is not None:
+                if isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float)) or not math.isfinite(timeout_seconds) or timeout_seconds<=0:
+                    raise ModelServiceError('GEMINI_TIMEOUT_INVALID','مهلت معتبر نیست.',503)
+                remaining=min(remaining,float(timeout_seconds))
             error, data, status = None, None, None
             try:
                 with httpx.Client(timeout=httpx.Timeout(remaining, connect=min(10.0, remaining)), follow_redirects=False, trust_env=False) as client:
+                    from app.sql_agent.trace import external_model_attempt,provider_response
+                    started=time.perf_counter();external_model_attempt(self.name,self.model)
                     response = client.request(method, self._base + path, json=payload,
                         headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
                     status = response.status_code
+                    provider_response(self.name,self.model,status,round((time.perf_counter()-started)*1000,3))
                     if status != 200:
                         code, message, public_status = {
                             400: ('GEMINI_REQUEST_REJECTED', 'مدل یا قابلیت درخواست‌شده پذیرفته نشد.', 400),
@@ -165,12 +172,14 @@ class GeminiProvider(ModelProvider):
             texts.append(message['content'])
             contents.append({'role':'model' if message['role']=='assistant' else 'user','parts':[{'text':message['content']}]})
         config = {'responseMimeType':'application/json'} if kwargs.get('json_mode') else {}
+        if kwargs.get('json_schema') is not None:
+            config['responseJsonSchema']=kwargs['json_schema']['schema']
         if max_tokens is not None:
             if type(max_tokens) is not int or max_tokens<=0: raise ModelServiceError('GEMINI_TOKEN_BOUND','سقف خروجی معتبر نیست.',400)
             config['maxOutputTokens'] = max_tokens
         payload = {'contents':contents,'generationConfig':config}
         if system: payload['systemInstruction'] = {'parts':[{'text':system}]}
-        data = self._request('POST','/models/'+self.model+':generateContent',payload=payload,texts=texts,stage=kwargs.get('stage','generate'))
+        data = self._request('POST','/models/'+self.model+':generateContent',payload=payload,texts=texts,stage=kwargs.get('stage','generate'),timeout_seconds=kwargs.get('timeout_seconds'))
         candidates, feedback = data.get('candidates'), data.get('promptFeedback') or {}
         if (not isinstance(feedback,dict) or feedback.get('blockReason') or not isinstance(candidates,list)
                 or len(candidates)!=1 or not isinstance(candidates[0],dict)):
@@ -191,4 +200,4 @@ class GeminiProvider(ModelProvider):
         if not isinstance(metadata,dict): metadata = {}
         usage = {target:metadata[name] for name,target in _USAGE_MAP.items()
                  if type(metadata.get(name)) is int and metadata[name]>=0}
-        return ModelResponse(content=content,usage=usage or None,provider=self.name,model=self.model)
+        return ModelResponse(content=content,usage=usage or None,provider=self.name,model=self.model,finish_reason='stop')

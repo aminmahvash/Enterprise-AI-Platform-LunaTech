@@ -42,6 +42,7 @@ class TraceSink:
         self.max_bytes=max_bytes;self.backups=backups;self.lock=RLock();self.requests={}
         self.sql_attempts=0;self.provider_attempts=0;self.sql_limit=None;self.provider_limit=None
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
+        self.tags.update(('gemini','record_analysis','llm_grounded_record','record_analysis_failed'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]

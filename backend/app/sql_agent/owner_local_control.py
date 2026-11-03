@@ -64,7 +64,7 @@ def frontend_build(root):
 def _status_print(value):
     # Only this explicit projection may reach the terminal; never a capability.
     safe={k:value.get(k) for k in ('running','ready','pid','started_utc','build_id','runtime_id','loaded_code_verified',
-        'frontend_hash','url','log_path','authorization_mode','authorization_active','trace_healthy','native_sql_attempts','provider_attempts','sql_total') if k in value}
+        'frontend_hash','url','log_path','provider','model','authorization_mode','authorization_active','trace_healthy','native_sql_attempts','provider_attempts','sql_total') if k in value}
     print(json.dumps(safe,ensure_ascii=False),flush=True)
 
 
@@ -84,7 +84,10 @@ def _serve(args):
     listener=launcher.loopback_listener(args.port)
     preflight=None
     try:
-        if args.configure_owner:_,preflight=configure_continuous(keep_client=True)
+        if args.configure_owner:
+            kwargs=dict(keep_client=True)
+            if getattr(args,'approve_llm_policy',False):kwargs['allow_policy_update']=True
+            _,preflight=configure_continuous(**kwargs)
         config=runtime.load_config()
         if config.get('schema_version')!=3:raise PermissionError('OWNER_CONTINUOUS_SETUP_REQUIRED')
         runtime.authorization_end(config)
@@ -105,7 +108,7 @@ def _serve(args):
             return dict(running=True,ready=server.started and not server.should_exit and authorized,pid=os.getpid(),started_utc=started,
                 build_id=build['build_id'],runtime_id=runtime_id,loaded_code_verified=build['loaded_code_verified'],
                 frontend_hash=frontend_hash,url='http://127.0.0.1:'+str(args.port),log_path=str(sink.path),
-                authorization_mode='continuous',trace_healthy=not sink.failed,
+                authorization_mode='continuous',trace_healthy=not sink.failed,**app.state.owner_provider,
                 native_sql_attempts=sink.sql_attempts,provider_attempts=sink.provider_attempts,
                 authorization_active=authorized,sql_total=app.state.owner_metrics().get('sql_total'))
         app.state.owner_runtime_status=status
@@ -158,6 +161,9 @@ def launch(args):
     nonce=secrets.token_hex(12)
     command=[sys.executable,'-B',str(runtime.ROOT/'backend/run_owner_pilot.py'),'--serve','--port',str(args.port),'--launch-id',nonce]
     if args.configure_owner:command.append('--configure-owner')
+    if getattr(args,'approve_llm_policy',False):
+        if not args.configure_owner:raise ValueError('OWNER_POLICY_SETUP_REQUIRED')
+        command.append('--approve-llm-policy')
     for option,value in (('--batch-sql-limit',args.batch_sql_limit),('--batch-provider-limit',args.batch_provider_limit)):
         if value is not None:command.extend([option,str(value)])
     subprocess.Popen(command,cwd=runtime.ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,

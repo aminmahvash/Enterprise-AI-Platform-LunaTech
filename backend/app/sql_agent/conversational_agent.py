@@ -5,11 +5,13 @@ with a proposed tool or request clarification; it cannot grant SQL access,
 change a record reference or discard a filter. Public answers use the existing
 guarded conversational provider in the same service entry point.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass,field
 import json
 from app.sql_agent.language_interpreter import contract,SafeLanguageRequest
 
 SYSTEM=('Interpret the CRM request and server context into a validated semantic proposal. '
+    'If current_question is provided, read its actual Persian wording, including obvious structural typos; '
+    'do not misclassify a misspelled CRM noun/count word as a person name. Never correct literal names or drop conditions. '
     'Return one JSON object with exactly these keys: route, entity, operation, status, priority, sort, reference, mode, limit, relationships. '
     'route is SQL or CLARIFY; entity is an approved logical name or empty; operation is list or count; '
     'status is preserve, open or all; priority is preserve, high, normal, low or all; '
@@ -37,6 +39,7 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
 @dataclass(frozen=True)
 class SafeTurnRequest:
     wire: str
+    current_question: str = field(default='',repr=False)
 
     def document(self):
         doc=json.loads(self.wire)
@@ -107,7 +110,7 @@ def prepare(question,snapshot,plan,context):
         elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
                 not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
             safe_state['local_contract']='clarification'
-    value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=safe_state),ensure_ascii=True))
+    value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=safe_state),ensure_ascii=True),current_question=question)
     value.document();return value
 
 

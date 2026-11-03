@@ -89,6 +89,7 @@ def main():
     parser.add_argument('--claim-owner-reserve',action='store_true',help='Interactive, one-way handoff of the running SQL budget to the owner')
     parser.add_argument('--port',type=int,default=18001)
     parser.add_argument('--configure-owner',action='store_true',help='One-time persistent revocable owner setup with existing pinned credentials')
+    parser.add_argument('--approve-llm-policy',action='store_true',help='Explicit owner approval: catalog SQL and grounded record analysis with approved cloud profile; same SQL scope')
     parser.add_argument('--revoke-owner',action='store_true',help='Revoke local owner authorization without changing SQL permissions')
     parser.add_argument('--status',action='store_true')
     parser.add_argument('--stop',action='store_true')

@@ -149,7 +149,7 @@ def authorization_fingerprint():
         cloud_policy='existing_minimal_payload_no_crm'))
 
 
-def review_document(settings=None):
+def review_document(settings=None, *, allow_policy_update=False):
     from app.sql_agent import owner_runtime as runtime
     from app.core.config import get_settings
     from app.sql_agent.semantic_catalog import SemanticCatalogStore,plain
@@ -157,16 +157,19 @@ def review_document(settings=None):
     pair,profile=runtime.existing_profile(settings)
     from urllib.parse import urlsplit
     endpoint=urlsplit(profile.get('base_url',''))
-    if (endpoint.scheme!='https' or endpoint.hostname!='api.groq.com' or endpoint.username is not None or
-            endpoint.password is not None or profile.get('provider') not in ('custom','openai')):
+    approved=(endpoint.hostname=='api.groq.com' and profile.get('provider') in ('custom','openai')
+        or endpoint.hostname=='generativelanguage.googleapis.com' and profile.get('provider')=='gemini'
+        and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash'))
+    if (endpoint.scheme!='https' or not approved or endpoint.username is not None or endpoint.password is not None):
         raise PermissionError('EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED')
     pins=dict(owner_sid=runtime.owner_sid(),profile_owner=pair,profile_id=profile['id'],
         profile_hash=runtime.fingerprint(json.dumps(profile,sort_keys=True)),
         dsn_hash=runtime.fingerprint(settings.sql_agent_readonly_dsn))
-    if any(previous.get(k)!=v for k,v in pins.items()):
+    checked_pins=('owner_sid','profile_owner','dsn_hash') if allow_policy_update else pins
+    if any(previous.get(k)!=pins[k] for k in checked_pins):
         raise PermissionError('EXISTING_CONNECTION_OR_PROVIDER_CHANGED')
     private_acl(runtime.config_path().parent)
-    snapshot=restricted_snapshot()
+    snapshot=replace(restricted_snapshot(),catalog_llm=allow_policy_update or previous.get('cloud_policy')=='catalog_llm_record_v1')
     store=SemanticCatalogStore(runtime.config_path().parent/'semantic-catalog',snapshot)
     effective=store.apply(snapshot)
     document=dict(version=1,account='lunatech_local_reader',database='LunaGroup_MSCRM',readonly=True,
@@ -174,7 +177,7 @@ def review_document(settings=None):
         sources={key:dict(schema=spec['schema'],physical_name=spec['physical_name'],columns=list(spec['columns']))
                  for key,spec in effective.sources.items()},relationships=plain(effective.relationships),
         chat_entities=list(effective.chat_entities),pending=plain(effective.pending_entities),
-        provider=dict(host='api.groq.com',model=profile['model'],policy='existing_minimal_payload_no_crm'),
+        provider=dict(host=endpoint.hostname,model=profile['model'],policy='catalog_llm_record_v1' if allow_policy_update else previous.get('cloud_policy','existing_minimal_payload_no_crm')),
         limits=dict(ENROLLMENT_LIMITS,statement_seconds=15,maximum_hours=4))
     return document,pins,settings
 
@@ -287,8 +290,11 @@ def check_continuous(config, *, active=None):
     if (active.get('schema_version')!=3 or active.get('mode')!='continuous' or active.get('enabled') is not True
             or active.get('enrollment_id')!=config.get('enrollment_id')):
         raise PermissionError('OWNER_ACCESS_REVOKED')
-    if (any(active.get(k)!=config.get(k) for k in ('scope_hash','dsn_hash','profile_hash','profile_owner','owner_sid','review_hash'))
+    if (any(active.get(k)!=config.get(k) for k in ('scope_hash','dsn_hash','profile_hash','profile_owner','owner_sid','review_hash','cloud_policy'))
             or digest(active.get('scope'))!=active.get('review_hash')):
+        raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
+    if (active.get('cloud_policy')=='catalog_llm_record_v1'
+            and active.get('scope',{}).get('provider',{}).get('policy')!='catalog_llm_record_v1'):
         raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
     if authorization_fingerprint()!=config['scope_hash']:
         raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
@@ -301,7 +307,7 @@ def archive_owner_config():
     with archive.open('xb') as handle:handle.write(config_path().read_bytes())
 
 
-def configure_continuous(*, keep_client=False):
+def configure_continuous(*, keep_client=False, allow_policy_update=False):
     """Official one-time owner configuration, authorized by the recorded decision.
 
     No expired pilot is renewed. New counters and a new authorization record
@@ -310,10 +316,12 @@ def configure_continuous(*, keep_client=False):
     """
     from app.sql_agent import owner_runtime as runtime
     previous=runtime.load_config()
-    document,pins,settings=review_document()
+    document,pins,settings=review_document(allow_policy_update=True) if allow_policy_update else review_document()
     if previous.get('scope_hash')!=document['scope_hash']:
         raise PermissionError('OWNER_SCOPE_REAPPROVAL_REQUIRED')
-    if previous.get('schema_version')==3 and previous.get('enabled') is True:
+    policy='catalog_llm_record_v1' if allow_policy_update else previous.get('cloud_policy','existing_minimal_payload_no_crm')
+    if (previous.get('schema_version')==3 and previous.get('enabled') is True and previous.get('cloud_policy')==policy
+            and all(previous.get(k)==v for k,v in pins.items())):
         check_continuous(previous)
         budget=registered_budget(previous)
         if not keep_client:return previous
@@ -339,7 +347,7 @@ def configure_continuous(*, keep_client=False):
             raw_scope_hash=document['raw_catalog_hash'],authorized_from=now.isoformat(),authorized_until=None,
             enrollment_id=identifier,scope=document,review_hash=digest(document),
             decision='owner-instruction-20261103; organizational authority independently unverified',
-            trace_key=secrets.token_hex(32),cloud_policy='existing_minimal_payload_no_crm')
+            trace_key=secrets.token_hex(32),cloud_policy=policy)
         BudgetStore(runtime.config_path()).write(config)
         client.actor='runtime';client._cached_connection.actor='runtime';bind_registered_budget(budget,config)
     except Exception:client.close();raise

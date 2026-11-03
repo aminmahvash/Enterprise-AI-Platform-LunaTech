@@ -5,6 +5,18 @@ _TRANSLATE = str.maketrans('يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'ی
 QUOTED_TEXT = re.compile(r'«[^»]*»|"[^"]*"|\'[^\']*\'|‹[^›]*›|“[^”]*”')
 
 
+def normalize_question_spelling(text):
+    """Correct structural CRM typos only; never alter quoted/name values."""
+    value=str(text or '')
+    protected=[m.span() for m in QUOTED_TEXT.finditer(value)]
+    role=re.search(r'(?<!\w)(?:با نام|عنوان|شرکت|مشتری|مالک|مسئول|خانم|آقای)\s+',value)
+    if role:protected.append((role.end(),len(value)))
+    def fix(match):
+        if any(a<=match.start()<b for a,b in protected):return match[0]
+        return 'تعداد' if match[0]=='عداد' else match[0].replace('تکیت','تیکت',1)
+    return re.sub(r'(?<!\w)(?:عداد|تکیت(?:های|ها)?)(?!\w)',fix,value)
+
+
 def quote_aware_detection(text):
     """Only explicit name/title roles hide quotations; other quotes keep text."""
     def replace(match):

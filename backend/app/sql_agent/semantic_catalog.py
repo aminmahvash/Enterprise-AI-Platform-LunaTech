@@ -199,8 +199,9 @@ class SemanticCatalogStore:
                              'annotation_object_opportunity','annotation_object_lead'}
         relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources
                         and r['name'] not in metadata_only_edges)
+        chat=('incident','opportunity','lead','account','contact','systemuser') if self.base.catalog_llm else ('incident','opportunity','lead')
         return replace(snapshot,sources=sources,relationships=relations,semantic_version=state['active']+':'+str(state['epoch']),
-                       execution_policy=self,chat_entities=tuple(k for k in ('incident','opportunity','lead') if k in sources))
+                       execution_policy=self,chat_entities=tuple(k for k in chat if k in sources),catalog_llm=self.base.catalog_llm)
 
     def assert_execution(self,snapshot,sql):
         from sqlglot import parse_one,exp

@@ -115,3 +115,17 @@ smoke واقعی A روی build e4217f8cad87f94c پاسخ Groq200 و clarificati
 ### ۲۰۲۶-۱۱-۰۳ — قرارداد انتخاب ردیف سمت سرور
 
 نمونه bounded دارای سه تیکت باز، صحت فیلتر و ترتیب را اثبات کرد ولی مدل «ردیف دوم» را نیز به clarification تبدیل کرد. تست ابتدا با assertion صریح status قرمز شد. prepare برای ROW_DETAIL ساخته‌شده فقط از grammar بستهٔ plan_turn و مرجع سمت سرور، قرارداد خواندن کاتالوگ موجود را حفظ می‌کند. read_ordinal همچنان index/TTL/نسخه/شناسه/grant را بازبینی می‌کند؛ شرط ناشناخته وارد این route نمی‌شود. خروجی نامعتبر/خطای provider همچنان قبل از ابزار متوقف است. تست محافظه‌کار now normal/SSE، row2، current note، bind ID و ترتیب CreatedOn/AnnotationId و عدم DocumentBody را assert می‌کند. این اصلاح تا checkpoint هماهنگ‌شده در نسخهٔ مالک deploy نشده است.
+
+### ۲۰۲۶-۱۱-۰۳ — LLM واقعی برای SQL و تحلیل رکورد؛ تغییر سیاست ابر با اختیار صریح مالک
+
+مالک در ادامهٔ تست دستی، Gemini3.5Flash-Lite را انتخاب و ارسال درخواست جاری و متن مرتبط رکورد/شرح/وضعیت/مشتری/آخرین یادداشت به مدل پاسخ‌نویس را تأیید کرد. مدل از secret store موجود استفاده می‌کند؛ کلید چت وارد source/فرمان/گزارش نشد. جابه‌جایی profile و policy از configure_continuous با flag صریح approve-llm-policy، همان SID/DSN/eight-source scope و بررسی read-only انجام می‌شود؛ رکورد و ledger قبلی بایگانی و حفظ می‌شوند، نه patch دستی. start عادی prompt جدید ندارد. provider/model مؤثر در status و transport trace ثبت می‌شوند. policy قبلی بدون همین مهاجرت صریح همچنان محدود باقی می‌ماند.
+
+مرجع تصمیم، اظهار صریح مالک در همین مأموریت است؛ مرجع سازمانی مستقل تازه‌ای ارائه نشده است. تمام عملیات Dynamics باید بدون تغییر داده/ساختار/مجوز/تنظیمات بمانند: DML/DDL/DCL، SELECT INTO، اجرای نوشتنی و credential قوی‌تر برای دورزدن reader ممنوع‌اند. بررسی effective permissions reader برای نه منبع تکمیلی فروش، SELECT مؤثر نشان نداد؛ pendingها فعال و GRANT اجرا نمی‌شوند. تغییر سیاست ابری مجوز SQL ایجاد نمی‌کند.
+
+علل traceهای مالک: مدل پاسخ200 داده بود، اما guard شمارش کل، grammar غلط املایی، formatter ثابت advice و منابع inactive مانع پاسخ بودند. شمارش دقیق single-source در grant معتبر اکنون از منع کلی هزینه معاف است؛ timeout/validator/PK/parent scope باقی‌اند. literalهای تولیدشده برای SQL پارامتری می‌شوند؛ JOIN فقط روابط مصوب. درخواستِ بدون ابزار آماده به Agent موجود با سؤال واقعی و schema مجاز می‌رسد. تصحیح ساختاری عداد/تکیت خارج از مقادیر quoted/name-role است؛ نام CRM تغییر نمی‌کند.
+
+تحلیل فقط پس از خواندن تازه و احراز ID/current/reference/TTL و نسخه انجام می‌شود. آخرین یادداشت SQL با ObjectId/type و CreatedOn/AnnotationId است؛ DocumentBody خوانده نمی‌شود. داده و یادداشت دستور نیستند؛ اسرار از payload حذف و history مختلط ارسال نمی‌شود. خروجی مدل واقعیت/برداشت/پیشنهاد/متن پاسخ را جدا می‌کند؛ خطای مدل یا داده به متن کنسروی تبدیل نمی‌شود. این سیاست تضمین بی‌خطایی تحلیل نیست و پذیرش واقعی به مرجع مستقل و بررسی متن نیاز دارد.
+
+پایلوت محدود RAG با embedding موجود در ذخیره‌ساز جدا مجاز شد، فقط برای متن‌های همین reader، با scope مالک، حداقل‌سازی و sync حذف؛ آمار از SQL و latest note از ID/time می‌مانند. بررسی/ایندکس پایلوت، پذیرش عمومی RAG یا ACL همه کاربران Dynamics نیست.
+
+شکست رگرسیون قدیمی owner_language_followups روی baseline c05a2b2 نیز بازتولید شد: Lead/Opportunity فعال‌اند ولی JOIN تبدیل مصوب نیست؛ انتظار inactive قدیمی نادرست بود. assertion دقیق relationship_unsupported و صفر model/SQL حفظ و حالت pending Invoice با entity_unsupported و صفر model/SQL جدا اضافه شد. گیت11ابزار قبلی پس از محدودکردن قابلیت تازه به policy صریح دوباره بدون تغییر assertion سبز شد.
