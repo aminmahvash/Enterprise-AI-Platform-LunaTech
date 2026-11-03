@@ -3644,6 +3644,9 @@ class ChatService:
                     snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
                     if blocked is not None:return blocked
                 result=ChatResult(session_id=session_id,**catalog_response(snapshot,dialogue_plan.route,question,dialogue_plan.target_entity,rid))
+                context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                if context.pop('semantic_pending',None) is not None:
+                    self._sessions.commit_context(session_id,context,turn_version)
                 result._policy_history_pending=True
                 return result
         general_route=None

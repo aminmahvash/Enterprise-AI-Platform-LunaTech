@@ -62,6 +62,30 @@ class Followups(OwnerLLM):
     # The explicit latest noun supplies the server-declared one-row limit.
     self.proposal['limit']='preserve'
     value=self.request(q,stream);self.assertEqual(value['meta']['status'],'unsupported',value['meta']);self.assertEqual(value['meta']['reason'],'owner_field_unavailable');self.assertEqual(self.calls,[])
+ def test_record_writer_incomplete_diagnostic_and_fail_closed(self):
+  from app.sql_agent import trace
+  for stream in (False,True):
+   first=self.seed(stream);self.propose(reference='current',mode='advice');original=self.post.side_effect
+   def incomplete(*args,**kwargs):
+    result=original(*args,**kwargs)
+    if not args[2]['messages'][-1]['content'].startswith('CONVERSATION_REQUEST='):
+     result=dict(choices=[dict(message=dict(content=''),finish_reason='length')],usage=dict(completion_tokens=1800,completion_tokens_details=dict(reasoning_tokens=1800)))
+    return result
+   self.post.side_effect=incomplete
+   try:
+    with patch.object(trace,'event',wraps=trace.event) as events:value=self.request('چه جوابی بهش بدم؟',stream,first['session_id'])
+   finally:self.post.side_effect=original
+   self.assertEqual(value['meta']['status'],'generation_failed');self.assertEqual(value['meta']['code'],'RECORD_ANALYSIS_INCOMPLETE')
+   evidence=[c.kwargs for c in events.call_args_list if len(c.args)>1 and c.args[1]=='record_analysis_result']
+   self.assertEqual(evidence,[dict(stage='record_analysis',finish_reason='length',output_chars=0,output_tokens=1800,reasoning_tokens=1800)])
+ def test_metadata_topic_switch_clears_pending_without_cross_session_leak(self):
+  for stream in (False,True):
+   self.proposal=None;first=self.request('تعداد تیکتهای '+NAME,stream);sid=first['session_id']
+   self.assertEqual(first['meta']['reason'],'role_ambiguous')
+   other=self.request('تعداد تیکتهای '+NAME,stream)['session_id']
+   self.propose(route='CAPABILITIES',entity='');value=self.request('از چه جدول هایی میتونم سوال بپرسم؟',stream,sid)
+   self.assertEqual(value['meta']['status'],'done');self.assertNotIn('semantic_pending',self.service.session_store.get_conversation_context(sid))
+   self.assertIn('semantic_pending',self.service.session_store.get_conversation_context(other))
  def test_record_constraints_no_current_expiry_and_missing_record(self):
   for stream in (False,True):
    self.propose(route='CLARIFY');self.calls.clear();value=self.request('چه جوابی بهش بدم؟',stream)

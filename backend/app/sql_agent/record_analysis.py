@@ -63,6 +63,11 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
         from app.sql_agent.trace import model_payload
         model_payload(prompt,'record_analysis')
         response=provider.generate(prompt,system=SYSTEM,max_tokens=1800,timeout_seconds=request_remaining(40))
+    usage=response.usage or {}
+    safe_count=lambda key:usage.get(key) if type(usage.get(key)) is int and 0<=usage[key]<=10**9 else None
+    event(rid,'record_analysis_result',stage='record_analysis',
+        finish_reason=response.finish_reason if response.finish_reason in ('stop','length','content_filter','tool_calls') else 'unknown',
+        output_chars=len(response.content),output_tokens=safe_count('output_tokens'),reasoning_tokens=safe_count('reasoning_tokens'))
     if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409)
     require_pilot_data_access(snapshot)
     if policy.authorization_check is not None:policy.authorization_check()

@@ -42,7 +42,7 @@ class TraceSink:
         self.max_bytes=max_bytes;self.backups=backups;self.lock=RLock();self.requests={}
         self.sql_attempts=0;self.provider_attempts=0;self.sql_limit=None;self.provider_limit=None
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
-        self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed'))
+        self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed','stop','length','content_filter','tool_calls'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]
@@ -105,7 +105,8 @@ class TraceSink:
             elif key in tags and isinstance(value,str):
                 record[key]=value if value in self.tags or key=='model' and value==self.model else 'other'
             elif key in ('rows','response_rows','data_reads','native_sql_attempts','llm_calls','external_model_attempts',
-                         'status_code','elapsed_ms','truncated','query_executed','done_count','cancelled','native_code'):
+                         'status_code','elapsed_ms','truncated','query_executed','done_count','cancelled','native_code',
+                         'output_chars','output_tokens','reasoning_tokens'):
                 if value is None or type(value) in (bool,int,float):record[key]=value
             elif key=='provider_diagnostic':
                 from app.sql_agent.trace import safe_provider_diagnostic
