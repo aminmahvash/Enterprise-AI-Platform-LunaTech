@@ -5,6 +5,7 @@ through verbatim (no estimation).
 """
 
 import logging
+import time
 from typing import Any, Iterator
 
 import httpx
@@ -125,7 +126,10 @@ class OpenAIProvider(ModelProvider):
             with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                 from app.sql_agent.trace import external_model_attempt
                 external_model_attempt(self.name,self._model)
+                started=time.perf_counter()
                 response = client.post(url, headers=headers, json=payload)
+                from app.sql_agent.trace import provider_response
+                provider_response(self.name,self._model,response.status_code,round((time.perf_counter()-started)*1000,3))
                 if (response.status_code == 400 and
                         (payload.get('response_format') or {}).get('type') == 'json_object'):
                     # A structured generation rejection is not a transport or
@@ -148,7 +152,9 @@ class OpenAIProvider(ModelProvider):
                         "max_output_tokens": payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048,
                     }
                     external_model_attempt(self.name,self._model)
+                    started=time.perf_counter()
                     resp2 = client.post(responses_url, headers=headers, json=resp_payload)
+                    provider_response(self.name,self._model,resp2.status_code,round((time.perf_counter()-started)*1000,3))
                     if resp2.status_code == 200:
                         data2 = resp2.json()
                         out_text = ""
@@ -343,6 +349,8 @@ class OpenAIProvider(ModelProvider):
             with httpx.Client(timeout=timeout,follow_redirects=False) as client:
                 external_model_attempt(self.name,self._model)
                 with client.stream('POST',url,headers=headers,json=payload) as response:
+                    from app.sql_agent.trace import provider_response
+                    provider_response(self.name,self._model,response.status_code,0)
                     if response.status_code in (401,403):raise ModelServiceError('OPENAI_AUTH_FAILED','احراز هویت مدل پذیرفته نشد.',response.status_code)
                     if response.status_code==429:
                         from app.sql_agent.trace import provider_rate_limit

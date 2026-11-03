@@ -199,7 +199,10 @@ def _resolve_ids(
             status_code=422,
             detail=f"[422] {REQUEST_INVALID_MESSAGE} (code={REQUEST_INVALID_CODE})",
         )
-    request_id = request_value if request_value is not None else new_request_id()
+    from app.sql_agent.trace import http_trace_context,bind_http_trace
+    context=http_trace_context()
+    request_id = request_value if request_value is not None else (context or {}).get('request_id') or new_request_id()
+    bind_http_trace(request_id)
 
     if session_value is not None:
         # Client presented an existing session_id: strictly verify ownership
@@ -257,6 +260,12 @@ def _detail(status: int, detail: str, request_id: str) -> str:
 
 def _sse(event: dict) -> str:
     """Encode one normalized SSE event without buffering a response body."""
+    from app.sql_agent.trace import event as trace_event,public_trace_id
+    rid=event.get('request_id')
+    if rid:event={**event,'trace_id':public_trace_id(rid)}
+    if event.get('type') in ('done','error','stream_started'):
+        trace_event(rid,'sse_terminal' if event.get('type')!='stream_started' else 'sse_started',
+            status=event.get('type'),done_count=1 if event.get('type')=='done' else 0)
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
 

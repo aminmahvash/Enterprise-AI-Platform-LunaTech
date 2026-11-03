@@ -13,11 +13,14 @@ COOKIE = 'lunatech_owner_session'
 
 
 class OwnerSessions:
-    def __init__(self, principal, expires_at, *, clock=None):
+    def __init__(self, principal, expires_at, *, clock=None, continuous=False):
         self.principal = principal
         self.expires_at = expires_at
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        if expires_at.tzinfo is None or not self.clock() < expires_at <= self.clock()+timedelta(hours=4):
+        self.continuous=continuous is True
+        if (expires_at.tzinfo is None or not self.clock()<expires_at or
+                (self.continuous and expires_at!=datetime.max.replace(tzinfo=timezone.utc)) or
+                (not self.continuous and expires_at>self.clock()+timedelta(hours=4))):
             raise ValueError('INVALID_AUTHORIZATION_WINDOW')
         self._lock = RLock()
         self._bootstrap = None
@@ -31,7 +34,7 @@ class OwnerSessions:
 
     def issue_bootstrap(self):
         with self._lock:
-            if self._issued: raise ValueError('BOOTSTRAP_ALREADY_ISSUED')
+            if self._issued and not self.continuous: raise ValueError('BOOTSTRAP_ALREADY_ISSUED')
             self._issued = True
             token = secrets.token_urlsafe(32)
             self._bootstrap = self.digest(token)
@@ -66,7 +69,7 @@ class OwnerSessions:
             self._sessions.clear()
 
 
-def create_session_app(settings, principal, container, profile, *, expires_at, port=18001, host='127.0.0.1', dist=None, clock=None):
+def create_session_app(settings, principal, container, profile, *, expires_at, port=18001, host='127.0.0.1', dist=None, clock=None, continuous=False):
     """Dedicated entrypoint, never installed in the normal production app."""
     if host != '127.0.0.1' or type(port) is not int or not 18001 <= port <= 18010:
         raise ValueError('LOOPBACK_BIND_REQUIRED')
@@ -79,7 +82,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     from app.api import chat
     import json
     from app.sql_agent.owner_models import public_models
-    sessions = OwnerSessions(principal,expires_at,clock=clock)
+    sessions = OwnerSessions(principal,expires_at,clock=clock,continuous=continuous)
     settings.pilot_dev_stub_auth = False
     settings.pilot_mode = True
     settings.pilot_allow_files = False
@@ -91,6 +94,9 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     origin = f'http://127.0.0.1:{port}'
     choices=getattr(container,'owner_profiles',None) or [profile]
     public = {'/api/local-owner/status','/api/local-owner/bootstrap','/api/local-owner/ready'}
+    if continuous:
+        public.add('/api/local-owner/control')
+        app.state.owner_control_key=secrets.token_urlsafe(32)
     get_routes = {'/api/local-pilot','/api/files','/api/chat/models','/api/llm/connection/profiles'}
     post_routes = {'/api/chat','/api/chat/stream','/api/local-owner/logout'}
     get_routes.update({'/api/catalog/entities','/api/catalog/state','/api/catalog/coverage','/api/catalog/metadata/entities'})
@@ -115,7 +121,15 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                     or request.headers.get('sec-fetch-site') not in (None,'same-origin'))):
             return denied(403,'Same-origin request required')
         path = request.url.path
+        if continuous and path=='/api/local-owner/control':
+            supplied=request.headers.get('x-owner-control','')
+            if not hmac.compare_digest(supplied,app.state.owner_control_key):
+                return denied(403,'Private owner launcher capability required')
         if path.startswith('/api/') and path not in public:
+            check=getattr(container,'owner_access_check',None)
+            if check is not None:
+                try:check()
+                except PermissionError:return denied(403,'Owner authorization revoked or changed')
             authenticated = sessions.authenticate(request.cookies.get(COOKIE))
             if authenticated is None: return denied(401,'Local owner session required or expired; relaunch the launcher')
             request.state.authenticated_principal = authenticated
@@ -124,7 +138,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             if not allowed:return denied(403,'Outside the local owner pilot')
             if (getattr(container,'catalog_frozen',False) and request.method=='POST'
                     and path.startswith('/api/catalog/') and path!='/api/catalog/check-data'):
-                return denied(403,'Catalog is pinned for this enrollment; review and re-enroll after expiry')
+                return denied(403,'Catalog is pinned to the approved owner scope; explicit scope review is required' if continuous else
+                    'Catalog is pinned for this enrollment; review and re-enroll after expiry')
             if request.method=='POST' and path in ('/api/chat','/api/chat/stream'):
                 try: declared=int(request.headers.get('content-length','0'))
                 except ValueError:return denied(400,'Invalid request length')
@@ -149,12 +164,39 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     @app.get('/api/local-owner/ready')
     def ready():
         if sessions.clock()>=expires_at:return denied(503,'Authorization expired')
+        check=getattr(container,'owner_access_check',None)
+        if check is not None:
+            try:check()
+            except PermissionError:return denied(503,'Owner authorization unavailable')
         return {'ready':True,'owner_session':True}
+
+    if continuous:
+        @app.get('/api/local-owner/control')
+        def control_status():
+            return getattr(app.state,'owner_runtime_status',lambda: {'ready':True})()
+
+        @app.post('/api/local-owner/control')
+        async def control_action(request: Request):
+            raw=await request.body()
+            if len(raw)>1024:return denied(400,'Invalid control request')
+            try:action=json.loads(raw).get('action')
+            except (ValueError,AttributeError):return denied(400,'Invalid control request')
+            if action=='bootstrap':
+                try:
+                    check=getattr(container,'owner_access_check',None)
+                    if check is not None:check()
+                except PermissionError:return denied(403,'Owner authorization unavailable')
+                return {'bootstrap':sessions.issue_bootstrap()}
+            if action=='stop':
+                stop=getattr(app.state,'owner_shutdown',None)
+                if stop is None:return denied(503,'Server lifecycle unavailable')
+                stop();return {'stopping':True}
+            return denied(400,'Unknown owner control action')
 
     @app.get('/api/local-owner/status')
     def status(request: Request):
         return {'owner_session':True,'authenticated':sessions.authenticate(request.cookies.get(COOKIE)) is not None,
-                'expires_at':expires_at.isoformat()}
+                'expires_at':None if continuous else expires_at.isoformat(),'authorization_mode':'continuous' if continuous else 'pilot'}
 
     @app.post('/api/local-owner/bootstrap')
     async def bootstrap(request: Request):
@@ -166,7 +208,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         if session is None:return denied(401,'Bootstrap invalid, expired or already used')
         response=JSONResponse({'authenticated':True})
         response.set_cookie(COOKIE,session,httponly=True,samesite='strict',secure=False,path='/',
-            max_age=max(0,int((expires_at-sessions.clock()).total_seconds())))
+            max_age=None if continuous else max(0,int((expires_at-sessions.clock()).total_seconds())))
         return response
 
     @app.post('/api/local-owner/logout')
@@ -187,9 +229,11 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',expires_at)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':profile['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
-                'provider':profile['provider'],'profile_id':profile['id'],'expires_at':expires_at.isoformat(),
+                'provider':profile['provider'],'profile_id':profile['id'],'expires_at':None if continuous else expires_at.isoformat(),
+                'authorization_mode':'continuous' if continuous else 'pilot','quota_enforced':not continuous,
+                'build_id':(getattr(container,'owner_build',None) or {}).get('build_id'),
                 'data_access_ready':sessions.clock()<sql_end and getattr(container,'sql_data_ready',lambda:True)(),
-                'sql_authorized_until':sql_end.isoformat(),
+                'sql_authorized_until':None if continuous else sql_end.isoformat(),
                 'sql_account_readonly':True if getattr(container,'sql_readonly_verified',False) else None,'date_filters_supported':False,
                 'general_chat_enabled':bool(getattr(principal,'general_chat_enabled',False)),
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
@@ -214,7 +258,37 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     from app.sql_agent.catalog_admin import install
     install(app,container)
     @app.exception_handler(Exception)
-    async def error(request,exc):return denied(500,'Local request failed; no empty result or success was returned')
+    async def error(request,exc):
+        response=denied(500,'Local request failed; no empty result or success was returned')
+        if continuous:
+            from app.sql_agent.trace import public_trace_id
+            ctx=getattr(request.state,'owner_http_context',{})
+            response.headers['X-Trace-ID']=public_trace_id(ctx.get('request_id','error'))
+        return response
+    if continuous:
+        @app.middleware('http')
+        async def safe_request_trace(request: Request, call_next):
+            from app.sql_agent.trace import begin_http_trace,end_http_trace,http_trace_context,event,public_trace_id
+            token=begin_http_trace(secrets.token_hex(6));ctx=http_trace_context()
+            request.state.owner_http_context=ctx
+            try:
+                response=await call_next(request)
+                rid=ctx['request_id'];response.headers['X-Trace-ID']=public_trace_id(rid)
+                event(rid,'http_response_headers',stage='http',status_code=response.status_code,
+                    policy='denied' if response.status_code in (401,403) else 'passed')
+                original=response.body_iterator
+                async def body():
+                    complete=False
+                    try:
+                        async for chunk in original:yield chunk
+                        complete=True
+                    finally:event(rid,'http_body_closed',stage='http',cancelled=not complete,status_code=response.status_code)
+                response.body_iterator=body()
+                return response
+            except BaseException as exc:
+                event(ctx['request_id'],'http_request_failed',stage='http',error_type=type(exc).__name__)
+                raise
+            finally:end_http_trace(token)
     if dist is not None:
         from pathlib import Path
         if not (Path(dist)/'index.html').is_file():raise ValueError('FRONTEND_BUILD_MISSING')

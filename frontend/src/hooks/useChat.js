@@ -160,7 +160,10 @@ export function useChat() {
           question,
           { ...context, sessionId: serverSessionId, requestId, signal: abortController.signal },
           {
-            onStarted: rememberServerSession,
+            onStarted: (event) => {
+              rememberServerSession(event)
+              if (event.trace_id) patchMessage(targetSessionId, pendingId, (m) => ({ ...m, meta: { ...(m.meta || {}), trace_id: event.trace_id } }))
+            },
             onMeta: (event) => {
               rememberServerSession(event)
               patchMessage(targetSessionId, pendingId, (m) => applyMeta(m, event))
@@ -225,7 +228,7 @@ export function useChat() {
       patchMessage(
         targetSessionId,
         pendingId,
-        (m) => toError(m, { message: err.message, status: err.status, requestId: err.requestId || requestId }),
+        (m) => toError(m, { message: err.message, status: err.status, requestId: err.requestId || requestId, traceId: err.traceId }),
       )
       return null
     } finally {

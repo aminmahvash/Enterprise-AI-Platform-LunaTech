@@ -10,6 +10,28 @@ from contextvars import ContextVar
 
 logger = logging.getLogger(__name__)
 _measurement = ContextVar('crm_request_measurement', default=None)
+_owner_sink = None
+_http_trace=ContextVar('owner_http_trace',default=None)
+
+
+def begin_http_trace(request_id):return _http_trace.set({'request_id':request_id})
+def end_http_trace(token):_http_trace.reset(token)
+def http_trace_context():return _http_trace.get()
+def bind_http_trace(request_id):
+    current=_http_trace.get()
+    if current is not None:current['request_id']=request_id
+
+
+def configure_owner_sink(sink):
+    global _owner_sink
+    _owner_sink=sink
+
+
+def owner_sink():return _owner_sink
+
+
+def public_trace_id(request_id):
+    return _owner_sink.pseudo(request_id) if _owner_sink is not None else fingerprint(request_id)
 
 
 @contextmanager
@@ -41,6 +63,9 @@ def event(request_id, name, **fields):
         if name=='stage_completed':
             stage=fields['stage']
             counts['stage_ms'][stage]=counts['stage_ms'].get(stage,0)+fields['elapsed_ms']
+    if _owner_sink is not None:
+        try:_owner_sink.emit(request_id,name,fields)
+        except Exception:_owner_sink.failed=True
     logger.info('[CRM_TRACE] %s', json.dumps(
         {'request_id': request_id, 'event': name, **fields}, ensure_ascii=True))
 
@@ -55,9 +80,38 @@ def stage_timer(request_id, stage):
 
 
 def external_model_attempt(provider, model):
+    if _owner_sink is not None:
+        check=getattr(_owner_sink,'authorization_check',None)
+        if check is not None:
+            try:check()
+            except PermissionError:
+                from app.providers.base import ModelServiceError
+                raise ModelServiceError('OWNER_ACCESS_REVOKED','دسترسی محلی مالک لغو یا تغییر کرده است.',403) from None
+        _owner_sink.consume('provider')
     counts=_measurement.get()
     if counts is not None:
         event(counts['request_id'],'external_model_attempt',provider=provider,model=model)
+
+
+def before_native_send():
+    if _owner_sink is not None:_owner_sink.before_sql()
+
+
+def native_send(sql,params):
+    counts=_measurement.get();rid=counts['request_id'] if counts else None
+    if counts is not None:counts['native_sql_attempts']=counts.get('native_sql_attempts',0)+1
+    values=list(params[0]) if len(params)==1 and isinstance(params[0],(list,tuple)) else list(params)
+    if _owner_sink is not None:
+        with _owner_sink.lock:_owner_sink.sql_attempts+=1
+    safe_sql=sql_shape(sql,_owner_sink.snapshot).get('sql_redacted') if _owner_sink is not None else ''
+    event(rid,'native_sql_send',sql_template=safe_sql or '',
+          parameter_kinds=[type(value).__name__ for value in values])
+
+
+def provider_response(provider, model, status_code, elapsed_ms):
+    counts=_measurement.get()
+    event(counts['request_id'] if counts else None,'provider_transport_completed',
+        provider=provider,model=model,status_code=status_code,elapsed_ms=elapsed_ms)
 
 
 def _rate_headers(headers):

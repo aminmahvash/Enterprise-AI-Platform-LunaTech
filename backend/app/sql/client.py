@@ -519,6 +519,35 @@ def verify_execution_connection(conn, settings: Settings) -> None:
         except Exception:
             logger.warning('[SQL] execution permission cursor cleanup failed')
 
+def verify_owner_readonly_surface(conn):
+    """Continuous owner mode: inspect effective rights, never attempt a write.
+
+    The existing server/database/role and approved-column checks run first.
+    This supplements them for impersonated identities, schema privileges and
+    visible user objects/procedures in the current CRM database only.
+    """
+    cursor = conn.cursor()
+    try:
+        cursor.execute('SELECT ORIGINAL_LOGIN(), SUSER_SNAME(), USER_NAME(), DB_NAME()')
+        row = cursor.fetchone()
+        if (row is None or any(str(row[i]).casefold() != 'lunatech_local_reader' for i in (0,1,2))
+                or row[3] != 'LunaGroup_MSCRM'):
+            raise PermissionError('SQL_OWNER_IDENTITY_NOT_APPROVED')
+        cursor.execute("SELECT TOP (1) 1 FROM sys.schemas AS s "
+            "CROSS APPLY sys.fn_my_permissions(QUOTENAME(s.name), 'SCHEMA') AS p "
+            "WHERE p.permission_name NOT IN ('VIEW DEFINITION')")
+        if cursor.fetchone() is not None:
+            raise PermissionError('SQL_OWNER_SCHEMA_PERMISSION_NOT_READONLY')
+        cursor.execute("SELECT TOP (1) 1 FROM sys.objects AS o "
+            "CROSS APPLY sys.fn_my_permissions(QUOTENAME(SCHEMA_NAME(o.schema_id))+'.'+QUOTENAME(o.name), 'OBJECT') AS p "
+            "WHERE o.is_ms_shipped=0 AND p.permission_name IN "
+            "('INSERT','UPDATE','DELETE','ALTER','CONTROL','EXECUTE','TAKE OWNERSHIP','IMPERSONATE')")
+        if cursor.fetchone() is not None:
+            raise PermissionError('SQL_OWNER_OBJECT_WRITE_OR_EXECUTE_PERMISSION')
+    finally:
+        cursor.close()
+
+
 class SqlAgentReadOnlyClient(SqlClient):
     """SQL_AGENT never falls back to the administrative project connection."""
 
@@ -556,7 +585,15 @@ class SqlAgentReadOnlyClient(SqlClient):
                     conn.close()
                 except Exception:
                     logger.warning('[SQL] execution connection cleanup failed')
-            raise PermissionError('Approved read-only SQL connection could not be verified.') from None
+            error=PermissionError('Approved read-only SQL connection could not be verified.')
+            messages={'Approved read-only SQL identity is required.':'SQL_OWNER_IDENTITY_NOT_APPROVED',
+                'Unexpected SQL server permissions.':'SQL_SERVER_PERMISSION_NOT_READONLY',
+                'Unexpected SQL database permissions.':'SQL_DATABASE_PERMISSION_NOT_READONLY',
+                'Unexpected SQL database role.':'SQL_DATABASE_ROLE_NOT_APPROVED',
+                'Unexpected source or column permissions.':'SQL_COLUMN_PERMISSION_NOT_APPROVED',
+                'Approved SQL column permissions are incomplete.':'SQL_COLUMN_PERMISSION_INCOMPLETE'}
+            error.verification_code=messages.get(str(exc)) if isinstance(exc,PermissionError) else None
+            raise error from None
 
 
 def _build_connection_string(kwargs: dict) -> str:

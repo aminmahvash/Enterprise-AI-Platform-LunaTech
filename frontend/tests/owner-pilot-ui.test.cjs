@@ -3,6 +3,14 @@ const assert = require('node:assert/strict')
 const esbuild = require('esbuild')
 const path = require('node:path')
 
+test('every settled owner answer displays its server trace and errors retain it', async () => {
+  const {createPending,toError}=await import('../src/utils/messageState.js')
+  const message=toError(createPending({requestId:'synthetic-request'}),{message:'خطای ساختگی',status:503,traceId:'abcdef123456'})
+  assert.equal(message.meta.trace_id,'abcdef123456')
+  const html=render('ChatPanel.jsx',{selected:[],allFileCount:0,busy:false,providerMode:'custom',model:'fixture',dateFilter:'all',messages:[message]})
+  assert.match(html,/کد پیگیری/);assert.match(html,/abcdef123456/)
+})
+
 function render(component, props, child) {
   const source = `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
     import Component from ${JSON.stringify(path.resolve(__dirname, '../src/components', component))};

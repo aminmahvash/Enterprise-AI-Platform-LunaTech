@@ -9,11 +9,12 @@ export async function localPilotInfo() {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, requestId) {
+  constructor(message, status, requestId, traceId) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.requestId = requestId
+    if (/^[a-f0-9]{12}$/.test(traceId || '')) this.traceId = traceId
   }
 }
 
@@ -34,7 +35,7 @@ async function handle(res) {
     }
   }
   if (!res.ok) {
-    throw new ApiError(detail, res.status, res.headers.get('x-request-id'))
+    throw new ApiError(detail, res.status, res.headers.get('x-request-id'), res.headers.get('x-trace-id'))
   }
   return res.json()
 }

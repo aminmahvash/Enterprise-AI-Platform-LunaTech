@@ -102,11 +102,24 @@ class BudgetStore:
 
 
 class SqlBudget:
-    def __init__(self, store, enrollment_id, scope_hash, *, clock=None, scope_check=None, limits=None):
+    def __init__(self, store, enrollment_id, scope_hash, *, clock=None, scope_check=None, limits=None, continuous=False):
         self.store, self.enrollment_id, self.scope_hash = store, enrollment_id, scope_hash
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.scope_check = scope_check or (lambda: scope_hash)
-        self.limits = approved_limits(LEGACY_LIMITS if limits is None else limits)
+        self.continuous = continuous is True
+        self.limits = None if self.continuous else approved_limits(LEGACY_LIMITS if limits is None else limits)
+
+    def initialize_continuous(self, start, *, create=False):
+        """A new counter, never a migration or reset of a dated pilot ledger."""
+        if not self.continuous or start.tzinfo is None:
+            raise SqlBudgetDenied('INVALID_AUTHORIZATION_MODE')
+        with self.store.transaction():
+            if self.store.path.exists():
+                self._checked(self.store.read()); return
+            if not create:raise SqlBudgetDenied('SQL_BUDGET_UNAVAILABLE')
+            self.store.write(dict(version=2, enrollment_id=self.enrollment_id, scope_hash=self.scope_hash,
+                start=start.isoformat(), end=None, phase='preflight', limits=None, automatic=0, owner=0,
+                attempts={key:0 for key in CATEGORIES}, failed_ids=[]))
 
     def initialize(self, start, end, *, create=False):
         if start.tzinfo is None or end.tzinfo is None or not start < end or (end-start).total_seconds() > 14400:
@@ -122,6 +135,8 @@ class SqlBudget:
                 attempts={key:0 for key in CATEGORIES}, failed_ids=[]))
 
     def _checked(self, state):
+        if self.continuous:
+            return self._checked_continuous(state)
         try:
             if (set(state) != {'version','enrollment_id','scope_hash','start','end','phase','limits',
                              'automatic','owner','attempts','failed_ids'} or state['version'] != 1 or
@@ -149,6 +164,27 @@ class SqlBudget:
             raise SqlBudgetDenied('SQL_BUDGET_INVALID_OR_SCOPE_CHANGED') from None
         return state
 
+    def _checked_continuous(self, state):
+        try:
+            if (set(state) != {'version','enrollment_id','scope_hash','start','end','phase','limits',
+                              'automatic','owner','attempts','failed_ids'} or state['version'] != 2 or
+                    state['enrollment_id'] != self.enrollment_id or state['scope_hash'] != self.scope_hash or
+                    self.scope_check() != self.scope_hash or state['end'] is not None or state['limits'] is not None or
+                    state['phase'] not in ('preflight','continuous') or state['owner'] != 0 or
+                    set(state['attempts']) != set(CATEGORIES)):
+                raise ValueError()
+            start = datetime.fromisoformat(state['start'])
+            total = state['automatic']
+            if (start.tzinfo is None or start > self.clock() or
+                    any(type(n) is not int or n < 0 for n in [total,state['owner'],*state['attempts'].values()]) or
+                    sum(state['attempts'].values()) != total or not isinstance(state['failed_ids'], list) or
+                    len(set(state['failed_ids'])) != len(state['failed_ids']) or
+                    any(type(n) is not int or not 1 <= n <= total for n in state['failed_ids'])):
+                raise ValueError()
+        except SqlBudgetDenied:raise
+        except Exception:raise SqlBudgetDenied('SQL_BUDGET_INVALID_OR_SCOPE_CHANGED') from None
+        return state
+
     def inspect(self):
         with self.store.transaction():
             state = self._checked(self.store.read())
@@ -159,9 +195,10 @@ class SqlBudget:
             state = self._checked(self.store.read())
             if state['phase'] != 'preflight':
                 raise SqlBudgetDenied('ENROLLMENT_NOT_PENDING')
-            state['phase'] = 'automatic'; self.store.write(state)
+            state['phase'] = 'continuous' if self.continuous else 'automatic'; self.store.write(state)
 
     def claim_owner(self):
+        if self.continuous:raise SqlBudgetDenied('OWNER_HANDOFF_NOT_APPLICABLE')
         with self.store.transaction():
             state = self._checked(self.store.read())
             if state['phase'] != 'automatic':
@@ -175,6 +212,11 @@ class SqlBudget:
         with self.store.transaction():
             state = self._checked(self.store.read())
             phase = state['phase']
+            if self.continuous and phase == 'continuous':
+                if actor not in ('runtime','automatic'):
+                    raise SqlBudgetDenied('INVALID_SQL_BUDGET_USE')
+                state['automatic'] += 1; state['attempts'][category] += 1
+                ticket = state['automatic']; self.store.write(state); return ticket
             if phase == 'preflight':
                 if actor != 'preflight' or category != 'preflight':
                     raise SqlBudgetDenied('PREFLIGHT_ONLY')
@@ -183,7 +225,7 @@ class SqlBudget:
                 charged = phase if actor == 'runtime' else actor
                 if charged != phase:
                     raise SqlBudgetDenied('SQL_BUDGET_ACTOR_BLOCKED')
-            if state[charged] >= state['limits'][charged] or state['automatic'] + state['owner'] >= state['limits']['total']:
+            if not self.continuous and (state[charged] >= state['limits'][charged] or state['automatic'] + state['owner'] >= state['limits']['total']):
                 raise SqlBudgetDenied('SQL_BUDGET_EXHAUSTED')
             state[charged] += 1; state['attempts'][category] += 1
             ticket = state['automatic'] + state['owner']
@@ -234,9 +276,12 @@ class BudgetCursor:
 
     def execute(self, sql, *params):
         self.connection.timeout = 15
+        from app.sql_agent.trace import before_native_send,native_send
+        before_native_send()
         ticket = self.connection.budget.reserve(actor=self.connection.actor)
         self.ticket=ticket
         try:
+            native_send(sql,params)
             self.native.execute(sql, *params)
         except Exception:
             self.connection.healthy = False

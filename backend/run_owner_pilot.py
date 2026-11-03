@@ -27,11 +27,18 @@ AUTHORIZATION_EXPIRED SQL_BUDGET_EXHAUSTED LOOPBACK_PORT_REQUIRED ONE_ENROLLMENT
 EXISTING_FRONTEND_DEPENDENCIES_REQUIRED FRONTEND_BUILD_FAILED EXPLICIT_AUTHORIZATION_END_REQUIRED
 REVIEWED_SEMANTIC_CATALOG_REQUIRED REVIEWED_SEMANTIC_CATALOG_INVALID RECOMMENDED_PROFILE_CHANGED
 EXISTING_PROVIDER_CREDENTIAL_MISSING'''.split())
+SAFE_STARTUP_CODES=SAFE_STARTUP_CODES|frozenset('''OWNER_CONTINUOUS_SETUP_REQUIRED OWNER_ACCESS_REVOKED
+OWNER_SCOPE_REAPPROVAL_REQUIRED OWNER_RUNTIME_ALREADY_ACTIVE OWNER_LOGIN_UNAVAILABLE OWNER_STARTUP_NOT_READY
+SQL_OWNER_IDENTITY_NOT_APPROVED SQL_OWNER_SCHEMA_PERMISSION_NOT_READONLY SQL_OWNER_OBJECT_WRITE_OR_EXECUTE_PERMISSION
+LOADED_SOURCE_MISMATCH LOADED_SOURCE_OUTSIDE_BUILD BATCH_REQUIRES_SEPARATE_PORT ONE_OWNER_ACTION_REQUIRED LOCAL_PORT_IN_USE'''.split())
+SAFE_STARTUP_CODES=SAFE_STARTUP_CODES|frozenset('''SQL_SERVER_PERMISSION_NOT_READONLY SQL_DATABASE_PERMISSION_NOT_READONLY
+SQL_DATABASE_ROLE_NOT_APPROVED SQL_COLUMN_PERMISSION_NOT_APPROVED SQL_COLUMN_PERMISSION_INCOMPLETE'''.split())
 
 
 def startup_error_code(exc):
     """Expose only known diagnostic enums, never native errors or secrets."""
     if isinstance(exc,EOFError):return 'OWNER_INPUT_CLOSED'
+    if getattr(exc,'verification_code',None) in SAFE_STARTUP_CODES:return exc.verification_code
     value=str(exc)
     if isinstance(exc,(ValueError,PermissionError)) and value in SAFE_STARTUP_CODES:return value
     if isinstance(exc,PermissionError) and value=='Approved read-only SQL connection could not be verified.':
@@ -81,8 +88,22 @@ def main():
     parser.add_argument('--enroll-review',help='Explicit interactive owner enrollment of this exact review')
     parser.add_argument('--claim-owner-reserve',action='store_true',help='Interactive, one-way handoff of the running SQL budget to the owner')
     parser.add_argument('--port',type=int,default=18001)
+    parser.add_argument('--configure-owner',action='store_true',help='One-time persistent revocable owner setup with existing pinned credentials')
+    parser.add_argument('--revoke-owner',action='store_true',help='Revoke local owner authorization without changing SQL permissions')
+    parser.add_argument('--status',action='store_true')
+    parser.add_argument('--stop',action='store_true')
+    parser.add_argument('--no-browser',action='store_true')
+    parser.add_argument('--serve',action='store_true',help=argparse.SUPPRESS)
+    parser.add_argument('--launch-id',default='',help=argparse.SUPPRESS)
+    parser.add_argument('--batch-sql-limit',type=int,help='Acceptance instance only, on a separate loopback port')
+    parser.add_argument('--batch-provider-limit',type=int,help='Acceptance instance only, on a separate loopback port')
     args=parser.parse_args()
     if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
+    if any(v is not None and v<=0 for v in (args.batch_sql_limit,args.batch_provider_limit)):
+        raise ValueError('INVALID_DIAGNOSTIC_LIMIT')
+    if not any((args.setup,args.authorize_until,args.review_enrollment,args.enroll_review,args.claim_owner_reserve,args.enable_catalog_admin)):
+        from app.sql_agent.owner_local_control import launch
+        return launch(args)
     if sum(bool(v) for v in (args.review_enrollment,args.enroll_review,args.claim_owner_reserve))>1:
         raise ValueError('ONE_ENROLLMENT_ACTION_REQUIRED')
     if args.review_enrollment:

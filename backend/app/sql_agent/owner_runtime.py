@@ -38,7 +38,7 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
         return BudgetConnection(connection,self.budget,actor=self.actor)
 
     def _authorized(self):
-        if self._clock()>=self._expires_at:raise PermissionError('AUTHORIZATION_EXPIRED')
+        if self._expires_at is not None and self._clock()>=self._expires_at:raise PermissionError('AUTHORIZATION_EXPIRED')
         if hashlib.sha256(self._settings.sql_agent_readonly_dsn.encode()).hexdigest()!=self._approved_dsn_fingerprint:
             raise PermissionError('APPROVED_CONNECTION_CHANGED')
 
@@ -51,6 +51,10 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
             connection=self._cached_connection
             if connection is None:
                 connection=super()._connect()
+                if getattr(self.budget,'continuous',False) is True:
+                    from app.sql.client import verify_owner_readonly_surface
+                    from app.sql_agent.sql_budget import sql_category
+                    with sql_category('preflight'):verify_owner_readonly_surface(connection)
                 self._cached_connection=connection
             self._authorized()
         except Exception:
@@ -86,11 +90,13 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
             self._authorized()
             if self.budget is None:return False
             state=self.budget.inspect();phase=state['phase']
+            if getattr(self.budget,'continuous',False) is True:return phase=='continuous'
             return phase in ('automatic','owner') and state[phase]<state['limits'][phase]
         except PermissionError:return False
 
     def exec_readonly(self,*args,**kwargs):
         self._authorized()
+        if getattr(self.budget,'continuous',False) is True:self.budget.inspect()
         timeout=kwargs.get('timeout')
         if type(timeout) is not int or not 1<=timeout<=15:raise PermissionError('SQL_TIMEOUT_OUTSIDE_APPROVAL')
         with self._read_lock:self._read_calls+=1
@@ -101,6 +107,10 @@ class OwnerReadOnlyClient(SqlAgentReadOnlyClient):
         if self.budget is not None:
             try:
                 state=self.budget.inspect()
+                if getattr(self.budget,'continuous',False) is True:
+                    result.update(sql_attempts=state['attempts'],sql_failed=len(state['failed_ids']),
+                        sql_total=state['automatic'],sql_quota_enforced=False,authorization_mode='continuous')
+                    return result
                 result.update(sql_attempts=state['attempts'],sql_failed=len(state['failed_ids']),
                     sql_automatic=state['automatic'],sql_owner=state['owner'],sql_total=state['automatic']+state['owner'],
                     owner_reserve_remaining=state['limits']['owner']-state['owner'],sql_budget_phase=state['phase'])
@@ -200,6 +210,19 @@ def setup_config(until=None, *, review=None, confirmation=None, keep_client=Fals
     return enroll(until,review,confirmation,keep_client=keep_client)
 
 
+def authorization_end(config):
+    """Compatibility deadline for existing grant/session interfaces, not a pilot.
+
+    Continuous config stores end=null and is checked for revocation at every
+    native send. Legacy deadlines retain their original meaning and history.
+    """
+    if config.get('schema_version')==3:
+        if config.get('mode')!='continuous' or config.get('enabled') is not True:
+            raise PermissionError('OWNER_ACCESS_REVOKED')
+        return datetime.max.replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(config['authorized_until'])
+
+
 def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     # An explicitly owned verified client can outlive an HTTP app restart.
     # Its physical connection, authorization deadline and durable quota remain.
@@ -214,22 +237,33 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     from app.services.chat_service import ChatService
     from app.sql_agent.owner_session import create_session_app
     config=load_config();settings=get_settings().model_copy(deep=True)
-    expiry=datetime.fromisoformat(config['authorized_until'])
+    continuous=config.get('schema_version')==3
+    expiry=authorization_end(config)
     sql_authorized=datetime.now(timezone.utc)<expiry
     pair,profile=existing_profile(settings)
     from app.sql_agent.owner_enrollment import authorization_fingerprint,registered_budget,restricted_snapshot,CONTRACTS
-    pinned_scope=authorization_fingerprint() if config.get('schema_version')==2 else scope_fingerprint()
+    pinned_scope=authorization_fingerprint() if config.get('schema_version') in (2,3) else scope_fingerprint()
     if (pair!=config['profile_owner'] or fingerprint(json.dumps(profile,sort_keys=True))!=config['profile_hash']
             or fingerprint(settings.sql_agent_readonly_dsn)!=config['dsn_hash'] or pinned_scope!=config['scope_hash']):
         raise ValueError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
-    if sql_authorized and config.get('schema_version')!=2:raise PermissionError('EXPLICIT_ENROLLMENT_REQUIRED')
+    if sql_authorized and config.get('schema_version') not in (2,3):raise PermissionError('EXPLICIT_ENROLLMENT_REQUIRED')
     budget=registered_budget(config) if sql_authorized else None
+    build=None;diagnostics=None
+    if continuous:
+        from app.sql_agent.owner_diagnostics import TraceSink,loaded_identity
+        from app.sql_agent.trace import configure_owner_sink
+        from app.sql_agent.owner_enrollment import protect_folder
+        build=loaded_identity(ROOT)
+        protect_folder(config_path().parent/('trace-'+str(port)))
+        diagnostics=TraceSink(config_path().parent/('trace-'+str(port)),config['trace_key'],restricted_snapshot(),build['build_id'])
+        diagnostics.authorization_check=lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)
+        configure_owner_sink(diagnostics)
     if preflight_client is not None:
         if (not sql_authorized or not isinstance(preflight_client,OwnerReadOnlyClient) or
-                preflight_client.budget.enrollment_id!=config['enrollment_id'] or preflight_client._expires_at!=expiry):
+                preflight_client.budget.enrollment_id!=config['enrollment_id'] or preflight_client._expires_at!=(None if continuous else expiry)):
             raise PermissionError('VERIFIED_PREFLIGHT_CLIENT_MISMATCH')
         sql=preflight_client
-    else:sql=OwnerReadOnlyClient(settings,expiry,budget=budget)
+    else:sql=OwnerReadOnlyClient(settings,None if continuous else expiry,budget=budget)
     if sql_authorized:
         connection=sql._connect();connection.close()
     snapshot=restricted_snapshot() if sql_authorized else get_active_sources()
@@ -274,7 +308,8 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
             reader=CatalogMetadataReader(prompt_snapshot,sql,settings))
         service._semantic_catalog_store=semantic_store
         prompt_snapshot=semantic_store.apply(prompt_snapshot)
-    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:],conversational=True)
+    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:],conversational=True,
+        authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,
@@ -283,9 +318,13 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         sql_data_ready=sql.data_ready,
         catalog_frozen=sql_authorized,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
+    container.owner_build=build;container.owner_trace=diagnostics
     # HTTP authentication is distinct from permission to execute SQL. The SQL
     # grant/client retain the original fixed deadline even after relaunch.
-    session_expiry=datetime.now(timezone.utc)+timedelta(hours=4)
-    app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot')
+    session_expiry=expiry if continuous else datetime.now(timezone.utc)+timedelta(hours=4)
+    container.owner_access_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None
+    app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot',continuous=continuous)
+    app.state.owner_build=build;app.state.owner_trace=diagnostics
+    app.state.owner_metrics=container.local_metrics
     if owns_client:app.add_event_handler('shutdown',sql.close)
     return app

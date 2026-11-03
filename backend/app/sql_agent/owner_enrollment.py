@@ -261,8 +261,9 @@ def bind_registered_budget(budget,config):
     def check():
         private_acl(runtime.config_path().parent)
         active=runtime.load_config()
-        if active.get('schema_version')!=2 or active.get('enrollment_id')!=config['enrollment_id']:
+        if active.get('schema_version') not in (2,3) or active.get('enrollment_id')!=config['enrollment_id']:
             raise SqlBudgetDenied('REGISTERED_ENROLLMENT_CHANGED')
+        if active.get('schema_version')==3:check_continuous(config,active=active)
         return authorization_fingerprint()
     budget.scope_check=check
 
@@ -270,12 +271,89 @@ def bind_registered_budget(budget,config):
 def registered_budget(config):
     from app.sql_agent.owner_runtime import config_path
     identifier=config.get('enrollment_id','')
-    if config.get('schema_version')!=2 or not re.fullmatch('[0-9a-f]{32}',identifier):
+    if config.get('schema_version') not in (2,3) or not re.fullmatch('[0-9a-f]{32}',identifier):
         raise PermissionError('EXPLICIT_ENROLLMENT_REQUIRED')
+    continuous=config.get('schema_version')==3
     budget=SqlBudget(BudgetStore(config_path().parent/('sql-budget-'+identifier+'.bin')),identifier,config['scope_hash'],
-                     limits=review_budget_limits(config.get('scope')))
+                     limits=None if continuous else review_budget_limits(config.get('scope')),continuous=continuous)
     bind_registered_budget(budget,config);budget.inspect()
     return budget
+
+
+def check_continuous(config, *, active=None):
+    from app.sql_agent import owner_runtime as runtime
+    private_acl(runtime.config_path().parent)
+    active=runtime.load_config() if active is None else active
+    if (active.get('schema_version')!=3 or active.get('mode')!='continuous' or active.get('enabled') is not True
+            or active.get('enrollment_id')!=config.get('enrollment_id')):
+        raise PermissionError('OWNER_ACCESS_REVOKED')
+    if (any(active.get(k)!=config.get(k) for k in ('scope_hash','dsn_hash','profile_hash','profile_owner','owner_sid','review_hash'))
+            or digest(active.get('scope'))!=active.get('review_hash')):
+        raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
+    if authorization_fingerprint()!=config['scope_hash']:
+        raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
+    return True
+
+
+def archive_owner_config():
+    from app.sql_agent.owner_runtime import config_path
+    archive=config_path().parent/('owner-history-'+secrets.token_hex(12)+'.bin')
+    with archive.open('xb') as handle:handle.write(config_path().read_bytes())
+
+
+def configure_continuous(*, keep_client=False):
+    """Official one-time owner configuration, authorized by the recorded decision.
+
+    No expired pilot is renewed. New counters and a new authorization record
+    are created only after checking the previously pinned identity and scope.
+    SQL rights themselves are never created or changed here.
+    """
+    from app.sql_agent import owner_runtime as runtime
+    previous=runtime.load_config()
+    document,pins,settings=review_document()
+    if previous.get('scope_hash')!=document['scope_hash']:
+        raise PermissionError('OWNER_SCOPE_REAPPROVAL_REQUIRED')
+    if previous.get('schema_version')==3 and previous.get('enabled') is True:
+        check_continuous(previous)
+        budget=registered_budget(previous)
+        if not keep_client:return previous
+        client=runtime.OwnerReadOnlyClient(settings,None,budget=budget)
+        try:client._connect().close()
+        except Exception:client.close();raise
+        return previous,client
+    now=datetime.now(timezone.utc);folder=runtime.config_path().parent
+    protect_folder(folder)
+    document=dict(document,authorization=dict(mode='continuous',revocable=True),
+        limits=dict(statement_seconds=15,maximum_rows=20))
+    identifier=secrets.token_hex(16)
+    budget=SqlBudget(BudgetStore(folder/('sql-budget-'+identifier+'.bin')),identifier,document['scope_hash'],
+        continuous=True,scope_check=lambda:(private_acl(folder),authorization_fingerprint())[1])
+    budget.initialize_continuous(now,create=True)
+    client=runtime.OwnerReadOnlyClient(settings,None,budget=budget,actor='preflight')
+    try:
+        connection=client._connect();connection.close()
+        if authorization_fingerprint()!=document['scope_hash']:raise PermissionError('APPROVED_CONNECTION_OR_SCOPE_CHANGED')
+        budget.activate()
+        archive_owner_config()
+        config=dict(pins,schema_version=3,mode='continuous',enabled=True,scope_hash=document['scope_hash'],
+            raw_scope_hash=document['raw_catalog_hash'],authorized_from=now.isoformat(),authorized_until=None,
+            enrollment_id=identifier,scope=document,review_hash=digest(document),
+            decision='owner-instruction-20261103; organizational authority independently unverified',
+            trace_key=secrets.token_hex(32),cloud_policy='existing_minimal_payload_no_crm')
+        BudgetStore(runtime.config_path()).write(config)
+        client.actor='runtime';client._cached_connection.actor='runtime';bind_registered_budget(budget,config)
+    except Exception:client.close();raise
+    if keep_client:return config,client
+    client.close();return config
+
+
+def revoke_continuous():
+    from app.sql_agent import owner_runtime as runtime
+    config=runtime.load_config();private_acl(runtime.config_path().parent)
+    if config.get('schema_version')!=3:raise PermissionError('OWNER_CONTINUOUS_SETUP_REQUIRED')
+    archive_owner_config()
+    config=dict(config,enabled=False,revoked_at=datetime.now(timezone.utc).isoformat())
+    BudgetStore(runtime.config_path()).write(config)
 
 
 def claim_owner_reserve(confirmation):

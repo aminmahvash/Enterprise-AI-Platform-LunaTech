@@ -10,7 +10,7 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
@@ -20,6 +20,7 @@ class OwnerProviderFactory:
         self.max_calls=max_calls
         self.catalog_snapshot=catalog_snapshot
         self.conversational=conversational
+        self.authorization_check=authorization_check
         self._lock=Lock()
         self.calls=0
         self.blocked=0
@@ -28,6 +29,7 @@ class OwnerProviderFactory:
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
 
     def create_from_profile(self, profile, *, request_snapshot=None):
+        if self.authorization_check is not None:self.authorization_check()
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
         delegate=self.factory.create_from_profile(profile)
@@ -65,6 +67,7 @@ class OwnerProviderFactory:
         return dict(matches[0])
 
     def create_interpreter(self,request,*,request_snapshot):
+        if self.authorization_check is not None:self.authorization_check()
         from urllib.parse import urlsplit
         from app.sql_agent.language_interpreter import SafeLanguageRequest,SYSTEM
         if not isinstance(request,SafeLanguageRequest):raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','قرارداد تفسیر تأیید نشده است.',403)
@@ -90,6 +93,7 @@ class OwnerProviderFactory:
         return Interpreter()
 
     def create_conversation_agent(self,request,*,request_snapshot):
+        if self.authorization_check is not None:self.authorization_check()
         from app.sql_agent.conversational_agent import SafeTurnRequest,SYSTEM,response_schema
         from app.sql_agent.language_interpreter import SafeLanguageRequest
         if not isinstance(request,SafeTurnRequest):raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قرارداد Agent تأیید نشده است.',403)
@@ -117,6 +121,7 @@ class OwnerProviderFactory:
         return Conversation()
 
     def create_general(self,current_message,*,public_window=None):
+        if self.authorization_check is not None:self.authorization_check()
         """The approved Groq-only public-conversation scope is independent
         of, and cannot relax, the SQL generation guard above.
         """

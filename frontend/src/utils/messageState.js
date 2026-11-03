@@ -166,7 +166,7 @@ export function finalizeStream(msg, { doneReceived }) {
   })
 }
 
-export function toError(msg, { message, status, requestId }) {
+export function toError(msg, { message, status, requestId, traceId }) {
   const errId = requestId || msg.requestId || '-'
   const detailed = [
     'خطا در درخواست',
@@ -183,6 +183,7 @@ export function toError(msg, { message, status, requestId }) {
     status: STATUS.ERROR,
     errorStatus: status ?? '-',
     requestId: errId,
+    ...(traceId ? { meta: { ...(msg.meta || {}), trace_id: traceId } } : {}),
   }
 }
 

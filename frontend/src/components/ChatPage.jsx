@@ -266,6 +266,12 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
                     {pilotInfo?.sql_account_readonly ? 'حساب SQL فقط‌خواندنی است؛ امکان تغییر یا درج داده وجود ندارد.' : 'پردازش محلی داخل شبکه.'}
                   </span>
                 </div>
+                {pilotInfo?.authorization_mode === 'continuous' && (
+                  <div className="env-row"><span className="env-key">دسترسی مالک:</span><span className="env-val">مستمر و قابل‌لغو؛ بدون سهمیهٔ تجمعی پایلوت</span></div>
+                )}
+                {pilotInfo?.build_id && (
+                  <div className="env-row"><span className="env-key">نسخهٔ اجرا:</span><span className="env-val ltr">{pilotInfo.build_id}</span></div>
+                )}
                 {pilotInfo?.expires_at && (
                   <div className="env-row">
                     <span className="env-key">اعتبار نشست:</span>

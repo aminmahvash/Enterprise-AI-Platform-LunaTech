@@ -3413,11 +3413,19 @@ class ChatService:
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid,budget_seconds=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))) as counts:
+            from app.sql_agent.trace import owner_sink,public_trace_id
+            sink=owner_sink();context_before=None;initial_route=None
+            if sink is not None:
+                from app.sql_agent.owner_diagnostics import text_template,state_summary
+                sink.bind(rid,session_id,turn_version)
+                context_before=state_summary(self._sessions.get_conversation_context(session_id),turn_version)
+                event(rid,'request_started',question_template=text_template(question,sink.snapshot),context_before=context_before)
             plan=None
             if getattr(principal,'general_chat_enabled',False):
                 from app.services.conversation_flow import plan_turn
                 plan=owner_turn_plan or plan_turn(question,_snapshot_context(self._sessions.get_conversation_context(session_id)),
                     self._sessions.get(session_id),session_id,turn_version)
+                initial_route=plan.route
             # The installed owner runtime always enables this shared LLM
             # coordinator. Prepared reads/local formatters are internal tools,
             # not an alternate conversational route. Legacy isolated tool
@@ -3491,6 +3499,19 @@ class ChatService:
         result.meta = {**(result.meta or {}),'response_row_count':len(rows),
                        'llm_calls':counts['llm_calls'],'data_reads':counts['data_reads'],
                        'external_model_attempts':counts['external_model_attempts'],'stage_ms':counts['stage_ms']}
+        if sink is not None:
+            result.meta['trace_id']=public_trace_id(rid)
+            result.meta['native_sql_attempts']=counts.get('native_sql_attempts',0)
+            from app.sql_agent.readonly_policy import policy_reason
+            event(rid,'request_finished',answer_template=text_template(result.answer,sink.snapshot),
+                route_initial=initial_route or 'REQUEST',route_final=result.meta.get('route') or (plan.route if plan else 'REQUEST'),
+                policy='denied' if policy_reason(question) else 'passed',status=result.meta.get('status'),code=result.meta.get('code'),
+                entity=result.meta.get('entity'),
+                source_type=result.meta.get('source_type'),response_source=result.meta.get('response_source'),
+                context_before=context_before,context_after=state_summary(self._sessions.get_conversation_context(session_id),turn_version),
+                response_rows=len(rows),query_executed=bool(result.meta.get('query_executed')),truncated=bool(result.meta.get('truncated')),
+                llm_calls=counts['llm_calls'],native_sql_attempts=counts.get('native_sql_attempts',0),
+                external_model_attempts=counts['external_model_attempts'])
         event(rid,'response_contract',route=result.meta.get('route'),intent=result.meta.get('intent'),
               status=result.meta.get('status'),response_rows=len(rows),
               executor_rows=result.meta.get('row_count'),truncated=result.meta.get('truncated',False),
