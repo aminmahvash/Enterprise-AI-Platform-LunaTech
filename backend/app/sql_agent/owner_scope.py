@@ -38,7 +38,12 @@ def catalog_request(question, snapshot):
     phrases.extend(v['label'] for info in spec.get('option_values',{}).values() for v in info.get('values',()))
     phrases.extend(spec.get('semantic',{}).get('status_aliases',{}))
     for word in sorted(phrases,key=len,reverse=True):
-        rest=re.sub(r'(?<!\w)'+re.escape(norm(word))+r'(?:\s*(?:ها|های|ان))?(?!\w)',' ',rest)
+        # A declared multiword alias can pluralize its noun before the next
+        # word (e.g. opportunity + plural + sales). Consume the whole alias;
+        # unknown words and conditions still face the closed grammar below.
+        suffix=r'(?:\s*(?:هایی|های|ها|ان))?'
+        phrase=r'\s+'.join(re.escape(part)+suffix for part in norm(word).split())
+        rest=re.sub(r'(?<!\w)'+phrase+r'(?!\w)',' ',rest)
     words=set(('ها های تعداد کل همه تمام چند چندتا چندتاست چنتا تا چقدر شمارش بشمار را رو و با که می شود کن کنید '
                'نشان نمایش بده بدهید بگو فهرست لیست داریم دارد دارند داره دارن است هست هستند لطفا لطفاً '
                'آخرین اخرین آخر اخر جدیدترین جدید ترین اخیر نام عنوان شماره کد ستون تلفن اولویت شرح توضیحات '
