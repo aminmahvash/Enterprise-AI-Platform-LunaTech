@@ -174,7 +174,8 @@ def existing_profile(settings):
                 matches.append((pair,profile))
     if len(matches)!=1:raise ValueError('EXISTING_GROQ_PROFILE_NOT_UNIQUE')
     pair,profile=matches[0]
-    if profile.get('model')!='openai/gpt-oss-120b':raise ValueError('EXISTING_MODEL_CHANGED')
+    models=('gemini-3.5-flash-lite','gemini-3.8-flash') if profile.get('provider')=='gemini' else ('openai/gpt-oss-120b',)
+    if profile.get('model') not in models:raise ValueError('EXISTING_MODEL_CHANGED')
     if not profile.get('api_key'):raise ValueError('EXISTING_PROVIDER_CREDENTIAL_MISSING')
     return pair,profile
 
