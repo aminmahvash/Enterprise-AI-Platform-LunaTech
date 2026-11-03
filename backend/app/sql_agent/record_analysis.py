@@ -74,7 +74,8 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
     require_pilot_data_access(snapshot)
     if policy.authorization_check is not None:policy.authorization_check()
     if response.finish_reason!='stop' or not response.content.strip():raise ModelServiceError('RECORD_ANALYSIS_INCOMPLETE','تحلیل کامل دریافت نشد؛ پاسخ ساخته نشد.',502)
-    data=dict(data,answer=response.content,kind='sql_agent',provider=provider.name,model=provider.model,
+    answer=('واقعیت منبع: این رکورد یادداشت ندارد؛ پیشنهاد فقط بر داده موجود رکورد تکیه دارد.\n' if note is None else '')+response.content
+    data=dict(data,answer=answer,kind='sql_agent',provider=provider.name,model=provider.model,
         sources=[dict(table=spec['physical_name'],type='current_authorized_record'),dict(table=snapshot.sources['annotation']['physical_name'],type='latest_note')])
     data['meta']={**data['meta'],'source_type':'record_analysis','response_source':'llm_grounded_record',
         'answer_type':'detail','analysis_grounded':True,'notes_found':note is not None,'request_id':rid}

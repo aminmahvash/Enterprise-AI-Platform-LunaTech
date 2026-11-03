@@ -88,6 +88,17 @@ class Followups(OwnerLLM):
    self.propose(route='CAPABILITIES',entity='');value=self.request('از چه جدول هایی میتونم سوال بپرسم؟',stream,sid)
    self.assertEqual(value['meta']['status'],'done');self.assertNotIn('semantic_pending',self.service.session_store.get_conversation_context(sid))
    self.assertIn('semantic_pending',self.service.session_store.get_conversation_context(other))
+ def test_no_annotation_fact_is_explicit_even_if_writer_omits_it(self):
+  for stream in (False,True):
+   first=self.seed(stream);self.db.execute('DELETE FROM dbo.AnnotationBase');self.propose(reference='row:1',mode='advice');original=self.post.side_effect
+   def writer(*args,**kwargs):
+    if args[2]['messages'][-1]['content'].startswith('CONVERSATION_REQUEST='):return original(*args,**kwargs)
+    doc=json.loads(args[2]['messages'][-1]['content']);self.assertEqual(doc['note_state'],'no_annotation');self.assertEqual(doc['latest_notes'],[])
+    return dict(choices=[dict(message=dict(content='SYNTHETIC_GROUNDED_REPLY'),finish_reason='stop')],model='fixture-model')
+   self.post.side_effect=writer
+   try:value=self.request('برای اولین تیکت پاسخ پیشنهاد کن',stream,first['session_id'])
+   finally:self.post.side_effect=original
+   self.assertEqual(value['meta']['status'],'done');self.assertFalse(value['meta']['notes_found']);self.assertIn('این رکورد یادداشت ندارد',value['answer']);self.assertIn('SYNTHETIC_GROUNDED_REPLY',value['answer'])
  def test_record_constraints_no_current_expiry_and_missing_record(self):
   for stream in (False,True):
    self.propose(route='CLARIFY');self.calls.clear();value=self.request('چه جوابی بهش بدم؟',stream)
