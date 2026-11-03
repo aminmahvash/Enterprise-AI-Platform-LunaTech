@@ -16,6 +16,8 @@ class Followups(OwnerLLM):
     # A conservative delegate obeys a claimed complete clarification tool.
     # The real failed typo took this path; a candidate is not that contract.
     if proposal['route']=='CONCEPT' and json.loads(text.split('=',1)[1])['state'].get('local_contract')=='clarification':proposal['route']='CLARIFY'
+    if proposal['route']=='CAPABILITIES' and '' not in payload['response_format']['json_schema']['schema']['properties']['entity']['enum']:
+     proposal.update(route='CONCEPT',entity='incident')
     return dict(choices=[dict(message=dict(content=json.dumps(proposal)),finish_reason='stop')],model='fixture-model')
    return original(url,headers,payload,**kw)
   self.post.side_effect=model
@@ -114,6 +116,14 @@ class Followups(OwnerLLM):
    self.assertEqual(normalize_question_spelling('فرصت برنده '+typo+' چی؟'),'فرصت برنده یعنی چی؟')
   for q in ('تعداد تیکتهای شرکت یعین چی','فرصت «یعین» چی؟','تیکت با نام یعن چی','فرصت یعین','تعداد تیکتهای یعین چی'):
    self.assertEqual(normalize_question_spelling(q),q)
+ def test_capabilities_can_leave_prior_record_entity_in_normal_sse(self):
+  for stream in (False,True):
+   first=self.seed(stream);self.propose(route='CONCEPT',entity='opportunity')
+   self.request('فرصت برنده یعنی چی',stream,first['session_id'])
+   self.propose(route='CAPABILITIES',entity='');self.calls.clear()
+   value=self.request('از چه جدول هایی میتونم سوال بپرسم؟',stream,first['session_id'])
+   self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_capabilities');self.assertEqual(self.calls,[])
+   self.assertIn('',self.wires[-1]['response_format']['json_schema']['schema']['properties']['entity']['enum'])
  def test_record_constraints_no_current_expiry_and_missing_record(self):
   for stream in (False,True):
    self.propose(route='CLARIFY');self.calls.clear();value=self.request('چه جوابی بهش بدم؟',stream)

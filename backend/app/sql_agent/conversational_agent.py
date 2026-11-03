@@ -13,10 +13,11 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'If current_question is provided, read its actual Persian wording, including obvious structural typos; '
     'do not misclassify a misspelled CRM noun/count word as a person name. Never correct literal names or drop conditions. '
     'Return one JSON object with exactly these keys: route, entity, operation, status, priority, sort, reference, mode, limit, relationships. '
-    'route is SQL or CLARIFY; entity is an approved logical name or empty; operation is list or count; '
+    'Use route values from the provided schema: SQL/CLARIFY in legacy requests; language_v2 adds CAPABILITIES/CONCEPT/GENERAL_CHAT. '
+    'entity is an approved logical name or empty; operation is list or count; '
     'status is preserve, open or all; priority is preserve, high, normal, low or all; '
     'sort is none, created or priority; reference is none, current or row:N for a 1-based ordinal; '
-    'mode is detail, summary, advice or note; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
+    'mode follows the schema (detail, summary, advice, note, or owner when allowed); limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
     'The proposed_tool is only a hint, not a decision to echo: repair a mistaken local interpretation using semantic tokens. '
     'A local_contract marks a complete server-validated grammar, not an omitted unknown condition. '
     'Use that existing validated read/clarification tool; never replace its literal, limit, filters or pending request. '
@@ -38,6 +39,9 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'Context tool uses the current record or successful result without dropping the original list. '
     'When state.language_v2 is true, route may also be CAPABILITIES (what this assistant can query), '
     'CONCEPT (catalog meaning, not records) or GENERAL_CHAT. These are distinct from a missing name role. '
+    'CAPABILITIES asks which data/entities/operations this assistant can query or support: reference=none, entity empty unless explicitly named. '
+    'It is a global support question even after a record or definition; do not turn it into CONCEPT about the previous entity. '
+    'CONCEPT is only a meaning/definition question about an explicitly requested catalog entity, status or metric. '
     'A record reference with mode=owner asks its owner display field, not a person filter. '
     'A pronoun/advice request with current context uses reference=current and mode=advice; do not send it to general chat. '
     'Unknown tokens can be ordinary Persian question words; they are not automatically literal names. '
@@ -161,7 +165,7 @@ def response_schema(request):
     properties={k:dict(type='string',enum=v) for k,v in enums.items()}
     explicit={t['value'] for t in safe['tokens'] if t['kind']=='entity'}
     if len(explicit)==1:properties['entity']['enum']=sorted(explicit)
-    elif not explicit and safe['context']['entity']:properties['entity']['enum']=[safe['context']['entity']]
+    elif not explicit and safe['context']['entity']:properties['entity']['enum']=(['',safe['context']['entity']] if v2 else [safe['context']['entity']])
     ordinals=[i+1 for i,k in enumerate(('first','second','third')) if k in kinds]
     references=['none']
     if len(ordinals)==1:references=['row:'+str(ordinals[0])]
