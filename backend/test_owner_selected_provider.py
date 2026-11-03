@@ -32,6 +32,8 @@ class Selected(OwnerLLM):
    if text.startswith('CONVERSATION_REQUEST='):
     schema=kw['json_schema']['schema']['properties'];doc=json.loads(text.split('=',1)[1])
     value={k:([] if k=='relationships' else spec['enum'][0]) for k,spec in schema.items()};value['route']='SQL'
+    current=doc['request']['context']['entity']
+    if current and current in schema['entity']['enum']:value['entity']=current
     answer=json.dumps(value)
    else:
     doc=json.loads(text);self.assertIn('DISK_SPACE_CONTEXT_SENTINEL',doc['record']['Description']);answer='LOCAL_GROUNDED_RECORD_SENTINEL'
