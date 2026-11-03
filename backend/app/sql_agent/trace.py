@@ -114,6 +114,14 @@ def provider_response(provider, model, status_code, elapsed_ms):
         provider=provider,model=model,status_code=status_code,elapsed_ms=elapsed_ms)
 
 
+def model_payload(text,stage):
+    """HMAC equality witness only; never persist the prompt or its values."""
+    counts=_measurement.get()
+    if _owner_sink is not None and counts is not None:
+        event(counts['request_id'],'model_payload_bound',stage=stage,
+              payload_reference=_owner_sink.pseudo(str(text),'model_input'))
+
+
 def _rate_headers(headers):
     rates = {}
     for key in ('retry-after', 'x-ratelimit-limit-requests',

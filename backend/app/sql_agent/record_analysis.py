@@ -55,6 +55,8 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
             if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
             policy.calls+=1
         event(rid,'llm_called',stage='record_analysis')
+        from app.sql_agent.trace import model_payload
+        model_payload(prompt,'record_analysis')
         response=provider.generate(prompt,system=SYSTEM,max_tokens=1800,timeout_seconds=request_remaining(40))
     if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409)
     require_pilot_data_access(snapshot)

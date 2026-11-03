@@ -179,6 +179,8 @@ class GeminiProvider(ModelProvider):
             config['maxOutputTokens'] = max_tokens
         payload = {'contents':contents,'generationConfig':config}
         if system: payload['systemInstruction'] = {'parts':[{'text':system}]}
+        from app.sql_agent.trace import model_payload
+        model_payload(messages[-1]['content'],'provider_transport')
         data = self._request('POST','/models/'+self.model+':generateContent',payload=payload,texts=texts,stage=kwargs.get('stage','generate'),timeout_seconds=kwargs.get('timeout_seconds'))
         candidates, feedback = data.get('candidates'), data.get('promptFeedback') or {}
         if (not isinstance(feedback,dict) or feedback.get('blockReason') or not isinstance(candidates,list)

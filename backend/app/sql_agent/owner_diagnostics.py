@@ -42,7 +42,7 @@ class TraceSink:
         self.max_bytes=max_bytes;self.backups=backups;self.lock=RLock();self.requests={}
         self.sql_attempts=0;self.provider_attempts=0;self.sql_limit=None;self.provider_limit=None
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
-        self.tags.update(('gemini','record_analysis','llm_grounded_record','record_analysis_failed'))
+        self.tags.update(('gemini','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]
@@ -95,6 +95,7 @@ class TraceSink:
                     and (v is None or type(v) in (bool,int))}
                 slot=value.get('pending_slot')
                 record[key]['pending_slot']=slot if slot in ('role','name_role','owner_name','owner_correction','priority_confirmation') else None
+            elif key=='payload_reference' and isinstance(value,str) and re.fullmatch('[0-9a-f]{12}',value):record[key]=value
             elif key=='sql_template':
                 from app.sql_agent.trace import sql_shape
                 record[key]=sql_shape(str(value),self.snapshot).get('sql_redacted')
