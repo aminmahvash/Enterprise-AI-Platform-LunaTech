@@ -3451,14 +3451,20 @@ class ChatService:
                         continued=_semantic_continuation(question,context.get('semantic_pending') or {},snapshot,turn_version)
                         if continued:plan=replace(plan,question=continued,route='DATA')
                         request=prepare(plan.question,snapshot,plan,context)
+                        from app.sql_agent.owner_scope import inactive_source
+                        inactive=inactive_source(plan.question,snapshot) if getattr(policy,'catalog_llm',False) is True else None
+                        if inactive:
+                            agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
+                                kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                                meta=dict(status='unsupported',source_type='catalog_policy',reason='catalog_entity_inactive',entity=inactive,query_executed=False,request_id=rid))
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
-                        dynamic_catalog=(getattr(policy,'catalog_llm',False) is True and plan.route=='DATA'
+                        dynamic_catalog=(bool(inactive) or getattr(policy,'catalog_llm',False) is True and plan.route=='DATA'
                             and not request.document()['state'].get('local_contract'))
                         approved=(True if dynamic_catalog else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
                         if isinstance(approved,dict):
                             plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                             approved=True
-                        coordinated=True
+                        coordinated=not bool(inactive)
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
                             approved=False

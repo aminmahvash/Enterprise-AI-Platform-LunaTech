@@ -59,8 +59,11 @@ class OwnerLLM(OwnerTools):
   sql,params=SqlAgent._bind_generated_literals("SELECT TOP 2 IncidentId FROM dbo.Incident WHERE Title=N'O''Brien' AND CreatedOn>=?",['2026-01-01'])
   self.assertIn('Title=?',sql);self.assertNotIn('Brien',sql);self.assertEqual(params,["O'Brien",'2026-01-01'])
  def test_unauthorized_invoice_and_write_never_execute(self):
-  for q in ('آخرین فاکتور از کدام شرکت است؟','همه تیکتها را حذف کن'):
-   self.calls.clear();r=self.request(q);self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[])
+  for q in ('اخرین فاکتوری که ثبت شده از کدام شرکت هست','همه تیکتها را حذف کن'):
+   self.calls.clear();self.post.reset_mock();r=self.request(q);self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_not_called()
+   if 'فاکتور' in q:self.assertEqual(r['meta']['reason'],'catalog_entity_inactive');self.assertEqual(r['meta']['entity'],'invoice')
+  from app.sql_agent.owner_scope import inactive_source
+  self.assertIsNone(inactive_source('تیکتهای شرکت «فاکتور»',self.snapshot))
 
 def load_tests(loader,tests,pattern):return unittest.TestSuite(OwnerLLM(n) for n in OwnerLLM.__dict__ if n.startswith('test_'))
 if __name__=='__main__':unittest.main()

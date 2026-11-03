@@ -15,6 +15,20 @@ PUBLIC_SQL_QUESTIONS = tuple(q+suffix for q in (
     for suffix in ('','.','؟','?'))
 
 
+def inactive_source(question,snapshot):
+    """An explicit metadata-only noun must not become a different active source."""
+    from app.core.text_normalization import normalize_text,QUOTED_TEXT
+    from app.services.question_router import QuestionRouter
+    from app.sql_agent.local_role_read import incident_role
+    if QuestionRouter._match_incident_company(question) is not None or incident_role(question) is not None:return None
+    q=normalize_text(QUOTED_TEXT.sub(' ',question))
+    for key,spec in snapshot.pending_entities.items():
+        if key in snapshot.sources:continue
+        for alias in (key,spec.get('physical_name',''),*spec.get('aliases_fa',())):
+            if alias and re.search(r'(?<!\w)'+re.escape(normalize_text(alias))+r'(?:\s*(?:هایی|های|ها|ان|ی))?(?!\w)',q):return key
+    return None
+
+
 def catalog_request(question, snapshot):
     """A public, structural request; never forward free text or name literals.
 
