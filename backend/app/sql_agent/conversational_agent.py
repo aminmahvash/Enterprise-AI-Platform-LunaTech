@@ -19,11 +19,13 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'mode is detail, summary, advice or note; limit is preserve or limit:N for an explicit positive limit up to 20; relationships must be []. '
     'The proposed_tool is only a hint, not a decision to echo: repair a mistaken local interpretation using semantic tokens. '
     'A local_contract marks a complete server-validated grammar, not an omitted unknown condition. '
-    'Use that existing read/clarification tool; never replace its literal, limit, filters or pending request. '
+    'Use that existing validated read/clarification tool; never replace its literal, limit, filters or pending request. '
+    'clarification_candidate is different: it is an unverified local role-parse hint, NOT a complete contract. '
+    'Interpret current_question before accepting that hint. A status meaning question, including grammar typos, uses CONCEPT, not a name role. '
     'For a list follow-up keep the previous entity, filters and limit unless explicitly changed. '
     'First/second refer to the original active list; advice refers to the current record, never a new list. '
     'A priority plus relative/list/sort token means ordering, not an implicit high-priority filter. '
-    'Unknown value tokens require clarification unless state.server_value_role is account_customer_name: '
+    'In the legacy language contract unknown value tokens require clarification unless state.server_value_role is account_customer_name: '
     'that role means the whole local question matched the closed customer read grammar and the name was redacted, '
     'not that a condition is missing. Propose the requested SQL read/count with reference=none; '
     'the server will resolve the exact name and validate the original question and every filter. '
@@ -67,7 +69,7 @@ class SafeTurnRequest:
         if status and (not isinstance(status,str) or not __import__('re').fullmatch(r'(StateCode|StatusCode):\d+(?:,\d+)*',status)):
             raise ValueError('AGENT_CONTRACT')
         if status and state.get('status_entity') not in request['schema']:raise ValueError('AGENT_CONTRACT')
-        if 'local_contract' in state and state['local_contract'] not in ('catalog_read','named_read','clarification'):
+        if 'local_contract' in state and state['local_contract'] not in ('catalog_read','named_read','clarification','clarification_candidate'):
             raise ValueError('AGENT_CONTRACT')
         if 'scope' in state:
             scope=state['scope']
@@ -125,7 +127,7 @@ def prepare(question,snapshot,plan,context):
         elif catalog_request(question,snapshot) is not None:safe_state['local_contract']='catalog_read'
         elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
                 not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
-            safe_state['local_contract']='clarification'
+            safe_state['local_contract']='clarification_candidate' if snapshot.catalog_llm else 'clarification'
     if snapshot.catalog_llm:
         import re
         from app.sql_agent.semantic_request import parse_request

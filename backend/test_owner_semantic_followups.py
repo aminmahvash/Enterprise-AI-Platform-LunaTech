@@ -12,7 +12,11 @@ class Followups(OwnerLLM):
   def model(url,headers,payload,**kw):
    text=payload['messages'][-1]['content'];self.wires.append(payload)
    if text.startswith('CONVERSATION_REQUEST=') and self.proposal:
-    return dict(choices=[dict(message=dict(content=json.dumps(self.proposal)),finish_reason='stop')],model='fixture-model')
+    proposal=dict(self.proposal)
+    # A conservative delegate obeys a claimed complete clarification tool.
+    # The real failed typo took this path; a candidate is not that contract.
+    if proposal['route']=='CONCEPT' and json.loads(text.split('=',1)[1])['state'].get('local_contract')=='clarification':proposal['route']='CLARIFY'
+    return dict(choices=[dict(message=dict(content=json.dumps(proposal)),finish_reason='stop')],model='fixture-model')
    return original(url,headers,payload,**kw)
   self.post.side_effect=model
  def propose(self,**values):
@@ -99,6 +103,11 @@ class Followups(OwnerLLM):
    try:value=self.request('برای اولین تیکت پاسخ پیشنهاد کن',stream,first['session_id'])
    finally:self.post.side_effect=original
    self.assertEqual(value['meta']['status'],'done');self.assertFalse(value['meta']['notes_found']);self.assertIn('این رکورد یادداشت ندارد',value['answer']);self.assertIn('SYNTHETIC_GROUNDED_REPLY',value['answer'])
+ def test_role_candidate_does_not_preempt_concept_understanding(self):
+  for stream in (False,True):
+   self.propose(route='CONCEPT',entity='opportunity');value=self.request('فرصت برنده یعین چی؟',stream)
+   self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept')
+   wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1]);self.assertEqual(wire['state']['local_contract'],'clarification_candidate')
  def test_record_constraints_no_current_expiry_and_missing_record(self):
   for stream in (False,True):
    self.propose(route='CLARIFY');self.calls.clear();value=self.request('چه جوابی بهش بدم؟',stream)

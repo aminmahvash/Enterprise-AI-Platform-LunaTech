@@ -3471,6 +3471,7 @@ class ChatService:
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
                         approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
                         if isinstance(approved,dict):
+                            event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
                             plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                             approved=True
                         coordinated=not bool(inactive)
