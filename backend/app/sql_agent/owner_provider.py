@@ -10,7 +10,7 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
@@ -21,6 +21,7 @@ class OwnerProviderFactory:
         self.catalog_snapshot=catalog_snapshot
         self.conversational=conversational
         self.authorization_check=authorization_check
+        self.catalog_llm=catalog_llm is True
         self._lock=Lock()
         self.calls=0
         self.blocked=0
@@ -40,6 +41,15 @@ class OwnerProviderFactory:
             model=getattr(delegate,'model',profile['model'])
             def generate(self,prompt,**kwargs):
                 allowed={'system','max_tokens','json_mode','timeout_seconds'}
+                if policy.catalog_llm:
+                    from app.sql_agent.record_analysis import clean_text
+                    if (set(kwargs)-allowed or kwargs.get('json_mode') is not True or not isinstance(kwargs.get('system'),str)):
+                        raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','قرارداد تولید SQL معتبر نیست.',403)
+                    if policy.authorization_check is not None:policy.authorization_check()
+                    with policy._lock:
+                        if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
+                        policy.calls+=1
+                    return delegate.generate(clean_text(prompt),**dict(kwargs,system=clean_text(kwargs['system'])))
                 from app.sql_agent.owner_scope import catalog_request
                 contract=catalog_request(prompt,snapshot) if snapshot is not None else None
                 admitted=(contract is not None if snapshot is not None else prompt in PUBLIC_SQL_QUESTIONS)
@@ -75,7 +85,8 @@ class OwnerProviderFactory:
         allowed=(set(snapshot.chat_entities or snapshot.sources)|({'account'}&set(snapshot.sources)))-{'stringmap'}
         compatible=(set(doc['schema'])<=allowed and all(set(cols)<=set(snapshot.sources[k]['columns']) for k,cols in doc['schema'].items()))
         url=urlsplit(self.profile.get('base_url',''))
-        if (url.scheme!='https' or url.hostname!='api.groq.com' or not compatible
+        approved_host=url.hostname=='api.groq.com' or self.catalog_llm and self.profile.get('provider')=='gemini' and url.hostname=='generativelanguage.googleapis.com'
+        if (url.scheme!='https' or not approved_host or not compatible
                 or doc['semantic_version']!=(snapshot.semantic_version or snapshot.catalog_version)):
             raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','سقف منابع تفسیر تأیید نشده است.',403)
         delegate=self.factory.create_from_profile(dict(self.profile));policy=self
@@ -117,6 +128,10 @@ class OwnerProviderFactory:
                 with policy._lock:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف مدل پایان یافته است.')
                     policy.calls+=1
+                if policy.catalog_llm:
+                    from app.sql_agent.record_analysis import clean_text
+                    outbound=request.document();outbound['current_question']=clean_text(request.current_question)
+                    prompt='CONVERSATION_REQUEST='+json.dumps(outbound,ensure_ascii=False)
                 return delegate.generate(prompt,**kwargs)
         return Conversation()
 
@@ -136,7 +151,9 @@ class OwnerProviderFactory:
                 or sum(len(text) for _,text in public_window.messages)>MAX_PUBLIC_CHARS):
             raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','منشأ بخش عمومی گفتگو تأیید نشده است.',403)
         url=urlsplit(self.profile.get('base_url',''))
-        if (url.scheme!='https' or url.hostname!='api.groq.com' or self.profile.get('provider') not in ('custom','openai')
+        approved_host=(url.hostname=='api.groq.com' and self.profile.get('provider') in ('custom','openai')
+            or self.catalog_llm and url.hostname=='generativelanguage.googleapis.com' and self.profile.get('provider')=='gemini')
+        if (url.scheme!='https' or not approved_host
                 or not (current_message_route(current_message)=='GENERAL_CHAT'
                     or public_window.messages and public_followup(current_message))):
             raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','پیام عمومی یا پروفایل Groq این درخواست تأیید نشد.',403)

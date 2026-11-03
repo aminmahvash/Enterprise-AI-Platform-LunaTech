@@ -281,7 +281,7 @@ def parse_request(question, snapshot):
             remainder=re.sub(r'(?<!\w)'+re.escape(norm(item['label']))+r'(?!\w)',' ',remainder)
     for alias in semantic.get('status_aliases',{}):
         remainder=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',remainder)
-    remainder=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|هستند|هست|تعداد|کل|همه|تمام|چند|چندتا|شمارش|بشمار|را|و|یا|با|که|می|شود|کن|نشان|نمایش|بده|بگو|فهرست|لیست|داریم|است|نام|عنوان|شماره|کد|حساب|ستون|تلفن|اولویت|آخرین|اخرین|جدیدترین)(?!\w)',' ',remainder)
+    remainder=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|هستند|هست|تعداد|کل|همه|تمام|چند|چندتا|تاست|شمارش|بشمار|را|و|یا|با|که|می|شود|کن|نشان|نمایش|بده|بگو|فهرست|لیست|داریم|است|نام|عنوان|شماره|کد|حساب|ستون|تلفن|اولویت|آخرین|اخرین|جدیدترین)(?!\w)',' ',remainder)
     remainder=re.sub(r'[\s؟?،,.0-9]+',' ',remainder).strip()
     remainder=re.sub(r'(?<!\w)(?:در|تاریخ|از|تا|این|هفته|ماه|روز|سال|اخیر|گذشته|امروز|دیروز|ثبت|ایجاد)(?!\w)',' ',remainder).strip()
     has_clause=re.search(r'(?<!\w)(?:با|که|دارای|بدون|شامل|در)(?!\w)',q)
@@ -331,7 +331,7 @@ def parse_request(question, snapshot):
         tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',tail)
     tail=tail.strip(' ؟?،,.')
     bare = re.sub(r'(?<!\w)(?:فعال|باز|بسته|برنده|های|ها)(?!\w)',' ',tail).strip()
-    bare=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|که|تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
+    bare=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|که|تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|تاست|شمارش|بشمار|را|و|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
     bare=' '.join(bare.split()).strip(' ؟?،,.0123456789')
     if limit is not None:
         bare=re.sub(r'(?<!\w)(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?!\w)',' ',bare)
@@ -545,3 +545,4 @@ def valid_count_results(queries, results, request):
                 count=row[result.columns[index]]
                 if type(count) is not int or count<0:return False
     return seen_count
+

@@ -50,17 +50,20 @@ class OwnerFollowups(natural.NaturalIncident):
         wire=repr(self.post.call_args.args[2])
         for marker in (*natural.MARKERS,'CRM_NAME_SENTINEL'):self.assertNotIn(marker,wire)
 
-    def test_inactive_entity_has_specific_stop_and_no_language_or_sql_fallback(self):
+    def test_unapproved_relationship_and_inactive_entity_have_specific_stops(self):
         from app.sql_agent import catalog
         from app.sql_agent.semantic_catalog import SemanticCatalogStore
         snapshot=replace(catalog.get_active_sources(),access_grant=self.principal.sql_grant)
         with tempfile.TemporaryDirectory(prefix='lunatech-language-') as folder:
             self.service._semantic_catalog_store=SemanticCatalogStore(Path(folder),snapshot)
+            self.assertIn('lead',self.service._semantic_catalog_store.apply(snapshot).chat_entities)
             for stream in (False,True):
-                self.post.reset_mock();self.executor.execute.reset_mock()
-                result,_=self.natural_turn('کدام سرنخ ها تبدیل به فرصت شده اند؟',stream)
-                self.assertEqual(result['meta'].get('reason'),'catalog_entity_inactive',result)
-                self.assertIn('در این نسخه فعال نیست',result['answer']);self.post.assert_not_called();self.executor.execute.assert_not_called()
+                for question,reason,text in (('کدام سرنخ ها تبدیل به فرصت شده اند؟','relationship_unsupported','JOIN حدسی'),
+                        ('تعداد فاکتورها','entity_unsupported','دسترسی SELECT')):
+                    self.post.reset_mock();self.executor.execute.reset_mock()
+                    result,_=self.natural_turn(question,stream)
+                    self.assertEqual(result['meta'].get('reason'),reason,result)
+                    self.assertIn(text,result['answer']);self.post.assert_not_called();self.executor.execute.assert_not_called()
 
     def test_execution_failure_and_unbounded_count_never_fallback_or_become_success(self):
         self.executor.execute.side_effect=lambda *a,**k:ExecutionResult(False,[],[],False,'RAW_DB_SENTINEL',1)
@@ -169,3 +172,5 @@ def load_tests(loader,tests,pattern):
     return unittest.TestSuite(OwnerFollowups(name) for name in sorted(OwnerFollowups.__dict__) if name.startswith('test_'))
 
 if __name__=='__main__':unittest.main()
+
+

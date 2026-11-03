@@ -168,7 +168,9 @@ def existing_profile(settings):
         for profile in state.get('profiles',[]):
             from urllib.parse import urlsplit
             if (profile.get('id')==state.get('active_profile_id') and profile.get('enabled',True)
-                    and state.get('consent_given') and urlsplit(profile.get('base_url','')).hostname=='api.groq.com'):
+                    and state.get('consent_given') and (urlsplit(profile.get('base_url','')).hostname=='api.groq.com'
+                        or profile.get('provider')=='gemini' and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash')
+                        and urlsplit(profile.get('base_url','')).hostname=='generativelanguage.googleapis.com')):
                 matches.append((pair,profile))
     if len(matches)!=1:raise ValueError('EXISTING_GROQ_PROFILE_NOT_UNIQUE')
     pair,profile=matches[0]
@@ -255,7 +257,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         from app.sql_agent.owner_enrollment import protect_folder
         build=loaded_identity(ROOT)
         protect_folder(config_path().parent/('trace-'+str(port)))
-        diagnostics=TraceSink(config_path().parent/('trace-'+str(port)),config['trace_key'],restricted_snapshot(),build['build_id'])
+        diagnostics=TraceSink(config_path().parent/('trace-'+str(port)),config['trace_key'],restricted_snapshot(),build['build_id'],model=profile['model'])
         diagnostics.authorization_check=lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)
         configure_owner_sink(diagnostics)
     if preflight_client is not None:
@@ -298,7 +300,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     from app.sql_agent.owner_provider import OwnerProviderFactory
     # The former five-call ceiling belonged to the demonstration, not normal
     # owner use. Existing per-request generation/repair/capacity limits remain.
-    prompt_snapshot=replace(snapshot,access_grant=grant)
+    prompt_snapshot=replace(snapshot,access_grant=grant,catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1')
     if sql_authorized:prompt_snapshot=with_approved_contracts(prompt_snapshot)
     from app.sql_agent.semantic_catalog import SemanticCatalogStore
     from app.sql_agent.catalog_metadata import CatalogMetadataReader
@@ -309,7 +311,8 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         service._semantic_catalog_store=semantic_store
         prompt_snapshot=semantic_store.apply(prompt_snapshot)
     provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:],conversational=True,
-        authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None)
+        authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None,
+        catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1')
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,
@@ -325,6 +328,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     container.owner_access_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None
     app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot',continuous=continuous)
     app.state.owner_build=build;app.state.owner_trace=diagnostics
+    app.state.owner_provider=dict(provider=profile['provider'],model=profile['model'])
     app.state.owner_metrics=container.local_metrics
     if owns_client:app.add_event_handler('shutdown',sql.close)
     return app

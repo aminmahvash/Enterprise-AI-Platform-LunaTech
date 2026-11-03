@@ -46,7 +46,7 @@ def catalog_request(question, snapshot):
         rest=re.sub(r'(?<!\w)'+phrase+r'(?!\w)',' ',rest)
     words=set(('ها های تعداد کل همه تمام چند چندتا چندتاست چنتا تا چقدر شمارش بشمار را رو و با که می شود کن کنید '
                'نشان نمایش بده بدهید بگو فهرست لیست داریم دارد دارند داره دارن است هست هستند لطفا لطفاً '
-               'آخرین اخرین آخر اخر جدیدترین جدید ترین اخیر نام عنوان شماره کد ستون تلفن اولویت شرح توضیحات '
+               'آخرین اخرین آخر اخر جدیدترین جدید ترین اخیر نام عنوان شماره کد ستون تلفن اولویت شرح توضیحات تاست '
                'به تفکیک بر اساس براساس برای هر هرکدام گروه بندی per باز فعال').split())
     if any(t not in words and not t.isdecimal() for t in re.findall(r'\w+',rest)):return None
     if any(ch in rest for ch in ('«','»','"',"'",';','؛','%','[',']','\\','\u200b')):return None
@@ -99,9 +99,22 @@ def bounded_sales_count(request,snapshot):
     return True
 
 
-def request_stop(request, prepared, *, bounded_sales=False):
+def bounded_catalog_count(request,snapshot):
+    """Exact single-source count in the already approved grant, no new access."""
+    from app.sql_agent.catalog import require_pilot_data_access
+    if (request is None or request.issue or request.unresolved_name or request.operation!='count'
+            or request.grouping or request.entity not in snapshot.sources):return False
+    try:require_pilot_data_access(snapshot)
+    except PermissionError:return False
+    spec=snapshot.sources[request.entity]
+    return (not spec.get('parent_required') and spec.get('id_column') in spec['columns']
+        and spec.get('column_metadata',{}).get(spec['id_column'],{}).get('is_nullable') is False
+        and all(p.operator in ('in','=') for p in request.predicates))
+
+
+def request_stop(request, prepared, *, bounded_sales=False, catalog_count=False):
     """D5/D7; an approved data grant is not a query-cost approval."""
-    if bounded_sales and request is not None and request.entity in ('opportunity','lead') and request.operation=='count':
+    if catalog_count or bounded_sales and request is not None and request.entity in ('opportunity','lead') and request.operation=='count':
         return None
     if (prepared and prepared['method'] in ('count_incidents','count_opportunities','count_leads')
             and not prepared.get('statuses')):

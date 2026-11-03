@@ -121,6 +121,7 @@ def plan_turn(question,context,history,session_id,version):
     advice=advice or bool(re.fullmatch(r'(?:جوابش|حلش|پاسخش)(?: (?:را|رو))?(?: (?:بده|بگو))?',q))
     advice=advice or bool(re.search(r'(?<!\w)(?:حلش|جوابشو|پاسخشو)(?!\w)',q) and
         re.search(r'چیکار|چکار|چه کار|چه کنم|چی جواب|چه جواب|چی پاسخ|بدم|بدهم',q))
+    advice=advice or bool(re.fullmatch(r'(?:(?:جواب|پاسخ) )?(?:دقیق تر|دقیقتر|مفصل تر|مفصلتر|کامل تر) (?:بده|بگو)|تحلیلش کن|تحلیل کن|قدم بعدی چیست',q))
     record_action=record_action or re.fullmatch(r'(?:این|همین|خلاصه اش|خلاصه\s*اش|توضیحش)(?: (?:را|رو))?(?: (?:بده|کن|بگو))?',q)
     if (record_action or advice) and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
         from app.sql_agent.catalog import _freeze
