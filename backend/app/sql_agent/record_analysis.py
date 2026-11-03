@@ -10,7 +10,9 @@ SYSTEM=('شما دستیار تحلیل و پاسخ‌نویسی CRM هستید.
  'کمبود اطلاعات را مشخص کن؛ از متن کنسروی به جای تحلیل استفاده نکن. برای درخواست دقیق‌تر، '
  'مراحل فنی و سؤال‌های تشخیصی مرتبط را با فرضیات روشن بسط بده. منبع را رکورد جاری '
  'و آخرین یادداشت با زمان آن بنام؛ شناسه داخلی لازم نیست. اگر note_state=no_annotation است، '
- 'صریحاً بگو این رکورد یادداشت ندارد و پیشنهاد را فقط بر داده موجود رکورد بنا کن.')
+ 'صریحاً بگو این رکورد یادداشت ندارد و پیشنهاد را فقط بر داده موجود رکورد بنا کن. '
+ 'پاسخ معمول را در حداکثر ۲۵۰ واژه و پاسخ detail_requested=true را در حداکثر ۴۵۰ واژه کامل کن؛ '
+ 'فقط نکات مرتبط را بنویس و از تکرار عنوان و مقدمه بپرهیز.')
 
 
 def clean_text(value):
@@ -62,7 +64,7 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
         event(rid,'llm_called',stage='record_analysis')
         from app.sql_agent.trace import model_payload
         model_payload(prompt,'record_analysis')
-        response=provider.generate(prompt,system=SYSTEM,max_tokens=1800,timeout_seconds=request_remaining(40))
+        response=provider.generate(prompt,system=SYSTEM,max_tokens=3200,timeout_seconds=request_remaining(40))
     usage=response.usage or {}
     safe_count=lambda key:usage.get(key) if type(usage.get(key)) is int and 0<=usage[key]<=10**9 else None
     event(rid,'record_analysis_result',stage='record_analysis',

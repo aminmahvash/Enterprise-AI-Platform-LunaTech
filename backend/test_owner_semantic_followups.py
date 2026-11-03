@@ -78,6 +78,8 @@ class Followups(OwnerLLM):
    self.assertEqual(value['meta']['status'],'generation_failed');self.assertEqual(value['meta']['code'],'RECORD_ANALYSIS_INCOMPLETE')
    evidence=[c.kwargs for c in events.call_args_list if len(c.args)>1 and c.args[1]=='record_analysis_result']
    self.assertEqual(evidence,[dict(stage='record_analysis',finish_reason='length',output_chars=0,output_tokens=1800,reasoning_tokens=1800)])
+  writers=[p for p in self.wires if not p['messages'][-1]['content'].startswith('CONVERSATION_REQUEST=') and '"record"' in p['messages'][-1]['content']]
+  self.assertEqual(len(writers),2);self.assertTrue(all(p['max_tokens']==3200 for p in writers))
  def test_metadata_topic_switch_clears_pending_without_cross_session_leak(self):
   for stream in (False,True):
    self.proposal=None;first=self.request('تعداد تیکتهای '+NAME,stream);sid=first['session_id']
