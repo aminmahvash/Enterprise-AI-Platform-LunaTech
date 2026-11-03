@@ -133,7 +133,7 @@ class OpenAIProvider(ModelProvider):
                 from app.sql_agent.trace import provider_response
                 provider_response(self.name,self._model,response.status_code,round((time.perf_counter()-started)*1000,3))
                 if (response.status_code == 400 and
-                        (payload.get('response_format') or {}).get('type') == 'json_object'):
+                        (payload.get('response_format') or {}).get('type') in ('json_object','json_schema')):
                     # A structured generation rejection is not a transport or
                     # quota failure. Preserve only its fixed class; never send
                     # failed_generation, error text or provider internals back.

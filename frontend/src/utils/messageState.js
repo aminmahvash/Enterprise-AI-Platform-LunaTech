@@ -319,7 +319,7 @@ export function tableColumnLabel(table, column) {
 
 export function tableCellText(table, column, value) {
   const labels = table?.value_labels?.[column]
-  if (Number.isInteger(value) && labels && Object.prototype.hasOwnProperty.call(labels, String(value))) {
+  if ((Number.isInteger(value) || typeof value === 'string') && labels && Object.prototype.hasOwnProperty.call(labels, String(value))) {
     const label = labels[String(value)]
     if (typeof label === 'string' && label) return label
   }

@@ -48,7 +48,7 @@ class TraceSink:
         app=Path(__file__).resolve().parents[1]
         for name in ('services/chat_service.py','services/question_router.py','sql_agent/owner_tools.py',
                      'sql_agent/local_role_read.py','sql_agent/record_notes.py','sql_agent/conversational_agent.py',
-                     'providers/openai.py','providers/gemini.py','providers/ollama.py','sql_agent/trace.py','sql_agent/sql_budget.py'):
+                     'providers/openai.py','providers/gemini.py','providers/ollama.py','sql_agent/catalog_answers.py','sql_agent/temporal_contract.py','sql_agent/trace.py','sql_agent/sql_budget.py'):
             for node in ast.walk(ast.parse((app/name).read_text(encoding='utf-8'))):
                 if isinstance(node,ast.Constant) and isinstance(node.value,str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',node.value):
                     self.tags.add(node.value)

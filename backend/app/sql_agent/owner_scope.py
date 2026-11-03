@@ -141,7 +141,7 @@ def request_stop(request, prepared, *, bounded_sales=False, catalog_count=False)
     return None
 
 
-def temporal_stop(question, date_filter=None, time_filter=None):
+def temporal_stop(question, date_filter=None, time_filter=None,*,whole_period=False):
     """O2: no calendar/personal-timezone expansion for the owner pilot.
 
     Passing this gate does not establish the SQL source's time semantics.
@@ -154,6 +154,7 @@ def temporal_stop(question, date_filter=None, time_filter=None):
             or getattr(time_filter, 'preset', 'all') not in (None, '', 'all')))
     if not selected and not has_temporal_filter(question):
         return None
+    if whole_period:return None # Period contract approved; source/column UTC guard still applies downstream.
     text = temporal_text(question)
     allowed = re.findall(r'(?<!\w)(?:امروز|دیروز)(?!\w)', text)
     rest = re.sub(r'(?<!\w)(?:امروز|دیروز)(?!\w)', ' ', text)

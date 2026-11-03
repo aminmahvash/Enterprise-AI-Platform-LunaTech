@@ -14,7 +14,26 @@ def normalize_question_spelling(text):
     def fix(match):
         if any(a<=match.start()<b for a,b in protected):return match[0]
         return 'تعداد' if match[0]=='عداد' else match[0].replace('تکیت','تیکت',1)
-    return re.sub(r'(?<!\w)(?:عداد|تکیت(?:های|ها)?)(?!\w)',fix,value)
+    value=re.sub(r'(?<!\w)(?:عداد|تکیت(?:های|ها)?)(?!\w)',fix,value)
+    protected=[m.span() for m in QUOTED_TEXT.finditer(value)]
+    role=re.search(r'(?<!\w)(?:با نام|عنوان|شرکت|مشتری|مالک|مسئول|خانم|آقای)\s+',value)
+    if role:protected.append((role.end(),len(value)))
+    # One-edit repair only in grammatical operator positions. A bare/quoted
+    # record value is never a fuzzy candidate or a customer lookup.
+    def one_edit(a,b):
+        if abs(len(a)-len(b))>1:return False
+        if len(a)==len(b):
+            d=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+            return len(d)==1 or len(d)==2 and d[1]==d[0]+1 and a[d[0]]==b[d[1]] and a[d[1]]==b[d[0]]
+        if len(a)>len(b):a,b=b,a
+        return any(a==b[:i]+b[i+1:] for i in range(len(b)))
+    def operator_fix(m):
+        if any(a<=m.start()<b for a,b in protected):return m[0]
+        word=m[0];before=value[:m.start()];after=value[m.end():]
+        candidates= ('لیست','فهرست') if re.search(r'را\s*$',before) and re.match(r'\s+کن(?:ید)?\b',after) else ('ثبت','ایجاد') if re.match(r'\s+شده\b',after) else ()
+        matches=[v for v in candidates if one_edit(word,v)]
+        return matches[0] if len(matches)==1 else word
+    return re.sub(r'\w+',operator_fix,value)
 
 
 def quote_aware_detection(text):

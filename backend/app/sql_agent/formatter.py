@@ -172,7 +172,13 @@ def prepared_display(columns, rows, spec, projection, option_labels=None):
         if physical not in spec['columns']:continue
         headings[alias]=field_label(physical)
         if physical in ('CreatedOn','ModifiedOn'):
-            headings[alias]+=' (مبنای زمان تأیید نشده)' if spec.get('crm_semantics',{}).get('timezone')!='UTC' else ''
+            verified=(physical=='CreatedOn' and spec.get('crm_semantics',{}).get('timezone')=='UTC' or
+                physical=='ModifiedOn' and spec.get('semantic',{}).get('date_fields',{}).get('ModifiedOn',{}).get('storage_basis')=='UTC')
+            if not verified:headings[alias]+=' (مبنای زمان تأیید نشده)'
+        if physical=='CreatedOn' and spec.get('crm_semantics',{}).get('timezone')=='UTC':
+            from app.sql_agent.temporal_contract import display_created
+            headings[alias]='تاریخ ثبت (تهران)'
+            values[alias]={str(row[alias]):display_created(row[alias],spec) for row in rows if row.get(alias)}
         labels=(option_labels or {}).get(physical,approved_option_labels(spec,physical))
         if physical in ('StateCode','StatusCode','PriorityCode'):
             mapped={str(row[alias]):labels[row[alias]]+' (کد '+str(row[alias])+')'
@@ -217,6 +223,10 @@ def result_display(sql: str, columns: list[str], rows: list[dict], snapshot) -> 
             continue
         source_column = physical[value.name.casefold()]
         headings[output] = field_label(source_column)
+        if source_column=='CreatedOn' and spec.get('crm_semantics',{}).get('timezone')=='UTC':
+            from app.sql_agent.temporal_contract import display_created
+            headings[output]='تاریخ ثبت (تهران)'
+            values[output]={str(row[output]):display_created(row[output],spec) for row in rows if row.get(output)}
         if source_column.casefold() not in ('statecode', 'statuscode'):
             continue
         labels = approved_option_labels(spec, source_column)
@@ -238,7 +248,7 @@ def result_display(sql: str, columns: list[str], rows: list[dict], snapshot) -> 
 
 
 def _display_value(column, value, value_labels):
-    if type(value) is int:
+    if type(value) in (int,str):
         label = (value_labels or {}).get(column, {}).get(str(value))
         if isinstance(label, str):
             return label

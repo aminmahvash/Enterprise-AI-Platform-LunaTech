@@ -140,6 +140,12 @@ class OwnerProviderFactory:
         # Reuse the same schema/version/approved-destination ceiling.
         safe=SafeLanguageRequest(json.dumps(doc['request']))
         self.create_interpreter(safe,request_snapshot=request_snapshot)
+        requested=doc['state'].get('requested_status')
+        if requested:
+            column,values=requested.split(':',1);entity=doc['state'].get('status_entity')
+            options=request_snapshot.sources.get(entity,{}).get('option_values',{}).get(column,{})
+            if options.get('status')!='observed_metadata_unambiguous' or not {int(v) for v in values.split(',')}<={v['value'] for v in options.get('values',())}:
+                raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قید وضعیت از metadata همین موجودیت تأیید نشده است.',403)
         scope=doc['state'].get('scope') or {}
         for predicate in scope.get('filters',[]):
             options=request_snapshot.sources.get(scope.get('entity'),{}).get('option_values',{}).get(predicate['column'],{})

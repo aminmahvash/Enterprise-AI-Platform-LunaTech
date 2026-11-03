@@ -300,7 +300,7 @@ def ui_range(key: str | None, today: date | None = None) -> EffectiveRange:
     return EffectiveRange(today - timedelta(days=days), today + timedelta(days=1), RANGE_OPTIONS[key])
 
 
-def text_range(question: str, today: date | None = None, *, week_start: int = 5) -> EffectiveRange:
+def text_range(question: str, today: date | None = None, *, week_start: int = 5,whole_period: bool = False) -> EffectiveRange:
     """Resolve the product's fixed Persian textual range contract."""
     today = today or tehran_today()
     if type(week_start) is not int or week_start not in range(7):
@@ -324,10 +324,11 @@ def text_range(question: str, today: date | None = None, *, week_start: int = 5)
     if "این هفته" in q:
         # Python Monday=0 ... Saturday=5.
         week_first = today - timedelta(days=(today.weekday() - week_start) % 7)
-        return EffectiveRange(week_first, tomorrow, "این هفته", explicit=True)
+        return EffectiveRange(week_first, week_first+timedelta(days=7) if whole_period else tomorrow, "این هفته", explicit=True)
     if "این ماه" in q:
         jy, jm, _jd = _gregorian_to_jalali(today.year, today.month, today.day)
-        return EffectiveRange(_jalali_to_gregorian(jy, jm, 1), tomorrow, "این ماه", explicit=True)
+        ny,nm=_next_month(jy,jm)
+        return EffectiveRange(_jalali_to_gregorian(jy, jm, 1), _jalali_to_gregorian(ny,nm,1) if whole_period else tomorrow, "این ماه", explicit=True)
     match = re.search(r"([0-9]{1,3})\s*روز\s*(?:اخیر|گذشته|قبل|پیش)", q)
     if match:
         days = max(1, min(int(match.group(1)), 999))
@@ -348,10 +349,10 @@ def resolve_effective_range(
     today: date | None = None,
     custom_start: date | str | None = None,
     custom_end: date | str | None = None,
-    *, week_start: int = 5,
+    *, week_start: int = 5,whole_period: bool = False,
 ) -> EffectiveRange:
     today = today or tehran_today()
-    textual = text_range(question, today, week_start=week_start)
+    textual = text_range(question, today, week_start=week_start,whole_period=whole_period)
     if textual.needs_clarification:
         return textual
     if custom_start and custom_end:

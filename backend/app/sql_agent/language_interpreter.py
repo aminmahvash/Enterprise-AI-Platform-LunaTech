@@ -26,8 +26,8 @@ WORDS={
     'latest':'آخرین اخرین جدیدترین آخر',
     'first':'اولی اولیش اولین اول', 'second':'دومی دومیش دومین دوم', 'third':'سومی سومیش سومین سوم',
     'owner_role':'مالک مسئول', 'customer_role':'مشتری شرکت',
-    'advice':'حلش جوابش جوابشو پاسخش پاسخشو',
-    'neutral':'را رو به بر با برای برایم برام لطفا لطفاً کن کنید ها های هایی که هستند هست است و حالا فقط من می خواهم بده بگو دوباره همان همون همونا تیکتها باید چه چی چیکار چکار کنم بدم بدهم',
+    'advice':'حلش جواب پاسخ جوابش جوابشو پاسخش پاسخشو',
+    'neutral':'را رو به بر با برای برایم برام لطفا لطفاً کن کنید ها های هایی که هستند هست است و یا حالا فقط من می خواهم بده بگو دوباره همان همون همونا تیکتها باید چه چی چیکار چکار کنم بدم بدهم',
 }
 LEXICON={word:kind for kind,words in WORDS.items() for word in words.split()}
 TOKEN_IDS=frozenset(WORDS)|{'entity','limit','unknown'}
@@ -80,6 +80,10 @@ def contract(question,snapshot,plan=None):
         entity=aliases.get(word) or aliases.get(stem)
         if entity:tokens.append(dict(kind='entity',value=entity))
         elif word in LEXICON:tokens.append(dict(kind=LEXICON[word]))
+        elif word.endswith('ی') and LEXICON.get(word[:-1])=='advice':tokens.append(dict(kind='advice'))
+        elif re.fullmatch(r'(?:به|برای|از|مالک)(?:ش|اش|شو)',word):
+            tokens.append(dict(kind='current'))
+            if word.startswith('مالک'):tokens.append(dict(kind='owner_role'))
         elif sort_cue and word in re.findall(r'\w+',detection) and len(word)>=4 and one_edit(word,'اولویت'):
             tokens.append(dict(kind='priority'))
         elif word.isdecimal() and 1<=int(word)<=20:tokens.append(dict(kind='limit',value=int(word)))
@@ -95,6 +99,9 @@ def contract(question,snapshot,plan=None):
     if not relevant and context['entity']:relevant=(context['entity'],)
     schema={k:[c for c in (snapshot.sources[k].get('id_column'),'StateCode','PriorityCode','CreatedOn') if c in snapshot.sources[k]['columns']]
             if k in relevant else [] for k in relevant or allowed}
+    # A new entity must not inherit an incompatible entity in the wire schema.
+    # The actual prior scope/reference remains on the server, unchanged.
+    if context['entity'] not in schema:context.update(entity='',operation='',has_bound_scope=False)
     value=SafeLanguageRequest(json.dumps(dict(version=1,tokens=tokens,unknown_values=min(1000,unknown),context=context,
         schema=schema,semantic_version=snapshot.semantic_version or snapshot.catalog_version),ensure_ascii=True))
     value.document();return value

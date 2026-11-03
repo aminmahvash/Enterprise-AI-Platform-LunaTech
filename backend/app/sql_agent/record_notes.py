@@ -18,9 +18,13 @@ def read_current_note(service, identifier, entity):
                   'این یادداشت متن ندارد و به‌عنوان دارای پیوست ثبت شده است' if row.get('IsDocument') in (True,1) else
                   'این یادداشت متن ندارد')
         if row.get('Subject'):answer += '\nعنوان: ' + str(row['Subject'])
-        answer += '\nشناسه: ' + str(row['AnnotationId']) + '\nزمان: ' + str(row['CreatedOn'])
+        from app.sql_agent.temporal_contract import display_created
+        stamp=display_created(row['CreatedOn'],snapshot.sources['annotation'])
+        answer += '\nشناسه: ' + str(row['AnnotationId']) + '\nزمان: ' + str(stamp)
         reason = 'annotation_text' if has_text else 'annotation_empty'
+    from app.sql_agent.formatter import prepared_display
+    display=prepared_display(FIELDS,[row] if row else [],snapshot.sources['annotation'],{c:c for c in FIELDS})
     return dict(answer=answer,kind='prepared_sql',sources=[],provider='system',model='local-note',
-        table=dict(columns=list(FIELDS),rows=[row] if row else []),
+        table=dict(columns=list(FIELDS),rows=[row] if row else [],**display),
         meta={**meta,'status':'done','entity':entity,'answer_type':'note','reason':reason,
               'response_source':'prepared_sql'})

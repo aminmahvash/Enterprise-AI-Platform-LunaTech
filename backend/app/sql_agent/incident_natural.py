@@ -118,6 +118,17 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     identifier=normalize_canonical_guid(reference['row_ids'][index])
     if not identifier:raise CatalogConfigError('مرجع ردیف معتبر نیست.')
     service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+    if mode=='owner':
+        from app.providers.base import ModelServiceError
+        spec=snapshot.sources[entity];key=spec['id_column']
+        if 'OwnerIdName' not in spec['columns']:raise ModelServiceError('OWNER_FIELD_UNAVAILABLE','ستون مجاز نام مالک این رکورد موجود نیست؛ رابطه یا مالک حدس زده نشد.',403)
+        _,source,_=service._mapping(entity)
+        fields=[key,'OwnerIdName']
+        rows,meta=service._execute('SELECT TOP 2 '+', '.join('['+c+']' for c in fields)+' FROM '+source+' WHERE ['+key+'] = ? ORDER BY ['+key+']',[identifier],entity,2)
+        if len(rows)!=1:raise CatalogConfigError('رکورد جاری دیگر یکتا یا در دسترس نیست.')
+        owner=rows[0].get('OwnerIdName')
+        return dict(answer='مالک ثبت‌شدهٔ همین ردیف: '+str(owner) if owner else 'نام نمایشی مالک برای این رکورد ثبت نشده است.',kind='prepared_sql',sources=[dict(type='current_authorized_record',table=spec['physical_name'])],provider='system',model='catalog',table=dict(columns=fields,rows=rows),
+            meta={**meta,'status':'done','entity':entity,'answer_type':'detail','result_id':reference['result_id'],'request_id':rid,'response_source':'prepared_sql'})
     if mode=='note' or entity!='incident':
         spec=snapshot.sources[entity];key=spec['id_column']
         fields=[key] if mode=='note' else list(spec['columns'])

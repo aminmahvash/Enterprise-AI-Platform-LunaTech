@@ -1,5 +1,14 @@
 {
   "database": "LunaGroup_MSCRM",
+  "owner_decisions": {
+    "source": "owner_decision",
+    "recorded_at": "2026-11-03T16:20:29.1771416Z",
+    "scope": "sales_and_tickets_existing_authorized_sources",
+    "creation_time": {"column": "CreatedOn", "entities": ["incident", "opportunity", "lead", "account", "contact", "annotation"], "display_timezone": "Asia/Tehran", "week_start": 5, "month_calendar": "jalali", "period_end": "next_period_start", "technical_storage_basis": "requires_source_evidence"},
+    "combined_statuses": "union",
+    "latest_lead_from_whom": ["lead_or_company_name", "owner_name"],
+    "technical_evidence": "Owner decisions do not establish UTC, columns, relationships or SELECT permissions."
+  },
   "object_type_codes": {
     "account": 1,
     "contact": 2,

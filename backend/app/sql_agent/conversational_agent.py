@@ -33,7 +33,17 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'preserving its scope; do not ask what list. For an ordinal choose that number, not current. '
     'Unknown token values stay server-side and must not be invented. Never output SQL, identifiers or data. '
     'A read tool still validates the full local question, permissions and catalog before executing. '
-    'Context tool uses the current record or successful result without dropping the original list.')
+    'Context tool uses the current record or successful result without dropping the original list. '
+    'When state.language_v2 is true, route may also be CAPABILITIES (what this assistant can query), '
+    'CONCEPT (catalog meaning, not records) or GENERAL_CHAT. These are distinct from a missing name role. '
+    'A record reference with mode=owner asks its owner display field, not a person filter. '
+    'A pronoun/advice request with current context uses reference=current and mode=advice; do not send it to general chat. '
+    'Unknown tokens can be ordinary Persian question words; they are not automatically literal names. '
+    'state.bound_values protects actual name/filter values. Never discard these or select a new record. '
+    'For metadata status unions, preserve the whole request; state.requested_status is the verified column/value union. '
+    'Use its exact status enum or preserve; never replace a union with one status. '
+    'Latest lead from whom requests company/person AND owner; do not invent a relationship or name. '
+    'Do not ask a role for concepts, ordinals, pronouns or interrogative grammar.')
 
 
 @dataclass(frozen=True)
@@ -48,9 +58,15 @@ class SafeTurnRequest:
         request=SafeLanguageRequest(json.dumps(doc['request'])).document()
         state=doc['state']
         flags={'has_current','has_pending','has_list','has_scope'}
-        if (set(state)-{'scope','server_value_role','local_contract'}!=flags or any(type(state[k]) is not bool for k in flags) or
+        if (set(state)-{'scope','server_value_role','local_contract','language_v2','reference_entity','bound_values','requested_status','status_entity'}!=flags or any(type(state[k]) is not bool for k in flags) or
                 'server_value_role' in state and state['server_value_role']!='account_customer_name'):
             raise ValueError('AGENT_CONTRACT')
+        if 'language_v2' in state and (state['language_v2'] is not True or type(state.get('bound_values')) is not bool or state.get('reference_entity') not in ('',*request['schema'])):
+            raise ValueError('AGENT_CONTRACT')
+        status=state.get('requested_status','')
+        if status and (not isinstance(status,str) or not __import__('re').fullmatch(r'(StateCode|StatusCode):\d+(?:,\d+)*',status)):
+            raise ValueError('AGENT_CONTRACT')
+        if status and state.get('status_entity') not in request['schema']:raise ValueError('AGENT_CONTRACT')
         if 'local_contract' in state and state['local_contract'] not in ('catalog_read','named_read','clarification'):
             raise ValueError('AGENT_CONTRACT')
         if 'scope' in state:
@@ -110,6 +126,17 @@ def prepare(question,snapshot,plan,context):
         elif (plan.route=='DATA' and parse_request(question,snapshot).slot and
                 not {'sort','relative'}&{t['kind'] for t in request['tokens']}):
             safe_state['local_contract']='clarification'
+    if snapshot.catalog_llm:
+        import re
+        from app.sql_agent.semantic_request import parse_request
+        from app.services.conversation_flow import QUOTED
+        parsed=parse_request(question,snapshot);reference=state.get('row_reference') or {}
+        safe_state.update(language_v2=True,reference_entity=reference.get('entity','') if reference.get('entity') in request['schema'] else '',
+            bound_values=bool(re.search(QUOTED,question) or parsed.unresolved_name and not re.search(r'(?<!\w)(?:یعنی|چیست|چیه)(?!\w)',question)))
+        if plan.route=='ROW_DETAIL':safe_state['bound_values']=False
+        predicates=[p for p in parsed.predicates if p.column in ('StateCode','StatusCode') and p.operator=='in']
+        if len(predicates)==1:
+            safe_state['requested_status']=predicates[0].column+':'+','.join(str(v) for v in sorted(predicates[0].values));safe_state['status_entity']=parsed.entity
     value=SafeTurnRequest(json.dumps(dict(request=request,proposed_tool=tool,state=safe_state),ensure_ascii=True),current_question=question)
     value.document();return value
 
@@ -122,6 +149,11 @@ def response_schema(request):
         priority=['preserve',*[x for x in ('high','normal','low') if x in kinds]],
         sort=['priority'] if 'priority' in kinds and kinds&{'sort','relative'} else ['none','created'],
         mode=['advice' if 'advice' in kinds else 'note' if 'note' in kinds else 'summary' if 'summary' in kinds else 'detail'])
+    v2=doc['state'].get('language_v2') is True
+    if v2:
+        enums['route']+=['CONCEPT','CAPABILITIES','GENERAL_CHAT']
+        enums['mode']=['detail','summary','advice','note']+(['owner'] if 'count' not in kinds else [])
+        if doc['state'].get('requested_status'):enums['status'].append(doc['state']['requested_status'])
     if 'count' in kinds:enums['operation']=['count']
     elif 'list' in kinds:enums['operation']=['list']
     properties={k:dict(type='string',enum=v) for k,v in enums.items()}
@@ -133,6 +165,7 @@ def response_schema(request):
     if len(ordinals)==1:references=['row:'+str(ordinals[0])]
     elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary','note'}:
         references=['current']
+    if v2 and not ordinals and doc['state']['has_current'] and doc['state'].get('reference_entity'):references=['none','current']
     properties['reference']=dict(type='string',enum=references)
     limits=[t['value'] for t in safe['tokens'] if t['kind']=='limit']
     properties['limit']=dict(type='string',enum=['preserve',*['limit:'+str(n) for n in sorted(set(limits))]])
@@ -174,6 +207,10 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
             else:value[field]=int(item.split(':',1)[1])
     choices=dict(route=('SQL','CLARIFY'),operation=('list','count'),status=('preserve','open','all'),
         priority=('preserve','high','normal','low','all'),sort=('none','created','priority'),mode=('detail','summary','advice','note'))
+    if request.document()['state'].get('language_v2'):
+        choices['route']+=('CONCEPT','CAPABILITIES','GENERAL_CHAT');choices['mode']+=('owner',)
+        status=request.document()['state'].get('requested_status')
+        if status:choices['status']+=(status,)
     ref=value.get('reference');limit=value.get('limit')
     if (set(value)!=expected or any(value[k] not in allowed for k,allowed in choices.items()) or
             value['relationships']!=[] or value['entity'] not in ('',*request.document()['request']['schema']) or
@@ -192,27 +229,40 @@ def resolve(proposal,request,snapshot,plan,context):
     # Model output is never an access grant. A complete existing local
     # contract remains authoritative about its original conditions. Invalid
     # provider output still fails in admit before any tool is invoked.
-    if request.document()['state'].get('local_contract'):
-        return plan
+    safe_state=request.document()['state'];v2=safe_state.get('language_v2') is True
+    if v2 and proposal['route'] in ('CAPABILITIES','CONCEPT','GENERAL_CHAT'):
+        from app.sql_agent.semantic_request import is_count_request
+        if is_count_request(request.current_question) or {'list','latest'}&kinds or proposal['reference'] is not None:
+            raise ModelServiceError('AGENT_INTENT_INVALID','درخواست داده به پاسخ عمومی تبدیل نشد.')
+        if proposal['route']=='GENERAL_CHAT' and safe_state.get('has_current') and kinds&{'advice','current'}:
+            raise ModelServiceError('AGENT_RECORD_CONTEXT_REQUIRED','ارجاع به رکورد جاری به پاسخ عمومی تبدیل نشد.')
+        return replace(plan,route=proposal['route'],target_entity=proposal['entity'])
+    if v2 and proposal['route']=='CLARIFY' and not safe_state.get('has_current') and kinds&{'advice','current'}:
+        return replace(plan,route='CLARIFY',answer='رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف موردنظر را انتخاب کنید.',reason='current_record_missing')
+    if safe_state.get('local_contract') and not (v2 and (proposal['reference'] is not None or proposal['mode']=='owner')):return plan
     if proposal['route']=='CLARIFY':return replace(plan,route='CLARIFY',answer='منبع، مرجع یا نقش شرط‌های سؤال روشن نیست؛ لطفاً آن را مشخص کنید.',reason='agent_clarification')
     state=(context or {}).get('dialogue_v1') or {};ref=proposal['reference']
     if ref is not None:
         reference=state.get('row_reference');current=state.get('current_record') or {}
         explicit=[i for i,k in enumerate(('first','second','third')) if k in kinds]
-        if (doc['unknown_values'] and plan.route!='ROW_DETAIL') or not reference or proposal['entity']!=reference['entity']:
+        if ((safe_state.get('bound_values') if v2 else doc['unknown_values'] and plan.route!='ROW_DETAIL') or not reference or proposal['entity']!=reference['entity']):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','مرجع قابل اثبات نیست.')
         if ref=='current':
-            if explicit or not current or not kinds&{'current','advice','detail','summary','note'}:raise ModelServiceError('AGENT_REFERENCE_INVALID','رکورد جاری قابل اثبات نیست.')
+            if explicit or not current or not (v2 or kinds&{'current','advice','detail','summary','note'}):raise ModelServiceError('AGENT_REFERENCE_INVALID','رکورد جاری قابل اثبات نیست.')
             index=current['index']
         else:
             if len(explicit)!=1 or ref!=explicit[0]+1:raise ModelServiceError('AGENT_REFERENCE_INVALID','شماره ردیف با سؤال یکسان نیست.')
             index=ref-1
         mode=proposal['mode']
         if mode=='note' and 'note' not in kinds:raise ModelServiceError('AGENT_REFERENCE_INVALID','نوع پاسخ با سؤال یکسان نیست.')
-        if mode=='advice' and 'advice' not in kinds or mode=='summary' and 'summary' not in kinds:
+        if not v2 and (mode=='advice' and 'advice' not in kinds or mode=='summary' and 'summary' not in kinds):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','نوع پاسخ با سؤال یکسان نیست.')
         from app.sql_agent.catalog import _freeze
         return replace(plan,route='ROW_DETAIL',row_reference=_freeze(reference),row_index=index,row_mode=mode)
+    if v2 and proposal['mode']=='owner':return replace(plan,route='OWNER_FIELD',target_entity=proposal['entity'])
+    if v2 and safe_state.get('requested_status'):
+        if proposal['entity']!=safe_state['status_entity']:raise ModelServiceError('AGENT_STATUS_ENTITY_INVALID','وضعیت به موجودیت دیگری منتقل نشد.')
+        return plan # The original metadata-bound union is revalidated by the existing tools.
     if plan.route in ('LOCAL','ROW_DETAIL','CLARIFY'):return plan
     semantic={k:v for k,v in proposal.items() if k!='relationships'}
     if semantic['mode']=='advice':semantic['mode']='detail'

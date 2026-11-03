@@ -93,11 +93,13 @@ class ActiveSourcesSnapshot:
     execution_policy: Any = field(default=None,repr=False,compare=False)
     chat_entities: tuple[str, ...] = ()
     catalog_llm: bool = False
+    owner_decisions: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         object.__setattr__(self, "sources", _freeze(self.sources))
         object.__setattr__(self, "entity_codes", _freeze(self.entity_codes))
         object.__setattr__(self, "pending_entities", _freeze(self.pending_entities))
+        object.__setattr__(self, "owner_decisions", _freeze(self.owner_decisions))
         object.__setattr__(self, "relationships", _freeze(tuple(
             rel for rel in self.relationships if rel.get("pilot_enabled") is True)))
 
@@ -209,7 +211,7 @@ def get_active_sources() -> ActiveSourcesSnapshot:
         relations.append(rel)
     return ActiveSourcesSnapshot(sources, tuple(relations), str(base.get("catalog_version") or ""),
                                  entity_codes=base.get("object_type_codes", {}),
-                                 pending_entities=base.get('pending_entities', {}))
+                                 pending_entities=base.get('pending_entities', {}),owner_decisions=base.get('owner_decisions',{}))
 
 
 def load_catalog() -> dict[str, Any]:

@@ -9,7 +9,8 @@ SYSTEM=('شما دستیار تحلیل و پاسخ‌نویسی CRM هستید.
  'پاسخ را اختصاصی عنوان و شرح همین رکورد بنویس. اقدام انجام‌شده، علت قطعی یا عدد اختراع نکن. '
  'کمبود اطلاعات را مشخص کن؛ از متن کنسروی به جای تحلیل استفاده نکن. برای درخواست دقیق‌تر، '
  'مراحل فنی و سؤال‌های تشخیصی مرتبط را با فرضیات روشن بسط بده. منبع را رکورد جاری '
- 'و آخرین یادداشت با زمان آن بنام؛ شناسه داخلی لازم نیست.')
+ 'و آخرین یادداشت با زمان آن بنام؛ شناسه داخلی لازم نیست. اگر note_state=no_annotation است، '
+ 'صریحاً بگو این رکورد یادداشت ندارد و پیشنهاد را فقط بر داده موجود رکورد بنا کن.')
 
 
 def clean_text(value):
@@ -40,7 +41,11 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
     if type(code) is not int:raise CatalogConfigError('نوع رکورد در metadata تأیید نشده است.')
     note,_=service.get_latest_annotation_for_record(expected,code)
     notes=[] if note is None else [{k:note.get(k) for k in ('Subject','NoteText','CreatedOn','IsDocument')}]
+    from app.sql_agent.temporal_contract import display_created
+    if 'CreatedOn' in record:record['CreatedOn']=display_created(record['CreatedOn'],spec)
+    for item in notes:item['CreatedOn']=display_created(item['CreatedOn'],snapshot.sources['annotation'])
     payload=dict(question=clean_text(question),record=record,latest_notes=notes,scope='current_authorized_record',
+        date_basis=dict(record_created=spec.get('crm_semantics',{}).get('timezone','unconfirmed'),note_created=snapshot.sources['annotation'].get('crm_semantics',{}).get('timezone','unconfirmed'),display='named-zone only after source UTC confirmation'),
         note_state='no_annotation' if note is None else 'text' if note.get('NoteText') else 'empty',
         detail_requested=bool(re.search('دقیق|مفصل|کامل',question)))
     prompt=clean_text(json.dumps(payload,ensure_ascii=False,default=str))

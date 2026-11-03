@@ -3442,7 +3442,7 @@ class ChatService:
             # fixtures can still exercise the tools without a real provider.
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
-            if plan and getattr(policy,'conversational',False) and plan.route!='GENERAL_CHAT':
+            if plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
                 from app.sql_agent.readonly_policy import policy_reason
                 from datetime import datetime,timezone
                 grant=getattr(principal,'sql_grant',None)
@@ -3455,7 +3455,11 @@ class ChatService:
                     if blocked is not None:return blocked
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
-                        continued=_semantic_continuation(question,context.get('semantic_pending') or {},snapshot,turn_version)
+                        pending=context.get('semantic_pending') or {}
+                        continued=_semantic_continuation(question,pending,snapshot,turn_version)
+                        if (pending.get('slot')=='role' and question.strip(' ؟?') in ('مالک','مشتری','مسئول','نام رکورد') and not continued):
+                            if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
+                            raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
                         request=prepare(plan.question,snapshot,plan,context)
                         from app.sql_agent.owner_scope import inactive_source
@@ -3465,9 +3469,7 @@ class ChatService:
                                 kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                                 meta=dict(status='unsupported',source_type='catalog_policy',reason='catalog_entity_inactive',entity=inactive,query_executed=False,request_id=rid))
                         if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
-                        dynamic_catalog=(bool(inactive) or getattr(policy,'catalog_llm',False) is True and plan.route=='DATA'
-                            and not request.document()['state'].get('local_contract'))
-                        approved=(True if dynamic_catalog else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
+                        approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
                         if isinstance(approved,dict):
                             plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                             approved=True
@@ -3478,16 +3480,25 @@ class ChatService:
                         if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
                     except Exception as exc:
                         code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')
+                        if isinstance(exc,ValueError) and str(exc) in ('LANGUAGE_CONTRACT','AGENT_CONTRACT'):code='INTERPRETATION_CONTRACT_INVALID'
                         if not isinstance(code,str) or not re.fullmatch(r'[A-Z_]{1,64}',code):code='AGENT_PLAN_UNAVAILABLE'
-                        agent_failure=ChatResult(answer='طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
+                        pending_failure=code in ('PENDING_VALUE_MISSING','PENDING_EXPIRED')
+                        if pending_failure:
+                            context.pop('semantic_pending',None);self._sessions.commit_context(session_id,context,turn_version)
+                        event(rid,'interpretation_failed',stage='conversation_agent',code=code,error_type=type(exc).__name__)
+                        agent_failure=ChatResult(answer=str(exc) if pending_failure else 'طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                            meta=dict(status='generation_failed',source_type='conversation_agent',reason='agent_plan_unavailable',code=code,
+                            meta=dict(status='clarify' if pending_failure else 'generation_failed',source_type='conversation_agent',reason=code.lower() if pending_failure else 'agent_plan_unavailable',code=code,
                                 query_executed=False,request_id=rid))
             result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
                 request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
             if coordinated:result.meta['conversation_agent']=True
+            if coordinator_snapshot is not None and result.meta.get('status')=='done' and result.meta.get('query_executed'):
+                from app.sql_agent.catalog_answers import status_union_note
+                note=status_union_note(question,coordinator_snapshot)
+                if note:result.answer=note+'\n'+result.answer
             from app.sql_agent.trace import request_remaining
             if request_remaining(1)<=0 and (result.meta or {}).get('status')=='done':
                 result=ChatResult(answer='مهلت کل درخواست پایان یافت؛ پاسخ موفقی ثبت نشد.',kind='clarification',sources=[],session_id=session_id,
@@ -3626,6 +3637,15 @@ class ChatService:
                 result._policy_history_pending=True
                 return result
             question=dialogue_plan.question
+            if dialogue_plan.route in ('CAPABILITIES','CONCEPT','OWNER_FIELD'):
+                from app.sql_agent.catalog_answers import catalog_response
+                snapshot=request_snapshot
+                if snapshot is None:
+                    snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=principal.sql_grant)
+                    if blocked is not None:return blocked
+                result=ChatResult(session_id=session_id,**catalog_response(snapshot,dialogue_plan.route,question,dialogue_plan.target_entity,rid))
+                result._policy_history_pending=True
+                return result
         general_route=None
         if getattr(principal,'general_chat_enabled',False) and getattr(principal,'auth_source','')=='local_owner_session':
             from app.services.current_message_intent import current_message_route
@@ -3816,7 +3836,8 @@ class ChatService:
             result.meta.update(interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
             return result
         if owner_scope:
-            temporal_rejection = temporal_stop(question, date_filter, time_filter)
+            temporal_rejection = temporal_stop(question, date_filter, time_filter,
+                whole_period=getattr(turn_policy,'catalog_llm',False) is True and snapshot.owner_decisions.get('creation_time',{}).get('period_end')=='next_period_start')
             if temporal_rejection:
                 return owner_stop(*temporal_rejection)
         ticket_field = explicit_ticket_field_request(question)
@@ -4105,7 +4126,7 @@ class ChatService:
         from app.services.timefilter import resolve_effective_range, EffectiveRange, has_temporal_filter
         effective_range = resolve_effective_range(question, date_filter,
             custom_start=getattr(time_filter, 'start', None), custom_end=getattr(time_filter, 'end', None),
-            week_start=getattr(principal, 'week_start', 5))
+            week_start=getattr(principal, 'week_start', 5),whole_period=getattr(turn_policy,'catalog_llm',False) is True and snapshot.owner_decisions.get('creation_time',{}).get('period_end')=='next_period_start')
         if effective_range.needs_clarification or (has_temporal_filter(question) and not effective_range.start):
             return clarify('بازهٔ زمانی مشخص نیست؛ تاریخ شروع و پایان یا یک بازهٔ مشخص را بیان کنید. هیچ پرس‌وجویی اجرا نشد.')
         selected_date = date_filter not in (None, '', 'all') or (
@@ -4121,11 +4142,9 @@ class ChatService:
                                  "مبنای ذخیرهٔ تاریخ CRM یا فیلد تاریخ هنوز تأیید نشده است؛ فیلتر حذف نشد و هیچ پرس‌وجویی اجرا نشد.")
                 result.meta.update(template_id=prepared['template_id'] if prepared else None, reason='date_configuration_unverified')
                 return result
-            from datetime import datetime, timezone
-            from zoneinfo import ZoneInfo
-            def utc_boundary(day):
-                return datetime.combine(day, datetime.min.time(), ZoneInfo('Asia/Tehran')).astimezone(timezone.utc).replace(tzinfo=None)
-            effective_range = EffectiveRange(utc_boundary(effective_range.start), utc_boundary(effective_range.end), effective_range.label, explicit=True)
+            from app.sql_agent.temporal_contract import utc_bounds
+            lo,hi=utc_bounds(effective_range)
+            effective_range = EffectiveRange(lo,hi,effective_range.label,explicit=True)
         if prepared is not None:
             result = self._prepared_sql_answer(prepared, snapshot, question, session_id, rid, effective_range, cancel_event,
                 resolve_option_labels=getattr(principal,'catalog_questions',False))
