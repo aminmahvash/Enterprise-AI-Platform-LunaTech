@@ -53,6 +53,10 @@ class OwnerTools(base.SharedAgent):
                 doc=json.loads(content.split('=',1)[1]);kinds={t['kind'] for t in doc['request']['tokens']}
                 value={key:([] if key=='relationships' else spec['enum'][0]) for key,spec in schema.items()}
                 value['route']='SQL'
+                # Enum order is not a SQL entity default. Global metadata may
+                # leave entity empty; a SQL follow-up retains its proven scope.
+                current=doc['request']['context']['entity']
+                if current and current in schema['entity']['enum']:value['entity']=current
                 if 'open' in kinds:value['status']='open'
                 text=json.dumps(value)
             else:text='راهنمای عمومی ساختگی.'
