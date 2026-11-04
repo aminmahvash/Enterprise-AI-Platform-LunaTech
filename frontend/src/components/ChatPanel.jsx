@@ -340,6 +340,7 @@ export default function ChatPanel({
               {m.role === 'assistant' && !isLive && (
                 <div className="answer-meta">
                   <span className="usage" data-testid="trace-id">کد پیگیری: <span dir="ltr">{m.meta?.trace_id || m.requestId?.slice(0, 12) || '—'}</span></span>
+                  <span className="usage" data-testid="response-runtime">نسخه: <span dir="ltr">{m.meta?.runtime_build_id || 'احرازنشده'}</span> · پورت: {m.meta?.service_port || 'احرازنشده'}</span>
                   {badge && badge.type !== 'unknown' && (
                     <span
                       className={`answer-model answer-model-${badge.type}`}

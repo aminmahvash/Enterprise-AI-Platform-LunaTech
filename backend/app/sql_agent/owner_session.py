@@ -273,6 +273,10 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             request.state.owner_http_context=ctx
             try:
                 response=await call_next(request)
+                build_id=(getattr(container,'owner_build',None) or {}).get('build_id')
+                if isinstance(build_id,str) and __import__('re').fullmatch('[0-9a-f]{16}',build_id):
+                    response.headers['X-LunaTech-Build']=build_id
+                response.headers['X-LunaTech-Port']=str(port)
                 rid=ctx['request_id'];response.headers['X-Trace-ID']=public_trace_id(rid)
                 event(rid,'http_response_headers',stage='http',status_code=response.status_code,
                     policy='denied' if response.status_code in (401,403) else 'passed')

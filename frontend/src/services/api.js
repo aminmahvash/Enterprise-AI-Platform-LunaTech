@@ -37,7 +37,20 @@ async function handle(res) {
   if (!res.ok) {
     throw new ApiError(detail, res.status, res.headers.get('x-request-id'), res.headers.get('x-trace-id'))
   }
-  return res.json()
+  const data = await res.json()
+  if (data && typeof data === 'object' && ('answer' in data || 'kind' in data)) {
+    data.meta = { ...(data.meta || {}), ...runtimeEvidence(res.headers) }
+  }
+  return data
+}
+
+export function runtimeEvidence(headers) {
+  const build = headers.get('x-lunatech-build')
+  const port = headers.get('x-lunatech-port')
+  return {
+    ...(/^[a-f0-9]{16}$/.test(build || '') ? { runtime_build_id: build } : {}),
+    ...(/^1800[1-9]$|^18010$/.test(port || '') ? { service_port: Number(port) } : {}),
+  }
 }
 
 export async function uploadFile(file) {
@@ -189,6 +202,7 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
       } catch (error) {
         throw new Error(`SSE event نامعتبر دریافت شد: ${error.message}`)
       }
+      if (event.type === 'meta') event.meta = { ...(event.meta || {}), ...runtimeEvidence(res.headers) }
       if (event.type === 'stream_started') handlers.onStarted?.(event)
       if (event.type === 'meta') handlers.onMeta?.(event)
       else if (event.type === 'token' || event.type === 'chunk') handlers.onChunk?.(event.content || '')
