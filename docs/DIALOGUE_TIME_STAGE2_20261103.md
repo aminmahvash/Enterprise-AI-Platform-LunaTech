@@ -2,6 +2,8 @@
 
 وضعیت نهایی: **تکمیل جزئی؛ انتقال به سرویس مالک انجام نشد**. این گزارش، پذیرش کل MVP یا RAG نیست. اعداد و نتیجه‌های نسخه‌های قبلی در پایین با build خودشان آمده‌اند؛ اجرای تازه فرض نمی‌شوند.
 
+آخرین ادامه در ۲۰۲۶-۱۱-۰۴ در انتهای سند و `resume-final-20261104.md` ثبت است؛ بخش‌های قبلی شاهد تاریخی همان buildها هستند.
+
 ## نسخه و مرز اجرا
 
 - worktree: `C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree`، branch `codex/dialogue-time-stage2-20261103`، مبنا `98c18a3`.
@@ -114,3 +116,18 @@ metadata نتیجه‌ستون با `sys.dm_exec_describe_first_result_set` بر
 مرجع قدیمی union، CreatedOn DESC را بدون درخواست صریح و بدون default_sort کاتالوگ فروش فرض کرده بود. شکست حفظ شد؛ SQL محصول عوض نشد. مرجع جدید فقط دو ترتیب قطعیِ ابزارهای موجود را اعتبارسنجی می‌کند و SQL مستقل خود را با همان ترتیب می‌نویسد. برای latest، ID-only همچنان با assertion رد می‌شود. این PASS، یکسان‌بودن ترتیب پیش‌فرض تمام ابزارها را ادعا نمی‌کند.
 
 هیچ درخواست مدل پس از timeout تکراری نهایی ارسال نشد. خطاها نقص کلید یا نامعتبرشدن مجوز SQL را ثابت نمی‌کنند. شمار179، تلاش transport تولید مدل است؛ model discovery/status HTTP در آن ادغام نشده و هزینه/توکن کل اندازه‌گیری نشده است.
+
+
+## ادامه مشاهده‌شده ۲۰۲۶-۱۱-۰۴
+
+محصول `2a11234`، build `944ddf458443000b`، PID `14016`، scope بدون تغییر. گیت تازه148روش/15فایل با منع SQL/provider/network واقعی پاس و hash منبع برابر است؛ صرفاً از گیت قدیمی استفاده نشد. استقرار فقط18004 است.
+
+نقص جدید در status خواندن با شماره و انتقال current، با trace و تست قرمز بازتولید و در همان هماهنگ‌کننده/ذخیره نشست اصلاح شد. فقط نتیجه مجاز و یکتا current می‌سازد؛ duplicate، ID مدل، افزودن scope و SQL دلخواه مجاز نشدند. SQL و provider پیش‌فرض/مجوز تغییر نکردند.
+
+نتیجه همین build: `{"PASS": 35, "FAIL": 0, "BLOCKED": 12}` در47chat؛ provider transports51، native154. normal/SSE، مرجع مستقل، یادداشت واقعی، HMAC نویسنده و دقیق‌تر SSE بررسی شدند. هرSSE یکdone؛ browser مالکNOT RUN. جزئیات وtraceها در `C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\resume-final-20261104.md`.
+
+Incident VIEWDEFINITION=0 وIncidentBase SELECT=0؛ LeadBase.OwnerId/OwnerIdType columnSELECT=0، از بررسی readonly واقعی. DateTimeBehavior در شاهد قابل دسترس احراز نشد؛ نبود آن به‌تنهایی دلیل انسداد نیست. تاریخ/مالکLead با صفر dataSQL BLOCKED ماندند؛ برای سبزکردن تست، guard یا مجوز تغییر نکرد. محدودیت توضیح مستقیم تیکت با شماره، جدا و حل‌نشده ثبت است.
+
+مصرف این ادامه: native248، model-transports74، chat69، HTTP retry0؛ failed native0 زیرمجموعه است. ledger693→941؛ دسته‌ها `{"lookup": 8, "metadata": 6, "preflight": 128, "product": 47, "reference": 59}`. تاریخچه قبلی حفظ شد. پنل18001 همچنان بدون انتقال است؛ تکمیل کامل مرحله یا MVP اعلام نمی‌شود.
+
+`transport-and-context-witness-20261104.json` شاهد پالایش‌شده قبل/بعد است: current قبل از هر دو نویسنده جدید حاضر، چهار transport واقعی Gemini با پاسخ200، SQL مقید و پارامترهای نوعی، و HMAC ورودی ثبت شدند. مدل دقیق در پاسخ API با پروفایل انتخابی Gemini3.5 برابر بود؛ sink عمومی نام مدل جایگزین را `other` ثبت می‌کند و از آن به‌تنهایی مدل دقیق استنباط نشد. متن/ردیف/ID واقعی در شاهد ذخیره نشده است.
