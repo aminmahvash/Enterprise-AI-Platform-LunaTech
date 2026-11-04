@@ -186,3 +186,10 @@ oracle اولیه فهرست union ترتیب زمانی را بدون درخو�
 روی build7626c1af29da4bb9، چهار نوبت نخست زنجیره normal با مرجع مستقل پاس شدند. نوبت راهنمایی با trace695792c9baee، HTTP400 provider و MODEL_JSON_INVALID، پیش از هر SQL همان نوبت متوقف شد. شش transport واقعی در پنج HTTP رخ داد؛ کلید دوم و retry استفاده نشدند. این شاهد بازتولید json_validate_failed است، نه 429، خرابی کلید یا اثبات علت دقیق schema. failed_generation قبلی ذخیره نشده است.
 
 تشخیص موجود فقط با کلاس بسته json_parse/keys/type/enum/length/items، نام فیلد قرارداد و تعداد کاراکتر تکمیل شد. مقدار ناموفق و خطای آزاد provider هرگز log یا پاسخ نمی‌شوند؛ failures هنوز fail-closed هستند و retry اضافه نشد. تست‌های خصوصی‌بودن و عدم retry همراه187 تست/18 فایل و25 UI test PASS شدند. علت دقیق در انتظار بازتولید محدود با instrumentation؛ پذیرش کامل و مرورگر همچنان ناتمام‌اند.
+
+
+### قرارداد واحد مفسر و پارامتر GPT-OSS
+
+بازتولید محدود روی build91da4059588ea785 دوباره در راهنمایی با Groq400/json_validate_failed متوقف شد. diagnostic فقط json_parse و64کاراکتر را ثبت کرد؛ current/index0 و فهرست10ردیفی قبل/بعد ثابت ماندند وSQL نوبت خطادار صفر بود. متن ناموفق نگهداری نشد؛ علت جزئی parser قابل بازسازی نیست.
+
+تناقض دستور قدیمی ده کلید با schema شانزده‌فیلدی حذف و همان SYSTEM موجود به قرارداد واحد تبدیل شد؛ تفسیر legacy همچنان محدود و hint نام redacted آن حفظ شد. برای JSON در api.groq.com/openai/gpt-oss-120b، adapter اکنون max_completion_tokens با همان سقف درخواست و reasoning_effort=low ارسال می‌کند. مقدار minimal مخصوص قرارداد دیگری است و به GPT-OSS فرستاده نمی‌شود. مرجع رسمی: https://console.groq.com/docs/reasoning ؛ strict schema، validator و retry دست‌نخورده‌اند. این سازگاری و تناقض prompt احرازشده‌اند، اما علت قطعی400 یا بهبود دقت/سرعت هنوز اثبات نشده است. گیت متأثر51 تست/4 فایل PASS، شامل حفظ سقف700 و دقیقاً یک transport mock. شاهد جامع187/18 مربوط به commit256c4be است و به این نسخه تعمیم بی‌قید داده نمی‌شود.

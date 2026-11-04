@@ -248,6 +248,13 @@ class OpenAIProvider(ModelProvider):
         limit = self._completion_limit(max_tokens)
         payload_messages = self._attach_image(messages, image_b64) if image_b64 else messages
         payload = self._payload(payload_messages, limit, chosen)
+        # GPT-OSS on Groq is a reasoning model, but OpenAI's `minimal`
+        # value is not its contract. Keep the requested completion ceiling.
+        from urllib.parse import urlsplit
+        if json_mode and chosen=='openai/gpt-oss-120b' and urlsplit(url).hostname=='api.groq.com':
+            payload.pop('max_tokens',None)
+            payload['max_completion_tokens']=limit
+            payload['reasoning_effort']='low'
         if json_mode:
             payload['response_format'] = {'type':'json_object'}
             if json_schema is not None:

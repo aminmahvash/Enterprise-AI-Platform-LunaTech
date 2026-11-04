@@ -175,6 +175,16 @@ class OwnerRateDiagnostics(Panel):
 
 
 class StructuredDiagnostics(unittest.TestCase):
+    def test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry(self):
+        from app.core.config import Settings
+        settings=Settings(_env_file=None)
+        provider=OpenAIProvider(settings,model='openai/gpt-oss-120b',api_key='SYNTHETIC',base_url='https://api.groq.com/openai/v1')
+        schema=dict(name='test',strict=True,schema=dict(type='object',properties={},required=[],additionalProperties=False))
+        with patch.object(provider,'_post_chat',return_value=dict(choices=[dict(message=dict(content='{}'),finish_reason='stop')])) as post:
+            provider.generate('SYNTHETIC',json_mode=True,json_schema=schema,max_tokens=700)
+        self.assertEqual(post.call_count,1);payload=post.call_args.args[2]
+        self.assertEqual(payload['max_completion_tokens'],700);self.assertNotIn('max_tokens',payload)
+        self.assertEqual(payload['reasoning_effort'],'low');self.assertEqual(payload['response_format']['json_schema'],schema)
     def test_closed_schema_failure_diagnostic_never_contains_values(self):
         from app.sql_agent import trace
         schema=dict(type='object',properties=dict(mode=dict(type='string',enum=['advice']),name=dict(type='string',maxLength=200)),required=['mode','name'],additionalProperties=False)
