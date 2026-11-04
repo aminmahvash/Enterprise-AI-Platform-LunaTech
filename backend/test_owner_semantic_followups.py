@@ -142,6 +142,34 @@ class Followups(OwnerLLM):
    self.service.session_store.commit_context(sid,context,self.service.session_store.current_version(sid));self.calls.clear();self.post.reset_mock()
    value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_expired');self.assertEqual(self.calls,[]);self.post.assert_not_called()
 
+ def test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer(self):
+  ticket='CAS-00005-ZZZZZZ'
+  self.db.execute('UPDATE dbo.Incident SET TicketNumber=? WHERE IncidentId=?',[ticket,self.id(5)])
+  for stream in (False,True):
+   for template in ('وضعیت تیکت {ticket}','وضعیت تیکت {ticket} چیست؟','وضعیت تیکت {ticket} را نمایش بده'):
+    self.propose();value=self.request(template.format(ticket=ticket),stream);sid=value['session_id']
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[self.id(5)])
+    state=self.service.session_store.get_conversation_context(sid)['dialogue_v1']
+    self.assertEqual(state['row_reference']['row_ids'],[self.id(5)])
+    self.assertEqual(state['current_record'],dict(result_id=state['row_reference']['result_id'],index=0))
+    for question in ('چه جوابی بهش بدم؟','جواب دقیق‌تر بده'):
+     self.propose(reference='current',mode='advice');self.calls.clear()
+     reply=self.request(question,stream,sid)
+     self.assertEqual(reply['meta']['status'],'done',reply['meta']);self.assertTrue(reply['meta']['analysis_grounded'])
+     self.assertTrue(reply['meta']['notes_found']);self.assertEqual(self.ids(reply),[self.id(5)])
+     self.assertEqual(self.calls[-1][1],[self.id(5),self.snapshot.entity_codes['incident']])
+     self.assertEqual(self.analysis_payloads[-1]['detail_requested'],'دقیق' in question)
+     self.assertIn('LATEST_NOTE_SENTINEL',self.analysis_payloads[-1]['latest_notes'][0]['NoteText'])
+
+ def test_duplicate_explicit_ticket_field_never_creates_current(self):
+  ticket='CAS-00005-ZZZZZZ'
+  self.db.execute('UPDATE dbo.Incident SET TicketNumber=? WHERE IncidentId IN (?,?)',[ticket,self.id(1),self.id(5)])
+  for stream in (False,True):
+   self.propose();value=self.request('وضعیت تیکت '+ticket,stream)
+   self.assertEqual(value['meta']['reason'],'ticket_number_ambiguous',value['meta'])
+   state=self.service.session_store.get_conversation_context(value['session_id'])['dialogue_v1']
+   self.assertFalse(state.get('current_record'));self.assertFalse(state.get('row_reference'))
+
 class DateEndpoint(Followups):
  def test_verified_fixture_date_filters_and_unverified_real_contract(self):
   import sqlite3

@@ -1900,7 +1900,14 @@ class SessionStore:
                 state['current_record']=dict(result_id=meta['result_id'],index=plan.row_index)
             elif status=='done' and meta.get('query_executed') and meta.get('answer_type')=='list':
                 state.pop('row_reference',None);state.pop('current_record',None)
-            if status=='done' and reference is not None:state.pop('current_record',None)
+            if status=='done' and reference is not None:
+                state.pop('current_record',None)
+                # A unique explicit-key read is also a server-selected record.
+                # The marker is private; IDs still come from the authorized
+                # result_reference, never from model output or request metadata.
+                if (getattr(result,'_selected_unique_record',False) is True
+                        and len(reference.get('row_ids',()))==1):
+                    state['current_record']=dict(result_id=reference['result_id'],index=0)
             state['public_refs']=[]
             index=getattr(result,'_history_pair_index',None)
             if source=='general_chat' and status in ('done','incomplete') and type(index) is int:
@@ -3864,6 +3871,11 @@ class ChatService:
                 question=question,cancel_event=cancel_event,ticket_number=ticket_field['ticket'])
             result.meta['conversation_context_commit'] = self._commit_conversation_context(
                 session_id,result,turn_version,source_snapshot=snapshot)
+            # Use the same immutable result identity as list/ordinal tools.
+            # Duplicate/missing/failed key reads do not establish a current.
+            result._semantic_snapshot=snapshot
+            result._selected_unique_record=(result.meta.get('status')=='done'
+                and len((result.table or {}).get('rows') or [])==1)
             return result
         reference_kind = reference_question_kind(question)
         if (decision.route is QuestionRoute.CLARIFY and reference_kind is None and not known_entities and not getattr(principal,'general_chat_enabled',False)
