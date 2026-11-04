@@ -155,6 +155,11 @@ def _prepare_semantic(question,snapshot,plan,context):
             if col not in ('StateCode','StatusCode') or info.get('status')!='observed_metadata_unambiguous':continue
             for v in info.get('values',()):options[col+':'+str(v['value'])]=str(v['label'])
         alias=spec.get('semantic',{}).get('status_aliases',{}).get('باز')
+        if key=='incident':
+            from app.sql_agent.incident_natural import policy_for
+            codes=tuple(policy_for(snapshot)['open_values']);info=spec.get('option_values',{}).get('StateCode',{})
+            if info.get('status')=='observed_metadata_unambiguous' and codes and set(codes)<={v['value'] for v in info['values']}:
+                alias=dict(column='StateCode',values=codes)
         if alias:options['open']='باز'
         if alias and alias['column']=='StatusCode' and snapshot.owner_decisions.get('combined_statuses')=='union':
             won={v['value'] for v in spec.get('option_values',{}).get('StatusCode',{}).get('values',()) if v['label']=='برنده'}

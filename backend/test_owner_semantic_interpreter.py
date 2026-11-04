@@ -41,6 +41,15 @@ class Semantic(Replay):
   self.assertIsNone(lo.tzinfo);self.assertIsNone(hi.tzinfo)
   self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,2),datetime(2026,11,3)))
   with self.assertRaises(ValueError):temporary_incident_bounds('month',now=now)
+ def test_active_semantic_policy_is_the_incident_open_mapping(self):
+  from dataclasses import replace
+  from app.sql_agent.conversational_agent import prepare
+  from app.services.conversation_flow import plan_turn
+  snapshot=self.store.apply(self.snapshot);sources={k:dict(v) for k,v in snapshot.sources.items()};sources['incident']['semantic']={**sources['incident']['semantic'],'status_aliases':{}}
+  self.policy.catalog_snapshot=replace(snapshot,sources=sources)
+  request=prepare('تیکت های باز رو لیست کن',self.policy.catalog_snapshot,plan_turn('تیکت های باز رو لیست کن',{},[],None,1),{})
+  self.assertIn('open',request.document()['state']['status_choices']['incident'])
+  self.propose(status='open');r=self.request('تیکت های باز رو لیست کن');self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(len(self.ids(r)),3)
 
 def load_tests(loader,tests,pattern):return unittest.TestSuite(Semantic(n) for n in Semantic.__dict__ if n.startswith('test_'))
 if __name__=='__main__':unittest.main()

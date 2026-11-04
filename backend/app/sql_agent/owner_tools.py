@@ -171,6 +171,10 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
     if p['status']!='preserve':
         if p['status']=='open':
             alias=spec.get('semantic',{}).get('status_aliases',{}).get('باز')
+            if entity=='incident':
+                values=tuple(policy_for(snapshot)['open_values']);observed=resolve(spec,{'open'})
+                if set(values)!=set(observed):raise CatalogConfigError('قرارداد باز با metadata همین منبع متفاوت است.')
+                alias=dict(column='StateCode',values=values)
             if not alias:raise CatalogConfigError('نگاشت باز تأیید نشده است.')
             col=alias['column'];values=tuple(alias['values'])
         else:

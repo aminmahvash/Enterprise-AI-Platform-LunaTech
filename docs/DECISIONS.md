@@ -174,3 +174,8 @@ oracle اولیه فهرست union ترتیب زمانی را بدون درخو�
 تصمیم صریح مالک برای قرارداد موقت Incident.CreatedOn در owner_decisions.incident_raw_day با زمان واقعی ثبت شد. schema موجود: dbo.Incident، CreatedOn نوع datetime، nullable. فقط امروز/دیروز با مرز روز UTC به صورت datetime بدون timezone و دو bind نیمه‌باز روی مقدار خام مقایسه می‌شوند؛ نمایش خام است و UTC واقعی منبع همچنان unverified. هفته، ماه، سایر منابع و metadata فنی UTC فعال نشدند.
 
 گیت semantic-current-final-gate: ۱۶۰ تست در ۱۷ فایل PASS، بدون SQL/provider/network واقعی، با source_unchanged و denied خالی. fixture مدل به قرارداد جدید مهاجرت کرد؛ assertionهای ID، scope، SQL، مرز تاریخ، داده، امنیت و state حفظ شدند. قرارداد قدیمی منع تاریخ Incident به دستور موقت جدید مالک تغییر کرد؛ تست مرز شروع شامل، پایان خارج و NULL خارج جای آن را گرفت. تست ساختگی شاهد دقت مدل یا پذیرش زنده نیست. HTTP400 تاریخی در B1 بازتولید نشد: دو HTTP و سه transport Groq200؛ علت تاریخی unknown. مسیر legacy اضافی در آخرین پیگیری، خطای کارکردی جدا بود و در این قرارداد حذف شد؛ ادعای رفع 400 نداریم.
+
+
+### اصلاح اتصال معنای باز به کاتالوگ فعال
+
+بازپخش واقعی روی build27b96fc81949962c پس از سلام، در سؤال اصلی فهرست باز با AGENT_STATUS_ENTITY_INVALID متوقف شد (trace1fedeeb9c1e4)، با Groq200 و صفرSQL همان نوبت. snapshot واقعی، semantic_catalog.open_values معتبر داشت و semantic.status_aliases خالی بود. تست قرمز این اختلاف را بازتولید کرد؛ قرارداد و ابزار اکنون همان policy فعال را با گزینه‌های StateCode همان منبع تطبیق می‌دهند. این رفع mapping است، نه معافیت validator یا فرض StateCode=0. گیت متأثر70 تست در5فایل و UI25 تست PASS؛ بازپخش زنده نسخه جدید هنوز باید انجام شود. HTTP400 تاریخی همچنان بازتولید نشده است.
