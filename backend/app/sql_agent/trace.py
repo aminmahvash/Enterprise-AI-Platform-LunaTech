@@ -113,6 +113,31 @@ def provider_response(provider, model, status_code, elapsed_ms):
     event(counts['request_id'] if counts else None,'provider_transport_completed',
         provider=provider,model=model,status_code=status_code,elapsed_ms=elapsed_ms)
 
+def structured_rejection(payload,error):
+    """Only a closed schema-failure class/field, never failed output or values."""
+    import json
+    allowed={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period'}
+    raw=error.get('failed_generation');reason='json_absent';field='none'
+    try:
+        if not isinstance(raw,str) or len(raw)>64000:raise ValueError()
+        reason='json_parse';value=json.loads(raw)
+        schema=(payload.get('response_format') or {}).get('json_schema',{}).get('schema',{})
+        props=schema.get('properties',{});reason='json_keys'
+        if not isinstance(value,dict) or set(value)!=set(props):raise ValueError()
+        reason='json_valid_unknown_rejection'
+        for key,spec in props.items():
+            if key not in allowed:continue
+            v=value[key]
+            if spec.get('type')=='string' and not isinstance(v,str):reason='json_type';field=key;break
+            if spec.get('type')=='array' and not isinstance(v,list):reason='json_type';field=key;break
+            if 'enum' in spec and v not in spec['enum']:reason='json_enum';field=key;break
+            if isinstance(v,str) and len(v)>spec.get('maxLength',64000):reason='json_length';field=key;break
+            if isinstance(v,list) and len(v)>spec.get('maxItems',64000):reason='json_items';field=key;break
+    except (ValueError,TypeError,KeyError):pass
+    counts=_measurement.get()
+    event(counts['request_id'] if counts else None,'provider_json_rejected',stage='provider_transport',reason=reason,contract_field=field,
+        output_chars=len(raw) if isinstance(raw,str) else 0)
+
 
 def model_payload(text,stage):
     """HMAC equality witness only; never persist the prompt or its values."""

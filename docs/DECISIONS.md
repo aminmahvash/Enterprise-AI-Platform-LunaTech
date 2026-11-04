@@ -179,3 +179,10 @@ oracle اولیه فهرست union ترتیب زمانی را بدون درخو�
 ### اصلاح اتصال معنای باز به کاتالوگ فعال
 
 بازپخش واقعی روی build27b96fc81949962c پس از سلام، در سؤال اصلی فهرست باز با AGENT_STATUS_ENTITY_INVALID متوقف شد (trace1fedeeb9c1e4)، با Groq200 و صفرSQL همان نوبت. snapshot واقعی، semantic_catalog.open_values معتبر داشت و semantic.status_aliases خالی بود. تست قرمز این اختلاف را بازتولید کرد؛ قرارداد و ابزار اکنون همان policy فعال را با گزینه‌های StateCode همان منبع تطبیق می‌دهند. این رفع mapping است، نه معافیت validator یا فرض StateCode=0. گیت متأثر70 تست در5فایل و UI25 تست PASS؛ بازپخش زنده نسخه جدید هنوز باید انجام شود. HTTP400 تاریخی همچنان بازتولید نشده است.
+
+
+### Groq structured-output rejection — شاهد واقعی و پالایش تشخیص
+
+روی build7626c1af29da4bb9، چهار نوبت نخست زنجیره normal با مرجع مستقل پاس شدند. نوبت راهنمایی با trace695792c9baee، HTTP400 provider و MODEL_JSON_INVALID، پیش از هر SQL همان نوبت متوقف شد. شش transport واقعی در پنج HTTP رخ داد؛ کلید دوم و retry استفاده نشدند. این شاهد بازتولید json_validate_failed است، نه 429، خرابی کلید یا اثبات علت دقیق schema. failed_generation قبلی ذخیره نشده است.
+
+تشخیص موجود فقط با کلاس بسته json_parse/keys/type/enum/length/items، نام فیلد قرارداد و تعداد کاراکتر تکمیل شد. مقدار ناموفق و خطای آزاد provider هرگز log یا پاسخ نمی‌شوند؛ failures هنوز fail-closed هستند و retry اضافه نشد. تست‌های خصوصی‌بودن و عدم retry همراه187 تست/18 فایل و25 UI test PASS شدند. علت دقیق در انتظار بازتولید محدود با instrumentation؛ پذیرش کامل و مرورگر همچنان ناتمام‌اند.

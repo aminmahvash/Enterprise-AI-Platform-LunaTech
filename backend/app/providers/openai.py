@@ -143,6 +143,9 @@ class OpenAIProvider(ModelProvider):
                     except ValueError:
                         error = None
                     if isinstance(error, dict) and error.get('code') == 'json_validate_failed':
+                        from app.sql_agent.trace import structured_rejection
+                        try:structured_rejection(payload,error)
+                        except Exception:pass
                         raise ModelServiceError('MODEL_JSON_INVALID',
                             'ساختار JSON خروجی مدل معتبر نبود.', 400)
                 if response.status_code == 400 and "responses" in response.text.lower():

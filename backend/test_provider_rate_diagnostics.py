@@ -174,9 +174,21 @@ class OwnerRateDiagnostics(Panel):
             self.assertNotIn(SECRET, json.dumps(events))
 
 
+class StructuredDiagnostics(unittest.TestCase):
+    def test_closed_schema_failure_diagnostic_never_contains_values(self):
+        from app.sql_agent import trace
+        schema=dict(type='object',properties=dict(mode=dict(type='string',enum=['advice']),name=dict(type='string',maxLength=200)),required=['mode','name'],additionalProperties=False)
+        payload=dict(response_format=dict(type='json_schema',json_schema=dict(schema=schema)))
+        for raw,reason,field in ((json.dumps(dict(mode=SECRET,name=SECRET)),'json_enum','mode'),(json.dumps(dict(mode=None,name=SECRET)),'json_type','mode'),
+                (SECRET,'json_parse','none'),(json.dumps({SECRET:SECRET}),'json_keys','none'),(json.dumps(dict(mode='advice',name='')),'json_valid_unknown_rejection','none')):
+            with patch.object(trace,'event') as recorded:
+                trace.structured_rejection(payload,dict(failed_generation=raw))
+            data=recorded.call_args.kwargs;self.assertEqual(data['reason'],reason);self.assertEqual(data['contract_field'],field)
+            self.assertNotIn(SECRET,json.dumps(data));self.assertNotIn('failed_generation',data)
+
 def load_tests(loader, tests, pattern):
     return unittest.TestSuite([loader.loadTestsFromTestCase(RateDiagnostics),
-        OwnerRateDiagnostics('test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending')])
+        OwnerRateDiagnostics('test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending'),loader.loadTestsFromTestCase(StructuredDiagnostics)])
 
 
 if __name__ == '__main__':

@@ -43,6 +43,7 @@ class TraceSink:
         self.sql_attempts=0;self.provider_attempts=0;self.sql_limit=None;self.provider_limit=None
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
         self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed','stop','length','content_filter','tool_calls'))
+        self.tags.update(('json_absent','json_parse','json_keys','json_type','json_enum','json_length','json_items','json_valid_unknown_rejection'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]
@@ -88,7 +89,9 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if key in ('reference_kind','role','topic_action','requested_field','clarification','date_period'):
+            if key=='contract_field':
+                if value in ('none','route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period'):record[key]=value
+            elif key in ('reference_kind','role','topic_action','requested_field','clarification','date_period'):
                 permitted={'none','ordinal','current','scope','pending','subject','customer','owner','record','continue','switch','default','status','description','phone','identifier','latest_note','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric','today','yesterday','unsupported'}
                 if value in permitted:record[key]=value
             elif key in ('question_template','answer_template'):record[key]=self._template(value)
