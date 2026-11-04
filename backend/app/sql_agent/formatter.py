@@ -180,7 +180,7 @@ def prepared_display(columns, rows, spec, projection, option_labels=None):
             headings[alias]='تاریخ ثبت (تهران)'
             values[alias]={str(row[alias]):display_created(row[alias],spec) for row in rows if row.get(alias)}
         if physical=='CreatedOn' and spec.get('temporary_raw_day',{}).get('enabled'):
-            headings[alias]='زمان منبع — بدون تبدیل منطقه زمانی'
+            headings[alias]=spec['temporary_raw_day']['label']
             values.pop(alias,None)
         labels=(option_labels or {}).get(physical,approved_option_labels(spec,physical))
         if physical in ('StateCode','StatusCode','PriorityCode'):

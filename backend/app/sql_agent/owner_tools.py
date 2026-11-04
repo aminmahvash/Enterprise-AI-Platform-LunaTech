@@ -213,6 +213,6 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
     scope=dict(entity=entity,operation=req.operation,predicates=[dict(column=x.column,operator=x.operator,values=list(x.values)) for x in req.predicates],
         limit=req.limit,sort_by=p['sort'],created_at=time.time(),catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
     if bounds:
-        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='raw_source_utc_calendar',source_utc_verified=False)
-        data['answer']+='\nقرارداد موقت: مقایسهٔ زمان خام منبع با روز UTC؛ ممکن است با روز تهران متفاوت باشد. UTC واقعی منبع تأیید نشده است.'
+        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='source_local_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=False,source_utc_verified=False)
+        data['answer']+='\nقرارداد موقت محصول: زمان خامِ بدون timezone، ساعت محلی تهران در نظر گرفته شده است؛ منطقهٔ زمانی واقعی منبع هنوز تأیید نشده است.'
     return data,scope

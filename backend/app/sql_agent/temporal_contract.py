@@ -3,12 +3,12 @@ from datetime import datetime,time,timezone
 from zoneinfo import ZoneInfo
 
 def temporary_incident_bounds(period,*,now=None):
-    """Owner-selected UTC calendar; this does not attest the source timezone."""
+    """Owner-selected Tehran wall-clock calendar, not source timezone proof."""
     from datetime import timedelta
     if period not in ('today','yesterday'):raise ValueError('TEMPORARY_PERIOD_UNSUPPORTED')
     instant=now or datetime.now(timezone.utc)
     if instant.tzinfo is None:raise ValueError('AWARE_NOW_REQUIRED')
-    day=instant.astimezone(timezone.utc).date()
+    day=instant.astimezone(ZoneInfo('Asia/Tehran')).date()
     if period=='yesterday':day-=timedelta(days=1)
     return datetime.combine(day,time.min),datetime.combine(day+timedelta(days=1),time.min)
 
@@ -18,6 +18,7 @@ def utc_bounds(value):
     return convert(value.start),convert(value.end)
 
 def display_created(value,spec):
+    if spec.get('temporary_raw_day',{}).get('enabled'):return value
     if spec.get('crm_semantics',{}).get('timezone')!='UTC':return value
     if not value:return value
     try:

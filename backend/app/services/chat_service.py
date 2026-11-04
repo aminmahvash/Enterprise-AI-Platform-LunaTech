@@ -3494,6 +3494,7 @@ class ChatService:
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         pending=context.get('semantic_pending') or {}
+                        if snapshot.catalog_llm:plan=replace(plan,question=question)
                         continued=None if snapshot.catalog_llm else _semantic_continuation(question,pending,snapshot,turn_version)
                         if (not snapshot.catalog_llm and pending.get('slot')=='role' and question.strip(' ؟?') in ('مالک','مشتری','مسئول','نام رکورد') and not continued):
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)

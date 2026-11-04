@@ -26,6 +26,8 @@ class Semantic(Replay):
    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(list(r['table']['rows'][0].values()),[2])
    wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1])
    self.assertTrue(wire['request']['context']['has_bound_scope']);self.assertEqual(wire['request']['context']['entity'],wire['state']['scope']['entity'])
+   self.assertEqual(wire['request']['tokens'],[]);self.assertEqual(wire['request']['unknown_values'],0)
+   self.assertEqual(wire['current_question'],'چندتاش بازه؟')
  def test_model_cannot_invent_name_or_execute_unsupported_relation(self):
   for stream in (False,True):
    self.propose(name='NOT_IN_QUESTION',role='customer');self.calls.clear()
@@ -33,13 +35,14 @@ class Semantic(Replay):
    self.propose(route='CLARIFY',entity='account',name=NAME,role='customer',requested_field='phone',clarification='unsupported_relation')
    r=self.request('شماره مدیر شرکت '+NAME+' را بده',stream)
    self.assertEqual(r['meta']['status'],'unsupported');self.assertEqual(self.calls,[])
- def test_raw_incident_contract_uses_utc_calendar_without_claiming_storage_utc(self):
+ def test_raw_incident_contract_uses_tehran_wall_clock_without_source_timezone_claim(self):
   from app.sql_agent.temporal_contract import temporary_incident_bounds
-  now=datetime(2026,11,4,1,tzinfo=timezone(timedelta(hours=9)))
+  now=datetime(2026,11,4,6,30,tzinfo=timezone(timedelta(hours=9)))
   lo,hi=temporary_incident_bounds('today',now=now)
-  self.assertEqual((lo,hi),(datetime(2026,11,3),datetime(2026,11,4)))
+  self.assertEqual((lo,hi),(datetime(2026,11,4),datetime(2026,11,5)))
   self.assertIsNone(lo.tzinfo);self.assertIsNone(hi.tzinfo)
-  self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,2),datetime(2026,11,3)))
+  self.assertEqual(temporary_incident_bounds('today',now=now.astimezone(timezone.utc)),(lo,hi))
+  self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,3),datetime(2026,11,4)))
   with self.assertRaises(ValueError):temporary_incident_bounds('month',now=now)
  def test_active_semantic_policy_is_the_incident_open_mapping(self):
   from dataclasses import replace
@@ -50,6 +53,13 @@ class Semantic(Replay):
   request=prepare('تیکت های باز رو لیست کن',self.policy.catalog_snapshot,plan_turn('تیکت های باز رو لیست کن',{},[],None,1),{})
   self.assertIn('open',request.document()['state']['status_choices']['incident'])
   self.propose(status='open');r=self.request('تیکت های باز رو لیست کن');self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(len(self.ids(r)),3)
+ def test_invalid_role_plan_does_not_create_poisoned_pending_or_destroy_current(self):
+  for stream in (False,True):
+   first=self.seed(stream);sid=first['session_id'];before=self.service.session_store.get_conversation_context(sid)['dialogue_v1']['current_record']
+   self.propose(route='CLARIFY',entity='',name='داینامیکس',clarification='role');self.calls.clear()
+   value=self.request('برای درست کردنش در داینامیکس باید چیکار کنم؟',stream,sid)
+   self.assertEqual(value['meta']['code'],'AGENT_CLARIFICATION_INVALID');self.assertEqual(self.calls,[])
+   after=self.service.session_store.get_conversation_context(sid);self.assertFalse(after.get('semantic_pending'));self.assertEqual(after['dialogue_v1']['current_record'],before)
 
 def load_tests(loader,tests,pattern):return unittest.TestSuite(Semantic(n) for n in Semantic.__dict__ if n.startswith('test_'))
 if __name__=='__main__':unittest.main()

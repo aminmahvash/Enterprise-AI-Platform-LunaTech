@@ -15,7 +15,8 @@ def proposal_for(doc,snapshot,explicit=None):
     if parsed.order_column:p['sort']='created'
     for predicate in parsed.predicates:
         if predicate.column in ('StateCode','StatusCode') and predicate.operator=='in':p['status']=predicate.column+':'+','.join(str(v) for v in sorted(predicate.values))
-    kinds={t['kind'] for t in doc['request']['tokens']}
+    from app.sql_agent.language_interpreter import contract
+    kinds={t['kind'] for t in contract(q,snapshot).document()['tokens']}
     if 'open' in kinds:p['status']='open'
     if 'count' in kinds:p['operation']='count'
     n=ordinal(q)

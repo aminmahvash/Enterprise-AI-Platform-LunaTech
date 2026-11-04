@@ -28,7 +28,7 @@
     "technical_evidence": "Owner decisions do not establish UTC, columns, relationships or SELECT permissions.",
     "incident_raw_day": {
       "source": "owner_decision",
-      "recorded_at": "2026-11-04T07:33:10.616069+00:00",
+      "recorded_at": "2026-11-04T10:44:20.420377+00:00",
       "enabled": true,
       "entity": "incident",
       "column": "CreatedOn",
@@ -37,11 +37,13 @@
         "today",
         "yesterday"
       ],
-      "calendar": "UTC",
-      "display": "raw_no_timezone_conversion",
-      "label": "زمان منبع — بدون تبدیل منطقه زمانی",
+      "calendar": "Asia/Tehran",
+      "display": "source_wall_clock_no_conversion",
+      "label": "زمان ثبت (تهران — قرارداد موقت)",
       "source_utc_verified": false,
-      "note": "Temporary comparison contract; does not establish storage UTC. Other periods and sources keep their guards."
+      "note": "Temporary owner product decision, not proof of storage timezone. Naive datetime is interpreted as Tehran wall-clock. Today/yesterday half-open local days; no SQL-column conversion. Other sources/periods unchanged.",
+      "interpret_naive_as": "Asia/Tehran",
+      "source_timezone_verified": false
     }
   },
   "object_type_codes": {
