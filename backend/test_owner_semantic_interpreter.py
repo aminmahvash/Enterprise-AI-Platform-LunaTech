@@ -1,0 +1,46 @@
+"""Shared LLM semantic contract; all I/O is synthetic in offline bootstrap."""
+import unittest,json
+from datetime import datetime,timezone,timedelta
+from test_owner_browser_replay import Replay
+from test_stage2_owner_tools import NAME
+
+class Semantic(Replay):
+ def propose(self,**values):
+  extras={k:values.pop(k) for k in tuple(values) if k in ('name','role','topic_action','clarification','requested_field','date_period')}
+  super().propose(**values)
+  self.proposal.update(name='',role='none',topic_action='continue',clarification='none',requested_field='default',date_period='none')
+  self.proposal.update(extras)
+ def test_name_role_are_model_slots_and_unique_read_has_no_extra_question(self):
+  for stream in (False,True):
+   self.propose(name=NAME,role='customer',operation='count');self.post.reset_mock();self.calls.clear()
+   r=self.request('درخواست های شرکت «'+NAME+'» چندتاست؟',stream)
+   self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(list(r['table']['rows'][0].values()),[4])
+   self.assertEqual(self.post.call_count,1);self.assertEqual(self.calls[0][1],[NAME])
+   self.assertFalse(self.service.session_store.get_conversation_context(r['session_id']).get('semantic_pending'))
+ def test_one_context_agreement_and_scope_count_after_name_read(self):
+  for stream in (False,True):
+   self.propose(name=NAME,role='customer');first=self.request('تیکت های '+NAME+' رو نشون بده',stream);sid=first['session_id']
+   self.assertEqual(first['meta']['status'],'done',first['meta'])
+   self.propose(reference='scope',operation='count',status='open');self.calls.clear()
+   r=self.request('چندتاش بازه؟',stream,sid)
+   self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(list(r['table']['rows'][0].values()),[2])
+   wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1])
+   self.assertTrue(wire['request']['context']['has_bound_scope']);self.assertEqual(wire['request']['context']['entity'],wire['state']['scope']['entity'])
+ def test_model_cannot_invent_name_or_execute_unsupported_relation(self):
+  for stream in (False,True):
+   self.propose(name='NOT_IN_QUESTION',role='customer');self.calls.clear()
+   r=self.request('تیکت های '+NAME,stream);self.assertEqual(r['meta']['code'],'AGENT_VALUE_INVALID');self.assertEqual(self.calls,[])
+   self.propose(route='CLARIFY',entity='account',name=NAME,role='customer',requested_field='phone',clarification='unsupported_relation')
+   r=self.request('شماره مدیر شرکت '+NAME+' را بده',stream)
+   self.assertEqual(r['meta']['status'],'unsupported');self.assertEqual(self.calls,[])
+ def test_raw_incident_contract_uses_utc_calendar_without_claiming_storage_utc(self):
+  from app.sql_agent.temporal_contract import temporary_incident_bounds
+  now=datetime(2026,11,4,1,tzinfo=timezone(timedelta(hours=9)))
+  lo,hi=temporary_incident_bounds('today',now=now)
+  self.assertEqual((lo,hi),(datetime(2026,11,3),datetime(2026,11,4)))
+  self.assertIsNone(lo.tzinfo);self.assertIsNone(hi.tzinfo)
+  self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,2),datetime(2026,11,3)))
+  with self.assertRaises(ValueError):temporary_incident_bounds('month',now=now)
+
+def load_tests(loader,tests,pattern):return unittest.TestSuite(Semantic(n) for n in Semantic.__dict__ if n.startswith('test_'))
+if __name__=='__main__':unittest.main()

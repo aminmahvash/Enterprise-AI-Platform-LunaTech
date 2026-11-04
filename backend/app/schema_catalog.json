@@ -4,10 +4,45 @@
     "source": "owner_decision",
     "recorded_at": "2026-11-03T16:20:29.1771416Z",
     "scope": "sales_and_tickets_existing_authorized_sources",
-    "creation_time": {"column": "CreatedOn", "entities": ["incident", "opportunity", "lead", "account", "contact", "annotation"], "display_timezone": "Asia/Tehran", "week_start": 5, "month_calendar": "jalali", "period_end": "next_period_start", "technical_storage_basis": "requires_source_evidence"},
+    "creation_time": {
+      "column": "CreatedOn",
+      "entities": [
+        "incident",
+        "opportunity",
+        "lead",
+        "account",
+        "contact",
+        "annotation"
+      ],
+      "display_timezone": "Asia/Tehran",
+      "week_start": 5,
+      "month_calendar": "jalali",
+      "period_end": "next_period_start",
+      "technical_storage_basis": "requires_source_evidence"
+    },
     "combined_statuses": "union",
-    "latest_lead_from_whom": ["lead_or_company_name", "owner_name"],
-    "technical_evidence": "Owner decisions do not establish UTC, columns, relationships or SELECT permissions."
+    "latest_lead_from_whom": [
+      "lead_or_company_name",
+      "owner_name"
+    ],
+    "technical_evidence": "Owner decisions do not establish UTC, columns, relationships or SELECT permissions.",
+    "incident_raw_day": {
+      "source": "owner_decision",
+      "recorded_at": "2026-11-04T07:33:10.616069+00:00",
+      "enabled": true,
+      "entity": "incident",
+      "column": "CreatedOn",
+      "source_data_type": "datetime",
+      "periods": [
+        "today",
+        "yesterday"
+      ],
+      "calendar": "UTC",
+      "display": "raw_no_timezone_conversion",
+      "label": "زمان منبع — بدون تبدیل منطقه زمانی",
+      "source_utc_verified": false,
+      "note": "Temporary comparison contract; does not establish storage UTC. Other periods and sources keep their guards."
+    }
   },
   "object_type_codes": {
     "account": 1,

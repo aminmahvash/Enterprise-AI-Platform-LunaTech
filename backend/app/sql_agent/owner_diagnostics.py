@@ -88,7 +88,10 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if key in ('question_template','answer_template'):record[key]=self._template(value)
+            if key in ('reference_kind','role','topic_action','requested_field','clarification','date_period'):
+                permitted={'none','ordinal','current','scope','pending','subject','customer','owner','record','continue','switch','default','status','description','phone','identifier','latest_note','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric','today','yesterday','unsupported'}
+                if value in permitted:record[key]=value
+            elif key in ('question_template','answer_template'):record[key]=self._template(value)
             elif key in ('context_before','context_after') and isinstance(value,dict):
                 record[key]={k:v for k,v in value.items() if k in
                     ('version','turn','pending','pending_created_turn','has_list','list_rows','has_current','current_index')
@@ -126,7 +129,7 @@ class TraceSink:
 
 def loaded_identity(root):
     """Compare actual loaded code objects with compiled frozen source files."""
-    from app.sql_agent import owner_runtime,sql_budget,conversational_agent,validator
+    from app.sql_agent import owner_runtime,sql_budget,conversational_agent,validator,owner_tools,temporal_contract
     from app.services.chat_service import ChatService
     from app.providers.openai import OpenAIProvider
     functions=(('sql_agent/owner_runtime.py','build_runtime',owner_runtime.build_runtime),
@@ -136,9 +139,14 @@ def loaded_identity(root):
         ('sql_agent/conversational_agent.py','prepare',conversational_agent.prepare),
         ('sql_agent/conversational_agent.py','admit',conversational_agent.admit),
         ('sql_agent/conversational_agent.py','resolve',conversational_agent.resolve),
+        ('sql_agent/conversational_agent.py','_prepare_semantic',conversational_agent._prepare_semantic),
+        ('sql_agent/conversational_agent.py','_resolve_semantic',conversational_agent._resolve_semantic),
+        ('sql_agent/owner_tools.py','semantic_read',owner_tools.semantic_read),
+        ('sql_agent/temporal_contract.py','temporary_incident_bounds',temporal_contract.temporary_incident_bounds),
         ('sql_agent/validator.py','validate_and_bound',validator.validate_and_bound),
         ('services/chat_service.py','ChatService._personal_sql_answer',ChatService._personal_sql_answer),
         ('services/chat_service.py','ChatService._personal_sql_answer_impl',ChatService._personal_sql_answer_impl),
+        ('services/chat_service.py','ChatService._semantic_tool_answer',ChatService._semantic_tool_answer),
         ('providers/openai.py','OpenAIProvider._post_chat',OpenAIProvider._post_chat))
     hashes={};compiled={}
     def walk(code):

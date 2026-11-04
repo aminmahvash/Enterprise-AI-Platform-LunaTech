@@ -13,6 +13,10 @@ class Followups(OwnerLLM):
    text=payload['messages'][-1]['content'];self.wires.append(payload)
    if text.startswith('CONVERSATION_REQUEST=') and self.proposal:
     proposal=dict(self.proposal)
+    doc=json.loads(text.split('=',1)[1])
+    if doc['state'].get('semantic_contract'):
+     from test_semantic_model_fixture import proposal_for
+     proposal=proposal_for(doc,self.store.apply(self.snapshot),proposal)
     # A conservative delegate obeys a claimed complete clarification tool.
     # The real failed typo took this path; a candidate is not that contract.
     if proposal['route']=='CONCEPT' and json.loads(text.split('=',1)[1])['state'].get('local_contract')=='clarification':proposal['route']='CLARIFY'
@@ -109,7 +113,7 @@ class Followups(OwnerLLM):
   for stream in (False,True):
    self.propose(route='CONCEPT',entity='opportunity');value=self.request('فرصت برنده یعین چی؟',stream)
    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept')
-   wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1]);self.assertEqual(wire['state']['local_contract'],'clarification_candidate')
+   wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1]);self.assertTrue(wire['state']['semantic_contract']);self.assertNotIn('local_contract',wire['state'])
  def test_grammatical_operator_edits_preserve_literal_names(self):
   from app.core.text_normalization import normalize_question_spelling
   for typo in ('یعین','یغنی','یعن'):
@@ -132,7 +136,7 @@ class Followups(OwnerLLM):
    self.propose(reference='current',mode='advice');self.calls.clear()
    value=self.request('برای تیکت شرکت «OTHER_PRIVATE_VALUE» چه جوابی بدهم؟',stream,sid)
    self.assertNotEqual(value['meta']['status'],'done');self.assertEqual(self.calls,[])
-   self.propose(route='GENERAL_CHAT');self.calls.clear()
+   self.propose(route='GENERAL_CHAT',mode='advice');self.calls.clear()
    value=self.request('چه جوابی بهش بدم؟',stream,sid);self.assertEqual(value['meta']['code'],'AGENT_RECORD_CONTEXT_REQUIRED');self.assertEqual(self.calls,[])
    self.propose(reference='current',mode='advice');self.db.execute('DELETE FROM dbo.Incident WHERE IncidentId=?',[original_ids[0]])
    value=self.request('چه جوابی بهش بدم؟',stream,sid);self.assertNotEqual(value['meta']['status'],'done')
@@ -171,29 +175,22 @@ class Followups(OwnerLLM):
    self.assertFalse(state.get('current_record'));self.assertFalse(state.get('row_reference'))
 
 class DateEndpoint(Followups):
- def test_verified_fixture_date_filters_and_unverified_real_contract(self):
+ def test_temporary_raw_incident_day_without_claiming_source_utc(self):
   import sqlite3
   previous=dict(self.sqlite_adapters())
   self.addCleanup(lambda:(__import__('sqlite3').adapters.clear(),__import__('sqlite3').adapters.update(previous)))
   sqlite3.register_adapter(datetime,lambda v:v.isoformat())
-  dates=('2026-11-02T20:29:59','2026-11-02T20:30:00','2026-11-03T20:29:59','2026-11-03T20:30:00','2026-11-04T00:00:00')
+  dates=('2026-11-02T23:59:59','2026-11-03T00:00:00','2026-11-03T23:59:59','2026-11-04T00:00:00',None)
   for n,stamp in enumerate(dates,1):self.db.execute('UPDATE dbo.Incident SET CreatedOn=? WHERE IncidentId=?',(stamp,self.id(n)))
   for stream in (False,True):
    for q in ('امروز چند تیکت ثبت شده؟','تعداد تیکت های امروز','امروز چند تیکت ثتب شده؟'):
     self.propose(operation='count');self.calls.clear()
-    with patch('app.services.timefilter.tehran_today',return_value=date(2026,11,3)):value=self.request(q,stream)
-    self.assertEqual(value['meta']['reason'],'date_configuration_unverified');self.assertEqual(self.calls,[])
-  # Synthetic technical proof only, not a claim about the real Incident view.
-  sources=dict(self.snapshot.sources);spec=dict(sources['incident']);spec['crm_semantics']=dict(spec['crm_semantics'],timezone='UTC');sources['incident']=spec
-  self.snapshot=replace(self.snapshot,sources=sources);self.store.base=replace(self.store.base,sources=sources)
-  for stream in (False,True):
-   for q in ('امروز چند تیکت ثبت شده؟','تعداد تیکت های امروز','امروز چند تیکت ثتب شده؟'):
-    self.propose(operation='count');self.calls.clear()
-    with patch('app.services.timefilter.tehran_today',return_value=date(2026,11,3)):value=self.request(q,stream)
+    with patch('app.sql_agent.temporal_contract.temporary_incident_bounds',return_value=(datetime(2026,11,3),datetime(2026,11,4))):value=self.request(q,stream)
     self.assertEqual(value['meta']['status'],'done',(q,value['meta']))
-    expected=sum(datetime(2026,11,2,20,30)<=datetime.fromisoformat(s)<datetime(2026,11,3,20,30) for s in dates)
+    expected=sum(datetime(2026,11,3)<=datetime.fromisoformat(s)<datetime(2026,11,4) for s in dates if s)
     self.assertEqual(list(value['table']['rows'][0].values()),[expected]);sql,params=self.calls[-1];self.assertIn('>=',sql);self.assertIn('<',sql)
-    actual=[v.isoformat() if isinstance(v,datetime) else str(v) for v in params];self.assertEqual(actual,['2026-11-02T20:30:00','2026-11-03T20:30:00'])
+    actual=[v.isoformat() if isinstance(v,datetime) else str(v) for v in params];self.assertEqual(actual,['2026-11-03T00:00:00','2026-11-04T00:00:00'])
+    self.assertFalse(value['meta']['effective_range']['source_utc_verified']);self.assertNotEqual(self.snapshot.sources['incident'].get('crm_semantics',{}).get('timezone'),'UTC')
  @staticmethod
  def sqlite_adapters():return __import__('sqlite3').adapters
 
@@ -227,5 +224,5 @@ class Calendar(unittest.TestCase):
    with self.assertRaises(ModelServiceError) as caught:provider.generate('SYNTHETIC',json_mode=True,json_schema=dict(name='test',schema={'type':'object'}))
    self.assertEqual(caught.exception.code,'MODEL_JSON_INVALID');self.assertNotIn('PRIVATE',str(caught.exception));self.assertEqual(counts['external_model_attempts'],1);client.post.assert_called_once()
 
-def load_tests(loader,tests,pattern):return unittest.TestSuite([loader.loadTestsFromTestCase(Calendar),*[Followups(n) for n in Followups.__dict__ if n.startswith('test_')],DateEndpoint('test_verified_fixture_date_filters_and_unverified_real_contract')])
+def load_tests(loader,tests,pattern):return unittest.TestSuite([loader.loadTestsFromTestCase(Calendar),*[Followups(n) for n in Followups.__dict__ if n.startswith('test_')],DateEndpoint('test_temporary_raw_incident_day_without_claiming_source_utc')])
 if __name__=='__main__':unittest.main()

@@ -68,9 +68,10 @@ class Replay(Followups):
     with self.subTest(stream=stream,turn=index):
      self.propose(**proposal);self.calls.clear();r=self.request(q,stream,sid);sid=r['session_id']
      self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
-     if r['meta']['status']=='unsupported':self.assertEqual(r['meta']['reason'],'response_relationship_unverified')
+     if r['meta']['status']=='unsupported':self.assertIn(r['meta']['reason'],('response_relationship_unverified','unsupported_relation'))
      if index in (5,6):self.assertTrue(r['meta']['analysis_grounded']);self.assertEqual(self.ids(r),[self.id(5)])
-     if index in (11,13):self.assertEqual(len(self.ids(r)),4);self.assertEqual(self.calls[0][1],[NAME])
+     if index in (10,12):self.assertEqual(len(self.ids(r)),4);self.assertEqual(self.calls[0][1],[NAME]);self.assertNotIn('clarification_options',r['meta'])
+     if index in (11,13):self.assertEqual(r['meta']['reason'],'no_pending_choice');self.assertEqual(self.calls,[])
      if index==14:self.assertEqual(list(r['table']['rows'][0].values()),[2])
      if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
      if r['meta'].get('source_type')=='prepared_sql' and r['meta']['status']=='done':self.assertEqual(r['meta']['intent'],'DATA')

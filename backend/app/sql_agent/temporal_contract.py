@@ -2,6 +2,16 @@
 from datetime import datetime,time,timezone
 from zoneinfo import ZoneInfo
 
+def temporary_incident_bounds(period,*,now=None):
+    """Owner-selected UTC calendar; this does not attest the source timezone."""
+    from datetime import timedelta
+    if period not in ('today','yesterday'):raise ValueError('TEMPORARY_PERIOD_UNSUPPORTED')
+    instant=now or datetime.now(timezone.utc)
+    if instant.tzinfo is None:raise ValueError('AWARE_NOW_REQUIRED')
+    day=instant.astimezone(timezone.utc).date()
+    if period=='yesterday':day-=timedelta(days=1)
+    return datetime.combine(day,time.min),datetime.combine(day+timedelta(days=1),time.min)
+
 def utc_bounds(value):
     zone=ZoneInfo('Asia/Tehran')
     def convert(day):return datetime.combine(day,time.min,zone).astimezone(timezone.utc).replace(tzinfo=None)

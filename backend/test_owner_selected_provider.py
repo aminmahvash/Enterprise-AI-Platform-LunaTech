@@ -31,6 +31,9 @@ class Selected(OwnerLLM):
    text=messages[-1]['content']
    if text.startswith('CONVERSATION_REQUEST='):
     schema=kw['json_schema']['schema']['properties'];doc=json.loads(text.split('=',1)[1])
+    if doc['state'].get('semantic_contract'):
+     from test_semantic_model_fixture import proposal_for
+     return ModelResponse(json.dumps(proposal_for(doc,self.store.apply(self.snapshot))),provider='local',model=provider.model,finish_reason='stop')
     value={k:([] if k=='relationships' else spec['enum'][0]) for k,spec in schema.items()};value['route']='SQL'
     current=doc['request']['context']['entity']
     if current and current in schema['entity']['enum']:value['entity']=current

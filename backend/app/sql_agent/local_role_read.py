@@ -22,8 +22,8 @@ def incident_role(question):
     return dict(role=m['role'],name=name,count=bool(m['count']),open=bool(m['state']),role_span=m.span('role'))
 
 
-def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None):
-    scope=incident_role(question)
+def answer_owner(question,snapshot,settings,executor,rid,cancel_event=None,*,resolved_request=None):
+    scope=resolved_request if resolved_request is not None else incident_role(question)
     if not scope or scope['role'] not in ('مالک','مسئول'):return None
     spec=snapshot.sources.get('incident',{})
     if not {'OwnerId','OwnerIdName','IncidentId'}<=set(spec.get('columns',())):return None

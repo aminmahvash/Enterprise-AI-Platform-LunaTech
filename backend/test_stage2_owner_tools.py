@@ -51,6 +51,9 @@ class OwnerTools(base.SharedAgent):
             if content.startswith('CONVERSATION_REQUEST='):
                 schema=payload['response_format']['json_schema']['schema']['properties']
                 doc=json.loads(content.split('=',1)[1]);kinds={t['kind'] for t in doc['request']['tokens']}
+                if doc['state'].get('semantic_contract'):
+                    from test_semantic_model_fixture import proposal_for
+                    return dict(choices=[dict(message=dict(content=json.dumps(proposal_for(doc,self.store.apply(self.snapshot)))),finish_reason='stop')],model='fixture-model')
                 value={key:([] if key=='relationships' else spec['enum'][0]) for key,spec in schema.items()}
                 value['route']='SQL'
                 # Enum order is not a SQL entity default. Global metadata may

@@ -193,6 +193,10 @@ def get_active_sources() -> ActiveSourcesSnapshot:
                 spec["columns"] = [c for c in spec["columns"] if c.lower() in requested]
             selected[name] = spec
     sources = {name: dict(spec) for name, spec in selected.items()}
+    raw_day=base.get('owner_decisions',{}).get('incident_raw_day',{})
+    if (raw_day.get('enabled') is True and raw_day.get('entity')=='incident' and raw_day.get('column')=='CreatedOn'
+            and sources.get('incident',{}).get('column_metadata',{}).get('CreatedOn',{}).get('data_type')=='datetime'):
+        sources['incident']['temporary_raw_day']=dict(raw_day)
     for spec in sources.values():
         if spec.get("id_column") not in spec["columns"]:
             spec["id_column"] = ""

@@ -96,10 +96,11 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
               'context_projection':{c:c for c in columns}, 'sort_by':sort,
               'response_source':'prepared_sql', 'request_id':rid}), scope
 
-def sales_read(request, snapshot, settings, executor, rid, cancel_event=None):
-    if request.entity not in ('opportunity', 'lead','account') or request.issue or request.grouping:
+def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,raw_bounds=None,semantic_request=False):
+    if request.entity not in ('incident','opportunity', 'lead','account') or request.issue or request.grouping:
         return None
-    if request.entity=='account' and request.operation!='list':return None
+    if request.entity=='incident' and not semantic_request:return None
+    if request.entity=='account' and request.operation!='list' and not semantic_request:return None
     if request.operation not in ('count','list') or any(p.operator not in ('in','=') for p in request.predicates):
         return None
     from sqlglot import parse_one, exp
@@ -109,17 +110,31 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None):
     _, source, _ = service._mapping(request.entity)
     params=[];where=[]
     for p in request.predicates:
+        if p.column not in spec['columns'] or not p.values:raise CatalogConfigError('قید مجاز نیست.')
         where.append('['+p.column+'] IN ('+','.join('?' for _ in p.values)+')');params.extend(p.values)
+    if raw_bounds is not None:
+        if request.entity!='incident' or not snapshot.owner_decisions.get('incident_raw_day',{}).get('enabled') or spec.get('column_metadata',{}).get('CreatedOn',{}).get('data_type')!='datetime':raise CatalogConfigError('قرارداد تاریخ منبع معتبر نیست.')
+        where.extend(('[CreatedOn] >= ?','[CreatedOn] < ?'));params.extend(raw_bounds)
     count=request.operation=='count';limit=min(request.limit or 10, settings.sql_agent_max_rows)
     columns=['total_count'] if count else list(dict.fromkeys(c for c in (spec['id_column'],
         spec.get('semantic',{}).get('name_column'),spec.get('semantic',{}).get('title_column'),
         'StateCode','StatusCode','CreatedOn') if c in spec['columns']))
+    if request.entity=='incident' and not count:columns=list(policy_for(snapshot)['list_fields'])
     sql=('SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count]' if count else
          'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns))+' FROM '+source
     if where:sql+=' WHERE '+' AND '.join(where)
-    if not count:sql+=' ORDER BY '+('['+request.order_column+'] DESC, ' if request.order_column else '')+'['+spec['id_column']+'] DESC'
+    if not count:sql+=' ORDER BY '+(order_sql(request,policy_for(snapshot)) if request.entity=='incident' else ('['+request.order_column+'] DESC, ' if request.order_column else '')+'['+spec['id_column']+'] DESC')
     values=iter(params)
-    proof=parse_one(sql,read='tsql').transform(lambda n:exp.Literal.number(next(values)) if isinstance(n,exp.Placeholder) else n)
+    def bind(n):
+        if not isinstance(n,exp.Placeholder):return n
+        value=next(values)
+        return exp.Literal.string(value.isoformat()) if hasattr(value,'isoformat') else exp.Literal.number(value)
+    proof=parse_one(sql,read='tsql').transform(bind)
+    # The native validator always validates the prepared statement. Date bounds
+    # have their own closed typed contract, not an unverified storage-UTC claim.
+    if raw_bounds:
+        from dataclasses import replace
+        request=replace(request,date_column='CreatedOn',start_date=raw_bounds[0].isoformat(),end_date=raw_bounds[1].isoformat())
     validate_semantics(proof.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,request.entity,1 if count else limit)
     if count and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
@@ -128,4 +143,72 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None):
         kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
         meta={**meta,'status':'done','entity':request.entity,'answer_type':request.operation,
-              'response_source':'prepared_sql','request_id':rid,'context_projection':{c:c for c in columns}})
+              'response_source':'prepared_sql','request_id':rid,'context_projection':{c:c for c in columns},'sort_by':request.sort_by or 'created_desc'})
+
+def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
+    """Validated semantic slots -> the existing parameterized tools, no NL reparse."""
+    from app.sql_agent.semantic_request import SemanticRequest,Predicate
+    entity=p['entity'];spec=snapshot.sources[entity];predicates=[]
+    if entity=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone' and 'Telephone1' in spec['columns']:
+        service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+        identity,details=service._resolve_customer_reference(p['name'],account_only=True,require_created=True)
+        if identity is None:
+            return dict(answer='مشتری یکتای مجاز پیدا نشد؛ تلفن حدس زده نشد.',kind='clarification',sources=[],provider='system',model='catalog',meta=dict(status='clarify',reason=details.get('resolution','customer_unresolved'),query_executed=False,entity='account')),None
+        _,source,_=service._mapping('account');fields=['AccountId','Name','Telephone1']
+        rows,meta=service._execute('SELECT TOP 2 [AccountId],[Name],[Telephone1] FROM '+source+' WHERE [AccountId] = ? ORDER BY [AccountId]',[identity[0]],'account',2)
+        if len(rows)!=1:raise CatalogConfigError('مرجع مشتری دیگر یکتا نیست.')
+        return dict(answer='شماره تلفن ثبت‌شدهٔ همان مشتری حقوقی.' if rows[0].get('Telephone1') else 'برای این مشتری شماره تلفن ثبت نشده است.',kind='prepared_sql',sources=[],provider='system',model='catalog',table=dict(columns=fields,rows=rows,**prepared_display(fields,rows,spec,{c:c for c in fields})),meta={**meta,'status':'done','entity':'account','answer_type':'detail','response_source':'prepared_sql','request_id':rid}),None
+    if entity=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status','description','default'):
+        service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+        fields=list(policy_for(snapshot)['detail_fields']);rows,meta=service.incident_record(None,fields,ticket_number=p['name'])
+        if len(rows)!=1:
+            return dict(answer='شمارهٔ تیکت یکتا نیست؛ شمارهٔ دقیق را بررسی کنید.' if rows else 'تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.',kind='clarification',sources=[],provider='system',model='catalog',
+                meta={**meta,'status':'clarify','reason':'ticket_number_ambiguous' if rows else 'ticket_not_found','entity':'incident','request_id':rid}),None
+        columns=list(rows[0])
+        return dict(answer='اطلاعات ثبت‌شدهٔ همان شماره تیکت؛ مرجع از دادهٔ مجاز احراز شد.',kind='prepared_sql',sources=[],provider='system',model='catalog',
+            table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
+            meta={**meta,'status':'done','entity':'incident','answer_type':'list','response_source':'prepared_sql','request_id':rid,'context_projection':{c:c for c in columns}}),None
+    if p['status']!='preserve':
+        if p['status']=='open':
+            alias=spec.get('semantic',{}).get('status_aliases',{}).get('باز')
+            if not alias:raise CatalogConfigError('نگاشت باز تأیید نشده است.')
+            col=alias['column'];values=tuple(alias['values'])
+        else:
+            col,raw=p['status'].split(':');values=tuple(int(v) for v in raw.split(','))
+        predicates.append(Predicate(col,'in',values))
+    elif p['reference']=='scope':
+        predicates.extend(Predicate(x['column'],x['operator'],tuple(x['values'])) for x in previous.get('predicates',()))
+    if p['priority']!='preserve':
+        if entity!='incident':raise CatalogConfigError('اولویت این منبع پشتیبانی نشده است.')
+        values=policy_for(snapshot)['priority_values'];index=('high','normal','low').index(p['priority'])
+        predicates.append(Predicate('PriorityCode','in',(values[index],)))
+    if p['name'] or p['reference']=='scope':
+        if entity!='incident' or p['role'] not in ('customer','owner'):return None,None
+        if p['role']=='owner':
+            from app.sql_agent.local_role_read import answer_owner
+            if p['reference']=='scope' or p['date_period']!='none' or p['priority']!='preserve':return None,None
+            data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation']=='count',open=p['status']=='open'))
+            if data is not None:data['meta']['entity']='incident'
+            return data,None
+        from types import SimpleNamespace
+        match=None if p['reference']=='scope' else dict(method=('count' if p['operation']=='count' else 'list')+'_customer_incidents',name=p['name'],limit=p['limit'] or 10,open_only=p['status']=='open')
+        if p['date_period']!='none' or p['priority']!='preserve' or p['status'] not in ('preserve','open'):return None,None
+        previous={**previous,'typed_followup':dict(operation=p['operation'],status=p['status'],sort=p['sort'])} if p['reference']=='scope' else {}
+        if p['reference']=='scope' and p['limit'] is not None:previous['limit']=p['limit']
+        return customer_read('',SimpleNamespace(sql=previous),match,snapshot,settings,executor,rid,cancel_event)
+    bounds=None
+    if p['date_period']!='none':
+        if entity!='incident' or p['date_period'] not in ('today','yesterday'):return None,None
+        from app.sql_agent.temporal_contract import temporary_incident_bounds
+        bounds=temporary_incident_bounds(p['date_period'])
+    count=p['operation']=='count'
+    req=SemanticRequest(entity=entity,operation=p['operation'],predicates=tuple(predicates),limit=None if count else p['limit'] or 10,
+        order_column='CreatedOn' if not count and 'CreatedOn' in spec['columns'] else '',sort_by='priority' if not count and p['sort']=='priority' else '')
+    data=sales_read(req,snapshot,settings,executor,rid,cancel_event,raw_bounds=bounds,semantic_request=True)
+    if data is None:return None,None
+    scope=dict(entity=entity,operation=req.operation,predicates=[dict(column=x.column,operator=x.operator,values=list(x.values)) for x in req.predicates],
+        limit=req.limit,sort_by=p['sort'],created_at=time.time(),catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
+    if bounds:
+        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='raw_source_utc_calendar',source_utc_verified=False)
+        data['answer']+='\nقرارداد موقت: مقایسهٔ زمان خام منبع با روز UTC؛ ممکن است با روز تهران متفاوت باشد. UTC واقعی منبع تأیید نشده است.'
+    return data,scope

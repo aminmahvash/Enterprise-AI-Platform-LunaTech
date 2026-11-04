@@ -1873,6 +1873,10 @@ class SessionStore:
             if self.current_version(sid)!=expected_version:return 'rejected_stale'
             ctx=copy.deepcopy(self._contexts.get(sid) or {})
             state=ctx.get('dialogue_v1') or {};status=meta.get('status','error')
+            if plan.interpreted and plan.explicit_topic_change and status in ('done','clarify','unsupported'):
+                for key in ('sql','current_record','row_reference','subject'):state.pop(key,None)
+                p=plan.interpreted
+                if p['name']:state['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
             if (plan.reason=='number_kind_ambiguous' and plan.target_entity
                     and plan.target_entity!=(state.get('row_reference') or {}).get('entity')):
                 for key in ('sql','current_record','row_reference'):state.pop(key,None)
@@ -3453,7 +3457,16 @@ class ChatService:
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
             pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
-            if getattr(policy,'catalog_llm',False) and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد') and (not pending or pending.get('slot')=='number_kind'):
+            if getattr(policy,'catalog_llm',False) and pending and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد'):
+                snap=getattr(policy,'catalog_snapshot',None)
+                invalid=not _pending_is_live(pending,turn_version) or snap is None or pending.get('catalog_version')!=snap.catalog_version or pending.get('semantic_version',snap.semantic_version)!=snap.semantic_version
+                missing=pending.get('slot')=='role' and not pending.get('name')
+                if invalid or missing:
+                    recovered=_snapshot_context(self._sessions.get_conversation_context(session_id));recovered.pop('semantic_pending',None)
+                    self._sessions.commit_context(session_id,recovered,turn_version)
+                    agent_failure=ChatResult(answer='درخواست معلق منقضی یا ناقص است؛ سؤال اصلی را دوباره مشخص کنید.',kind='clarification',sources=[],session_id=session_id,provider='system',model='context',
+                        meta=dict(status='clarify',reason='pending_expired' if invalid else 'pending_value_missing',query_executed=False,request_id=rid))
+            if agent_failure is None and getattr(policy,'catalog_llm',False) and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد') and (not pending or pending.get('slot')=='number_kind'):
                 number=pending.get('slot')=='number_kind'
                 pending_snapshot=getattr(policy,'catalog_snapshot',None)
                 expired=number and (not _pending_is_live(pending,turn_version) or pending_snapshot is None
@@ -3481,8 +3494,8 @@ class ChatService:
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         pending=context.get('semantic_pending') or {}
-                        continued=_semantic_continuation(question,pending,snapshot,turn_version)
-                        if (pending.get('slot')=='role' and question.strip(' ؟?') in ('مالک','مشتری','مسئول','نام رکورد') and not continued):
+                        continued=None if snapshot.catalog_llm else _semantic_continuation(question,pending,snapshot,turn_version)
+                        if (not snapshot.catalog_llm and pending.get('slot')=='role' and question.strip(' ؟?') in ('مالک','مشتری','مسئول','نام رکورد') and not continued):
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
@@ -3497,6 +3510,9 @@ class ChatService:
                         approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
                         if isinstance(approved,dict):
                             event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
+                            if request.document()['state'].get('semantic_contract'):
+                                event(rid,'semantic_slots',stage='conversation_agent',reference_kind='ordinal' if type(approved['reference']) is int else approved['reference'] or 'none',
+                                    role=approved['role'],topic_action=approved['topic_action'],requested_field=approved['requested_field'],clarification=approved['clarification'],date_period=approved['date_period'])
                             plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                             approved=True
                         coordinated=not bool(inactive)
@@ -3634,6 +3650,58 @@ class ChatService:
                             session_id=session_id, provider='system', model='')
         return self._persist_policy_history(question, result, history_meta=meta)
 
+    def _semantic_tool_answer(self,question,session_id,rid,principal,plan,snapshot,cancel_event,turn_version):
+        """One validated plan, existing tools, transactional session context."""
+        from app.sql_agent.owner_tools import semantic_read
+        from app.sql_agent.executor import PreparedReadCancelled
+        p=plan.interpreted;context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+        previous=context.get('dialogue_v1',{}).get('sql') or {}
+        def response(answer,status,reason):
+            return ChatResult(answer=answer,kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
+                meta=dict(status=status,reason=reason,source_type='semantic_tool',route='SEMANTIC',query_executed=False,request_id=rid,entity=p['entity']))
+        clarification=p['clarification']
+        if clarification.startswith('unsupported_'):
+            return self._defer_policy_history(response('این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.','unsupported',clarification))
+        if p['entity']=='lead' and (p['mode']=='owner' or p['requested_field']=='owner'):
+            return self._defer_policy_history(response('مسیر معتبر خواندن نام مالک سرنخ در سقف دسترسی فعلی وجود ندارد؛ مالک حدس زده نشد.','unsupported','owner_field_unavailable'))
+        if p['mode'] in ('number','last') and clarification=='none':clarification='number_kind' if p['mode']=='number' else 'last_reference'
+        if p['name'] and p['role']=='none' and clarification=='none':clarification='role'
+        if clarification!='none' or p['route']=='CLARIFY':
+            messages=dict(role='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',
+                number_kind='منظورتان شماره تلفن، شماره تیکت یا شناسه است؟ رابطهٔ مدیر شرکت باید در کاتالوگ تأیید شده باشد.',
+                last_reference='منظورتان آخرین ردیف همین فهرست است یا جدیدترین تیکت این مشتری؟',
+                missing_record='رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.',missing_pending='درخواست معلق معتبر نیست؛ سؤال اصلی را دوباره بنویسید.')
+            reason=dict(role='role_ambiguous',number_kind='number_kind_ambiguous',last_reference='last_reference_ambiguous').get(clarification,'semantic_ambiguity')
+            if clarification in ('role','number_kind'):
+                context['semantic_pending']=dict(slot='role' if clarification=='role' else 'number_kind',name=p['name'],question=question,
+                    request=p,created_turn=turn_version,catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
+            elif plan.explicit_topic_change:context.pop('semantic_pending',None)
+            state=context.setdefault('dialogue_v1',{})
+            if p['name'] and p['role']!='none':state['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
+            if plan.explicit_topic_change:
+                for key in ('sql','row_reference','current_record'):state.pop(key,None)
+            self._sessions.commit_context(session_id,context,turn_version)
+            result=response(messages.get(clarification,'لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.'),'clarify',reason)
+            if clarification=='role':result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
+            return self._defer_policy_history(result)
+        if p['requested_field'] not in ('default','description') and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
+            return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
+        try:data,scope=semantic_read(p,previous,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+        except PreparedReadCancelled:return self._cancelled_result(session_id,rid)
+        except Exception as exc:
+            from app.sql_agent.trace import event
+            event(rid,'semantic_tool_failed',stage='semantic_tool',error_type=type(exc).__name__)
+            return response('خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه‌رو شد.','execution_failed','semantic_tool_failed')
+        if data is None:return self._defer_policy_history(response('این ترکیب فیلد و فیلتر در ابزارهای مجاز فعلی پشتیبانی نمی‌شود؛ SQL جایگزین اجرا نشد.','unsupported','tool_contract_unavailable'))
+        result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True;result._semantic_snapshot=snapshot
+        if result.meta.get('status')=='done':
+            context.pop('semantic_pending',None)
+            if p['name']:context.setdefault('dialogue_v1',{})['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
+            self._sessions.commit_context(session_id,context,turn_version)
+            if scope is not None:result._dialogue_sql=scope
+            if p['operation']=='list' and (p['limit']==1 or p['role']=='record' and p['name']):result._selected_unique_record=True
+        return result
+
     def _personal_sql_answer_impl(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, dialogue_plan=None, language_attempted=False, request_snapshot=None, emit_chunk=None):
@@ -3676,6 +3744,8 @@ class ChatService:
                         reason=dialogue_plan.reason,intent='CONTEXT',query_executed=False,request_id=rid))
                 result._policy_history_pending=True
                 return result
+            if dialogue_plan.route=='SEMANTIC':
+                return self._semantic_tool_answer(question,session_id,rid,principal,dialogue_plan,request_snapshot,cancel_event,turn_version)
             question=dialogue_plan.question
             if dialogue_plan.route in ('CAPABILITIES','CONCEPT','OWNER_FIELD'):
                 from app.sql_agent.catalog_answers import catalog_response

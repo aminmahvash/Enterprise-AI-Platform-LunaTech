@@ -73,6 +73,7 @@ class TurnPlan:
     row_reference:object=None
     row_mode:str='detail'
     target_entity:str=''
+    interpreted:dict|None=None
 
 def plan_turn(question,context,history,session_id,version):
     q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
