@@ -22,12 +22,17 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
     q = normalize_text(question).strip(' ؟?!.،,')
     previous = getattr(plan, 'sql', None) or {}
     bound = previous.get('bound_customer')
-    followup = customer_followup(question)
+    typed=previous.get('typed_followup')
+    if typed is not None and (set(typed)!={'operation','status','sort'} or typed['operation'] not in ('list','count')
+            or typed['status'] not in ('preserve','open') or typed['sort'] not in ('none','created','priority')):
+        raise CatalogConfigError('طرح پیگیری مشتری معتبر نیست.')
+    followup = customer_followup(question) or typed is not None
     initial = match and match.get('method') in ('count_customer_incidents', 'list_customer_incidents')
     if not initial and not (followup and bound):
         return None
     service = CatalogIncidentSqlService(settings, snapshot, executor, rid, cancel_event=cancel_event)
     intents = requested(question)
+    if typed and typed['status']=='open':intents=intents|{'open'}
     if initial:
         name = match['name']
         intents={match['state_intent']} if match.get('state_intent') else {'open'} if match.get('open_only') else set()
@@ -54,9 +59,10 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
             raise CatalogConfigError('مرجع مشتری دیگر یکتا و قابل استفاده نیست.')
         cid, ctype, name = resolved
         codes = resolve(snapshot.sources['incident'], intents) if intents else tuple(previous.get('state_codes', ()))
-        operation = 'list'
+        operation = typed['operation'] if typed else 'list'
         limit = min(previous.get('limit') or 10, settings.sql_agent_max_rows)
-        sort = 'priority' if 'اولویت' in q else previous.get('sort_by', 'created')
+        sort = (typed['sort'] if typed and typed['sort']!='none' else
+                'priority' if 'اولویت' in q else previous.get('sort_by', 'created'))
     spec = snapshot.sources['incident'];policy = policy_for(snapshot)
     fields = list(policy['list_fields'])
     for field in ('IncidentId', 'CustomerId', 'CustomerIdType'):

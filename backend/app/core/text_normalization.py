@@ -4,6 +4,14 @@ import re
 _TRANSLATE = str.maketrans('يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', 'ییک01234567890123456789')
 QUOTED_TEXT = re.compile(r'«[^»]*»|"[^"]*"|\'[^\']*\'|‹[^›]*›|“[^”]*”')
 
+def strip_terminal_request_operator(value):
+    """Separate a grammatical request suffix from a literal name candidate.
+
+    A bare/quoted name is not corrected. Only the terminal verb phrase is
+    consumed; a company actually named رو or نشون remains a possible value.
+    """
+    return re.sub(r'\s+(?:(?:را|رو)\s+)?(?:(?:نشان|نشون|نمایش)\s+)?(?:بده|بدهید|بدین)\s*[؟?!.،,]*$', '',value).strip()
+
 
 def normalize_question_spelling(text):
     """Correct structural CRM typos only; never alter quoted/name values."""

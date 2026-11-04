@@ -1622,6 +1622,8 @@ class QuestionRouter:
         detected = _norm(question)
         q = detected.strip('؟?!.،, ')
         base = len(detected) - len(detected.lstrip('؟?!.،, '))
+        from app.core.text_normalization import strip_terminal_request_operator
+        q = strip_terminal_request_operator(q)
         entity = r'(?:تیکت|کیس|incident)(?:\s*(?:های|ها))?'
         name = r'(?P<name>«[^»]+»|"[^"]+"|‹[^›]+›|“[^”]+”|.+?)'
         count = r'(?:چندتا|چند تا|چنتا|چند)'

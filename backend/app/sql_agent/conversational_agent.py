@@ -49,7 +49,13 @@ SYSTEM=('Interpret the CRM request and server context into a validated semantic 
     'For metadata status unions, preserve the whole request; state.requested_status is the verified column/value union. '
     'Use its exact status enum or preserve; never replace a union with one status. '
     'Latest lead from whom requests company/person AND owner; do not invent a relationship or name. '
-    'Do not ask a role for concepts, ordinals, pronouns or interrogative grammar.')
+    'Do not ask a role for concepts, ordinals, pronouns or interrogative grammar. '
+    'Interpret intent separately from reference: troubleshooting guidance and effort/duration questions '
+    'about the selected problem use reference=current, mode=advice, even without a reply keyword. '
+    'A possessive count/list/filter about the resolved customer uses reference=scope, not a new person name. '
+    'An ambiguous number request uses CLARIFY/mode=number: phone, ticket number and identifier are different. '
+    'An ambiguous possessive last (last displayed row versus newest record) uses CLARIFY/mode=last. '
+    'Never equate a manager contact with a ticket owner or invent a contact relationship.')
 
 
 @dataclass(frozen=True)
@@ -64,9 +70,10 @@ class SafeTurnRequest:
         request=SafeLanguageRequest(json.dumps(doc['request'])).document()
         state=doc['state']
         flags={'has_current','has_pending','has_list','has_scope'}
-        if (set(state)-{'scope','server_value_role','local_contract','language_v2','reference_entity','bound_values','requested_status','status_entity'}!=flags or any(type(state[k]) is not bool for k in flags) or
+        if (set(state)-{'scope','server_value_role','local_contract','language_v2','reference_entity','bound_values','requested_status','status_entity','has_customer_scope'}!=flags or any(type(state[k]) is not bool for k in flags) or
                 'server_value_role' in state and state['server_value_role']!='account_customer_name'):
             raise ValueError('AGENT_CONTRACT')
+        if 'has_customer_scope' in state and type(state['has_customer_scope']) is not bool:raise ValueError('AGENT_CONTRACT')
         if 'language_v2' in state and (state['language_v2'] is not True or type(state.get('bound_values')) is not bool or state.get('reference_entity') not in ('',*request['schema'])):
             raise ValueError('AGENT_CONTRACT')
         status=state.get('requested_status','')
@@ -93,7 +100,7 @@ def prepare(question,snapshot,plan,context):
     state=(context or {}).get('dialogue_v1') or {}
     request=contract(question,snapshot,plan).document()
     request['context']['has_current']=bool(state.get('current_record'))
-    sql=getattr(plan,'sql',None) or {};entity=sql.get('entity') if sql.get('entity') in request['schema'] else ''
+    sql=getattr(plan,'sql',None) or (state.get('sql') if snapshot.catalog_llm else None) or {};entity=sql.get('entity') if sql.get('entity') in request['schema'] else ''
     filters=[]
     for p in sql.get('predicates',[]):
         options=snapshot.sources.get(entity,{}).get('option_values',{}).get(p.get('column'),{})
@@ -137,8 +144,11 @@ def prepare(question,snapshot,plan,context):
         from app.sql_agent.semantic_request import parse_request
         from app.services.conversation_flow import QUOTED
         parsed=parse_request(question,snapshot);reference=state.get('row_reference') or {}
+        kinds={t['kind'] for t in request['tokens']}
         safe_state.update(language_v2=True,reference_entity=reference.get('entity','') if reference.get('entity') in request['schema'] else '',
-            bound_values=bool(re.search(QUOTED,question) or parsed.unresolved_name and not re.search(r'(?<!\w)(?:یعنی|چیست|چیه)(?!\w)',question)))
+            has_customer_scope=bool(entity=='incident' and sql.get('bound_customer')),
+            bound_values=bool(re.search(QUOTED,question) or parsed.unresolved_name and not re.search(r'(?<!\w)(?:یعنی|چیست|چیه)(?!\w)',question)
+                and not ('current' in kinds and (state.get('current_record') or sql.get('bound_customer')))))
         if plan.route=='ROW_DETAIL':safe_state['bound_values']=False
         predicates=[p for p in parsed.predicates if p.column in ('StateCode','StatusCode') and p.operator=='in']
         if len(predicates)==1:
@@ -158,7 +168,8 @@ def response_schema(request):
     v2=doc['state'].get('language_v2') is True
     if v2:
         enums['route']+=['CONCEPT','CAPABILITIES','GENERAL_CHAT']
-        enums['mode']=['detail','summary','advice','note']+(['owner'] if 'count' not in kinds else [])
+        enums['mode']=['detail','summary','advice','note','number','last']+(['owner'] if 'count' not in kinds else [])
+        if doc['state'].get('has_customer_scope'):enums['status']=list(dict.fromkeys([*enums['status'],'open']))
         if doc['state'].get('requested_status'):enums['status'].append(doc['state']['requested_status'])
     if 'count' in kinds:enums['operation']=['count']
     elif 'list' in kinds:enums['operation']=['list']
@@ -172,6 +183,7 @@ def response_schema(request):
     elif doc['state']['has_current'] and kinds&{'advice','current','detail','summary','note'}:
         references=['current']
     if v2 and not ordinals and doc['state']['has_current'] and doc['state'].get('reference_entity'):references=['none','current']
+    if v2 and not ordinals and doc['state'].get('has_customer_scope'):references.append('scope')
     properties['reference']=dict(type='string',enum=references)
     limits=[t['value'] for t in safe['tokens'] if t['kind']=='limit']
     properties['limit']=dict(type='string',enum=['preserve',*['limit:'+str(n) for n in sorted(set(limits))]])
@@ -206,7 +218,7 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     # record IDs. Decode only a reference/limit declared in this request.
     for field in ('reference','limit'):
         item=value.get(field)
-        if isinstance(item,str) and item not in ('current',):
+        if isinstance(item,str) and item not in ('current','scope'):
             if item not in response_schema(request)['schema']['properties'][field]['enum']:
                 raise ModelServiceError('AGENT_PLAN_INVALID','ارجاع یا سقف اعلام‌نشده پذیرفته نشد.')
             if item in ('none','preserve'):value[field]=None
@@ -214,13 +226,13 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     choices=dict(route=('SQL','CLARIFY'),operation=('list','count'),status=('preserve','open','all'),
         priority=('preserve','high','normal','low','all'),sort=('none','created','priority'),mode=('detail','summary','advice','note'))
     if request.document()['state'].get('language_v2'):
-        choices['route']+=('CONCEPT','CAPABILITIES','GENERAL_CHAT');choices['mode']+=('owner',)
+        choices['route']+=('CONCEPT','CAPABILITIES','GENERAL_CHAT');choices['mode']+=('owner','number','last')
         status=request.document()['state'].get('requested_status')
         if status:choices['status']+=(status,)
     ref=value.get('reference');limit=value.get('limit')
     if (set(value)!=expected or any(value[k] not in allowed for k,allowed in choices.items()) or
             value['relationships']!=[] or value['entity'] not in ('',*request.document()['request']['schema']) or
-            not (ref is None or ref=='current' or type(ref) is int and 1<=ref<=20) or
+            not (ref is None or ref in ('current','scope') or type(ref) is int and 1<=ref<=20) or
             not (limit is None or type(limit) is int and 1<=limit<=20)):
         raise ModelServiceError('AGENT_PLAN_INVALID','طرح معنایی خارج از قرارداد است.')
     return value
@@ -236,6 +248,23 @@ def resolve(proposal,request,snapshot,plan,context):
     # contract remains authoritative about its original conditions. Invalid
     # provider output still fails in admit before any tool is invoked.
     safe_state=request.document()['state'];v2=safe_state.get('language_v2') is True
+    if v2 and proposal['mode']=='number':
+        if not __import__('re').search(r'شماره|تلفن',request.current_question):raise ModelServiceError('AGENT_INTENT_INVALID','نوع شماره از سؤال احراز نشد.')
+        return replace(plan,route='CLARIFY',target_entity=proposal['entity'],reason='number_kind_ambiguous',
+            answer='منظورتان شماره تلفن، شماره تیکت یا شناسه است؟ برای شماره یک شخص، نام او و رابطه معتبر با شرکت لازم است؛ مدیر را مالک تیکت فرض نمی‌کنم.')
+    if v2 and proposal['mode']=='last':
+        if not safe_state.get('has_list'):raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست معتبری برای آخرین ردیف نداریم.')
+        return replace(plan,route='CLARIFY',reason='last_reference_ambiguous',answer='منظورتان آخرین ردیف فهرست نمایش‌داده‌شده است یا جدیدترین تیکت همین مشتری؟')
+    if v2 and proposal['reference']=='scope':
+        previous=(context or {}).get('dialogue_v1',{}).get('sql') or {}
+        if (not safe_state.get('has_customer_scope') or safe_state.get('bound_values') or not previous.get('bound_customer')
+                or proposal['entity']!='incident' or proposal['mode'] not in ('detail','summary')
+                or proposal['priority']!='preserve' or proposal['sort'] not in ('none','created','priority')
+                or proposal['limit'] is not None):raise ModelServiceError('AGENT_REFERENCE_INVALID','دامنه مشتری و شروط پیگیری قابل اثبات نیست.')
+        from app.sql_agent.semantic_request import parse_request
+        parsed=parse_request(request.current_question,snapshot)
+        if parsed.issue and parsed.issue not in ('role_ambiguous',):raise ModelServiceError('AGENT_SCOPE_INVALID','شرط پیگیری از قرارداد فراتر است؛ حذف نشد.')
+        return replace(plan,route='DATA',question=request.current_question,sql={**previous,'typed_followup':dict(operation=proposal['operation'],status=proposal['status'],sort=proposal['sort'])})
     if v2 and proposal['route'] in ('CAPABILITIES','CONCEPT','GENERAL_CHAT'):
         from app.sql_agent.semantic_request import is_count_request
         if is_count_request(request.current_question) or {'list','latest'}&kinds or proposal['reference'] is not None:

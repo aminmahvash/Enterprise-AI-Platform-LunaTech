@@ -329,7 +329,8 @@ def parse_request(question, snapshot):
             tail=re.sub(r'(?<!\w)'+re.escape(norm(value['label']))+r'(?!\w)',' ',tail)
     for alias in semantic.get('status_aliases',{}):
         tail=re.sub(r'(?<!\w)'+re.escape(norm(alias))+r'(?!\w)',' ',tail)
-    tail=tail.strip(' ؟?،,.')
+    from app.core.text_normalization import strip_terminal_request_operator
+    tail=strip_terminal_request_operator(tail.strip(' ؟?،,.'))
     bare = re.sub(r'(?<!\w)(?:فعال|باز|بسته|برنده|های|ها)(?!\w)',' ',tail).strip()
     bare=re.sub(r'(?<!\w)(?:کدام|کدامیک|هایی|که|تعداد|کل|همه|تمام|چند|چندتا|چنتا|چندتاست|تاست|شمارش|بشمار|را|و|یا|فهرست|لیست|کن|نشان|نمایش|بده|بگو|داریم|دارد|دارند|داره|دارن|است|هست|هستند|چقدر|تا|آخرین|اخرین|آخر|جدیدترین)(?!\w)',' ',bare)
     bare=' '.join(bare.split()).strip(' ؟?،,.0123456789')

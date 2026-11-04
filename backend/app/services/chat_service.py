@@ -1873,6 +1873,9 @@ class SessionStore:
             if self.current_version(sid)!=expected_version:return 'rejected_stale'
             ctx=copy.deepcopy(self._contexts.get(sid) or {})
             state=ctx.get('dialogue_v1') or {};status=meta.get('status','error')
+            if (plan.reason=='number_kind_ambiguous' and plan.target_entity
+                    and plan.target_entity!=(state.get('row_reference') or {}).get('entity')):
+                for key in ('sql','current_record','row_reference'):state.pop(key,None)
             source=meta.get('source_type','system')
             previous_sql=state.get('sql') or {}
             info=getattr(result,'_dialogue_sql',None)
@@ -3449,7 +3452,22 @@ class ChatService:
             # fixtures can still exercise the tools without a real provider.
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
-            if plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
+            pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
+            if getattr(policy,'catalog_llm',False) and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد') and (not pending or pending.get('slot')=='number_kind'):
+                number=pending.get('slot')=='number_kind'
+                pending_snapshot=getattr(policy,'catalog_snapshot',None)
+                expired=number and (not _pending_is_live(pending,turn_version) or pending_snapshot is None
+                    or pending.get('catalog_version')!=pending_snapshot.catalog_version
+                    or pending.get('semantic_version')!=pending_snapshot.semantic_version)
+                if expired:
+                    recovered=_snapshot_context(self._sessions.get_conversation_context(session_id));recovered.pop('semantic_pending',None)
+                    self._sessions.commit_context(session_id,recovered,turn_version)
+                agent_failure=ChatResult(answer=('مشتری مشخص است؛ منظورتان شماره تلفن، شماره تیکت یا شناسه است؟' if number else
+                    'انتخاب نقش معلقی وجود ندارد؛ اگر مشتری قبلاً انتخاب شده است، سؤال پیگیری را بنویسید یا سؤال اصلی را دوباره مشخص کنید.') if not expired else
+                    'انتخاب شماره منقضی شده است؛ سؤال اصلی و نوع شماره را دوباره مشخص کنید.',
+                    kind='clarification',sources=[],session_id=session_id,provider='system',model='context',
+                    meta=dict(status='clarify',reason='pending_expired' if expired else 'number_kind_ambiguous' if number else 'no_pending_choice',query_executed=False,request_id=rid))
+            if agent_failure is None and plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
                 from app.sql_agent.readonly_policy import policy_reason
                 from datetime import datetime,timezone
                 grant=getattr(principal,'sql_grant',None)
@@ -3502,7 +3520,16 @@ class ChatService:
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
                 request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
-            if coordinated:result.meta['conversation_agent']=True
+            if coordinated:
+                result.meta.update(conversation_agent=True,interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
+            # Complete the successful data envelope from verified execution,
+            # not by relaxing the UI's failure check or disguising an error.
+            data_meta=result.meta or {};data_rows=(result.table or {}).get('rows')
+            if (data_meta.get('status')=='done' and data_meta.get('source_type')=='prepared_sql'
+                    and data_meta.get('query_executed') is True and data_meta.get('intent') is None
+                    and isinstance(data_rows,list) and type(data_meta.get('row_count')) is int
+                    and data_meta['row_count']==len(data_rows)):
+                result.meta['intent']='DATA'
             if coordinator_snapshot is not None and result.meta.get('status')=='done' and result.meta.get('query_executed'):
                 from app.sql_agent.catalog_answers import status_union_note
                 note=status_union_note(question,coordinator_snapshot)
@@ -3635,7 +3662,12 @@ class ChatService:
             if dialogue_plan.route in ('LOCAL','CLARIFY'):
                 if dialogue_plan.route=='CLARIFY':
                     context=_snapshot_context(self._sessions.get_conversation_context(session_id))
-                    if context.pop('semantic_pending',None) is not None:
+                    had_pending=context.pop('semantic_pending',None) is not None
+                    if dialogue_plan.reason=='number_kind_ambiguous' and request_snapshot is not None:
+                        context['semantic_pending']=dict(slot='number_kind',question=question,created_turn=turn_version,
+                            catalog_version=request_snapshot.catalog_version,semantic_version=request_snapshot.semantic_version)
+                        had_pending=True
+                    if had_pending:
                         self._sessions.commit_context(session_id,context,turn_version)
                 status='done' if dialogue_plan.route=='LOCAL' else 'clarify'
                 result=ChatResult(answer=dialogue_plan.answer or 'لطفاً درخواست عمومی و داده‌ای را جدا کنید یا مرجع سؤال را مشخص کنید.',kind='general' if status=='done' else 'clarification',

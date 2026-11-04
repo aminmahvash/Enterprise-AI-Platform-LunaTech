@@ -80,6 +80,9 @@ def contract(question,snapshot,plan=None):
         entity=aliases.get(word) or aliases.get(stem)
         if entity:tokens.append(dict(kind='entity',value=entity))
         elif word in LEXICON:tokens.append(dict(kind=LEXICON[word]))
+        elif word in ('هاش','هایش','هاشون','هایشان'):tokens.append(dict(kind='current'))
+        elif re.fullmatch(r'(?:آخر|اخر)(?:یش|ی اش)',word):
+            tokens.extend((dict(kind='latest'),dict(kind='current')))
         elif word.endswith('ی') and LEXICON.get(word[:-1])=='advice':tokens.append(dict(kind='advice'))
         elif re.fullmatch(r'(?:به|برای|از|مالک)(?:ش|اش|شو)',word):
             tokens.append(dict(kind='current'))
