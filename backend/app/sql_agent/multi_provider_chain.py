@@ -65,7 +65,7 @@ class GroqTpmTracker:
         if cooldown:
             return False, f"groq_in_429_cooldown({rem}s remaining)"
         used = self.used_tokens_last_minute()
-        if used + estimated_tokens > self._cap:
+        if used > 0 and (used + estimated_tokens > self._cap):
             return False, f"groq_tpm_cap_exceeded(used={used}+est={estimated_tokens}>{self._cap})"
         return True, ""
 
@@ -138,6 +138,7 @@ class MultiProviderChain:
             profile = dict(profile, api_key=owner_prof.get("api_key", profile.get("api_key")))
         if target_name == "local":
             local_prof = dict(profile or {"provider": "local", "model": "qwen2.5:14B"})
+            local_prof["model"] = "qwen2.5:14B"
             if "api_key" not in local_prof:
                 local_prof["api_key"] = "local"
             if "base_url" not in local_prof:
@@ -171,8 +172,8 @@ class MultiProviderChain:
 
     @staticmethod
     def estimate_tokens(prompt: str, max_tokens: int = 1200) -> int:
-        # Conservative token estimation: ~3 chars per token plus max output tokens
-        return max(50, len(prompt) // 3) + max_tokens
+        # Realistic token estimation: ~4 chars per token plus expected plan tokens (~350)
+        return max(50, len(prompt) // 4) + min(max_tokens, 350)
 
     def execute(
         self,
@@ -261,7 +262,12 @@ class MultiProviderChain:
                     effective_prompt = compressed
 
             # Timeout allocation for this provider
-            per_attempt_timeout = self.config.timeout_local if is_local else self.config.timeout_cloud
+            if is_local:
+                per_attempt_timeout = self.config.timeout_local
+            elif "gemini" in str(provider_name).lower():
+                per_attempt_timeout = 8.0  # Fast failover if Gemini is hanging or overloaded
+            else:
+                per_attempt_timeout = self.config.timeout_cloud
             remaining_turn = turn_deadline - time.monotonic()
             timeout_seconds = max(1.0, min(per_attempt_timeout, remaining_turn - 1.0))
 
