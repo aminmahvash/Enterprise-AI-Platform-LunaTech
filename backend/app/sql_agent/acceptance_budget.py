@@ -44,7 +44,14 @@ def reserve(kind,stage):
    mission=state.get('active_mission')
    expected={'native_sql':360,'provider':160,'live_cycles':2}
    if mission:
-    if mission.get('authorization')!='owner-manual-stabilization-20261105' or mission.get('allowance')!={'native_sql':360,'provider':160,'live_cycles':3}:
+    auth = mission.get('authorization')
+    if auth == 'owner-manual-stabilization-20261105':
+     if mission.get('allowance')!={'native_sql':360,'provider':160,'live_cycles':3}:
+      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    elif auth in ('owner-stage-c-20261105', 'owner-stage-c-live-20261105'):
+     if mission.get('allowance')!={'native_sql':150,'provider':100,'live_cycles':1}:
+      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    else:
      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     expected={k:mission['start'][k]+v for k,v in mission['allowance'].items()}
    if state['limits']!=expected:raise PermissionError('ACCEPTANCE_LIMITS_CHANGED')
