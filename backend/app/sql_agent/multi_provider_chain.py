@@ -143,11 +143,20 @@ class MultiProviderChain:
             if "base_url" not in local_prof:
                 local_prof["base_url"] = "http://localhost:11434/v1"
             try:
-                prov = self.factory.create_from_profile(local_prof)
+                try:
+                    prov = self.factory.create_from_profile(local_prof)
+                except TypeError:
+                    local_clean = {k: v for k, v in local_prof.items() if k not in ("api_key", "base_url")}
+                    prov = self.factory.create_from_profile(local_clean)
                 self._provider_cache[target_name] = prov
                 return prov
             except Exception:
-                return None
+                try:
+                    prov = self.factory.create("local", model=local_prof.get("model", "qwen2.5:14B"))
+                    self._provider_cache[target_name] = prov
+                    return prov
+                except Exception:
+                    return None
 
         if not profile:
             return None
