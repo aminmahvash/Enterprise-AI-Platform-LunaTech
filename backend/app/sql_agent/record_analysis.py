@@ -59,19 +59,31 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
         detail_requested=bool(re.search('دقیق|مفصل|کامل',question)))
     prompt=clean_text(json.dumps(payload,ensure_ascii=False,default=str))
     if len(prompt)>100000:raise ModelServiceError('RECORD_INPUT_TOO_LARGE','متن رکورد برای یک تحلیل محدود بزرگ است؛ بخش موردنظر را مشخص کنید.',413)
-    selected=dict(profile or policy.profile)
-    if not any(selected==p for p in policy.profiles):raise ModelServiceError('PROFILE_CHANGED','پروفایل مجاز نیست.',403)
-    if policy.authorization_check is not None:policy.authorization_check()
-    provider=policy.factory.create_from_profile(selected)
-    event(rid,'record_analysis_started',entity=entity,rows=1)
-    with provider_call('owner-record-analysis',cancel_event=cancel_event):
-        with policy._lock:
-            if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
-            policy.calls+=1
-        event(rid,'llm_called',stage='record_analysis')
-        from app.sql_agent.trace import model_payload
-        model_payload(prompt,'record_analysis')
-        response=provider.generate(prompt,system=SYSTEM,max_tokens=3200,timeout_seconds=request_remaining(40))
+    if getattr(policy, 'chain', None) is not None:
+        event(rid,'record_analysis_started',entity=entity,rows=1)
+        with provider_call('owner-record-analysis',cancel_event=cancel_event):
+            from app.sql_agent.trace import model_payload
+            model_payload(prompt,'record_analysis')
+            response, provider_ident_name, provider_ident_model = policy.chain.execute(
+                'record_analysis', prompt, system=SYSTEM, max_tokens=3200,
+                rid=rid, cancel_event=cancel_event
+            )
+    else:
+        selected=dict(profile or policy.profile)
+        if not any(selected==p for p in policy.profiles):raise ModelServiceError('PROFILE_CHANGED','پروفایل مجاز نیست.',403)
+        if policy.authorization_check is not None:policy.authorization_check()
+        provider=policy.factory.create_from_profile(selected)
+        event(rid,'record_analysis_started',entity=entity,rows=1)
+        with provider_call('owner-record-analysis',cancel_event=cancel_event):
+            with policy._lock:
+                if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
+                policy.calls+=1
+            event(rid,'llm_called',stage='record_analysis')
+            from app.sql_agent.trace import model_payload
+            model_payload(prompt,'record_analysis')
+            response=provider.generate(prompt,system=SYSTEM,max_tokens=3200,timeout_seconds=request_remaining(40))
+        provider_ident_name = provider.name
+        provider_ident_model = provider.model
     usage=response.usage or {}
     safe_count=lambda key:usage.get(key) if type(usage.get(key)) is int and 0<=usage[key]<=10**9 else None
     event(rid,'record_analysis_result',stage='record_analysis',
@@ -82,9 +94,10 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
     if policy.authorization_check is not None:policy.authorization_check()
     if response.finish_reason!='stop' or not response.content.strip():raise ModelServiceError('RECORD_ANALYSIS_INCOMPLETE','تحلیل کامل دریافت نشد؛ پاسخ ساخته نشد.',502)
     answer=('واقعیت منبع: در دادهٔ قابل دسترس، یادداشتی پیدا نشد؛ پوشش همهٔ یادداشت‌ها احراز نشده است.\n' if note is None else '')+response.content
-    data=dict(data,answer=answer,kind='sql_agent',provider=provider.name,model=provider.model,
+    data=dict(data,answer=answer,kind='sql_agent',provider=provider_ident_name,model=provider_ident_model,
         sources=[dict(table=spec['physical_name'],type='current_authorized_record'),dict(table=snapshot.sources['annotation']['physical_name'],type='latest_note')])
     data['meta']={**data['meta'],'source_type':'record_analysis','response_source':'llm_grounded_record',
+        'provider':provider_ident_name,'model':provider_ident_model,
         'answer_type':'detail','analysis_grounded':True,'notes_found':note is not None,'request_id':rid}
     from app.sql_agent.trace import owner_sink
     sink=owner_sink()

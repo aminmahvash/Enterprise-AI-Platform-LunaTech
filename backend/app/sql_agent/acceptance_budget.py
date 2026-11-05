@@ -51,6 +51,9 @@ def reserve(kind,stage):
     elif auth in ('owner-stage-c-20261105', 'owner-stage-c-live-20261105'):
      if mission.get('allowance')!={'native_sql':150,'provider':100,'live_cycles':1}:
       raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    elif auth == 'owner-multi-provider-chain-20261105':
+     if mission.get('allowance')!={'native_sql':120,'provider':150,'live_cycles':1}:
+      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     else:
      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     expected={k:mission['start'][k]+v for k,v in mission['allowance'].items()}

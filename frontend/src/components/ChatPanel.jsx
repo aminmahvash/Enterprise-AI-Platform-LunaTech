@@ -292,7 +292,7 @@ export default function ChatPanel({
               )}
               <div className="bubble">
                 {status === STATUS.PENDING && !m.content
-                  ? <TypingIndicator />
+                  ? <TypingIndicator isLocal={Boolean(m.requestSnapshot?.providerMode === "local" || m.requestSnapshot?.model?.toLowerCase().includes("qwen") || m.meta?.provider === "local")} />
                   : isError
                     ? renderSafeText(extractErrorMessage(m.content || ''))
                     : renderSafeText(answerText(m))}
@@ -526,8 +526,17 @@ export default function ChatPanel({
   )
 }
 
-function TypingIndicator() {
-  return <span className="typing-indicator"><span></span><span></span><span></span></span>
+function TypingIndicator({ isLocal = false }) {
+  return (
+    <span className="typing-indicator-wrap">
+      <span className="typing-indicator"><span></span><span></span><span></span></span>
+      {isLocal && (
+        <span className="local-processing-hint" style={{ marginRight: '8px', fontSize: '0.85em', color: 'var(--text-muted, #888)' }}>
+          در حال پردازش با مدل محلی، ممکن است چند دقیقه طول بکشد
+        </span>
+      )}
+    </span>
+  )
 }
 
 function DataTable({ table }) {

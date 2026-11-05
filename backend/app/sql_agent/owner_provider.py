@@ -10,7 +10,7 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False, chain=None, chain_config=None):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
@@ -25,6 +25,66 @@ class OwnerProviderFactory:
         self.catalog_llm=catalog_llm is True
         self._lock=Lock()
         self._counts={'calls':0,'blocked':0}
+        if chain is not None:
+            self.chain = chain
+        else:
+            self._init_chain(chain_config)
+
+    def _init_chain(self, chain_config=None):
+        from app.sql_agent.multi_provider_chain import MultiProviderChain, ProviderChainConfig
+        chain_profiles = {}
+        prim_prov = self.profile.get('provider', '')
+        prim_model = self.profile.get('model', '')
+
+        if prim_prov == 'gemini' or any(p.get('provider') == 'gemini' for p in self.profiles):
+            chain_profiles['gemini-3.5-flash-lite'] = dict(self.profile, model='gemini-3.5-flash-lite')
+            chain_profiles['gemini-3.5-flash'] = dict(self.profile, model='gemini-3.5-flash')
+            default_order = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'groq', 'local']
+        elif prim_model == 'fixture-model' or (len(self.profiles) <= 1 and not any(p.get('provider') == 'gemini' for p in self.profiles)):
+            chain_profiles['groq'] = dict(self.profile)
+            default_order = ['groq']
+        elif prim_prov == 'custom' or 'groq' in prim_model.lower():
+            chain_profiles['groq'] = dict(self.profile)
+            chain_profiles['openai/gpt-oss-120b'] = dict(self.profile)
+            default_order = ['groq', 'local']
+        else:
+            chain_profiles[prim_model or 'primary'] = dict(self.profile)
+            default_order = [prim_model or 'primary', 'local']
+
+        for p in self.profiles:
+            if p.get('provider') == 'custom' or 'groq' in p.get('name', '').lower() or p.get('model') == 'openai/gpt-oss-120b':
+                chain_profiles['groq'] = dict(p)
+                chain_profiles['openai/gpt-oss-120b'] = dict(p)
+            elif p.get('provider') == 'gemini':
+                chain_profiles['gemini-3.5-flash-lite'] = dict(p, model='gemini-3.5-flash-lite')
+                chain_profiles['gemini-3.5-flash'] = dict(p, model='gemini-3.5-flash')
+            elif p.get('provider') == 'local':
+                chain_profiles['local'] = dict(p)
+
+        import os
+        if 'groq' not in chain_profiles and not os.environ.get('PHASE3_MATRIX_JSON') and not os.environ.get('SQL_HOST', '').startswith('offline'):
+            try:
+                from app.sql_agent.owner_runtime import load_config
+                cfg = load_config()
+                if 'groq_profile' in cfg:
+                    chain_profiles['groq'] = cfg['groq_profile']
+                    chain_profiles['openai/gpt-oss-120b'] = cfg['groq_profile']
+            except Exception:
+                pass
+
+        if 'local' not in chain_profiles:
+            chain_profiles['local'] = {'provider': 'local', 'model': getattr(self.settings, 'ollama_model', 'qwen2.5:14B')}
+
+        cfg = chain_config or ProviderChainConfig(order=default_order)
+        self.chain = MultiProviderChain(self.factory, chain_profiles, config=cfg, owner_policy=self)
+
+    def set_local_only(self, local_only: bool = True):
+        if hasattr(self, 'chain') and self.chain is not None:
+            self.chain.config.local_only = bool(local_only)
+
+    def set_chain_order(self, order: list):
+        if hasattr(self, 'chain') and self.chain is not None:
+            self.chain.config.order = list(order)
 
     @property
     def calls(self):return self._counts['calls']
@@ -42,7 +102,7 @@ class OwnerProviderFactory:
         if dict(profile)==self.profile:return self
         child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
             catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
-            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm)
+            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm,chain=None)
         child._counts=self._counts;child._lock=self._lock
         return child
 
@@ -229,6 +289,12 @@ class OwnerProviderFactory:
                         or set(kwargs)-{'system','max_tokens','timeout_seconds'}):
                     with policy._lock:policy.blocked+=1
                     raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','فقط پیام عمومی جاری و دستور ثابت قابل ارسال است.',403)
+                if hasattr(policy, 'chain') and policy.chain is not None:
+                    reply, prov_name, mod_name = policy.chain.execute(
+                        'general_chat', prompt, system=kwargs.get('system') or GENERAL_SYSTEM_PROMPT,
+                        max_tokens=kwargs.get('max_tokens', 1200)
+                    )
+                    return reply
                 with policy._lock:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:
                         raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')

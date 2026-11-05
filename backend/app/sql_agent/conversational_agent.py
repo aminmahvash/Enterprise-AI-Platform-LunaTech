@@ -368,40 +368,74 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     from app.services.gates import provider_call
     from app.sql_agent.trace import event,stage_timer
     if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.')
-    provider=policy.create_conversation_agent(request,request_snapshot=snapshot)
-    with provider_call('owner-conversation-agent',cancel_event=cancel_event):
-        import time
-        from app.sql_agent.trace import request_remaining
-        active_provider=provider
-        for attempt in (1,2):
-            event(rid,'conversation_attempt',stage='conversation_agent',attempt=attempt,model=getattr(active_provider,'model',''))
-            event(rid,'llm_called',stage='conversation_agent')
+    policy.create_conversation_agent(request,request_snapshot=snapshot)
+    provider_ident_name = getattr(policy, 'profile', {}).get('provider', 'gemini')
+    provider_ident_model = getattr(policy, 'profile', {}).get('model', 'gemini-3.5-flash-lite')
+    if getattr(policy, 'chain', None) is not None:
+        def validate_proposal(content):
             try:
-                with stage_timer(rid,'conversation_agent'):
-                    reply=active_provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,
-                        json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
-                break
-            except ModelServiceError as exc:
-                if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
-                    raise
-                transient=(
-                    exc.code in ('MODEL_TIMEOUT','OPENAI_TIMEOUT','OPENAI_CONNECT_ERROR','OPENAI_NETWORK_ERROR',
-                                 'GEMINI_TIMEOUT','GEMINI_UNAVAILABLE')
-                    or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504))
+                val = json.loads(content)
+                if not isinstance(val, dict):
+                    return False, "Not a dictionary"
+                return True, ""
+            except Exception as e:
+                return False, str(e)
+
+        outbound_prompt = 'CONVERSATION_REQUEST=' + request.wire
+        if policy.catalog_llm:
+            from app.sql_agent.record_analysis import clean_text
+            outbound = request.document()
+            outbound['current_question'] = clean_text(request.current_question)
+            outbound['response_contract'] = response_schema(request)['schema']
+            outbound_prompt = 'CONVERSATION_REQUEST=' + json.dumps(outbound, ensure_ascii=False)
+
+        with provider_call('owner-conversation-agent', cancel_event=cancel_event):
+            with stage_timer(rid, 'conversation_agent'):
+                reply, provider_ident_name, provider_ident_model = policy.chain.execute(
+                    'conversation_agent',
+                    outbound_prompt,
+                    system=SYSTEM,
+                    schema=response_schema(request),
+                    max_tokens=1200,
+                    rid=rid,
+                    cancel_event=cancel_event,
+                    validator_fn=validate_proposal,
                 )
-                delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
-                if attempt==2 or not transient or delay+1>=request_remaining(timeout):raise
-                if cancel_event is not None and cancel_event.is_set():raise
-                fallback_model=getattr(active_provider,'fallback_model',None) or ('gemini-3.5-flash' if getattr(active_provider,'model','')=='gemini-3.5-flash-lite' else None)
-                if fallback_model and hasattr(active_provider,'with_model'):
-                    try:
-                        active_provider=active_provider.with_model(fallback_model)
-                        event(rid,'conversation_fallback',stage='conversation_agent',from_model=getattr(provider,'model',''),to_model=fallback_model,code=exc.code)
-                    except Exception:pass
-                event(rid,'conversation_retry',stage='conversation_agent',attempt=attempt,code=exc.code,delay_seconds=delay)
-                if cancel_event is not None:
-                    if cancel_event.wait(delay):raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409)
-                else:time.sleep(delay)
+    else:
+        provider=policy.create_conversation_agent(request,request_snapshot=snapshot)
+        with provider_call('owner-conversation-agent',cancel_event=cancel_event):
+            import time
+            from app.sql_agent.trace import request_remaining
+            active_provider=provider
+            for attempt in (1,2):
+                event(rid,'conversation_attempt',stage='conversation_agent',attempt=attempt,model=getattr(active_provider,'model',''))
+                event(rid,'llm_called',stage='conversation_agent')
+                try:
+                    with stage_timer(rid,'conversation_agent'):
+                        reply=active_provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,
+                            json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
+                    break
+                except ModelServiceError as exc:
+                    if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
+                        raise
+                    transient=(
+                        exc.code in ('MODEL_TIMEOUT','OPENAI_TIMEOUT','OPENAI_CONNECT_ERROR','OPENAI_NETWORK_ERROR',
+                                     'GEMINI_TIMEOUT','GEMINI_UNAVAILABLE')
+                        or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504))
+                    )
+                    delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
+                    if attempt==2 or not transient or delay+1>=request_remaining(timeout):raise
+                    if cancel_event is not None and cancel_event.is_set():raise
+                    fallback_model=getattr(active_provider,'fallback_model',None) or ('gemini-3.5-flash' if getattr(active_provider,'model','')=='gemini-3.5-flash-lite' else None)
+                    if fallback_model and hasattr(active_provider,'with_model'):
+                        try:
+                            active_provider=active_provider.with_model(fallback_model)
+                            event(rid,'conversation_fallback',stage='conversation_agent',from_model=getattr(provider,'model',''),to_model=fallback_model,code=exc.code)
+                        except Exception:pass
+                    event(rid,'conversation_retry',stage='conversation_agent',attempt=attempt,code=exc.code,delay_seconds=delay)
+                    if cancel_event is not None:
+                        if cancel_event.wait(delay):raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409)
+                    else:time.sleep(delay)
     try:value=json.loads(reply.content)
     except (ValueError,TypeError):value=None
     if reply.finish_reason!='stop' or not isinstance(value,dict):
@@ -444,6 +478,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
         props=response_schema(request)['schema']['properties']
         if any(value[k] not in props[k]['enum'] for k in ('role','topic_action','clarification','requested_field','date_period','pending_action')) or not isinstance(value['name'],str) or len(value['name'])>200 or any(ord(c)<32 for c in value['name']):
             raise ModelServiceError('AGENT_PLAN_INVALID','بخش معنایی طرح معتبر نیست.')
+    value['_provider'] = provider_ident_name
+    value['_model'] = provider_ident_model
     return value
 
 

@@ -70,7 +70,7 @@ def _connection_profile(payload, principal, settings, container, general_model):
 # run (never a reused id's entry) and every resource has exactly one owner.
 _ACTIVE_STREAMS: dict[str, dict] = {}
 _STREAM_LOCK = Lock()
-_STREAM_HEARTBEAT_SECONDS = 15.0
+_STREAM_HEARTBEAT_SECONDS = 10.0
 # Reservation TTL (seconds) for an entry whose generator never started:
 # registration is necessary pre-SSE (for 409/503 decisions), but a run that
 # never begins iteration must not pin a slot or an id forever. Sweeping

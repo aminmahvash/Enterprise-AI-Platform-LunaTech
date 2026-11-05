@@ -68,7 +68,7 @@ def event(request_id, name, **fields):
         try:_owner_sink.emit(request_id,name,fields)
         except Exception:_owner_sink.failed=True
     logger.info('[CRM_TRACE] %s', json.dumps(
-        {'request_id': request_id, 'event': name, **fields}, ensure_ascii=True))
+        {'request_id': request_id, 'event': name, **fields}, ensure_ascii=True, default=str))
 
 
 @contextmanager
