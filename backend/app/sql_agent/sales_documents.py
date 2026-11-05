@@ -144,7 +144,7 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
     if p['operation'] in ('customer_ticket_rank','max_company_invoice'):
         return customer_extreme(p,service),None
-    if p['requested_field'] in ('notes','emails'):
+    if p['requested_field'] in ('notes','emails','calls'):
         return bound_record_text(p,reference,index,service),None
     if p['requested_field'] in ('related','sales_documents'):
         return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
@@ -263,26 +263,49 @@ def bound_record_text(p,reference,index,service):
     if entity!=reference['entity'] or entity not in ('incident','lead','opportunity','quote','salesorder','invoice','account','contact'):
         raise CatalogConfigError('خواندن متن باید به همان رکورد مجاز متصل باشد.')
     spec=snapshot.sources[entity];parent,meta=read(service,entity,[spec['id_column']],'['+spec['id_column']+'] = ?',[identifier],2)
-    if len(parent)!=1:raise CatalogConfigError('رکورد مرجع دیگر قابل خواندن نیست.')
+    if len(parent)!=1:
+        return limitation(rid,entity,'به این رکورد دسترسی نداری یا در دامنهٔ مجاز نیست.','denied')
     code=snapshot.entity_codes.get(entity)
     if type(code) is not int:raise CatalogConfigError('کد نوع موجودیت تأیید نشده است.')
     if p['requested_field']=='notes':
         if not any(r['from']=='annotation' and r['to']==entity and r.get('polymorphic',{}).get('to_type_value') in (code,str(code)) for r in snapshot.relationships):
-            return limitation(rid,entity,'رابطهٔ یادداشت به این موجودیت در metadata فعال احراز نشده است.','unsupported')
+            return limitation(rid,entity,'رابطهٔ یادداشت به این موجودیت پشتیبانی نمی‌شود.','unsupported')
         source='annotation';fields=['AnnotationId','Subject','NoteText','CreatedOn']
-        rows,extra=read(service,source,fields,'[ObjectId] = ? AND [ObjectTypeCode] = ?',[identifier,code],20,'[CreatedOn] DESC,[AnnotationId] DESC')
-        explanation='یادداشت‌های همین ID و نوع رکورد از منبع مجاز، با ترتیب زمان و شناسه؛ حداکثر۲۰ ردیف. پوشش همهٔ یادداشت‌های Dynamics احراز نشده است.'
+        limit=1 if p.get('limit') in (1,'limit:1') else 20
+        rows,extra=read(service,source,fields,'[ObjectId] = ? AND [ObjectTypeCode] = ?',[identifier,code],limit,'[CreatedOn] DESC,[AnnotationId] DESC')
+        explanation=f'یادداشت‌های همین ID و نوع رکورد از منبع مجاز، با ترتیب زمان و شناسه؛ حداکثر{limit} ردیف. پوشش همهٔ یادداشت‌های Dynamics احراز نشده است.'
+        activity_noun='یادداشتی';activity_title='یادداشت‌های مرتبط'
     else:
         source='activitypointer'
         contract=snapshot.owner_decisions.get('bound_activity_read_v1') or {}
-        if not contract.get('email_type_code') or source not in snapshot.sources or not any(r['from']==source and r['to']==entity and r.get('polymorphic',{}).get('to_type_value') in (code,str(code)) for r in snapshot.relationships):
-            return limitation(rid,entity,'رابطه و مجوز ایمیل مرتبط با این رکورد احراز نشده است.','unsupported')
+        req_field=p['requested_field']
+        if req_field=='emails':
+            type_code=contract.get('email_type_code',4202)
+            activity_title='ایمیل‌های مرتبط'
+            activity_noun='ایمیلی'
+        elif req_field=='calls':
+            type_code=contract.get('call_type_code',4210)
+            activity_title='تماس‌های مرتبط'
+            activity_noun='تماسی'
+        else:
+            return limitation(rid,entity,'این فیلد پشتیبانی نمی‌شود.','unsupported')
+        if source not in snapshot.sources or not any(r['from']==source and r['to']==entity and r.get('polymorphic',{}).get('to_type_value') in (code,str(code)) for r in snapshot.relationships):
+            return limitation(rid,entity,'رابطه و مجوز این فعالیت پشتیبانی نمی‌شود.','unsupported')
         fields=['ActivityId','Subject','Description','CreatedOn','ActivityTypeCode']
         _,activity,_=service._mapping(source);_,parent_table,_=service._mapping(entity)
-        sql='SELECT TOP 20 '+','.join('a.['+c+']' for c in fields)+' FROM '+activity+' a JOIN '+parent_table+' p ON a.[RegardingObjectId]=p.['+spec['id_column']+'] AND a.[RegardingObjectTypeCode]='+str(code)+' WHERE p.['+spec['id_column']+']=? AND a.[ActivityTypeCode]=? ORDER BY a.[CreatedOn] DESC,a.[ActivityId] DESC'
-        rows,extra=service._execute(sql,[identifier,contract['email_type_code']],source,20)
-        explanation='فقط فعالیت‌های ایمیل مرتبط با همین ID/نوع رکورد از ActivityPointerBase؛ حداکثر۲۰ ردیف. جزئیات اختصاصی EmailBase و فرستنده/گیرنده خوانده نشده‌اند.'
-    if not rows:explanation='در دادهٔ قابل دسترس، '+('یادداشتی' if source=='annotation' else 'ایمیل مرتبطی')+' پیدا نشد. '+explanation
-    extra['limit_reached']=len(rows)>=20
-    related_table=dict(title='یادداشت‌های مرتبط' if source=='annotation' else 'ایمیل‌های مرتبط',entity=source,**table_for(rows,fields,snapshot.sources[source],extra))
+        limit=1 if p.get('limit') in (1,'limit:1') else 20
+        sql='SELECT TOP '+str(limit)+' '+','.join('a.['+c+']' for c in fields)+' FROM '+activity+' a JOIN '+parent_table+' p ON a.[RegardingObjectId]=p.['+spec['id_column']+'] AND a.[RegardingObjectTypeCode]='+str(code)+' WHERE p.['+spec['id_column']+']=? AND a.[ActivityTypeCode]=? ORDER BY a.[CreatedOn] DESC,a.[ActivityId] DESC'
+        rows,extra=service._execute(sql,[identifier,type_code],source,limit)
+        from app.services.company_360 import strip_html
+        for r in rows:
+            if 'Description' in r and r['Description'] is not None:
+                cleaned=strip_html(r['Description'])
+                r['Description']=cleaned[:1500] if len(cleaned)>1500 else cleaned
+        explanation=f'فقط فعالیت‌های {activity_noun} مرتبط با همین ID/نوع رکورد از ActivityPointerBase؛ حداکثر{limit} ردیف. جزئیات اختصاصی EmailBase و فرستنده/گیرنده خوانده نشده‌اند.'
+    if not rows:
+        target_name='تیکت' if entity=='incident' else 'حساب' if entity=='account' else 'رکورد'
+        item_name='یادداشتی' if source=='annotation' else activity_noun
+        explanation=f'در این {target_name} {item_name} پیدا نشد. '+explanation
+    extra['limit_reached']=len(rows)>=limit
+    related_table=dict(title=activity_title,entity=source,**table_for(rows,fields,snapshot.sources[source],extra))
     return envelope(service,entity,parent,[spec['id_column']],meta,explanation,'detail',[related_table],reference['result_id'])

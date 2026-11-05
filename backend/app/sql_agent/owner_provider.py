@@ -237,7 +237,9 @@ class OwnerProviderFactory:
                 try:
                     return self._call_delegate(active_del, prompt, **kwargs)
                 except ModelServiceError as exc:
-                    transient = (exc.code in ('GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','GEMINI_QUOTA','MODEL_TIMEOUT')
+                    if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
+                        raise
+                    transient = (exc.code in ('GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','MODEL_TIMEOUT')
                                  or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504)))
                     if not transient: raise
                     import time

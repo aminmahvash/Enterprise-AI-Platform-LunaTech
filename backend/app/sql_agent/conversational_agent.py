@@ -180,7 +180,7 @@ def _semantic_schema(doc):
         pending_action=['preserve','consume','clear'])
     if state.get('sales_contract'):
         enums['operation']+=['sum','customer_ticket_rank','max_company_invoice']
-        enums['requested_field']+=['related','sales_documents','amount','notes','emails']
+        enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls']
     props={k:dict(type='string',enum=v) for k,v in enums.items()};props['name']=dict(type='string',maxLength=200)
     if state.get('sales_contract'):
         for key in ('date_start','date_end'):props[key]=dict(type='string',maxLength=10)
@@ -239,7 +239,7 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
         if plan.visible_result_id is not None and plan.visible_result_id!=reference.get('result_id'):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست قابل مشاهده با مرجع سرور یکسان نیست.')
         index=current.get('index') if ref=='current' else ref-1
-        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails')
+        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails','calls')
         if not reference or (not related and p['entity']!=reference.get('entity')) or type(index) is not int or not 0<=index<len(reference.get('row_ids',())) or name:
             raise ModelServiceError('AGENT_REFERENCE_INVALID','شناسه و ترتیب مرجع قابل اثبات نیست.')
         from app.sql_agent.catalog import _freeze
@@ -382,9 +382,11 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                         json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
                 break
             except ModelServiceError as exc:
+                if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
+                    raise
                 transient=(
                     exc.code in ('MODEL_TIMEOUT','OPENAI_TIMEOUT','OPENAI_CONNECT_ERROR','OPENAI_NETWORK_ERROR',
-                                 'GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','GEMINI_QUOTA')
+                                 'GEMINI_TIMEOUT','GEMINI_UNAVAILABLE')
                     or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504))
                 )
                 delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
