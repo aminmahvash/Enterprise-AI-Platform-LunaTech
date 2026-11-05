@@ -208,6 +208,12 @@ class OwnerProviderFactory:
         class CurrentMessage:
             name=getattr(delegate,'name',policy.profile['provider'])
             model=policy.profile['model']
+            fallback_model=policy.profile.get('fallback_model')
+            def _call_delegate(self, active_del, prompt, **kwargs):
+                if public_window.messages:
+                    messages=[dict(role=role,content=text) for role,text in public_window.messages]
+                    return active_del.chat([*messages,dict(role='user',content=prompt)],**kwargs)
+                return active_del.generate(prompt,**kwargs)
             def stream(self,prompt,**kwargs):
                 if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
                         or set(kwargs)-{'system','max_tokens','timeout_seconds','cancel_event'}):
@@ -227,8 +233,18 @@ class OwnerProviderFactory:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:
                         raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
                     policy.calls+=1
-                if public_window.messages:
-                    messages=[dict(role=role,content=text) for role,text in public_window.messages]
-                    return delegate.chat([*messages,dict(role='user',content=prompt)],**kwargs)
-                return delegate.generate(prompt,**kwargs)
+                active_del = delegate
+                try:
+                    return self._call_delegate(active_del, prompt, **kwargs)
+                except ModelServiceError as exc:
+                    transient = (exc.code in ('GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','GEMINI_QUOTA','MODEL_TIMEOUT')
+                                 or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504)))
+                    if not transient: raise
+                    import time
+                    time.sleep(0.5)
+                    fallback = policy.profile.get('fallback_model') or ('gemini-3.5-flash' if getattr(policy.profile,'model','')=='gemini-3.5-flash-lite' else None)
+                    if fallback and hasattr(active_del, '_with_model'):
+                        try: active_del = active_del._with_model(fallback)
+                        except Exception: pass
+                    return self._call_delegate(active_del, prompt, **kwargs)
         return CurrentMessage()

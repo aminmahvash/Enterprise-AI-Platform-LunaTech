@@ -390,7 +390,7 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                 delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
                 if attempt==2 or not transient or delay+1>=request_remaining(timeout):raise
                 if cancel_event is not None and cancel_event.is_set():raise
-                fallback_model=getattr(active_provider,'fallback_model',None) or ('gemini-3.8-flash' if getattr(active_provider,'model','')=='gemini-3.5-flash-lite' else None)
+                fallback_model=getattr(active_provider,'fallback_model',None) or ('gemini-3.5-flash' if getattr(active_provider,'model','')=='gemini-3.5-flash-lite' else None)
                 if fallback_model and hasattr(active_provider,'with_model'):
                     try:
                         active_provider=active_provider.with_model(fallback_model)
