@@ -72,6 +72,18 @@ class GroqTpmTracker:
 
 GLOBAL_GROQ_TRACKER = GroqTpmTracker(tpm_cap=8000)
 
+_LAST_GEMINI_CALL = 0.0
+_GEMINI_PACE_LOCK = Lock()
+
+def _pace_gemini(min_interval: float = 3.5) -> None:
+    global _LAST_GEMINI_CALL
+    with _GEMINI_PACE_LOCK:
+        now = time.monotonic()
+        diff = now - _LAST_GEMINI_CALL
+        if diff < min_interval:
+            time.sleep(min_interval - diff)
+        _LAST_GEMINI_CALL = time.monotonic()
+
 
 class ProviderChainConfig:
     DEFAULT_ORDER = [
@@ -234,7 +246,10 @@ class MultiProviderChain:
             # 4. Groq TPM and cooldown check
             estimated_tokens = self.estimate_tokens(prompt, max_tokens)
             is_groq = (target == "groq" or "groq" in str(provider_name).lower() or "gpt-oss" in str(model_name).lower())
-            is_fixture = (model_name == "fixture-model" or getattr(provider, "api_key", "") in ("SYNTHETIC_CREDENTIAL", "ROTATED_FIXTURE_ONLY"))
+            is_fixture = (
+                model_name == "fixture-model"
+                or getattr(provider, "api_key", "") in ("SYNTHETIC_CREDENTIAL", "ROTATED_FIXTURE_ONLY")
+            )
             if is_groq and not is_fixture:
                 can_call, skip_reason = self.groq_tracker.can_call(estimated_tokens)
                 if not can_call:
@@ -298,6 +313,9 @@ class MultiProviderChain:
                     target=str(target), provider=str(provider_name), model=str(model_name),
                     stage=str(stage), attempt=attempt, timeout_seconds=round(timeout_seconds, 1)
                 )
+
+                if type(provider).__name__ == "GeminiProvider":
+                    _pace_gemini(3.5)
 
                 try:
                     call_kwargs = dict(

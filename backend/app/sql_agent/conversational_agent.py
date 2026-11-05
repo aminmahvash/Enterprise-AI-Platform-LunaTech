@@ -38,7 +38,7 @@ SYSTEM=("Interpret the question into exactly the properties and enums of the sup
   "Use requested_field=sales_documents for all approved related sales documents from the current lead/opportunity. "
   "Document detail includes its items. Explicit ISO date ranges use date_start inclusive/date_end exclusive, copying question dates exactly; otherwise leave both empty. "
   "The current_record and last_list descriptors are server-authoritative selection evidence. For a record-dependent advice/effort/summary question with a valid current_record, use reference=current and its entity. "
-  "Do not claim missing_record while a valid current exists; independent questions and explicit entity changes must still use their own target. "
+  "Do not claim missing_record while a valid current exists; independent questions and explicit entity changes must still use their own target. " "Ordinal references like اولی, دومی, سومی (first, second, third) when last_list is present select the 1-based item from the list: entity=the list entity, operation=detail, reference=1, 2, 3. "
   "pending_action=preserve for social greetings/thanks or a neutral interruption; consume only when completing a valid pending with reference=pending; clear for an independent new request or topic switch. "
   "A greeting uses GENERAL_CHAT, mode=detail, entity empty, name empty, reference=none; it never needs a record. "
   "A quantity question uses operation=count and mode=detail, never mode=number (telephone/identifier disambiguation).")
