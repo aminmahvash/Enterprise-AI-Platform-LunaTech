@@ -485,7 +485,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
         sql = (
             f"SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] "
             f"FROM {qualified} "
-            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? "
+            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND [CreatedOn] IS NOT NULL "
             f"ORDER BY [CreatedOn] DESC, [AnnotationId] DESC"
         )
         rows, meta = self._execute(sql, [norm_id, object_type_code], "annotation", 1)

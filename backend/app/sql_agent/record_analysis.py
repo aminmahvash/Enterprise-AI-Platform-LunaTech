@@ -8,14 +8,15 @@ SYSTEM=('شما دستیار تحلیل و پاسخ‌نویسی CRM هستید.
  'واقعیت ثبت‌شده، برداشت مشروط، قدم پیشنهادی و متن پیشنهادی پاسخ به مشتری را جدا کن. '
  'پاسخ را اختصاصی عنوان و شرح همین رکورد بنویس. اقدام انجام‌شده، علت قطعی یا عدد اختراع نکن. '
  'کمبود اطلاعات را مشخص کن؛ از متن کنسروی به جای تحلیل استفاده نکن. برای درخواست دقیق‌تر، '
- 'مراحل فنی و سؤال‌های تشخیصی مرتبط را با فرضیات روشن بسط بده. منبع را رکورد جاری '
+ 'سؤال‌های تشخیصی لازم را بپرس؛ بدون شاهد وارد جزئیات تنظیمات محصول نشو. منبع را رکورد جاری '
  'و آخرین یادداشت با زمان آن بنام؛ شناسه داخلی لازم نیست. اگر note_state=no_annotation است، '
- 'صریحاً بگو این رکورد یادداشت ندارد و پیشنهاد را فقط بر داده موجود رکورد بنا کن. '
+ 'صریحاً بگو در دادهٔ قابل دسترس، یادداشتی پیدا نشد؛ این اثبات نبود همهٔ یادداشت‌ها نیست. '
  'پاسخ معمول را در حداکثر ۲۵۰ واژه و پاسخ detail_requested=true را در حداکثر ۴۵۰ واژه کامل کن؛ '
  'فقط نکات مرتبط را بنویس و از تکرار عنوان و مقدمه بپرهیز. '
  'برای زمان و برآورد تلاش، مسئله همین رکورد را حفظ کن؛ زمان قطعی یا عدد بی‌پشتوانه نده. '
  'مجهولات اثرگذار و گام ارزیابی را بگو. بدون مشاهده فایل، کد، PDF یا تنظیمات، علت ریشه‌ای قطعی نساز. '
- 'نام فیلد، فرم، Region، کد وضعیت یا دکمه تأییدنشده پیشنهاد نکن. فقط permitted_fields و verified_statuses مجازند؛ '
+ 'نام فیلد، فرم، Region، کد وضعیت، گزینهٔ تنظیمات، قابلیت یا دکمه تأییدنشده پیشنهاد نکن. فقط permitted_fields و verified_statuses مجازند؛ '
+ 'نام فنی یک گزینه را از دانش عمومی نساز. اگر راهکار به نسخهٔ Dynamics یا روش انجام کار وابسته است و این داده را نداری، پیش از دستور فنی سؤال روشن‌کننده بپرس. '
  'وجود یک ستون مجوز تغییر آن نیست. هیچ عملیاتی انجام نداده‌ای؛ ثبت شد، تکمیل شد یا به‌روزرسانی شد را به خودت نسبت نده. '
  'برای تلاش و مدت حل، اگر شاهد زمان‌سنجی نداریم صریحاً بگو برآورد معتبر موجود نیست.')
 
@@ -80,7 +81,7 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
     require_pilot_data_access(snapshot)
     if policy.authorization_check is not None:policy.authorization_check()
     if response.finish_reason!='stop' or not response.content.strip():raise ModelServiceError('RECORD_ANALYSIS_INCOMPLETE','تحلیل کامل دریافت نشد؛ پاسخ ساخته نشد.',502)
-    answer=('واقعیت منبع: این رکورد یادداشت ندارد؛ پیشنهاد فقط بر داده موجود رکورد تکیه دارد.\n' if note is None else '')+response.content
+    answer=('واقعیت منبع: در دادهٔ قابل دسترس، یادداشتی پیدا نشد؛ پوشش همهٔ یادداشت‌ها احراز نشده است.\n' if note is None else '')+response.content
     data=dict(data,answer=answer,kind='sql_agent',provider=provider.name,model=provider.model,
         sources=[dict(table=spec['physical_name'],type='current_authorized_record'),dict(table=snapshot.sources['annotation']['physical_name'],type='latest_note')])
     data['meta']={**data['meta'],'source_type':'record_analysis','response_source':'llm_grounded_record',

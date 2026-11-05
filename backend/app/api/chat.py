@@ -35,6 +35,35 @@ from app.services.session_ids import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+def _connection_profile(payload, principal, settings, container, general_model):
+    """Owner requests bind the pinned runtime profile, including isolated rotation."""
+    if general_model:return None
+    owner=getattr(principal,'auth_source','')=='local_owner_session'
+    choices=getattr(container,'owner_profiles',None)
+    if owner and choices is not None:
+        matches=[p for p in choices
+                 if p['provider']==payload.provider_mode and payload.model in (None,p['model'])
+                 and payload.connection_id in (None,p['id'])]
+        if len(matches)!=1:raise HTTPException(status_code=403,detail='Approved owner profile required')
+        return dict(matches[0])
+    if owner and getattr(container.chat_service,'_owner_snapshot_loader',None) is not None:
+        raise HTTPException(status_code=403,detail='Pinned owner profiles unavailable')
+    # The ordinary application keeps its original connection/consent policy.
+    # Dedicated owner_session always supplies owner_profiles above.
+    from app.services.cloud_connection import CloudConnectionStore
+    store=CloudConnectionStore(settings);active=None
+    if payload.connection_id:active=store.get_profile(principal,payload.connection_id)
+    elif payload.provider_mode in ('openai','anthropic','gemini','custom'):
+        profile=store.get_active_profile(principal)
+        if profile and profile.get('provider')==payload.provider_mode:active=profile
+        else:
+            for profile in store._read_state(principal).get('profiles',[]):
+                if profile.get('provider')==payload.provider_mode and (not payload.model or profile.get('model')==payload.model):
+                    active=profile;break
+    if active and active.get('provider') in ('openai','anthropic','gemini','custom') and not store._read_state(principal).get('consent_given',False):
+        raise HTTPException(status_code=403,detail='[403] برای استفاده از اتصال ابری، تأیید صریح شفافیت ارسال اطلاعات در تنظیمات اتصال مدل الزامی است.')
+    return active
 # Active streams keyed by request id. Values are per-run dicts holding the
 # run's own cancel event, a trusted principal key, an owner token, a lifecycle state and the SSE
 # slot lease, so cleanup can only settle the entry that belongs to the same
@@ -337,31 +366,7 @@ def chat(
         event(request_id, 'dispatch_entered', transport='normal')
         effective_history = None  # Client history is untrusted; SessionStore on server is authoritative
 
-        # Resolve active connection profile if specified or active
-        from app.services.cloud_connection import CloudConnectionStore
-        conn_store = None if general_model else CloudConnectionStore(settings)
-        active_conn = None
-        if not general_model and payload.connection_id:
-            active_conn = conn_store.get_profile(principal, payload.connection_id)
-        elif not general_model and payload.provider_mode in ('openai', 'anthropic', 'gemini', 'custom'):
-            prof = conn_store.get_active_profile(principal)
-            if prof and prof.get('provider') == payload.provider_mode:
-                active_conn = prof
-            else:
-                state = conn_store._read_state(principal)
-                for p in state.get('profiles', []):
-                    if p.get('provider') == payload.provider_mode and (not payload.model or p.get('model') == payload.model):
-                        active_conn = p
-                        break
-
-
-        if active_conn and active_conn.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
-            state = conn_store._read_state(principal)
-            if not state.get('consent_given', False):
-                raise HTTPException(
-                    status_code=403,
-                    detail='[403] برای استفاده از اتصال ابری، تأیید صریح شفافیت ارسال اطلاعات در تنظیمات اتصال مدل الزامی است.'
-                )
+        active_conn = _connection_profile(payload,principal,settings,container,general_model)
 
         result = container.chat_service.ask(
             question,
@@ -529,30 +534,7 @@ def chat_stream(
             it = None
             try:
                 trace_event(request_id, 'dispatch_entered', transport='sse')
-                from app.services.cloud_connection import CloudConnectionStore
-                conn_store = None if general_model else CloudConnectionStore(settings)
-                active_conn = None
-                if not general_model and payload.connection_id:
-                    active_conn = conn_store.get_profile(principal, payload.connection_id)
-                elif not general_model and payload.provider_mode in ('openai', 'anthropic', 'gemini', 'custom'):
-                    prof = conn_store.get_active_profile(principal)
-                    if prof and prof.get('provider') == payload.provider_mode:
-                        active_conn = prof
-                    else:
-                        state = conn_store._read_state(principal)
-                        for p in state.get('profiles', []):
-                            if p.get('provider') == payload.provider_mode and (not payload.model or p.get('model') == payload.model):
-                                active_conn = p
-                                break
-
-
-                if active_conn and active_conn.get('provider') in ('openai', 'anthropic', 'gemini', 'custom'):
-                    state = conn_store._read_state(principal)
-                    if not state.get('consent_given', False):
-                        raise HTTPException(
-                            status_code=403,
-                            detail='[403] برای استفاده از اتصال ابری، تأیید صریح شفافیت ارسال اطلاعات در تنظیمات اتصال مدل الزامی است.'
-                        )
+                active_conn = _connection_profile(payload,principal,settings,container,general_model)
 
                 it = container.chat_service.stream_ask(
                     question,

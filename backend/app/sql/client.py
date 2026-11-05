@@ -513,7 +513,7 @@ def verify_execution_connection(conn, settings: Settings) -> None:
                 if permission == 'SELECT' and column and column.casefold() in columns:
                     seen.add(column.casefold())
                 elif (permission=='SELECT' and load_catalog().get('owner_decisions',{}).get('sales_read_v1')
-                      and spec['physical_name'] in ('QuoteBase','QuoteDetailBase','SalesOrderBase','SalesOrderDetailBase','InvoiceBase','InvoiceDetailBase','ProductBase','TransactionCurrencyBase')):
+                      and spec['physical_name'] in ('QuoteBase','QuoteDetailBase','SalesOrderBase','SalesOrderDetailBase','InvoiceBase','InvoiceDetailBase','ProductBase','TransactionCurrencyBase','OpportunityProductBase')):
                     # DBA rights may exceed the pinned application projection. SQL admission still enforces that projection.
                     if not column:seen.update(columns)
                     continue

@@ -60,6 +60,7 @@ def event(request_id, name, **fields):
         key = {'llm_called':'llm_calls','sql_execution_started':'data_reads'}.get(name)
         if key: counts[key] += 1
         if name=='external_model_attempt':counts['external_model_attempts']+=1
+        if name=='conversation_attempt':counts['interpretation_attempts']=fields['attempt']
         if name=='stage_completed':
             stage=fields['stage']
             counts['stage_ms'][stage]=counts['stage_ms'].get(stage,0)+fields['elapsed_ms']
@@ -120,13 +121,14 @@ def provider_response(provider, model, status_code, elapsed_ms):
 def structured_rejection(payload,error):
     """Only a closed schema-failure class/field, never failed output or values."""
     import json
-    allowed={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period'}
-    raw=error.get('failed_generation');reason='json_absent';field='none'
+    allowed={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period','pending_action','date_start','date_end'}
+    raw=error.get('failed_generation');reason='json_absent';field='none';missing=[]
     try:
         if not isinstance(raw,str) or len(raw)>64000:raise ValueError()
         reason='json_parse';value=json.loads(raw)
         schema=(payload.get('response_format') or {}).get('json_schema',{}).get('schema',{})
         props=schema.get('properties',{});reason='json_keys'
+        if isinstance(value,dict):missing=sorted((set(props)-set(value)) & allowed)
         if not isinstance(value,dict) or set(value)!=set(props):raise ValueError()
         reason='json_valid_unknown_rejection'
         for key,spec in props.items():
@@ -140,7 +142,7 @@ def structured_rejection(payload,error):
     except (ValueError,TypeError,KeyError):pass
     counts=_measurement.get()
     event(counts['request_id'] if counts else None,'provider_json_rejected',stage='provider_transport',reason=reason,contract_field=field,
-        output_chars=len(raw) if isinstance(raw,str) else 0)
+        output_chars=len(raw) if isinstance(raw,str) else 0,missing_fields=missing)
 
 
 def model_payload(text,stage):

@@ -93,6 +93,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     app.dependency_overrides[get_container] = lambda:container
     origin = f'http://127.0.0.1:{port}'
     choices=getattr(container,'owner_profiles',None) or [profile]
+    container.owner_profiles=choices
     public = {'/api/local-owner/status','/api/local-owner/bootstrap','/api/local-owner/ready'}
     if continuous:
         public.add('/api/local-owner/control')

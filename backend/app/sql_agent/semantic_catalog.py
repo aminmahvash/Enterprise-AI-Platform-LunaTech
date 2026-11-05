@@ -192,7 +192,8 @@ class SemanticCatalogStore:
         # Stage 2 owner scope: existing sales sources and record-bound notes.
         # No pending source or unrelated activity data becomes executable.
         dependencies={'incident','stringmap','account','contact','systemuser','opportunity','lead','annotation',
-                      'quote','quotedetail','salesorder','salesorderdetail','invoice','invoicedetail','product','transactioncurrency'}
+                      'quote','quotedetail','salesorder','salesorderdetail','invoice','invoicedetail','product','transactioncurrency','opportunityproduct'}
+        if snapshot.owner_decisions.get('bound_activity_read_v1'):dependencies.add('activitypointer')
         sources={k:v for k,v in sources.items() if k in dependencies}
         # Metadata discovery in 497a82f is not approval to activate new JOINs.
         # Current-record notes use typed predicates; sales list/count tools need no new JOIN.
@@ -200,7 +201,7 @@ class SemanticCatalogStore:
                              'annotation_object_opportunity','annotation_object_lead'}
         relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources
                          and (r['name'] not in metadata_only_edges or snapshot.owner_decisions.get('sales_read_v1')))
-        chat=('incident','opportunity','lead','account','contact','systemuser','quote','salesorder','invoice') if self.base.catalog_llm else ('incident','opportunity','lead')
+        chat=('incident','opportunity','lead','account','contact','systemuser','quote','salesorder','invoice','product','transactioncurrency','opportunityproduct') if self.base.catalog_llm else ('incident','opportunity','lead')
         return replace(snapshot,sources=sources,relationships=relations,semantic_version=state['active']+':'+str(state['epoch']),
                        execution_policy=self,chat_entities=tuple(k for k in chat if k in sources),catalog_llm=self.base.catalog_llm)
 

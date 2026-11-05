@@ -3525,7 +3525,14 @@ class ChatService:
                         if pending_failure:
                             context.pop('semantic_pending',None);self._sessions.commit_context(session_id,context,turn_version)
                         event(rid,'interpretation_failed',stage='conversation_agent',code=code,error_type=type(exc).__name__)
-                        agent_failure=ChatResult(answer=str(exc) if pending_failure else 'طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
+                        safe_failure={
+                            'MODEL_JSON_INVALID':'ساختار پاسخ مدل با قرارداد مکالمه سازگار نبود؛ هیچ ابزار داده اجرا نشد.',
+                            'MODEL_OUTPUT_EMPTY':'مدل پاسخ خالی داد؛ هیچ ابزار داده اجرا نشد.',
+                            'MODEL_OUTPUT_INCOMPLETE':'خروجی مدل ناقص بود؛ هیچ ابزار داده اجرا نشد.',
+                            'OPENAI_QUOTA':'ارائه‌دهنده درخواست را با محدودیت نرخ یا سهمیه نپذیرفت؛ ابزار داده اجرا نشد و retry خودکار انجام نشد.',
+                            'OPENAI_TIMEOUT':'مهلت پاسخ مدل پایان یافت؛ ابزار داده اجرا نشد.',
+                            'MODEL_TIMEOUT':'مهلت پاسخ مدل انتخاب‌شده پایان یافت؛ ابزار داده اجرا نشد.'}.get(code,'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+                        agent_failure=ChatResult(answer=str(exc) if pending_failure else safe_failure,
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                             meta=dict(status='clarify' if pending_failure else 'generation_failed',error_category='clarification' if pending_failure else failure_category,source_type='conversation_agent',reason=code.lower() if pending_failure else 'agent_plan_unavailable',code=code,
                                 query_executed=False,request_id=rid))
@@ -3537,7 +3544,8 @@ class ChatService:
             category=result_category(result.meta or {})
             if category:result.meta['error_category']=category
             if coordinated:
-                result.meta.update(conversation_agent=True,interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
+                result.meta.update(conversation_agent=True,interpretation_attempts=counts.get('interpretation_attempts',1),interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
+            elif agent_failure is not None:result.meta['interpretation_attempts']=counts.get('interpretation_attempts',0)
             # Complete the successful data envelope from verified execution,
             # not by relaxing the UI's failure check or disguising an error.
             data_meta=result.meta or {};data_rows=(result.table or {}).get('rows')
@@ -3688,7 +3696,7 @@ class ChatService:
             if clarification=='role':result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
             return self._defer_policy_history(result)
         sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
-        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
+        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
             return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
         try:
             data,scope=None,None

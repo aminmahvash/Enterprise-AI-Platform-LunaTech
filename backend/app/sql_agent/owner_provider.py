@@ -165,6 +165,7 @@ class OwnerProviderFactory:
                 if policy.catalog_llm:
                     from app.sql_agent.record_analysis import clean_text
                     outbound=request.document();outbound['current_question']=clean_text(request.current_question)
+                    outbound['response_contract']=response_schema(request)['schema']
                     prompt='CONVERSATION_REQUEST='+json.dumps(outbound,ensure_ascii=False)
                 return delegate.generate(prompt,**kwargs)
         return Conversation()

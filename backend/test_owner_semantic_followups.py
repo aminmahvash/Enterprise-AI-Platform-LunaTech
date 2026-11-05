@@ -108,7 +108,7 @@ class Followups(OwnerLLM):
    self.post.side_effect=writer
    try:value=self.request('برای اولین تیکت پاسخ پیشنهاد کن',stream,first['session_id'])
    finally:self.post.side_effect=original
-   self.assertEqual(value['meta']['status'],'done');self.assertFalse(value['meta']['notes_found']);self.assertIn('این رکورد یادداشت ندارد',value['answer']);self.assertIn('SYNTHETIC_GROUNDED_REPLY',value['answer'])
+   self.assertEqual(value['meta']['status'],'done');self.assertFalse(value['meta']['notes_found']);self.assertIn('در دادهٔ قابل دسترس، یادداشتی پیدا نشد',value['answer']);self.assertNotIn('این رکورد یادداشت ندارد',value['answer']);self.assertIn('SYNTHETIC_GROUNDED_REPLY',value['answer'])
  def test_role_candidate_does_not_preempt_concept_understanding(self):
   for stream in (False,True):
    self.propose(route='CONCEPT',entity='opportunity');value=self.request('فرصت برنده یعین چی؟',stream)

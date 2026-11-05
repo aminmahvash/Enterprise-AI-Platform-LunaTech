@@ -41,7 +41,13 @@ def reserve(kind,stage):
   lock.seek(0);lock_file(lock,True)
   try:
    state=json.loads(PATH.read_text(encoding='utf-8'))
-   if state['limits']!={'native_sql':360,'provider':160,'live_cycles':2}:raise PermissionError('ACCEPTANCE_LIMITS_CHANGED')
+   mission=state.get('active_mission')
+   expected={'native_sql':360,'provider':160,'live_cycles':2}
+   if mission:
+    if mission.get('authorization')!='owner-manual-stabilization-20261105' or mission.get('allowance')!={'native_sql':360,'provider':160,'live_cycles':3}:
+     raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    expected={k:mission['start'][k]+v for k,v in mission['allowance'].items()}
+   if state['limits']!=expected:raise PermissionError('ACCEPTANCE_LIMITS_CHANGED')
    if state[kind]>=state['limits'][kind]:raise PermissionError('ACCEPTANCE_BUDGET_EXHAUSTED')
    state[kind]+=1;state['entries'].append(dict(kind=kind,stage=stage,ordinal=state[kind],utc=datetime.datetime.now(datetime.timezone.utc).isoformat()))
    tmp=PATH.with_suffix('.tmp');tmp.write_text(json.dumps(state,indent=2),encoding='utf-8');os.replace(tmp,PATH)

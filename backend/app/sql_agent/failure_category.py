@@ -5,6 +5,7 @@ def exception_category(exc,stage):
     from app.sql_agent.catalog import SqlAccessDenied
     code=getattr(exc,'code','')
     reason=getattr(exc,'reason','')
+    if code in ('MODEL_JSON_INVALID','MODEL_OUTPUT_EMPTY','MODEL_OUTPUT_INCOMPLETE'):return 'invalid_plan'
     if isinstance(exc,(PermissionError,SqlAccessDenied)) or reason=='permission' or code in ('OWNER_ACCESS_REVOKED','PROFILE_CHANGED'):
         return 'permission_denied'
     if stage=='sql':

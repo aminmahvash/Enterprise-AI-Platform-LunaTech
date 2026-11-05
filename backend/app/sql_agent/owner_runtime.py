@@ -160,6 +160,16 @@ def scope_fingerprint():
 
 def existing_profile(settings):
     from app.services.cloud_connection import CloudConnectionStore, _crypt
+    if os.environ.get('LUNATECH_OWNER_STATE_DIR'):
+        config=load_config()
+        if 'isolated_profile' in config:
+            profile=config['isolated_profile']
+            from urllib.parse import urlsplit
+            if (config.get('isolated_port')!=18004 or profile.get('model')!='openai/gpt-oss-120b'
+                    or profile.get('provider')!='custom' or urlsplit(profile.get('base_url','')).hostname!='api.groq.com'
+                    or not profile.get('api_key')):
+                raise ValueError('EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED')
+            return config['profile_owner'],dict(profile)
     store=CloudConnectionStore(settings);matches=[]
     # These are the existing, previously approved profile owners. Never accept
     # a caller-supplied identity or invent/copy credentials into another owner.

@@ -42,6 +42,17 @@ SYSTEM=("Interpret the question into exactly the properties and enums of the sup
   "pending_action=preserve for social greetings/thanks or a neutral interruption; consume only when completing a valid pending with reference=pending; clear for an independent new request or topic switch. "
   "A greeting uses GENERAL_CHAT, mode=detail, entity empty, name empty, reference=none; it never needs a record. "
   "A quantity question uses operation=count and mode=detail, never mode=number (telephone/identifier disambiguation).")
+SYSTEM += (" For the customer(s) with the greatest ticket count use entity=incident, operation=customer_ticket_rank, "
+ "reference=none, name empty, clarification=none. This is an exact grouped SQL metric, not an unsupported metric. "
+ "For the company with the greatest invoice amount use entity=invoice, operation=max_company_invoice, "
+ "reference=none, name empty, clarification=none; the tool returns all ties separately per currency, never compares currencies. "
+ "Every schema property is required, including pending_action, date_start/date_end when declared. Emit empty dates when absent. "
+ "The same exact required schema is also present in response_contract; return every declared property, with no extra key. "
+ "An explanation of a selected record uses mode=summary; a request for technical resolution uses mode=advice. "
+ "A valid SQL request without a reference uses reference=none, never an invented row or relationship. "
+ "Notes or emails of a selected record use requested_field=notes or emails, entity=the selected record entity, reference=current or row:N. "
+ "Opportunity line items use entity=opportunityproduct, requested_field=related, reference=current or row:N of the opportunity. "
+ "Activities are only supported when bound to a selected record, never as a global activity feed.")
 
 
 @dataclass(frozen=True)
@@ -165,8 +176,8 @@ def _semantic_schema(doc):
         requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','unsupported'],
         pending_action=['preserve','consume','clear'])
     if state.get('sales_contract'):
-        enums['operation'].append('sum')
-        enums['requested_field']+=['related','sales_documents','amount']
+        enums['operation']+=['sum','customer_ticket_rank','max_company_invoice']
+        enums['requested_field']+=['related','sales_documents','amount','notes','emails']
     props={k:dict(type='string',enum=v) for k,v in enums.items()};props['name']=dict(type='string',maxLength=200)
     if state.get('sales_contract'):
         for key in ('date_start','date_end'):props[key]=dict(type='string',maxLength=10)
@@ -225,7 +236,7 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
         if plan.visible_result_id is not None and plan.visible_result_id!=reference.get('result_id'):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست قابل مشاهده با مرجع سرور یکسان نیست.')
         index=current.get('index') if ref=='current' else ref-1
-        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents')
+        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails')
         if not reference or (not related and p['entity']!=reference.get('entity')) or type(index) is not int or not 0<=index<len(reference.get('row_ids',())) or name:
             raise ModelServiceError('AGENT_REFERENCE_INVALID','شناسه و ترتیب مرجع قابل اثبات نیست.')
         from app.sql_agent.catalog import _freeze
@@ -356,10 +367,25 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     if cancel_event is not None and cancel_event.is_set():raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.')
     provider=policy.create_conversation_agent(request,request_snapshot=snapshot)
     with provider_call('owner-conversation-agent',cancel_event=cancel_event):
-        event(rid,'llm_called',stage='conversation_agent')
-        with stage_timer(rid,'conversation_agent'):
-            reply=provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,
-                json_schema=response_schema(request),max_tokens=700,timeout_seconds=timeout)
+        import time
+        from app.sql_agent.trace import request_remaining
+        for attempt in (1,2):
+            event(rid,'conversation_attempt',stage='conversation_agent',attempt=attempt)
+            event(rid,'llm_called',stage='conversation_agent')
+            try:
+                with stage_timer(rid,'conversation_agent'):
+                    reply=provider.generate('CONVERSATION_REQUEST='+request.wire,system=SYSTEM,json_mode=True,
+                        json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
+                break
+            except ModelServiceError as exc:
+                transient=exc.code in ('MODEL_TIMEOUT','OPENAI_TIMEOUT','OPENAI_CONNECT_ERROR','OPENAI_NETWORK_ERROR') or (exc.code=='OPENAI_REQUEST_FAILED' and exc.status_code in (502,503,504))
+                delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
+                if attempt==2 or not transient or delay+1>=request_remaining(timeout):raise
+                if cancel_event is not None and cancel_event.is_set():raise
+                event(rid,'conversation_retry',stage='conversation_agent',attempt=attempt,code=exc.code,delay_seconds=delay)
+                if cancel_event is not None:
+                    if cancel_event.wait(delay):raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409)
+                else:time.sleep(delay)
     try:value=json.loads(reply.content)
     except (ValueError,TypeError):value=None
     if reply.finish_reason!='stop' or not isinstance(value,dict):

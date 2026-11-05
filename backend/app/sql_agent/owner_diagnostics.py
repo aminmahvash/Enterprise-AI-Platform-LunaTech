@@ -89,7 +89,10 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if key=='contract_field':
+            if key=='missing_fields' and isinstance(value,list):
+                allowed={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period','pending_action','date_start','date_end'}
+                record[key]=[x for x in value if x in allowed]
+            elif key=='contract_field':
                 if value in ('none','route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period'):record[key]=value
             elif key in ('reference_kind','role','topic_action','requested_field','clarification','date_period'):
                 permitted={'none','ordinal','current','scope','pending','subject','customer','owner','record','continue','switch','default','status','description','phone','identifier','latest_note','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric','today','yesterday','unsupported'}
@@ -112,7 +115,7 @@ class TraceSink:
                 record[key]=value if value in self.tags or key=='model' and value==self.model else 'other'
             elif key in ('rows','response_rows','data_reads','native_sql_attempts','llm_calls','external_model_attempts',
                          'status_code','elapsed_ms','truncated','query_executed','done_count','cancelled','native_code',
-                         'output_chars','output_tokens','reasoning_tokens'):
+                         'output_chars','output_tokens','reasoning_tokens','attempt','delay_seconds'):
                 if value is None or type(value) in (bool,int,float):record[key]=value
             elif key=='provider_diagnostic':
                 from app.sql_agent.trace import safe_provider_diagnostic

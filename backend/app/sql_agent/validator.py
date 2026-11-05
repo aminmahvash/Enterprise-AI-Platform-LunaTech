@@ -64,7 +64,7 @@ _DATEPARTS = frozenset({
 })
 _ALLOWED_FUNCTION_NAMES = frozenset({
     "count", "sum", "avg", "min", "max", "cast", "convert", "getdate",
-    "dateadd", "datediff", "datepart", "year", "month", "day", "row_number",
+    "dateadd", "datediff", "datepart", "year", "month", "day", "row_number", "dense_rank",
     "case", "if", "current_timestamp", "timestrtotime", "time_str_to_time",
     "tsordstodate", "ts_or_ds_to_date", "extract", "date_add", "date_diff",
     # logical/boolean operators that sqlglot surfaces as Func nodes in some

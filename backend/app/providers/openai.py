@@ -187,7 +187,14 @@ class OpenAIProvider(ModelProvider):
                     provider_rate_limit(response.headers, url=url, stage='chat_completion')
                     raise ModelServiceError("OPENAI_QUOTA", "ارائه‌دهنده درخواست را با خطای 429 (محدودیت نرخ یا سهمیه) نپذیرفت. لطفاً کمی بعد دوباره امتحان کنید.", 429)
                 if response.status_code >= 400:
-                    raise ModelServiceError("OPENAI_REQUEST_FAILED", f"درخواست مدل با خطای {response.status_code} مواجه شد.", response.status_code)
+                    failure=ModelServiceError("OPENAI_REQUEST_FAILED", f"درخواست مدل با خطای {response.status_code} مواجه شد.", response.status_code)
+                    try:
+                        from email.utils import parsedate_to_datetime
+                        from datetime import datetime, timezone
+                        retry=response.headers.get('retry-after','')
+                        failure.retry_after_seconds=max(0,float(retry)) if retry.replace('.','',1).isdigit() else max(0,(parsedate_to_datetime(retry)-datetime.now(timezone.utc)).total_seconds())
+                    except (ValueError,TypeError,OverflowError):failure.retry_after_seconds=None
+                    raise failure
                 return response.json()
         except ModelServiceError:
             raise

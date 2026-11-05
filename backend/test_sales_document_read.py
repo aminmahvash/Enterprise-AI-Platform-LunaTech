@@ -17,7 +17,8 @@ class SalesReads(OwnerTools):
    spec=dict(schema='dbo',physical_name=v['physical_name'],id_column=v['primary_key'][0],columns=cols,
        metadata_status='verified_visible_metadata',column_metadata={r['column_name']:r for r in v['columns']},semantic={},option_values={})
    sources[e]=spec
-   self.db.execute('CREATE TABLE dbo.['+spec['physical_name']+'] ('+','.join('['+c+'] '+('NUMERIC' if any(s in c for s in ('Amount','Tax','Quantity','Price')) else 'TEXT') for c in cols)+')')
+   kinds={r['column_name']:r.get('data_type') for r in v['columns']}
+   self.db.execute('CREATE TABLE dbo.['+spec['physical_name']+'] ('+','.join('['+c+'] '+('INTEGER' if kinds[c] in ('int','smallint','tinyint','bit') else 'NUMERIC' if any(s in c for s in ('Amount','Tax','Quantity','Price')) else 'TEXT') for c in cols)+')')
   edges=[dict(r,pilot_enabled=True) for r in raw['relationships'] if r['name'] in ('lead_qualifying_opportunity','opportunity_quotes','quote_details','opportunity_sales_orders','salesorder_quotes','salesorder_details','opportunity_invoices','salesorder_invoices','invoice_details')]
   grant=replace(self.principal.sql_grant,sources=tuple((s['schema']+'.'+s['physical_name'],tuple(s['columns'])) for s in sources.values()))
   self.snapshot=replace(self.snapshot,sources=sources,relationships=edges,access_grant=grant,owner_decisions={**dict(self.snapshot.owner_decisions),'sales_read_v1':{'enabled':True}},catalog_llm=True)
@@ -47,6 +48,44 @@ class SalesReads(OwnerTools):
    expected=[r[0] for r in self.db.execute('SELECT ['+spec['id_column']+'] FROM dbo.['+spec['physical_name']+'] ORDER BY CreatedOn DESC,['+spec['id_column']+'] DESC LIMIT 1')]
    r=self.run_read(self.proposal(e,limit=1));self.assertEqual([x[spec['id_column']] for x in r['table']['rows']],expected)
    count=self.run_read(self.proposal(e,operation='count'));self.assertEqual(count['table']['rows'][0]['total_count'],self.db.execute('SELECT COUNT(*) FROM dbo.['+spec['physical_name']+']').fetchone()[0])
+ def test_customer_rank_has_independent_tie_null_and_type_oracle(self):
+  from test_stage2_owner_tools import CUSTOMER,OTHER
+  # Equal counts for two typed customers, plus an excluded NULL customer.
+  self.insert('incident',IncidentId=self.id(60),CustomerId=OTHER,CustomerIdType=1)
+  self.insert('incident',IncidentId=self.id(61),CustomerId=OTHER,CustomerIdType=1)
+  self.insert('incident',IncidentId=self.id(62),CustomerId=OTHER,CustomerIdType=1)
+  self.insert('incident',IncidentId=self.id(63),CustomerId=None,CustomerIdType=1)
+  result=self.run_read(self.proposal('incident',operation='customer_ticket_rank'))
+  oracle={}
+  for customer,kind in self.db.execute('SELECT CustomerId,CustomerIdType FROM dbo.Incident'):
+   if customer and kind in (1,2):oracle[(customer,kind)]=oracle.get((customer,kind),0)+1
+  highest=max(oracle.values());expected={(key[0],key[1],n) for key,n in oracle.items() if n==highest}
+  self.assertEqual({(r['CustomerId'],r['CustomerIdType'],r['ticket_count']) for r in result['table']['rows']},expected)
+ def test_bound_notes_and_email_exclude_other_record_type_and_activity(self):
+  raw=json.loads(Path('backend/app/schema_catalog.json').read_text(encoding='utf-8-sig'));sources=dict(self.snapshot.sources)
+  spec=dict(raw['tables']['activitypointer'],enabled=True,parent_required=True);sources['activitypointer']=spec
+  self.db.execute('CREATE TABLE IF NOT EXISTS dbo.ActivityPointerBase ('+','.join('['+c+'] '+('INTEGER' if c.endswith('TypeCode') else 'TEXT') for c in spec['columns'])+')')
+  edges=list(self.snapshot.relationships)+[dict(name='fixture_'+source+'_incident',**{'from':source,'from_column':column,'to':'incident','to_column':'IncidentId'},polymorphic=dict(from_type_column=typecol,to_type_value=112),pilot_enabled=True) for source,column,typecol in [('activitypointer','RegardingObjectId','RegardingObjectTypeCode'),('annotation','ObjectId','ObjectTypeCode')]]
+  grant=replace(self.principal.sql_grant,sources=tuple((s['schema']+'.'+s['physical_name'],tuple(s['columns'])) for s in sources.values()))
+  self.snapshot=replace(self.snapshot,sources=sources,relationships=edges,access_grant=grant,owner_decisions={**dict(self.snapshot.owner_decisions),'bound_activity_read_v1':dict(email_type_code=4202)})
+  for n,parent,kind in [(1001,5,4202),(1002,4,4202),(1003,5,4206)]:
+   self.db.execute('INSERT INTO dbo.ActivityPointerBase (ActivityId,RegardingObjectId,RegardingObjectTypeCode,ActivityTypeCode,CreatedOn,Subject,Description) VALUES (?,?,?,?,?,?,?)',[self.id(n),self.id(parent),112,kind,'2026-11-01','fixture subject','untrusted fixture data'])
+  self.insert('annotation',AnnotationId=self.id(1101),ObjectId=self.id(5),ObjectTypeCode=112,CreatedOn='2026-11-01',NoteText='only current')
+  self.insert('annotation',AnnotationId=self.id(1102),ObjectId=self.id(4),ObjectTypeCode=112,CreatedOn='2026-11-01',NoteText='other record')
+  for field,key,expected in [('emails','ActivityId',self.id(1001)),('notes','AnnotationId',self.id(1101))]:
+   result=self.run_read(self.proposal('incident',requested_field=field,reference='current'),self.ref('incident',5))
+   self.assertEqual([r[key] for r in result['meta']['related_tables'][0]['rows']],[expected]);self.assertEqual(result['table']['rows'],[{'IncidentId':self.id(5)}])
+ def test_invoice_max_is_company_only_per_currency_with_all_ties(self):
+  self.add('invoice',InvoiceId=self.id(504),CustomerId=self.id(902),CustomerIdType=1,TransactionCurrencyId=self.id(701),TotalAmount=110)
+  self.add('invoice',InvoiceId=self.id(505),CustomerId=self.id(999),CustomerIdType=2,TransactionCurrencyId=self.id(701),TotalAmount=999999)
+  self.add('invoice',InvoiceId=self.id(506),CustomerId=self.id(901),CustomerIdType=1,TransactionCurrencyId=None,TotalAmount=999999)
+  result=self.run_read(self.proposal('invoice',operation='max_company_invoice'))
+  raw=list(self.db.execute('SELECT InvoiceId,CustomerIdType,TransactionCurrencyId,TotalAmount FROM dbo.InvoiceBase'))
+  maxima={}
+  for identifier,kind,currency,amount in raw:
+   if kind==1 and currency and amount is not None:maxima[currency]=max(maxima.get(currency,amount),amount)
+  expected={i for i,k,c,a in raw if k==1 and c and a==maxima[c]}
+  self.assertEqual({r['InvoiceId'] for r in result['table']['rows']},expected)
  def test_latest_lead_tool_matches_independent_ordered_reference(self):
   from app.sql_agent.owner_tools import sales_read
   from app.sql_agent.semantic_request import SemanticRequest

@@ -103,7 +103,7 @@ def restricted_snapshot():
         raise CatalogConfigError('OWNER_SCOPE_SOURCE_NOT_PREVIOUSLY_APPROVED')
     sources={}
     for key,spec in snapshot.sources.items():
-        if key=='activitypointer':continue
+        if key=='activitypointer' and not snapshot.owner_decisions.get('bound_activity_read_v1'):continue
         prior=permitted[key]
         if (spec['schema']!=prior['schema'] or spec['physical_name']!=prior['physical_name'] or
                 not set(spec['columns'])<=set(prior['columns'])):
@@ -111,8 +111,9 @@ def restricted_snapshot():
         sources[key]=spec
     if set(sources)!=set(permitted):raise CatalogConfigError('OWNER_APPROVED_SOURCE_MISSING')
     edges=[]
+    current_relationships=load_catalog()['relationships']
     for edge in baseline['relationships']:
-        current=next((r for r in load_catalog()['relationships'] if r['name']==edge['name']),None)
+        current=next((r for r in current_relationships if r['name']==edge['name']),None)
         if current is None or any(current.get(k)!=v for k,v in edge.items() if k!='pilot_enabled'):
             raise CatalogConfigError('OWNER_RELATIONSHIP_CHANGED')
         edges.append(dict(edge,pilot_enabled=True))

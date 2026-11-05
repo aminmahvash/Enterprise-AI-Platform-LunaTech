@@ -561,6 +561,9 @@ function DataTable({ table }) {
 
 function ResultCell({ table, column, value }) {
   const text = value === null ? 'ثبت نشده' : tableCellText(table, column, value)
+  if (typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    return <details className="cell-detail" dir="auto"><summary>شناسهٔ داخلی</summary><code>{text}</code></details>
+  }
   if (text.length > 160) return <details className="cell-detail" dir="auto">
     <summary>{text.slice(0, 160)}… — متن کامل</summary>
     <div>{text}</div>

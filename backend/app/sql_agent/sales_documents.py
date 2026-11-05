@@ -129,7 +129,7 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
         return envelope(service,reference['entity'],anchor,fields,ameta,answer,'detail',tables,reference['result_id'])
     edge=next((r for r in snapshot.relationships if (r['from'],r['to']) in ((target,origin),(origin,target))),None)
     if not edge:raise CatalogConfigError('رابطه مستقیم درخواست‌شده در scope تأیید نشده است.')
-    s=snapshot.sources[target];fs=list(s['columns']) if target=='opportunity' else [c for c in [s['id_column'],'Name','CreatedOn','TotalAmount','TransactionCurrencyId'] if c in s['columns']]
+    s=snapshot.sources[target];fs=list(s['columns']) if target in ('opportunity','opportunityproduct') else [c for c in [s['id_column'],'Name','CreatedOn','TotalAmount','TransactionCurrencyId'] if c in s['columns']]
     if edge['from']==target:where='['+edge['from_column']+'] = ?';params=[identifier]
     else:
         source_spec=snapshot.sources[origin]
@@ -141,6 +141,10 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
 
 def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,index=None):
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
+    if p['operation'] in ('customer_ticket_rank','max_company_invoice'):
+        return customer_extreme(p,service),None
+    if p['requested_field'] in ('notes','emails'):
+        return bound_record_text(p,reference,index,service),None
     if p['requested_field'] in ('related','sales_documents'):
         return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
     if entity=='account' and p['name'] and p['role']=='customer' and p['requested_field'] in ('default','description'):
@@ -148,6 +152,18 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         if identifier is None:return limitation(rid,entity,'مشتری یکتای مجاز پیدا نشد؛ نام دقیق یا شناسه لازم است.'),None
         spec=snapshot.sources[entity];fields=list(spec['columns']);rows,meta=read(service,entity,fields,'[AccountId] = ?',[identifier],2)
         return envelope(service,entity,rows,fields,meta,'اطلاعات ثبت‌شدهٔ همان مشتری حقوقی، با تطبیق دقیق نام.','list'),None
+    if entity in ('product','transactioncurrency','systemuser','contact'):
+        if p['name'] or p['status']!='preserve' or p['priority']!='preserve' or p.get('date_start') or p['date_period']!='none':
+            return limitation(rid,entity,'این ترکیب فیلتر در ابزار مرجع فعلی پشتیبانی نمی‌شود؛ شرطی حذف نشد.','unsupported'),None
+        spec=snapshot.sources[entity]
+        if p['operation']=='count':
+            _,source,_=service._mapping(entity)
+            rows,meta=service._execute('SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source,[],entity,1)
+            return envelope(service,entity,rows,['total_count'],meta,'تعداد دقیق: '+str(rows[0]['total_count']),'count'),None
+        if p['operation']!='list':return limitation(rid,entity,'عملیات این منبع پشتیبانی نشده است.','unsupported'),None
+        fields=[c for c in (spec['id_column'],'Name','FullName','ProductNumber','ISOCurrencyCode','CurrencyName','CreatedOn','StateCode') if c in spec['columns']]
+        rows,meta=read(service,entity,fields,limit=min(p['limit'] or 10,20))
+        return envelope(service,entity,rows,fields,meta,'فهرست مرجع در سقف خروجی؛ شناسه‌ها در جزئیات فنی نمایش داده می‌شوند.'),None
     if entity not in HEADERS:return None,None
     spec=snapshot.sources[entity];where=[];params=[]
     if p['name']:
@@ -194,3 +210,76 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
 
 def limitation(rid,entity,text,status='clarify'):
     return dict(answer=text,kind='clarification',sources=[],provider='system',model='catalog',meta=dict(status=status,reason='sales_contract_unavailable',entity=entity,query_executed=False,request_id=rid))
+
+def customer_extreme(p,service):
+    """One physical source, exact rank; all ties within the visible cap, typed lookups."""
+    snapshot=service._snapshot;entity=p['entity'];rid=service._request_id
+    if p['name'] or p['status']!='preserve' or p['priority']!='preserve' or p.get('date_period','none')!='none' or p.get('date_start'):
+        return limitation(rid,entity,'این شاخص فعلاً برای کل دامنهٔ مجاز و بدون فیلتر اضافی پشتیبانی می‌شود؛ شرط سؤال حذف نشد.','unsupported')
+    account=snapshot.entity_codes.get('account');contact=snapshot.entity_codes.get('contact')
+    if type(account) is not int or type(contact) is not int:
+        return limitation(rid,entity,'نوع مشتری حقوقی/حقیقی در metadata احراز نشده است.','unsupported')
+    _,source,_=service._mapping(entity);params=[]
+    if p['operation']=='customer_ticket_rank' and entity=='incident':
+        fields=['CustomerId','CustomerIdType','ticket_count']
+        sql=('WITH grouped AS (SELECT [CustomerId],[CustomerIdType],COUNT_BIG([IncidentId]) AS [ticket_count] FROM '+source+
+             ' WHERE [CustomerId] IS NOT NULL AND [CustomerIdType] IN (?,?) GROUP BY [CustomerId],[CustomerIdType]),'
+             ' ranked AS (SELECT [CustomerId],[CustomerIdType],[ticket_count],DENSE_RANK() OVER (ORDER BY [ticket_count] DESC) AS [metric_rank] FROM grouped)'
+             ' SELECT TOP 20 [CustomerId],[CustomerIdType],[ticket_count] FROM ranked WHERE [metric_rank]=1 ORDER BY [CustomerIdType],[CustomerId]')
+        params=[account,contact]
+        explanation='بیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا سقف ۲۰ ردیف. تیکت فاقد مشتری یا نوع مشتری تأییدشده از این رتبه‌بندی خارج است.'
+    elif p['operation']=='max_company_invoice' and entity=='invoice':
+        fields=['InvoiceId','CustomerId','CustomerIdType','TransactionCurrencyId','TotalAmount']
+        sql=('WITH ranked AS (SELECT '+','.join('['+c+']' for c in fields)+
+             ',DENSE_RANK() OVER (PARTITION BY [TransactionCurrencyId] ORDER BY [TotalAmount] DESC) AS [metric_rank] FROM '+source+
+             ' WHERE [TotalAmount] IS NOT NULL AND [TransactionCurrencyId] IS NOT NULL AND [CustomerId] IS NOT NULL AND [CustomerIdType]=?)'
+             ' SELECT TOP 20 '+','.join('['+c+']' for c in fields)+' FROM ranked WHERE [metric_rank]=1 ORDER BY [TransactionCurrencyId],[InvoiceId]')
+        params=[account]
+        explanation='بیشترین TotalAmount در سطح هدر فاکتورِ مشتری حقوقی، جدا برای هر ارز؛ رتبه‌های مساوی تا سقف ۲۰ ردیف. مشتری حقیقی و مبلغ/ارز/مشتری تهی خارج‌اند. ارزهای متفاوت مقایسه یا تبدیل نشده‌اند؛ اقلام join نشده و مالیات/تخفیف دوباره جمع نشده‌اند.'
+    else:return limitation(rid,entity,'شاخص با موجودیت درخواست‌شده سازگار نیست.','unsupported')
+    rows,meta=service._execute(sql,params,entity,20);meta['limit_reached']=len(rows)>=20
+    for target,code,namecol in [('account',account,'Name'),('contact',contact,'FullName')]:
+        wanted=[r['CustomerId'] for r in rows if r['CustomerIdType']==code]
+        if wanted and target in snapshot.sources:
+            found=labels(service,target,wanted,[snapshot.sources[target]['id_column'],namecol])
+            names={str(r[snapshot.sources[target]['id_column']]).lower():r.get(namecol) for r in found}
+            for row in rows:
+                if row['CustomerIdType']==code:row['CustomerName']=names.get(str(row['CustomerId']).lower())
+    fields=fields+['CustomerName']
+    if entity=='invoice':
+        currency=labels(service,'transactioncurrency',[r['TransactionCurrencyId'] for r in rows],['TransactionCurrencyId','ISOCurrencyCode','CurrencyName'])
+        names={str(r['TransactionCurrencyId']).lower():r.get('ISOCurrencyCode') or r.get('CurrencyName') for r in currency}
+        for row in rows:row['CurrencyName']=names.get(str(row['TransactionCurrencyId']).lower())
+        fields+=['CurrencyName']
+    summaries=[' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','ticket_count')) if entity=='incident' else ' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','TotalAmount','CurrencyName')) for row in rows]
+    return envelope(service,entity,rows,fields,meta,('؛ '.join(summaries) if summaries else 'دادهٔ منطبق در دامنهٔ مجاز یافت نشد.')+'\n'+explanation,'aggregate')
+
+def bound_record_text(p,reference,index,service):
+    snapshot=service._snapshot;rid=service._request_id;entity=p['entity']
+    identifier=reference_id(reference,index,snapshot)
+    if entity!=reference['entity'] or entity not in ('incident','lead','opportunity','quote','salesorder','invoice','account','contact'):
+        raise CatalogConfigError('خواندن متن باید به همان رکورد مجاز متصل باشد.')
+    spec=snapshot.sources[entity];parent,meta=read(service,entity,[spec['id_column']],'['+spec['id_column']+'] = ?',[identifier],2)
+    if len(parent)!=1:raise CatalogConfigError('رکورد مرجع دیگر قابل خواندن نیست.')
+    code=snapshot.entity_codes.get(entity)
+    if type(code) is not int:raise CatalogConfigError('کد نوع موجودیت تأیید نشده است.')
+    if p['requested_field']=='notes':
+        if not any(r['from']=='annotation' and r['to']==entity and r.get('polymorphic',{}).get('to_type_value') in (code,str(code)) for r in snapshot.relationships):
+            return limitation(rid,entity,'رابطهٔ یادداشت به این موجودیت در metadata فعال احراز نشده است.','unsupported')
+        source='annotation';fields=['AnnotationId','Subject','NoteText','CreatedOn']
+        rows,extra=read(service,source,fields,'[ObjectId] = ? AND [ObjectTypeCode] = ?',[identifier,code],20,'[CreatedOn] DESC,[AnnotationId] DESC')
+        explanation='یادداشت‌های همین ID و نوع رکورد از منبع مجاز، با ترتیب زمان و شناسه؛ حداکثر۲۰ ردیف. پوشش همهٔ یادداشت‌های Dynamics احراز نشده است.'
+    else:
+        source='activitypointer'
+        contract=snapshot.owner_decisions.get('bound_activity_read_v1') or {}
+        if not contract.get('email_type_code') or source not in snapshot.sources or not any(r['from']==source and r['to']==entity and r.get('polymorphic',{}).get('to_type_value') in (code,str(code)) for r in snapshot.relationships):
+            return limitation(rid,entity,'رابطه و مجوز ایمیل مرتبط با این رکورد احراز نشده است.','unsupported')
+        fields=['ActivityId','Subject','Description','CreatedOn','ActivityTypeCode']
+        _,activity,_=service._mapping(source);_,parent_table,_=service._mapping(entity)
+        sql='SELECT TOP 20 '+','.join('a.['+c+']' for c in fields)+' FROM '+activity+' a JOIN '+parent_table+' p ON a.[RegardingObjectId]=p.['+spec['id_column']+'] AND a.[RegardingObjectTypeCode]='+str(code)+' WHERE p.['+spec['id_column']+']=? AND a.[ActivityTypeCode]=? ORDER BY a.[CreatedOn] DESC,a.[ActivityId] DESC'
+        rows,extra=service._execute(sql,[identifier,contract['email_type_code']],source,20)
+        explanation='فقط فعالیت‌های ایمیل مرتبط با همین ID/نوع رکورد از ActivityPointerBase؛ حداکثر۲۰ ردیف. جزئیات اختصاصی EmailBase و فرستنده/گیرنده خوانده نشده‌اند.'
+    if not rows:explanation='در دادهٔ قابل دسترس، '+('یادداشتی' if source=='annotation' else 'ایمیل مرتبطی')+' پیدا نشد. '+explanation
+    extra['limit_reached']=len(rows)>=20
+    related_table=dict(title='یادداشت‌های مرتبط' if source=='annotation' else 'ایمیل‌های مرتبط',entity=source,**table_for(rows,fields,snapshot.sources[source],extra))
+    return envelope(service,entity,parent,[spec['id_column']],meta,explanation,'detail',[related_table],reference['result_id'])
