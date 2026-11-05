@@ -111,10 +111,10 @@ def _prepare_semantic(question,snapshot,plan,context):
     if (ref.get('semantic_version')!=version or time.time()-ref.get('created',0)>900):ref={}
     current=state.get('current_record') or {}
     has_current=bool(ref and current.get('result_id')==ref.get('result_id') and type(current.get('index')) is int and 0<=current['index']<len(ref.get('row_ids',())))
-    keys=tuple(k for k in (snapshot.chat_entities or snapshot.sources) if k in snapshot.sources and k not in ('annotation','stringmap'))
+    keys=tuple(k for k in (snapshot.chat_entities or snapshot.sources) if k in snapshot.sources and k not in ('annotation','stringmap','quotedetail','salesorderdetail','invoicedetail'))
     # Modern semantics come from the original question, not lexical unknown
     # spans or locally preselected intents. Reuse only the safe envelope.
-    doc=contract('',snapshot,None).document();doc['schema']={k:list(snapshot.sources[k]['columns']) for k in keys}
+    doc=contract('',snapshot,None).document();doc['schema']={k:list(snapshot.sources[k]['columns'])[:12] for k in keys}
     entity=sql.get('entity') if sql.get('entity') in keys else ''
     bound=bool(entity=='incident' and sql.get('bound_customer') and sql.get('catalog_version')==snapshot.catalog_version and sql.get('semantic_version')==snapshot.semantic_version)
     doc['context']=dict(entity=entity,operation=sql.get('operation') if sql.get('operation') in ('list','count') else '',has_list=bool(ref),has_current=has_current,has_bound_scope=bound)
@@ -137,6 +137,9 @@ def _prepare_semantic(question,snapshot,plan,context):
             codes=tuple(policy_for(snapshot)['open_values']);info=spec.get('option_values',{}).get('StateCode',{})
             if info.get('status')=='observed_metadata_unambiguous' and codes and set(codes)<={v['value'] for v in info['values']}:
                 alias=dict(column='StateCode',values=codes)
+        if key=='opportunity' and 'StateCode' in spec.get('columns', ()):
+            info=spec.get('option_values',{}).get('StateCode',{})
+            if info.get('status')=='observed_metadata_unambiguous':alias=dict(column='StateCode',values=(0,))
         if alias:options['open']='باز'
         if alias and alias['column']=='StatusCode' and snapshot.owner_decisions.get('combined_statuses')=='union':
             won={v['value'] for v in spec.get('option_values',{}).get('StatusCode',{}).get('values',()) if v['label']=='برنده'}
@@ -173,7 +176,7 @@ def _semantic_schema(doc):
              (['scope'] if state['has_customer_scope'] or state.get('has_document_scope') else [])+(['pending'] if state['pending'] else [])+(['subject'] if state['subject'] else []),
         limit=['preserve',*['limit:'+str(n) for n in range(1,21)]],role=['none','customer','owner','record'],topic_action=['continue','switch'],
         clarification=['none','role','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric'],
-        requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','unsupported'],
+        requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','this_month','this_year','unsupported'],
         pending_action=['preserve','consume','clear'])
     if state.get('sales_contract'):
         enums['operation']+=['sum','customer_ticket_rank','max_company_invoice']

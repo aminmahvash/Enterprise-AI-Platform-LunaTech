@@ -35,18 +35,21 @@ def _format_value(value: Any) -> str:
         return _format_number(value)
     if isinstance(value, str) and _ISO_DATE_RE.match(value):
         return _format_date_string(value)
-    if isinstance(value, (datetime.date, datetime.datetime)):
-        return _format_date_string(value.isoformat())
+    if isinstance(value, datetime.datetime):
+        from app.sql_agent.temporal_contract import format_temporal_display
+        return format_temporal_display(value, is_date_only=False)
+    if isinstance(value, datetime.date):
+        return value.isoformat()
     return str(value)
 
 
 def _format_date_string(value: str) -> str:
     """Render an ISO datetime/date string in a compact, readable form."""
     try:
-        cleaned = value.replace("Z", "")
-        if "T" in cleaned:
-            dt = datetime.datetime.fromisoformat(cleaned)
-            return dt.strftime("%Y-%m-%d %H:%M")
+        cleaned = value.strip()
+        if "T" in cleaned or (" " in cleaned and ":" in cleaned):
+            from app.sql_agent.temporal_contract import format_temporal_display
+            return format_temporal_display(cleaned, is_date_only=False)
         return datetime.date.fromisoformat(cleaned).isoformat()
     except ValueError:
         return value

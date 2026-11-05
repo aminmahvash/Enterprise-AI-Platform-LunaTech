@@ -175,6 +175,8 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 values=tuple(policy_for(snapshot)['open_values']);observed=resolve(spec,{'open'})
                 if set(values)!=set(observed):raise CatalogConfigError('قرارداد باز با metadata همین منبع متفاوت است.')
                 alias=dict(column='StateCode',values=values)
+            elif entity=='opportunity' and 'StateCode' in spec.get('columns', ()):
+                alias=dict(column='StateCode',values=(0,))
             if not alias:raise CatalogConfigError('نگاشت باز تأیید نشده است.')
             col=alias['column'];values=tuple(alias['values'])
         else:
@@ -202,7 +204,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         return customer_read('',SimpleNamespace(sql=previous),match,snapshot,settings,executor,rid,cancel_event)
     bounds=None
     if p['date_period']!='none':
-        if entity!='incident' or p['date_period'] not in ('today','yesterday'):return None,None
+        if entity!='incident' or p['date_period'] not in ('today','yesterday','this_month','this_year'):return None,None
         from app.sql_agent.temporal_contract import temporary_incident_bounds
         bounds=temporary_incident_bounds(p['date_period'])
     count=p['operation']=='count'

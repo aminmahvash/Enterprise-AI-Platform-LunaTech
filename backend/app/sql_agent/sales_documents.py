@@ -8,6 +8,7 @@ from app.sql_agent.formatter import prepared_display
 HEADERS={'quote':('پیش‌فاکتور','quotedetail','QuoteId'),
          'salesorder':('سفارش فروش','salesorderdetail','SalesOrderId'),
          'invoice':('فاکتور','invoicedetail','InvoiceId')}
+ALL_HEADERS={**HEADERS,'contract':('قرارداد','contractdetail','ContractId')}
 
 def reference_id(reference,index,snapshot):
     from app.services.incident_sql import normalize_canonical_guid
@@ -62,8 +63,8 @@ def detail(reference,index,snapshot,settings,executor,rid,cancel_event=None):
     service=service_for(snapshot,settings,executor,rid,cancel_event)
     fields=list(spec['columns']);rows,meta=read(service,entity,fields,'['+spec['id_column']+'] = ?',[identifier],2)
     if len(rows)!=1:raise CatalogConfigError('رکورد جاری دیگر یکتا یا قابل خواندن نیست.')
-    related=[];answer='اطلاعات ثبت‌شدهٔ همان '+HEADERS[entity][0]+' و اقلام مرتبط با شناسهٔ آن.'
-    child,fk=HEADERS[entity][1:];child_spec=snapshot.sources[child]
+    related=[];answer='اطلاعات ثبت‌شدهٔ همان '+ALL_HEADERS[entity][0]+' و اقلام مرتبط با شناسهٔ آن.'
+    child,fk=ALL_HEADERS[entity][1:];child_spec=snapshot.sources[child]
     child_fields=list(child_spec['columns'])
     items,imeta=read(service,child,child_fields,'['+fk+'] = ?',[identifier],20,
         '[LineItemNumber],['+child_spec['id_column']+']' if 'LineItemNumber' in child_fields else None)
@@ -72,8 +73,8 @@ def detail(reference,index,snapshot,settings,executor,rid,cancel_event=None):
         ['TransactionCurrencyId','ISOCurrencyCode','CurrencyName','CurrencyPrecision'])
     if currencies:related.append(dict(title='ارز ثبت‌شده؛ بدون تبدیل',entity='transactioncurrency',columns=list(currencies[0]),rows=currencies))
     money=rows[0].get('TotalAmount');currency=next((r.get('ISOCurrencyCode') or r.get('CurrencyName') for r in currencies if str(r['TransactionCurrencyId'])==str(rows[0].get('TransactionCurrencyId'))),'ارز نامشخص')
-    number=rows[0].get({'quote':'QuoteNumber','salesorder':'OrderNumber','invoice':'InvoiceNumber'}[entity]) or rows[0].get('Name') or 'بدون شماره نمایشی'
-    answer=HEADERS[entity][0]+' '+str(number)+'؛ مبلغ ثبت‌شده '+str(money)+' '+str(currency)+'؛ '+str(len(items))+' قلم در خروجی'+(' محدودشده.' if imeta.get('truncated') else '.')
+    number=rows[0].get({'quote':'QuoteNumber','salesorder':'OrderNumber','invoice':'InvoiceNumber','contract':'ContractNumber'}.get(entity,'Name')) or rows[0].get('Name') or 'بدون شماره نمایشی'
+    answer=ALL_HEADERS[entity][0]+' '+str(number)+'؛ مبلغ ثبت‌شده '+str(money)+' '+str(currency)+'؛ '+str(len(items))+' قلم در خروجی'+(' محدودشده.' if imeta.get('truncated') else '.')
     products=labels(service,'product',[r.get('ProductId') for r in items],['ProductId','Name','ProductNumber'])
     if products:related.append(dict(title='محصولات اقلام همین سند',entity='product',columns=list(products[0]),rows=products))
     answer+='\nمبلغ سند: TotalAmount؛ مالیات TotalTax، تخفیف TotalDiscountAmount و حمل FreightAmount جدا نمایش داده شده‌اند. اقلام به مبلغ هدر دوباره افزوده نشده‌اند.'
@@ -110,7 +111,7 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
         if origin!='opportunity':raise CatalogConfigError('فهرست همه اسناد فقط از فرصت یا سرنخ مرتبط پشتیبانی می‌شود.')
         # Traverse the approved forward sales chain, preserving direct and indirect paths.
         collected={};tables=[];truncated=False
-        for entity in HEADERS:
+        for entity in ('quote','salesorder','invoice'):
             s=snapshot.sources[entity];conditions=['[OpportunityId] = ?'];params=[identifier]
             if not any(r['from']==entity and r['to']=='opportunity' and r['from_column']=='OpportunityId' for r in snapshot.relationships):
                 raise CatalogConfigError('رابطه مستقیم سند به فرصت مجاز نیست.')
@@ -164,7 +165,9 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         fields=[c for c in (spec['id_column'],'Name','FullName','ProductNumber','ISOCurrencyCode','CurrencyName','CreatedOn','StateCode') if c in spec['columns']]
         rows,meta=read(service,entity,fields,limit=min(p['limit'] or 10,20))
         return envelope(service,entity,rows,fields,meta,'فهرست مرجع در سقف خروجی؛ شناسه‌ها در جزئیات فنی نمایش داده می‌شوند.'),None
-    if entity not in HEADERS:return None,None
+    if entity == 'contract':
+        if entity not in snapshot.sources:return limitation(rid,entity,'دسترسی خواندن به موجودیت «قرارداد» (ContractBase) برای کاربر Reader هنوز فعال نشده است.','unsupported'),None
+    elif entity not in HEADERS:return None,None
     spec=snapshot.sources[entity];where=[];params=[]
     if p['name']:
         if p['role'] not in ('customer','owner'):return limitation(rid,entity,'نقش نام باید مشتری یا مالک باشد.'),None
@@ -189,7 +192,7 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     if operation=='count':
         rows,meta=service._execute('SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source+predicate,params,entity,1)
         if len(rows)!=1 or type(rows[0].get('total_count')) is not int:raise CatalogConfigError('نتیجه شمارش معتبر نیست.')
-        data=envelope(service,entity,rows,['total_count'],meta,'تعداد دقیق '+HEADERS[entity][0]+' منطبق: '+str(rows[0]['total_count']),'count')
+        data=envelope(service,entity,rows,['total_count'],meta,'تعداد دقیق '+ALL_HEADERS[entity][0]+' منطبق: '+str(rows[0]['total_count']),'count')
     elif operation=='sum':
         rows,meta=service._execute('SELECT [TransactionCurrencyId],SUM([TotalAmount]) AS [total_amount],COUNT_BIG(['+spec['id_column']+']) AS [document_count] FROM '+source+predicate+' GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]',params,entity,20)
         meta['limit_reached']=len(rows)>=20
@@ -199,9 +202,9 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         summary='؛ '.join(str(r['total_amount'])+' '+str(names.get(str(r.get('TransactionCurrencyId')),'ارز نامشخص'))+' برای '+str(r['document_count'])+' سند' for r in rows) or 'سند منطبق وجود ندارد.'
         data=envelope(service,entity,rows,['TransactionCurrencyId','total_amount','document_count'],meta,summary+'\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.','aggregate',extra)
     elif operation=='list':
-        fields=[c for c in [spec['id_column'],'Name',{'quote':'QuoteNumber','salesorder':'OrderNumber','invoice':'InvoiceNumber'}[entity],'CreatedOn','StateCode','StatusCode','CustomerId','OwnerId','TotalAmount','TransactionCurrencyId'] if c in spec['columns']]
+        fields=[c for c in [spec['id_column'],'Name',{'quote':'QuoteNumber','salesorder':'OrderNumber','invoice':'InvoiceNumber','contract':'ContractNumber'}.get(entity,'Name'),'CreatedOn','StateCode','StatusCode','CustomerId','OwnerId','TotalAmount','TransactionCurrencyId'] if c in spec['columns']]
         rows,meta=read(service,entity,fields,' AND '.join(where),params,limit,'[CreatedOn] DESC,['+spec['id_column']+'] DESC')
-        data=envelope(service,entity,rows,fields,meta,'فهرست '+HEADERS[entity][0]+' منطبق؛ حداکثر '+str(limit)+' رکورد، با ترتیب زمان ایجاد و شناسه.')
+        data=envelope(service,entity,rows,fields,meta,'فهرست '+ALL_HEADERS[entity][0]+' منطبق؛ حداکثر '+str(limit)+' رکورد، با ترتیب زمان ایجاد و شناسه.')
     else:return limitation(rid,entity,'عملیات این سند پشتیبانی نشده است.','unsupported'),None
     if p.get('date_start'):data['answer']+='\nبازه روی زمان خام CreatedOn است: شروع شامل و پایان خارج؛ تبدیل timezone اعمال نشده است.'
     scope=dict(entity=entity,operation=operation,document_request=dict(p),created_at=time.time(),

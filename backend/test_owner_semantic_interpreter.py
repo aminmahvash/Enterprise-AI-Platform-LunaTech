@@ -43,7 +43,8 @@ class Semantic(Replay):
   self.assertIsNone(lo.tzinfo);self.assertIsNone(hi.tzinfo)
   self.assertEqual(temporary_incident_bounds('today',now=now.astimezone(timezone.utc)),(lo,hi))
   self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,3),datetime(2026,11,4)))
-  with self.assertRaises(ValueError):temporary_incident_bounds('month',now=now)
+  m_lo,m_hi=temporary_incident_bounds('month',now=now);self.assertEqual((m_lo,m_hi),(datetime(2026,11,1),datetime(2026,12,1)))
+  with self.assertRaises(ValueError):temporary_incident_bounds('unsupported_period',now=now)
  def test_active_semantic_policy_is_the_incident_open_mapping(self):
   from dataclasses import replace
   from app.sql_agent.conversational_agent import prepare
