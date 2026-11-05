@@ -14,7 +14,10 @@ SYSTEM=('شما دستیار تحلیل و پاسخ‌نویسی CRM هستید.
  'پاسخ معمول را در حداکثر ۲۵۰ واژه و پاسخ detail_requested=true را در حداکثر ۴۵۰ واژه کامل کن؛ '
  'فقط نکات مرتبط را بنویس و از تکرار عنوان و مقدمه بپرهیز. '
  'برای زمان و برآورد تلاش، مسئله همین رکورد را حفظ کن؛ زمان قطعی یا عدد بی‌پشتوانه نده. '
- 'مجهولات اثرگذار و گام ارزیابی را بگو. بدون مشاهده فایل، کد، PDF یا تنظیمات، علت ریشه‌ای قطعی نساز.')
+ 'مجهولات اثرگذار و گام ارزیابی را بگو. بدون مشاهده فایل، کد، PDF یا تنظیمات، علت ریشه‌ای قطعی نساز. '
+ 'نام فیلد، فرم، Region، کد وضعیت یا دکمه تأییدنشده پیشنهاد نکن. فقط permitted_fields و verified_statuses مجازند؛ '
+ 'وجود یک ستون مجوز تغییر آن نیست. هیچ عملیاتی انجام نداده‌ای؛ ثبت شد، تکمیل شد یا به‌روزرسانی شد را به خودت نسبت نده. '
+ 'برای تلاش و مدت حل، اگر شاهد زمان‌سنجی نداریم صریحاً بگو برآورد معتبر موجود نیست.')
 
 
 def clean_text(value):
@@ -49,6 +52,7 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
     if 'CreatedOn' in record:record['CreatedOn']=display_created(record['CreatedOn'],spec)
     for item in notes:item['CreatedOn']=display_created(item['CreatedOn'],snapshot.sources['annotation'])
     payload=dict(question=clean_text(question),record=record,latest_notes=notes,scope='current_authorized_record',
+        permitted_fields=list(spec['columns']),verified_statuses={k:[dict(value=v['value'],label=v['label']) for v in info.get('values',())] for k,info in spec.get('option_values',{}).items() if info.get('status')=='observed_metadata_unambiguous'},
         date_basis=dict(record_created=spec.get('crm_semantics',{}).get('timezone','unconfirmed'),note_created=snapshot.sources['annotation'].get('crm_semantics',{}).get('timezone','unconfirmed'),display='named-zone only after source UTC confirmation'),
         note_state='no_annotation' if note is None else 'text' if note.get('NoteText') else 'empty',
         detail_requested=bool(re.search('دقیق|مفصل|کامل',question)))
@@ -81,4 +85,10 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
         sources=[dict(table=spec['physical_name'],type='current_authorized_record'),dict(table=snapshot.sources['annotation']['physical_name'],type='latest_note')])
     data['meta']={**data['meta'],'source_type':'record_analysis','response_source':'llm_grounded_record',
         'answer_type':'detail','analysis_grounded':True,'notes_found':note is not None,'request_id':rid}
+    from app.sql_agent.trace import owner_sink
+    sink=owner_sink()
+    if sink is not None:
+        data['meta']['source_record_fingerprint']=sink.pseudo(expected,'record_source')
+        witness=json.dumps({k:note.get(k) for k in ('AnnotationId','CreatedOn','NoteText')} if note else None,sort_keys=True,default=str,ensure_ascii=False)
+        data['meta']['source_note_fingerprint']=sink.pseudo(witness,'note_source')
     return data

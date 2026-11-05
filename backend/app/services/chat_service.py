@@ -1874,12 +1874,12 @@ class SessionStore:
             ctx=copy.deepcopy(self._contexts.get(sid) or {})
             state=ctx.get('dialogue_v1') or {};status=meta.get('status','error')
             if plan.interpreted and plan.explicit_topic_change and status in ('done','clarify','unsupported'):
-                for key in ('sql','current_record','row_reference','subject'):state.pop(key,None)
+                for key in ('sql','current_record','row_reference','last_list','subject'):state.pop(key,None)
                 p=plan.interpreted
                 if p['name']:state['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
             if (plan.reason=='number_kind_ambiguous' and plan.target_entity
                     and plan.target_entity!=(state.get('row_reference') or {}).get('entity')):
-                for key in ('sql','current_record','row_reference'):state.pop(key,None)
+                for key in ('sql','current_record','row_reference','last_list'):state.pop(key,None)
             source=meta.get('source_type','system')
             previous_sql=state.get('sql') or {}
             info=getattr(result,'_dialogue_sql',None)
@@ -1901,12 +1901,14 @@ class SessionStore:
                     *fingerprints,*((state.get('record_guard') or {}).get('digests') or [])]))[:512])
             # Only a successful replacement data result replaces references.
             # Public conversation, errors and tool/model changes keep them.
-            if status=='done' and reference is not None:state['row_reference']=reference
+            if status=='done' and reference is not None:
+                state['row_reference']=reference;state['last_list']=reference
             elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
                 state['row_reference']={**state['row_reference'],'turn':expected_version}
+                state['last_list']=state['row_reference']
                 state['current_record']=dict(result_id=meta['result_id'],index=plan.row_index)
             elif status=='done' and meta.get('query_executed') and meta.get('answer_type')=='list':
-                state.pop('row_reference',None);state.pop('current_record',None)
+                state.pop('row_reference',None);state.pop('last_list',None);state.pop('current_record',None)
             if status=='done' and reference is not None:
                 state.pop('current_record',None)
                 # A unique explicit-key read is also a server-selected record.
@@ -3140,6 +3142,14 @@ class ChatService:
         """Return a ChatResult when the question routes to GLOBAL_SQL_ANALYTICS
         and the analytics pipeline produces an answer; otherwise ``None`` to let
         the caller fall back to the existing SQL/RAG hybrid or general chat."""
+        if getattr(self, '_owner_snapshot_loader', None) is not None:
+            return ChatResult(
+                answer='این درخواست خارج از مسیر خواندنیِ تأییدشدهٔ مالک است؛ پرس‌وجویی اجرا نشد.',
+                kind='sql_agent', sources=[], session_id=session_id, provider='system', model='',
+                meta={'status': 'denied', 'code': 'OUTSIDE_LOCAL_OWNER_SCOPE',
+                      'reason': 'outside_local_owner_scope', 'error_category': 'permission_denied',
+                      'source_type': 'sql_agent', 'request_id': request_id,
+                      'query_executed': False})
         from app.services.question_router import get_question_router, QuestionRoute
 
         decision = get_question_router().classify(question, history=history)
@@ -3433,7 +3443,8 @@ class ChatService:
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
         from app.core.text_normalization import normalize_question_spelling
-        corrected=normalize_question_spelling(question)
+        ingress_policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
+        corrected=question if getattr(ingress_policy,'catalog_llm',False) else normalize_question_spelling(question)
         if corrected!=question:question=corrected;owner_turn_plan=None
         from app.sql_agent.trace import event, measured_request
         with measured_request(rid,budget_seconds=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))) as counts:
@@ -3445,7 +3456,14 @@ class ChatService:
                 context_before=state_summary(self._sessions.get_conversation_context(session_id),turn_version)
                 event(rid,'request_started',question_template=text_template(question,sink.snapshot),context_before=context_before)
             plan=None
-            if getattr(principal,'general_chat_enabled',False):
+            policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
+            if getattr(policy,'catalog_llm',False):
+                from app.services.conversation_flow import TurnPlan,public_window
+                context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                plan=TurnPlan(question,'DATA',turn_version,window=public_window(context,self._sessions.get(session_id),session_id),
+                    visible_result_id=getattr(owner_turn_plan,'visible_result_id',None))
+                initial_route='MODEL_PENDING'
+            elif getattr(principal,'general_chat_enabled',False):
                 from app.services.conversation_flow import plan_turn
                 plan=owner_turn_plan or plan_turn(question,_snapshot_context(self._sessions.get_conversation_context(session_id)),
                     self._sessions.get(session_id),session_id,turn_version)
@@ -3457,29 +3475,6 @@ class ChatService:
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
             pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
-            if getattr(policy,'catalog_llm',False) and pending and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد'):
-                snap=getattr(policy,'catalog_snapshot',None)
-                invalid=not _pending_is_live(pending,turn_version) or snap is None or pending.get('catalog_version')!=snap.catalog_version or pending.get('semantic_version',snap.semantic_version)!=snap.semantic_version
-                missing=pending.get('slot')=='role' and not pending.get('name')
-                if invalid or missing:
-                    recovered=_snapshot_context(self._sessions.get_conversation_context(session_id));recovered.pop('semantic_pending',None)
-                    self._sessions.commit_context(session_id,recovered,turn_version)
-                    agent_failure=ChatResult(answer='درخواست معلق منقضی یا ناقص است؛ سؤال اصلی را دوباره مشخص کنید.',kind='clarification',sources=[],session_id=session_id,provider='system',model='context',
-                        meta=dict(status='clarify',reason='pending_expired' if invalid else 'pending_value_missing',query_executed=False,request_id=rid))
-            if agent_failure is None and getattr(policy,'catalog_llm',False) and question.strip(' ؟?') in ('مشتری','مالک','مسئول','نام رکورد') and (not pending or pending.get('slot')=='number_kind'):
-                number=pending.get('slot')=='number_kind'
-                pending_snapshot=getattr(policy,'catalog_snapshot',None)
-                expired=number and (not _pending_is_live(pending,turn_version) or pending_snapshot is None
-                    or pending.get('catalog_version')!=pending_snapshot.catalog_version
-                    or pending.get('semantic_version')!=pending_snapshot.semantic_version)
-                if expired:
-                    recovered=_snapshot_context(self._sessions.get_conversation_context(session_id));recovered.pop('semantic_pending',None)
-                    self._sessions.commit_context(session_id,recovered,turn_version)
-                agent_failure=ChatResult(answer=('مشتری مشخص است؛ منظورتان شماره تلفن، شماره تیکت یا شناسه است؟' if number else
-                    'انتخاب نقش معلقی وجود ندارد؛ اگر مشتری قبلاً انتخاب شده است، سؤال پیگیری را بنویسید یا سؤال اصلی را دوباره مشخص کنید.') if not expired else
-                    'انتخاب شماره منقضی شده است؛ سؤال اصلی و نوع شماره را دوباره مشخص کنید.',
-                    kind='clarification',sources=[],session_id=session_id,provider='system',model='context',
-                    meta=dict(status='clarify',reason='pending_expired' if expired else 'number_kind_ambiguous' if number else 'no_pending_choice',query_executed=False,request_id=rid))
             if agent_failure is None and plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
                 from app.sql_agent.readonly_policy import policy_reason
                 from datetime import datetime,timezone
@@ -3501,8 +3496,7 @@ class ChatService:
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
                         request=prepare(plan.question,snapshot,plan,context)
-                        from app.sql_agent.owner_scope import inactive_source
-                        inactive=inactive_source(plan.question,snapshot) if getattr(policy,'catalog_llm',False) is True else None
+                        inactive=None  # Modern intent is decided by the typed model plan; inactive sources are not SQL authority.
                         if inactive:
                             agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
                                 kind='clarification',sources=[],session_id=session_id,provider='system',model='',
@@ -3522,6 +3516,8 @@ class ChatService:
                             approved=False
                         if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
                     except Exception as exc:
+                        from app.sql_agent.failure_category import exception_category
+                        failure_category=exception_category(exc,'interpretation')
                         code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')
                         if isinstance(exc,ValueError) and str(exc) in ('LANGUAGE_CONTRACT','AGENT_CONTRACT'):code='INTERPRETATION_CONTRACT_INVALID'
                         if not isinstance(code,str) or not re.fullmatch(r'[A-Z_]{1,64}',code):code='AGENT_PLAN_UNAVAILABLE'
@@ -3531,12 +3527,15 @@ class ChatService:
                         event(rid,'interpretation_failed',stage='conversation_agent',code=code,error_type=type(exc).__name__)
                         agent_failure=ChatResult(answer=str(exc) if pending_failure else 'طرح مکالمه دریافت نشد؛ هیچ ابزار داده اجرا نشد. لطفاً دوباره تلاش کنید.',
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                            meta=dict(status='clarify' if pending_failure else 'generation_failed',source_type='conversation_agent',reason=code.lower() if pending_failure else 'agent_plan_unavailable',code=code,
+                            meta=dict(status='clarify' if pending_failure else 'generation_failed',error_category='clarification' if pending_failure else failure_category,source_type='conversation_agent',reason=code.lower() if pending_failure else 'agent_plan_unavailable',code=code,
                                 query_executed=False,request_id=rid))
             result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,
                 max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
                 request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
+            from app.sql_agent.failure_category import result_category
+            category=result_category(result.meta or {})
+            if category:result.meta['error_category']=category
             if coordinated:
                 result.meta.update(conversation_agent=True,interpretation_attempts=1,interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
             # Complete the successful data envelope from verified execution,
@@ -3586,6 +3585,7 @@ class ChatService:
             from app.sql_agent.readonly_policy import policy_reason
             event(rid,'request_finished',answer_template=text_template(result.answer,sink.snapshot),
                 route_initial=initial_route or 'REQUEST',route_final=result.meta.get('route') or (plan.route if plan else 'REQUEST'),
+                error_category=result.meta.get('error_category'),
                 policy='denied' if policy_reason(question) else 'passed',status=result.meta.get('status'),code=result.meta.get('code'),
                 entity=result.meta.get('entity'),
                 source_type=result.meta.get('source_type'),response_source=result.meta.get('response_source'),
@@ -3673,6 +3673,8 @@ class ChatService:
                 last_reference='منظورتان آخرین ردیف همین فهرست است یا جدیدترین تیکت این مشتری؟',
                 missing_record='رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.',missing_pending='درخواست معلق معتبر نیست؛ سؤال اصلی را دوباره بنویسید.')
             reason=dict(role='role_ambiguous',number_kind='number_kind_ambiguous',last_reference='last_reference_ambiguous').get(clarification,'semantic_ambiguity')
+            if clarification=='missing_pending' and context.get('semantic_pending') and not _pending_is_live(context['semantic_pending'],turn_version):
+                reason='pending_expired';context.pop('semantic_pending',None)
             if clarification in ('role','number_kind'):
                 context['semantic_pending']=dict(slot='role' if clarification=='role' else 'number_kind',name=p['name'],question=question,
                     request=p,created_turn=turn_version,catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
@@ -3680,23 +3682,33 @@ class ChatService:
             state=context.setdefault('dialogue_v1',{})
             if p['name'] and p['role']!='none':state['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
             if plan.explicit_topic_change:
-                for key in ('sql','row_reference','current_record'):state.pop(key,None)
+                for key in ('sql','row_reference','last_list','current_record'):state.pop(key,None)
             self._sessions.commit_context(session_id,context,turn_version)
             result=response(messages.get(clarification,'لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.'),'clarify',reason)
             if clarification=='role':result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
             return self._defer_policy_history(result)
-        if p['requested_field'] not in ('default','description') and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
+        sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
+        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
             return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
-        try:data,scope=semantic_read(p,previous,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+        try:
+            data,scope=None,None
+            if sales_contract:
+                from app.sql_agent.sales_documents import answer
+                data,scope=answer(p,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event,plan.row_reference,plan.row_index)
+            if data is None:data,scope=semantic_read(p,previous,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
         except PreparedReadCancelled:return self._cancelled_result(session_id,rid)
         except Exception as exc:
             from app.sql_agent.trace import event
+            from app.sql_agent.failure_category import exception_category
             event(rid,'semantic_tool_failed',stage='semantic_tool',error_type=type(exc).__name__)
-            return response('خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه‌رو شد.','execution_failed','semantic_tool_failed')
+            category=exception_category(exc,'sql')
+            result=response('مجوز خواندن این داده معتبر نیست.' if category=='permission_denied' else 'اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.','execution_failed','semantic_tool_failed')
+            result.meta['error_category']=category
+            return result
         if data is None:return self._defer_policy_history(response('این ترکیب فیلد و فیلتر در ابزارهای مجاز فعلی پشتیبانی نمی‌شود؛ SQL جایگزین اجرا نشد.','unsupported','tool_contract_unavailable'))
         result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True;result._semantic_snapshot=snapshot
         if result.meta.get('status')=='done':
-            context.pop('semantic_pending',None)
+            if p.get('pending_action')!='preserve':context.pop('semantic_pending',None)
             if p['name']:context.setdefault('dialogue_v1',{})['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
             self._sessions.commit_context(session_id,context,turn_version)
             if scope is not None:result._dialogue_sql=scope
@@ -3718,7 +3730,7 @@ class ChatService:
         if refused is not None:
             return refused
         from app.sql_agent.semantic_request import response_count_unverified
-        if response_count_unverified(question):
+        if not getattr(turn_policy,'catalog_llm',False) and response_count_unverified(question):
             return self._defer_policy_history(ChatResult(answer='نقش شخص نام‌برده و معنای «جواب داده» روشن نیست؛ رابطهٔ پاسخ‌دهنده و پاسخ ثبت‌شده با تیکت در کاتالوگ فعال تأیید نشده است. مالکیت یا وضعیت را جای پاسخ‌دادن نمی‌گیرم و تعداد حدسی نمی‌دهم.',
                 kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                 meta=dict(status='unsupported',source_type='structured_request',route='CLARIFY',entity='incident',
@@ -3731,7 +3743,7 @@ class ChatService:
             if dialogue_plan.route in ('LOCAL','CLARIFY'):
                 if dialogue_plan.route=='CLARIFY':
                     context=_snapshot_context(self._sessions.get_conversation_context(session_id))
-                    had_pending=context.pop('semantic_pending',None) is not None
+                    had_pending=(context.pop('semantic_pending',None) is not None) if not (dialogue_plan.interpreted and dialogue_plan.interpreted.get('pending_action')=='preserve') else False
                     if dialogue_plan.reason=='number_kind_ambiguous' and request_snapshot is not None:
                         context['semantic_pending']=dict(slot='number_kind',question=question,created_turn=turn_version,
                             catalog_version=request_snapshot.catalog_version,semantic_version=request_snapshot.semantic_version)
@@ -3768,7 +3780,7 @@ class ChatService:
             if (pending.get('slot')=='owner_name' and question.strip() in pending.get('names',()) and
                     (dialogue_plan is None or _pending_is_live(pending,turn_version))):
                 general_route='DATA'
-            if general_route in ('GENERAL_CHAT','CLARIFY'):
+            if general_route in ('GENERAL_CHAT','CLARIFY') and not (dialogue_plan and dialogue_plan.interpreted and dialogue_plan.interpreted.get('pending_action')=='preserve'):
                 context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                 if context.pop('semantic_pending',None) is not None:
                     self._sessions.commit_context(session_id,context,turn_version)
@@ -3793,7 +3805,11 @@ class ChatService:
                     meta={'status':'unsupported','route':'SQL_AGENT','reason':'sql_authorization_expired','query_executed':False,'request_id':rid}))
         from app.sql_agent.trace import stage_timer
         with stage_timer(rid,'routing'):
-            decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
+            if getattr(turn_policy,'catalog_llm',False) and dialogue_plan and dialogue_plan.route=='ROW_DETAIL':
+                from app.services.question_router import RouteDecision
+                decision=RouteDecision(QuestionRoute.SQL_AGENT,1.0,'validated model record reference')
+            else:
+                decision = get_question_router().classify(question, history=history, allow_data_lookup=False)
         if general_route=='DATA' and decision.route is QuestionRoute.GENERAL:
             from app.services.question_router import RouteDecision
             decision=RouteDecision(QuestionRoute.SQL_AGENT,1.0,'current message requires data contract')
@@ -3826,8 +3842,9 @@ class ChatService:
                 except PreparedReadCancelled:
                     return self._cancelled_result(session_id,rid)
                 except ModelServiceError as exc:
+                    from app.sql_agent.failure_category import exception_category
                     result=ChatResult(answer=str(exc),kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                        meta=dict(status='timeout' if exc.status_code==504 else 'generation_failed',reason='record_analysis_failed',code=exc.code,request_id=rid))
+                        meta=dict(status='timeout' if exc.status_code==504 else 'generation_failed',error_category=exception_category(exc,'provider'),reason='record_analysis_failed',code=exc.code,request_id=rid))
                 except Exception as exc:
                     from app.sql_agent.catalog import SqlAccessDenied
                     reason=('note_access_denied' if isinstance(exc,(SqlAccessDenied,PermissionError)) or getattr(exc,'reason','')=='permission' else
@@ -3836,7 +3853,7 @@ class ChatService:
                         return self._defer_policy_history(ChatResult(answer={'note_access_denied':'دسترسی خواندن یادداشت مجاز نیست.','note_timeout':'مهلت خواندن یادداشت پایان یافت.','note_read_error':'خواندن یادداشت با خطا متوقف شد.'}[reason],kind='clarification',sources=[],session_id=session_id,provider='system',model='',meta=dict(status='timeout' if reason=='note_timeout' else 'execution_failed',reason=reason,query_executed=False,request_id=rid)))
                     result=ChatResult(answer='جزئیات این ردیف خوانده نشد؛ مرجع، مجوز، نسخه منابع یا مهلت را بررسی و فهرست را دوباره درخواست کنید.',
                         kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                        meta=dict(status='execution_failed' if analyze else 'clarify',reason='analysis_data_read_failed' if analyze else 'row_read_unavailable',query_executed=False,request_id=rid))
+                        meta=dict(status='execution_failed',error_category='permission_denied' if reason=='note_access_denied' else 'sql_error',reason='analysis_data_read_failed' if analyze else 'row_read_unavailable',query_executed=False,request_id=rid))
                 result._policy_history_pending=True
                 return result
             semantic_store=getattr(self,'_semantic_catalog_store',None)

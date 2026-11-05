@@ -94,7 +94,10 @@ def protect_folder(path):
 
 def restricted_snapshot():
     from app.sql_agent.catalog import get_active_sources, load_catalog, CatalogConfigError
-    snapshot=get_active_sources();baseline=json.loads(BASELINE.read_text(encoding='utf-8'))
+    from app.sql_agent.owner_runtime import config_path
+    baseline_path=(config_path().parent/'scope-baseline.json'
+                   if os.environ.get('LUNATECH_OWNER_STATE_DIR') else BASELINE)
+    snapshot=get_active_sources();baseline=json.loads(baseline_path.read_text(encoding='utf-8'))
     permitted=baseline['sources']
     if set(snapshot.sources)-set(permitted)-{'activitypointer'}:
         raise CatalogConfigError('OWNER_SCOPE_SOURCE_NOT_PREVIOUSLY_APPROVED')
@@ -107,11 +110,13 @@ def restricted_snapshot():
             raise CatalogConfigError('OWNER_SCOPE_COLUMN_NOT_PREVIOUSLY_APPROVED')
         sources[key]=spec
     if set(sources)!=set(permitted):raise CatalogConfigError('OWNER_APPROVED_SOURCE_MISSING')
-    edge=baseline['relationships'][0]
-    current=next((r for r in load_catalog()['relationships'] if r['name']==edge['name']),None)
-    if current is None or any(current.get(k)!=v for k,v in edge.items() if k!='pilot_enabled'):
-        raise CatalogConfigError('OWNER_RELATIONSHIP_CHANGED')
-    return replace(snapshot,sources=sources,relationships=(dict(edge,pilot_enabled=True),))
+    edges=[]
+    for edge in baseline['relationships']:
+        current=next((r for r in load_catalog()['relationships'] if r['name']==edge['name']),None)
+        if current is None or any(current.get(k)!=v for k,v in edge.items() if k!='pilot_enabled'):
+            raise CatalogConfigError('OWNER_RELATIONSHIP_CHANGED')
+        edges.append(dict(edge,pilot_enabled=True))
+    return replace(snapshot,sources=sources,relationships=tuple(edges))
 
 
 def authorization_fingerprint():

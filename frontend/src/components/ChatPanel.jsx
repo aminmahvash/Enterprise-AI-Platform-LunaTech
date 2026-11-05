@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dateFilterLabel } from '../hooks/useChat.js'
 import { renderSafeText } from '../utils/markdown.jsx'
-import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary, tableColumnLabel, tableCellText } from '../utils/messageState.js'
+import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary, tableColumnLabel, tableCellText, failureCategoryLabel } from '../utils/messageState.js'
 
 // Vision path (existing capability, kept): an attached image forces the
 // non-stream /api/chat engine with image_b64; text-only stays on stream.
@@ -301,7 +301,14 @@ export default function ChatPanel({
                 پاسخ ناتمام است؛ برای ادامهٔ همین پاسخ «ادامه بده» بنویسید. ادامه خودکار اجرا نمی‌شود.
               </div>}
               {showResultTable(m) && <DataTable table={m.table} />}
+              {m.meta?.status === 'done' && m.meta?.query_executed === true && (m.meta?.related_tables || []).map((table, index) => (
+                <div key={`${table.entity}-${index}`}>
+                  <p>{table.title}{table.truncated ? ' — نتیجه محدود شده است' : table.limit_reached ? ' — به سقف رسید؛ کامل‌بودن احراز نشده' : ''}</p>
+                  <DataTable table={table} />
+                </div>
+              ))}
               {resultRowSummary(m) && <div className="usage">{resultRowSummary(m)}</div>}
+              {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
                 <div className="clarification-options" aria-label="انتخاب نقش نام">
                   {m.meta.clarification_options.filter(v => ['مشتری','مالک','نام رکورد'].includes(v)).map(value => (
@@ -355,6 +362,8 @@ export default function ChatPanel({
                               : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
                         : Number(m.meta?.llm_calls) > 0 && !m.meta?.query_executed && badge.type === 'system'
                           ? m.meta?.status === 'generation_failed' ? 'تفسیر درخواست با مدل ناموفق بود'
+                            : m.meta?.status === 'execution_failed' ? 'اجرای SQL ناموفق بود؛ ابهام معنایی نیست'
+                            : m.meta?.status === 'permission_denied' ? 'مجوز خواندن این داده معتبر نیست'
                             : m.meta?.status === 'unsupported' ? 'تفسیر درخواست با مدل؛ درخواست پشتیبانی نمی‌شود'
                               : 'تفسیر درخواست با مدل؛ نیاز به روشن‌سازی'
                         : m.meta?.source_type === 'sql_agent' && m.meta?.query_executed ? `خواندن داده CRM با SQL مدل · ${badge.text}` : badge.text}

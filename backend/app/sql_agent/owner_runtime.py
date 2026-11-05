@@ -140,7 +140,9 @@ def owner_sid():
 
 
 def config_path():
-    folder=Path(os.environ['LOCALAPPDATA'])/'LunaTech'/'sql-agent-owner-pilot'
+    configured=os.environ.get('LUNATECH_OWNER_STATE_DIR')
+    folder=Path(configured) if configured else Path(os.environ['LOCALAPPDATA'])/'LunaTech'/'sql-agent-owner-pilot'
+    if not folder.is_absolute():raise ValueError('CONFIG_MUST_BE_ABSOLUTE')
     if folder.resolve().is_relative_to(ROOT):raise ValueError('CONFIG_MUST_BE_OUTSIDE_GIT')
     return folder/'owner.bin'
 
@@ -240,6 +242,10 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     from app.services.chat_service import ChatService
     from app.sql_agent.owner_session import create_session_app
     config=load_config();settings=get_settings().model_copy(deep=True)
+    if config.get('isolated_port') is not None and config['isolated_port']!=port:
+        raise PermissionError('ISOLATED_OWNER_PORT_MISMATCH')
+    from app.sql_agent.acceptance_budget import activate_runtime
+    activate_runtime(port,ROOT)
     continuous=config.get('schema_version')==3
     expiry=authorization_end(config)
     sql_authorized=datetime.now(timezone.utc)<expiry

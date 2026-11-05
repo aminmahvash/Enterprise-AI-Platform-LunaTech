@@ -42,8 +42,9 @@ class Replay(Followups):
    self.assertEqual(r['meta']['reason'],'number_kind_ambiguous',r['meta']);self.assertEqual(self.calls,[])
    ctx=self.service.session_store.get_conversation_context(sid)
    self.assertFalse(ctx['dialogue_v1'].get('current_record'));self.assertFalse(ctx['dialogue_v1'].get('row_reference'))
+   self.propose(route='CLARIFY',entity='account',mode='number',reference='pending',role='customer')
    self.post.reset_mock();r=self.request('مشتری',stream,sid)
-   self.assertEqual(r['meta']['reason'],'number_kind_ambiguous');self.post.assert_not_called()
+   self.assertEqual(r['meta']['reason'],'number_kind_ambiguous');self.post.assert_called_once();self.assertEqual(self.calls,[])
 
  def test_successful_customer_envelope_satisfies_ui_contract(self):
   for stream in (False,True):
@@ -56,22 +57,22 @@ class Replay(Followups):
    ('تیکت های باز رو لیست کن',{}),('اولی چیه؟',dict(reference='row:1')),('اولی را توضیح بده',dict(reference='row:1')),
    ('برای درست کردنش در داینامیکس باید چیکار کنم؟',dict(reference='current',mode='advice')),
    ('چقدر طول میکشه تا این رو درستش کنم؟',dict(reference='current',mode='advice')),
-   ('شماره های شرکت '+NAME+' رو بده',dict(route='CLARIFY',entity='account',mode='number')),('مشتری',{}),
+   ('شماره های شرکت '+NAME+' رو بده',dict(route='CLARIFY',entity='account',mode='number')),('مشتری',dict(route='CLARIFY',entity='account',mode='number',reference='pending',role='customer')),
    ('شماره یی که برای مدیر '+NAME+' هست را بده',dict(route='CLARIFY',entity='account',mode='number')),
-   ('تیکت های '+NAME+' رو نشون بده',{}),('مشتری',{}),('تیکت های '+NAME,{}),('مشتری',{}),
-   ('چندتا از تیکت هاش بازه؟',dict(reference='scope',operation='count',status='open')),('مشتری',{}),
+   ('تیکت های '+NAME+' رو نشون بده',{}),('مشتری',dict(route='CLARIFY',entity='',clarification='missing_pending')),('تیکت های '+NAME,{}),('مشتری',dict(route='CLARIFY',entity='',clarification='missing_pending')),
+   ('چندتا از تیکت هاش بازه؟',dict(reference='scope',operation='count',status='open')),('مشتری',dict(route='CLARIFY',entity='',clarification='missing_pending')),
    ('اخریش چی بود؟؟',dict(route='CLARIFY',mode='last')),
-   ('PERSON_SENTINEL چند تیکت جواب داده؟',dict(operation='count')))
+   ('PERSON_SENTINEL چند تیکت جواب داده؟',dict(operation='count',clarification='unsupported_metric')))
   for stream in (False,True):
    sid=None
    for index,(q,proposal) in enumerate(chain,1):
     with self.subTest(stream=stream,turn=index):
      self.propose(**proposal);self.calls.clear();r=self.request(q,stream,sid);sid=r['session_id']
      self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
-     if r['meta']['status']=='unsupported':self.assertIn(r['meta']['reason'],('response_relationship_unverified','unsupported_relation'))
+     if r['meta']['status']=='unsupported':self.assertIn(r['meta']['reason'],('response_relationship_unverified','unsupported_relation','unsupported_metric'))
      if index in (5,6):self.assertTrue(r['meta']['analysis_grounded']);self.assertEqual(self.ids(r),[self.id(5)])
      if index in (10,12):self.assertEqual(len(self.ids(r)),4);self.assertEqual(self.calls[0][1],[NAME]);self.assertNotIn('clarification_options',r['meta'])
-     if index in (11,13):self.assertEqual(r['meta']['reason'],'no_pending_choice');self.assertEqual(self.calls,[])
+     if index in (11,13):self.assertEqual(r['meta']['reason'],'semantic_ambiguity');self.assertEqual(self.calls,[])
      if index==14:self.assertEqual(list(r['table']['rows'][0].values()),[2])
      if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
      if r['meta'].get('source_type')=='prepared_sql' and r['meta']['status']=='done':self.assertEqual(r['meta']['intent'],'DATA')
@@ -81,7 +82,8 @@ class Replay(Followups):
    self.propose(route='CLARIFY',entity='account',mode='number');r=self.request('شماره های شرکت '+NAME+' رو بده',stream)
    sid=r['session_id'];ctx=self.service.session_store.get_conversation_context(sid);ctx['semantic_pending']['created_turn']-=20
    self.service.session_store.commit_context(sid,ctx,self.service.session_store.current_version(sid));self.post.reset_mock();self.calls.clear()
-   r=self.request('مشتری',stream,sid);self.assertEqual(r['meta']['reason'],'pending_expired');self.post.assert_not_called();self.assertEqual(self.calls,[])
+   self.propose(route='CLARIFY',entity='',clarification='missing_pending')
+   r=self.request('مشتری',stream,sid);self.assertEqual(r['meta']['reason'],'pending_expired');self.post.assert_called_once();self.assertEqual(self.calls,[])
    self.propose();r=self.request('تیکت های باز رو لیست کن',stream,sid);self.assertEqual(r['meta']['status'],'done',r['meta'])
 
  def test_literal_names_and_unknown_scope_constraints_are_preserved(self):

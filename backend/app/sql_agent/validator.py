@@ -497,6 +497,22 @@ def _validate_and_bound(
         raise SqlValidationError("فقط یک دستور SQL مجاز است.")
 
     tree = statements[0]
+    # Query-valued IN and scalar subqueries do not have a relationship proof in
+    # this bounded tool contract. Derived tables/CTEs and checked EXISTS remain supported.
+    for subquery in tree.find_all(exp.Subquery):
+        if not isinstance(subquery.parent,(exp.From,exp.Join,exp.Exists)):
+            parent=subquery.parent;inner=subquery.this;outer=parent.find_ancestor(exp.Select)
+            inside=(inner.args.get('from_').this if isinstance(inner,exp.Select) and inner.args.get('from_') else None)
+            outside=(outer.args.get('from_').this if isinstance(outer,exp.Select) and outer.args.get('from_') else None)
+            projected=inner.expressions[0] if isinstance(inner,exp.Select) and len(inner.expressions)==1 else None
+            primary_keys={s.get('id_column','').lower() for s in (snapshot if snapshot is not None else _catalog.get_active_sources()).sources.values()
+                          if isinstance(inside,exp.Table) and s['physical_name'].lower()==inside.name.lower()}
+            identity_aggregate=(isinstance(parent,exp.In) and isinstance(parent.this,exp.Column)
+                and isinstance(inside,exp.Table) and isinstance(outside,exp.Table) and inside.name.lower()==outside.name.lower()
+                and not inner.args.get('joins') and isinstance(projected,(exp.Min,exp.Max)) and isinstance(projected.this,exp.Column)
+                and parent.this.name.lower()==projected.this.name.lower() and parent.this.name.lower() in primary_keys)
+            if identity_aggregate:continue
+            raise SqlValidationError('این شکل زیرپرس‌وجو قرارداد رابطه قابل بررسی ندارد.',rule_code='JOIN_FORM_UNSUPPORTED')
     if not isinstance(tree, (exp.Select, exp.With)):
         raise SqlValidationError(
             f"دستور باید SELECT باشد؛ نوع دریافتی: {type(tree).__name__}"

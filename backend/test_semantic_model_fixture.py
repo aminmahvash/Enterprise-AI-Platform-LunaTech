@@ -8,7 +8,8 @@ def proposal_for(doc,snapshot,explicit=None):
     from app.sql_agent.local_role_read import incident_role
     from app.services.question_router import QuestionRouter
     from app.sql_agent.incident_natural import ordinal
-    q=doc.get('current_question','');parsed=parse_request(q,snapshot);state=doc['state'];context=doc['request']['context']
+    from app.core.text_normalization import normalize_question_spelling
+    q=normalize_question_spelling(doc.get('current_question',''));parsed=parse_request(q,snapshot);state=doc['state'];context=doc['request']['context']
     p=dict(route='SQL',entity=parsed.entity or context['entity'] or 'incident',operation=parsed.operation or 'list',status='preserve',priority='preserve',sort='none',reference='none',mode='detail',limit='preserve',relationships=[],
         name='',role='none',topic_action='continue',clarification='none',requested_field='default',date_period='none')
     if parsed.limit:p['limit']='limit:'+str(parsed.limit)
@@ -51,4 +52,5 @@ def proposal_for(doc,snapshot,explicit=None):
     if q.strip(' ؟?') in ('مشتری','مالک','نام رکورد') and state.get('pending',{}).get('slot')=='role':
         p.update(route='SQL',reference='pending',role={'مشتری':'customer','مالک':'owner','نام رکورد':'record'}[q.strip(' ؟?')],clarification='none',name='')
     if state['has_current'] and 'دقیق' in q and not p['name']:p.update(reference='current',mode='advice')
+    p['pending_action']='consume' if p.get('reference')=='pending' else 'preserve' if p.get('route')=='GENERAL_CHAT' else 'clear'
     return p

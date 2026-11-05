@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -25,6 +26,11 @@ from typing import Any, Mapping
 
 _CATALOG_PATH = Path(__file__).resolve().parent.parent / "schema_catalog.json"
 _CONFIG_PATH = _CATALOG_PATH.with_name("sql_sources_config.json")
+
+def installation_path(default):
+    """Server-only isolated installation; request payloads cannot select paths."""
+    folder=os.environ.get('LUNATECH_OWNER_STATE_DIR')
+    return Path(folder)/default.name if folder else default
 logger = logging.getLogger(__name__)
 
 
@@ -158,7 +164,7 @@ def get_active_sources() -> ActiveSourcesSnapshot:
     base = load_catalog()
     missing = False
     try:
-        with _CONFIG_PATH.open(encoding="utf-8") as stream:
+        with installation_path(_CONFIG_PATH).open(encoding="utf-8") as stream:
             config = json.load(stream, object_pairs_hook=_unique_pairs)
     except FileNotFoundError:
         config = None
@@ -221,7 +227,7 @@ def get_active_sources() -> ActiveSourcesSnapshot:
 def load_catalog() -> dict[str, Any]:
     """New requests observe an atomic metadata refresh; existing snapshots stay fixed."""
     try:
-        contents = _CATALOG_PATH.read_text(encoding="utf-8-sig")
+        contents = installation_path(_CATALOG_PATH).read_text(encoding="utf-8-sig")
     except OSError:
         raise CatalogConfigError("کاتالوگ SQL موجود یا خواندنی نیست.") from None
     return _parse_catalog(contents)

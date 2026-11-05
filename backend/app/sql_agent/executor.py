@@ -30,6 +30,7 @@ class ExecutionResult:
     truncated: bool
     error: str
     elapsed_ms: int
+    error_category: str = ''
 
 
 class SqlExecutor:
@@ -60,6 +61,7 @@ class SqlExecutor:
                 timeout=self._settings.sql_agent_timeout,
             )
         except Exception as exc:  # noqa: BLE001 - controlled SQL error, fed to repair prompt
+            from app.sql_agent.failure_category import exception_category
             elapsed_ms = int((time.perf_counter() - started) * 1000)
             return ExecutionResult(
                 ok=False,
@@ -68,6 +70,7 @@ class SqlExecutor:
                 truncated=False,
                 error=_redact(str(exc)),
                 elapsed_ms=elapsed_ms,
+                error_category=exception_category(exc,'sql'),
             )
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         return ExecutionResult(
@@ -464,7 +467,7 @@ class CatalogIncidentSqlService(IncidentSqlService):
         # Once it returns, cancellation wins before result parsing or any next read.
         self._check_cancelled()
         if not result.ok:
-            raise PreparedReadFailure('timeout' if any(code in result.error.upper() for code in ('HYT00','HYT01','TIMEOUT')) else 'permission' if '42501' in result.error else 'execution') from None
+            raise PreparedReadFailure('timeout' if any(code in result.error.upper() for code in ('HYT00','HYT01','TIMEOUT')) else 'permission' if result.error_category=='permission_denied' or '42501' in result.error else 'execution') from None
         return result.rows, {'source_type':'prepared_sql', 'query_executed':True,
                             'table':table, 'row_count':len(result.rows), 'truncated':result.truncated}
 

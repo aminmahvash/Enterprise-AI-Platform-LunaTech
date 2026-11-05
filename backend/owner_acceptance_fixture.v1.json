@@ -1,0 +1,131 @@
+{
+  "accounts": [
+    {
+      "id": "a",
+      "name": "ساتین"
+    },
+    {
+      "id": "b",
+      "name": "duplicate"
+    },
+    {
+      "id": "c",
+      "name": "duplicate"
+    }
+  ],
+  "leads": [
+    {
+      "id": "l1",
+      "opportunity_id": "o1"
+    },
+    {
+      "id": "l2",
+      "opportunity_id": null
+    }
+  ],
+  "opportunities": [
+    {
+      "id": "o1",
+      "lead_id": "l1"
+    },
+    {
+      "id": "o2",
+      "lead_id": "l2"
+    }
+  ],
+  "quotes": [
+    {
+      "id": "q1",
+      "opportunity_id": "o1"
+    },
+    {
+      "id": "q2",
+      "opportunity_id": "o1"
+    }
+  ],
+  "orders": [
+    {
+      "id": "s1",
+      "quote_id": "q1",
+      "opportunity_id": "o1"
+    },
+    {
+      "id": "s2",
+      "quote_id": null,
+      "opportunity_id": "o1"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "i1",
+      "order_id": "s1",
+      "opportunity_id": "o1",
+      "currency": "X",
+      "total": "110.00",
+      "tax": "10.00",
+      "discount": "0.00",
+      "created": "2026-11-01"
+    },
+    {
+      "id": "i2",
+      "order_id": null,
+      "opportunity_id": "o1",
+      "currency": "Y",
+      "total": "25.00",
+      "created": "2026-11-02"
+    },
+    {
+      "id": "i3",
+      "order_id": "s1",
+      "opportunity_id": null,
+      "currency": "X",
+      "total": "50.00",
+      "created": null
+    }
+  ],
+  "items": [
+    {
+      "id": "d1",
+      "invoice_id": "i1"
+    },
+    {
+      "id": "d2",
+      "invoice_id": "i1"
+    },
+    {
+      "id": "d3",
+      "invoice_id": "i3"
+    }
+  ],
+  "notes": [
+    {
+      "id": "n1",
+      "record_id": "t1",
+      "time": "2026-11-01T12:00:00"
+    },
+    {
+      "id": "n2",
+      "record_id": "t1",
+      "time": "2026-11-01T12:00:00"
+    }
+  ],
+  "oracle": {
+    "invoice_count": 3,
+    "totals_by_currency": {
+      "X": "160.00",
+      "Y": "25.00"
+    },
+    "latest_note": "n2",
+    "o1_invoices": [
+      "i1",
+      "i2"
+    ],
+    "s1_invoices": [
+      "i1",
+      "i3"
+    ],
+    "q1_orders": [
+      "s1"
+    ]
+  }
+}

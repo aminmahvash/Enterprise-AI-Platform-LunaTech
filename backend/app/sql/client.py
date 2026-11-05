@@ -278,7 +278,10 @@ class SqlClient:
             return {"columns": cols, "rows": rows, "truncated": truncated}
         except Exception as exc:
             sql_failure(stage, exc)
-            raise RuntimeError("Read-only SQL execution failed.") from None
+            from app.sql_agent.failure_category import exception_category
+            failure=RuntimeError("Read-only SQL execution failed.")
+            failure.error_category=exception_category(exc,'sql')
+            raise failure from None
         finally:
             for resource in (cursor, conn):
                 if resource is not None:
@@ -509,6 +512,11 @@ def verify_execution_connection(conn, settings: Settings) -> None:
             for permission, column in cursor.fetchall():
                 if permission == 'SELECT' and column and column.casefold() in columns:
                     seen.add(column.casefold())
+                elif (permission=='SELECT' and load_catalog().get('owner_decisions',{}).get('sales_read_v1')
+                      and spec['physical_name'] in ('QuoteBase','QuoteDetailBase','SalesOrderBase','SalesOrderDetailBase','InvoiceBase','InvoiceDetailBase','ProductBase','TransactionCurrencyBase')):
+                    # DBA rights may exceed the pinned application projection. SQL admission still enforces that projection.
+                    if not column:seen.update(columns)
+                    continue
                 elif permission != 'VIEW DEFINITION':
                     raise PermissionError('Unexpected source or column permissions.')
             if seen != columns:

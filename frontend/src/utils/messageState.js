@@ -13,6 +13,12 @@ export const STATUS = {
   INCOMPLETE: 'incomplete',
 }
 
+export function failureCategoryLabel(meta) {
+  return ({ provider_error: 'ارتباط با مدل ناموفق بود', invalid_plan: 'طرح مدل معتبر نبود',
+    clarification: 'سؤال نیاز به روشن‌سازی دارد', permission_denied: 'مجوز خواندن معتبر نیست',
+    sql_error: 'اجرای SQL ناموفق بود' })[meta?.error_category] || ''
+}
+
 export function sqlAgentFailed(meta) {
   if (meta?.source_type === 'general_chat') {
     return !(meta.status === 'done' && meta.intent === 'GENERAL' && meta.query_executed === false)
@@ -33,6 +39,8 @@ export function settledStatus(meta, kind) {
 
 export function showResultTable(message) {
   const table = message?.table
+  if (['permission_denied','sql_error','provider_error','invalid_plan'].includes(message?.meta?.error_category)
+      || ['execution_failed','generation_failed','timeout'].includes(message?.meta?.status)) return false
   if (!table || sqlAgentFailed(message.meta)) return false
   // A scalar summary already displays the value; keep the raw alias/table in
   // the response contract without rendering an unexplained duplicate "n".

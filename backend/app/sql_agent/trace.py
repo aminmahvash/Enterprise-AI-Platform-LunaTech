@@ -80,6 +80,8 @@ def stage_timer(request_id, stage):
 
 
 def external_model_attempt(provider, model):
+    from app.sql_agent.acceptance_budget import reserve
+    reserve('provider','provider_transport')
     if _owner_sink is not None:
         check=getattr(_owner_sink,'authorization_check',None)
         if check is not None:
@@ -98,6 +100,8 @@ def before_native_send():
 
 
 def native_send(sql,params):
+    from app.sql_agent.acceptance_budget import reserve
+    reserve('native_sql','native_send')
     counts=_measurement.get();rid=counts['request_id'] if counts else None
     if counts is not None:counts['native_sql_attempts']=counts.get('native_sql_attempts',0)+1
     values=list(params[0]) if len(params)==1 and isinstance(params[0],(list,tuple)) else list(params)

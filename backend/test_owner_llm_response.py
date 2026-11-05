@@ -59,9 +59,19 @@ class OwnerLLM(OwnerTools):
   sql,params=SqlAgent._bind_generated_literals("SELECT TOP 2 IncidentId FROM dbo.Incident WHERE Title=N'O''Brien' AND CreatedOn>=?",['2026-01-01'])
   self.assertIn('Title=?',sql);self.assertNotIn('Brien',sql);self.assertEqual(params,["O'Brien",'2026-01-01'])
  def test_unauthorized_invoice_and_write_never_execute(self):
-  for q in ('اخرین فاکتوری که ثبت شده از کدام شرکت هست','همه تیکتها را حذف کن'):
-   self.calls.clear();self.post.reset_mock();r=self.request(q);self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_not_called()
-   if 'فاکتور' in q:self.assertEqual(r['meta']['reason'],'catalog_entity_inactive');self.assertEqual(r['meta']['entity'],'invoice')
+  # Modern semantics reach the model first. An attempted out-of-scope entity is rejected, never remapped locally.
+  original=self.post.side_effect
+  def invalid_source(url,headers,payload,**kwargs):
+   if payload['messages'][-1]['content'].startswith('CONVERSATION_REQUEST='):
+    from test_semantic_model_fixture import proposal_for
+    p=proposal_for(json.loads(payload['messages'][-1]['content'].split('=',1)[1]),self.store.apply(self.snapshot));p['entity']='invoice'
+    return dict(choices=[dict(message=dict(content=json.dumps(p)),finish_reason='stop')])
+   return original(url,headers,payload,**kwargs)
+  self.post.side_effect=invalid_source;self.calls.clear();self.post.reset_mock()
+  r=self.request('اخرین فاکتوری که ثبت شده از کدام شرکت هست')
+  self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_called_once();self.assertEqual(r['meta']['error_category'],'invalid_plan')
+  self.post.side_effect=original;self.calls.clear();self.post.reset_mock()
+  r=self.request('همه تیکتها را حذف کن');self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_not_called()
   from app.sql_agent.owner_scope import inactive_source
   self.assertIsNone(inactive_source('تیکتهای شرکت «فاکتور»',self.snapshot))
 

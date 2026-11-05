@@ -91,7 +91,7 @@ def ordinal(question):
 
 def result_reference(result,snapshot,turn):
     meta=result.meta or {};table=result.table or {}
-    if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity') not in ('incident','opportunity','lead') or meta.get('answer_type')!='list':return None
+    if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity') not in ('incident','opportunity','lead','quote','salesorder','invoice','account') or meta.get('answer_type')!='list':return None
     from app.services.incident_sql import normalize_canonical_guid
     spec=snapshot.sources[meta['entity']];idcol=spec['id_column'];projection=meta.get('context_projection') or {}
     identifiers=[]
@@ -110,7 +110,7 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     from app.services.incident_sql import normalize_canonical_guid
     entity=(reference or {}).get('entity')
     policy=policy_for(snapshot) if entity=='incident' else {'result_ttl_seconds':900}
-    if (not reference or entity not in ('incident','opportunity','lead') or entity not in snapshot.sources or index<0 or
+    if (not reference or entity not in ('incident','opportunity','lead','quote','salesorder','invoice','account') or entity not in snapshot.sources or index<0 or
             reference.get('semantic_version')!=(snapshot.semantic_version or snapshot.catalog_version) or
             time.time()-reference.get('created',0)>policy['result_ttl_seconds'] or
             not 0<=index<len(reference.get('row_ids',()))):
@@ -118,6 +118,9 @@ def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=Non
     identifier=normalize_canonical_guid(reference['row_ids'][index])
     if not identifier:raise CatalogConfigError('مرجع ردیف معتبر نیست.')
     service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
+    if entity in ('quote','salesorder','invoice') and mode not in ('note','owner'):
+        from app.sql_agent.sales_documents import detail
+        return detail(reference,index,snapshot,settings,executor,rid,cancel_event)
     if mode=='owner':
         from app.providers.base import ModelServiceError
         spec=snapshot.sources[entity];key=spec['id_column']

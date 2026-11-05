@@ -71,6 +71,7 @@ class TurnPlan:
     explicit_topic_change:bool=False
     row_index:int|None=None
     row_reference:object=None
+    visible_result_id:object=None
     row_mode:str='detail'
     target_entity:str=''
     interpreted:dict|None=None

@@ -86,7 +86,7 @@ class TraceSink:
         record=dict(utc=datetime.now(timezone.utc).isoformat(),trace_id=self.pseudo(rid or 'lifecycle'),
             build_id=self.build_id,event=event if re.fullmatch('[a-z_]{1,60}',event) else 'diagnostic',
             runtime_id=self.runtime_id,pid=os.getpid(),**self.requests.get(rid,{}))
-        tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation',
+        tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
             if key=='contract_field':
@@ -168,5 +168,12 @@ def loaded_identity(root):
         hashes[str(path.relative_to(root))]=hashlib.sha256(path.read_bytes()).hexdigest()
     for path in (Path(root)/'backend/run_owner_pilot.py',Path(root)/'backend/app/schema_catalog.json',Path(root)/'backend/app/sql_sources_config.json'):
         if path.is_file():hashes[str(path.relative_to(root))]=hashlib.sha256(path.read_bytes()).hexdigest()
-    build_id=hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()[:16]
-    return dict(build_id=build_id,loaded_code_verified=True,backend_sources=hashes)
+    policy_sources={}
+    if os.environ.get('LUNATECH_OWNER_STATE_DIR'):
+        from app.sql_agent.owner_runtime import config_path
+        for name in ('schema_catalog.json','scope-baseline.json','semantic-catalog/semantic-catalog.json'):
+            path=config_path().parent/name
+            policy_sources[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
+    identity=dict(backend_sources=hashes,policy_sources=policy_sources) if policy_sources else hashes
+    build_id=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:16]
+    return dict(build_id=build_id,loaded_code_verified=True,backend_sources=hashes,policy_sources=policy_sources)

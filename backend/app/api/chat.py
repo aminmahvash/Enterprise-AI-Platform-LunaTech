@@ -147,6 +147,11 @@ def _model_policy_target(payload,principal,container):
     """
     plan=None
     if getattr(principal,'general_chat_enabled',False) and getattr(principal,'auth_source','')=='local_owner_session':
+        policy=container.chat_service._sql_agent()._profile_factory
+        if getattr(policy,'catalog_llm',False):
+            from app.services.conversation_flow import TurnPlan
+            plan=TurnPlan(payload.question,'DATA',0,visible_result_id=payload.visible_result_id)
+            return payload.provider_mode,payload.model,False,plan
         from app.services.conversation_flow import plan_turn
         store=container.chat_service.session_store
         plan=(store.preview_owner_turn(payload.question,payload.session_id)

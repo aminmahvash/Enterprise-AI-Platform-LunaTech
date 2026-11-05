@@ -64,7 +64,7 @@ class Followups(OwnerLLM):
     self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['table']['rows'],[dict(total_count=4)]);self.assertEqual(self.calls[-1][1],[self.id(901),1])
    context=self.service.session_store.get_conversation_context(sid);context['semantic_pending']=dict(question='مالک تیکت اولی کیست؟',name='',entity='incident',slot='role',catalog_version=self.snapshot.catalog_version,semantic_version=self.store.apply(self.snapshot).semantic_version,created_turn=self.service.session_store.current_version(sid))
    self.service.session_store.commit_context(sid,context,self.service.session_store.current_version(sid));self.calls.clear();self.post.reset_mock()
-   value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_value_missing');self.assertEqual(self.calls,[]);self.post.assert_not_called()
+   value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_value_missing');self.assertEqual(self.calls,[]);self.post.assert_called_once()
  def test_lead_owner_is_understood_but_not_invented(self):
   for stream in (False,True):
    for q in ('اخرین سرنخ از کیست؟','نام شرکت و مالک آخرین سرنخ چیست؟','اخرین سرنخ از کیه؟'):
@@ -144,7 +144,8 @@ class Followups(OwnerLLM):
    # Expired pending is distinct from an invalid payload or a provider error.
    context=self.service.session_store.get_conversation_context(sid);context['semantic_pending']=dict(question='تعداد تیکتهای '+NAME,name=NAME,entity='incident',slot='role',catalog_version=self.snapshot.catalog_version,semantic_version=self.store.apply(self.snapshot).semantic_version,created_turn=self.service.session_store.current_version(sid)-10)
    self.service.session_store.commit_context(sid,context,self.service.session_store.current_version(sid));self.calls.clear();self.post.reset_mock()
-   value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_expired');self.assertEqual(self.calls,[]);self.post.assert_not_called()
+   self.propose(route='CLARIFY',reference='none',mode='detail');self.proposal['clarification']='missing_pending'
+   value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_expired');self.assertEqual(self.calls,[]);self.post.assert_called_once()
 
  def test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer(self):
   ticket='CAS-00005-ZZZZZZ'

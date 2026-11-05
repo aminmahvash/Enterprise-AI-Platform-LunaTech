@@ -189,7 +189,8 @@ class ValidatorContract(unittest.TestCase):
             self.validate('SELECT Name FROM dbo.Account',legacy)
 
     def test_pilot_blocks_unconfirmed_relationships_and_columns(self):
-        self.assertFalse(self.pilot_snapshot.relationships)
+        # Stored metadata may contain approved Lead/note edges; these tested account/contact/activity edges remain unapproved.
+        self.assertFalse(any(r['name'] in ('incident_customer_account','incident_customer_contact','incident_owner_systemuser','contact_parent_account','annotation_object_incident','activitypointer_regarding_incident','opportunity_customer_account') for r in self.pilot_snapshot.relationships))
         for sql in [
             'SELECT CloseBy FROM OpportunityBase',
             'SELECT o.OwnerIdName FROM OpportunityBase o',

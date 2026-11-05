@@ -275,7 +275,8 @@ class OpenAIProvider(ModelProvider):
 
         # Retry only for the specific reasoning-budget exhaustion condition.
         is_reasoning = self._is_reasoning_model()
-        if not json_mode and is_reasoning and self._is_reasoning_length_without_text(data, content):
+        from app.sql_agent.trace import owner_sink
+        if not json_mode and is_reasoning and owner_sink() is None and self._is_reasoning_length_without_text(data, content):
             retry_limit = max(limit + 1, self._settings.reasoning_retry_completion_tokens)
             logger.warning(
                 "Reasoning budget exhausted without visible text; retrying once. "
