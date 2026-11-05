@@ -52,9 +52,9 @@ class OwnerProviderFactory:
             # Local profiles carry only an installed model; URL is server-owned.
             return self.settings.ollama_base_url.rstrip('/') in self.settings.pilot_allowed_ollama_url_set
         url=urlsplit(self.profile.get('base_url',''))
-        return bool(url.scheme=='https' and not url.username and not url.password and
-            (url.hostname=='api.groq.com' or self.catalog_llm and self.profile.get('provider')=='gemini'
-             and url.hostname=='generativelanguage.googleapis.com'))
+        is_groq = (url.hostname=='api.groq.com')
+        is_gemini = (self.profile.get('provider')=='gemini' and (url.hostname in ('generativelanguage.googleapis.com','') or not self.profile.get('base_url')))
+        return bool(url.scheme in ('https', '') and not url.username and not url.password and (is_groq or is_gemini))
 
     def metrics(self):
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
@@ -154,7 +154,22 @@ class OwnerProviderFactory:
                 raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','فیلتر خلاصه گفتگو از metadata مجاز نیست.',403)
         delegate=self.factory.create_from_profile(dict(self.profile));policy=self
         class Conversation:
+            name=getattr(delegate,'name',policy.profile['provider'])
+            model=policy.profile['model']
+            fallback_model=policy.profile.get('fallback_model')
+            def with_model(self, new_model):
+                new_profile = dict(policy.profile, model=new_model)
+                if any(p['model']==new_model for p in policy.profiles):
+                    return policy.for_profile(new_profile).create_conversation_agent(request, request_snapshot=request_snapshot)
+                if hasattr(delegate, '_with_model'):
+                    c = Conversation()
+                    c.delegate = delegate._with_model(new_model)
+                    c.model = new_model
+                    c.name = getattr(c.delegate, 'name', new_profile['provider'])
+                    return c
+                return self
             def generate(self,prompt,**kwargs):
+                active_delegate = getattr(self, 'delegate', delegate)
                 if (prompt!='CONVERSATION_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
                         or kwargs.get('json_schema')!=response_schema(request)
                         or set(kwargs)-{'system','json_mode','json_schema','max_tokens','timeout_seconds'}):
@@ -167,7 +182,7 @@ class OwnerProviderFactory:
                     outbound=request.document();outbound['current_question']=clean_text(request.current_question)
                     outbound['response_contract']=response_schema(request)['schema']
                     prompt='CONVERSATION_REQUEST='+json.dumps(outbound,ensure_ascii=False)
-                return delegate.generate(prompt,**kwargs)
+                return active_delegate.generate(prompt,**kwargs)
         return Conversation()
 
     def create_general(self,current_message,*,public_window=None):

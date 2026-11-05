@@ -165,8 +165,11 @@ def existing_profile(settings):
         if 'isolated_profile' in config:
             profile=config['isolated_profile']
             from urllib.parse import urlsplit
-            if (config.get('isolated_port')!=18004 or profile.get('model')!='openai/gpt-oss-120b'
-                    or profile.get('provider')!='custom' or urlsplit(profile.get('base_url','')).hostname!='api.groq.com'
+            url=urlsplit(profile.get('base_url',''))
+            valid_custom=(profile.get('provider')=='custom' and profile.get('model')=='openai/gpt-oss-120b' and url.hostname=='api.groq.com')
+            valid_gemini=(profile.get('provider')=='gemini' and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.5-flash')
+                          and (url.hostname in ('generativelanguage.googleapis.com','') or not profile.get('base_url')))
+            if (config.get('isolated_port')!=18004 or (not valid_custom and not valid_gemini)
                     or not profile.get('api_key')):
                 raise ValueError('EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED')
             return config['profile_owner'],dict(profile)
@@ -181,12 +184,12 @@ def existing_profile(settings):
             from urllib.parse import urlsplit
             if (profile.get('id')==state.get('active_profile_id') and profile.get('enabled',True)
                     and state.get('consent_given') and (urlsplit(profile.get('base_url','')).hostname=='api.groq.com'
-                        or profile.get('provider')=='gemini' and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash')
-                        and urlsplit(profile.get('base_url','')).hostname=='generativelanguage.googleapis.com')):
+                        or profile.get('provider')=='gemini' and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.5-flash')
+                        and (urlsplit(profile.get('base_url','')).hostname in ('generativelanguage.googleapis.com','') or not profile.get('base_url')))):
                 matches.append((pair,profile))
     if len(matches)!=1:raise ValueError('EXISTING_GROQ_PROFILE_NOT_UNIQUE')
     pair,profile=matches[0]
-    models=('gemini-3.5-flash-lite','gemini-3.8-flash') if profile.get('provider')=='gemini' else ('openai/gpt-oss-120b',)
+    models=('gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.5-flash') if profile.get('provider')=='gemini' else ('openai/gpt-oss-120b',)
     if profile.get('model') not in models:raise ValueError('EXISTING_MODEL_CHANGED')
     if not profile.get('api_key'):raise ValueError('EXISTING_PROVIDER_CREDENTIAL_MISSING')
     return pair,profile
