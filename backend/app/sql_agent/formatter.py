@@ -140,6 +140,17 @@ _FIELD_LABELS: dict[str, str] = {
     "subject": "عنوان",
     "prioritycode": "کد اولویت",
     "isdisabled": "غیرفعال بودن حساب",
+    "invoicenumber": "شماره فاکتور",
+    "totalamount": "مبلغ کل",
+    "customername": "نام مشتری",
+    "currencyname": "ارز",
+    "ordernumber": "شماره سفارش",
+    "quotenumber": "شماره پیش‌فاکتور",
+    "isocurrencycode": "کد ارز",
+    "priceperunit": "قیمت واحد",
+    "quantity": "تعداد",
+    "extendedamount": "مبلغ ردیف",
+    "ticket_count": "تعداد تیکت",
 }
 
 

@@ -12,13 +12,11 @@ import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel,
 const NEAR_BOTTOM_PX = 100
 
 const STARTERS = [
-  // Exact string of the backend capability path (ask/stream parity verified
-  // server-side: provider "system" / model "catalog", no LLM/SQL).
-  'چه کارهایی میتونی بکنی؟',
-  'در ۳۰ روز اخیر چند تیکت ثبت شده است؟',
   'آخرین تیکت‌های ثبت‌شده را نشان بده',
+  'این ماه چند تیکت ثبت شده؟',
+  'بیشترین مبلغ فاکتور امسال برای کدام مشتری بوده؟',
+  'سفارش‌های امسال چندتاست؟',
   'تعداد فرصت‌های باز چقدر است؟',
-  'تعداد سرنخ‌های جدید چقدر است؟',
 ]
 
 function copyText(text, onDone) {
@@ -346,8 +344,6 @@ export default function ChatPanel({
               )}
               {m.role === 'assistant' && !isLive && (
                 <div className="answer-meta">
-                  <span className="usage" data-testid="trace-id">کد پیگیری: <span dir="ltr">{m.meta?.trace_id || m.requestId?.slice(0, 12) || '—'}</span></span>
-                  <span className="usage" data-testid="response-runtime">نسخه: <span dir="ltr">{m.meta?.runtime_build_id || 'احرازنشده'}</span> · پورت: {m.meta?.service_port || 'احرازنشده'}</span>
                   {badge && badge.type !== 'unknown' && (
                     <span
                       className={`answer-model answer-model-${badge.type}`}
@@ -369,11 +365,6 @@ export default function ChatPanel({
                         : m.meta?.source_type === 'sql_agent' && m.meta?.query_executed ? `خواندن داده CRM با SQL مدل · ${badge.text}` : badge.text}
                     </span>
                   )}
-                  {requested && badge.type === 'model' && requested !== badge.text && (
-                    <span className="answer-requested" title="Provider/Model درخواستی این پیام (مقدار واقعی همان نشان مجاور است)">
-                      {m.meta?.source_type === 'general_chat' ? 'انتخاب بخش SQL: ' : 'درخواستی: '}{requested}
-                    </span>
-                  )}
                   {m.filterSnapshot && m.filterSnapshot.key !== 'all' && filtApp.state === 'applied' && (
                     <span className="answer-filter" title="snapshot فیلتر زمان ارسال این پیام (مستقل از تنظیم فعلی پنل)">
                       🗓 {m.filterSnapshot.label}
@@ -384,14 +375,32 @@ export default function ChatPanel({
                       {filtApp.text}
                     </span>
                   )}
-                  {reason && (
-                    <details
-                      className={`answer-reason ${reason.known ? '' : 'unknown'}`}
-                    >
-                      <summary>جزئیات فنی پاسخ</summary>
-                      {reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code>
-                    </details>
-                  )}
+                  <details
+                    className={`answer-reason ${reason ? (reason.known ? '' : 'unknown') : 'answer-tech-details'}`}
+                  >
+                    <summary>جزئیات فنی پاسخ</summary>
+                    <div className="tech-details-body">
+                      {reason && (
+                        <div>{reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code></div>
+                      )}
+                      <div><span className="usage" data-testid="trace-id">کد پیگیری: <span dir="ltr">{m.meta?.trace_id || m.requestId?.slice(0, 12) || '—'}</span></span></div>
+                      <div><span className="usage" data-testid="response-runtime">نسخه: <span dir="ltr">{m.meta?.runtime_build_id || 'احرازنشده'}</span> · پورت: {m.meta?.service_port || 'احرازنشده'}</span></div>
+                      {requested && badge.type === 'model' && requested !== badge.text && (
+                        <div>
+                          <span className="answer-requested" title="Provider/Model درخواستی این پیام (مقدار واقعی همان نشان مجاور است)">
+                            {m.meta?.source_type === 'general_chat' ? 'نقش مدل — انتخاب بخش SQL: ' : 'درخواستی: '}{requested}
+                          </span>
+                        </div>
+                      )}
+                      {m.usage && (
+                        <div className="usage">
+                          In: {m.usage.input_tokens ?? '-'} | Out: {m.usage.output_tokens ?? '-'} | Total: {m.usage.total_tokens ?? '-'}
+                          {m.usage.reasoning_tokens != null ? ` | Reasoning: ${m.usage.reasoning_tokens}` : ''}
+                          {m.cost ? ` | ${m.cost}` : ''}
+                        </div>
+                      )}
+                    </div>
+                  </details>
                 </div>
               )}
               {m.usage && (
@@ -540,8 +549,14 @@ function TypingIndicator({ isLocal = false }) {
 }
 
 function DataTable({ table }) {
-  const columns = table?.columns || []
+  const allColumns = table?.columns || []
   const rows = table?.rows || []
+  const isInternal = (c) => {
+    const l = c.toLowerCase()
+    if (l === 'ticketnumber' || l === 'invoicenumber' || l === 'ordernumber' || l === 'quotenumber') return false
+    return l.endsWith('id') || l === 'objecttypecode' || l === 'customeridtype'
+  }
+  const columns = allColumns.length > 1 && allColumns.some(c => !isInternal(c)) ? allColumns.filter(c => !isInternal(c)) : allColumns
   if (!columns.length) return null
   return (
     <div className="data-table-wrap" tabIndex={0} aria-label="جدول نتایج">

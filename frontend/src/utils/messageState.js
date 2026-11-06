@@ -322,7 +322,21 @@ export function reasonLabel(reason) {
 export function tableColumnLabel(table, column) {
   const labels = table?.column_labels
   const label = labels && Object.prototype.hasOwnProperty.call(labels, column) ? labels[column] : null
-  return typeof label === 'string' && label ? label : column
+  if (typeof label === 'string' && label) return label
+  const fallback = {
+    'InvoiceNumber': 'شماره فاکتور',
+    'TotalAmount': 'مبلغ کل',
+    'CustomerName': 'نام مشتری',
+    'CurrencyName': 'ارز',
+    'OrderNumber': 'شماره سفارش',
+    'QuoteNumber': 'شماره پیش‌فاکتور',
+    'TicketNumber': 'شماره تیکت',
+    'Title': 'عنوان',
+    'CreatedOn': 'تاریخ ثبت',
+    'CustomerIdType': 'نوع مشتری',
+    'ticket_count': 'تعداد تیکت'
+  }
+  return fallback[column] || column
 }
 
 export function tableCellText(table, column, value) {
@@ -331,5 +345,23 @@ export function tableCellText(table, column, value) {
     const label = labels[String(value)]
     if (typeof label === 'string' && label) return label
   }
-  return value === null ? 'NULL' : String(value ?? '')
+  if (value === null) return 'NULL'
+  const colLower = String(column || '').toLowerCase()
+  if (colLower === 'customeridtype') {
+    if (String(value) === '1') return 'مشتری حقوقی'
+    if (String(value) === '2') return 'مشتری حقیقی'
+  }
+  if (typeof value === 'number' || (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value) && (colLower.includes('amount') || colLower.includes('price') || colLower.includes('discount') || colLower.includes('total') || colLower.includes('count')))) {
+    const num = Number(value)
+    if (!isNaN(num)) {
+      if (Number.isInteger(num)) {
+        return num.toLocaleString('en-US')
+      }
+      const fixed = num.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+      const parts = fixed.split('.')
+      const intPart = Number(parts[0]).toLocaleString('en-US')
+      return parts[1] ? intPart + '.' + parts[1] : intPart
+    }
+  }
+  return String(value ?? '')
 }
