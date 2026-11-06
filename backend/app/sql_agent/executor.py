@@ -383,9 +383,10 @@ class CatalogIncidentSqlService(IncidentSqlService):
                 if not any(m[0]==cid for m in matches):
                     matches.append((cid,int(poly['to_type_value']),row['name']))
         if not matches and len(norm_name) >= 3:
+            escaped_name = norm_name.replace('[', '[[]').replace('%', '[%]').replace('_', '[_]')
             for edge,target,label,poly in resolved_edges:
                 _, qualified, _ = self._mapping(edge['to'])
-                like_pat = f"%{norm_name}%"
+                like_pat = f"%{escaped_name}%"
                 rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
                     f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} LIKE ? ORDER BY {self._qi(target["id_column"])}',
                     [like_pat], edge['to'], 6)

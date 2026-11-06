@@ -39,10 +39,18 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
         codes = resolve(snapshot.sources['incident'], intents)
         resolved, details = service._resolve_customer_reference(name, account_only=True, require_created=True)
         if resolved is None:
-            return dict(answer='مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.',
+            cands = details.get('candidates', [])
+            has_more = details.get('has_more', False)
+            if cands:
+                c_names = [c['name'] for c in cands]
+                msg = 'چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ' + '، '.join(c_names)
+                if has_more: msg += ' (و گزینه‌های دیگر؛ لطفاً نام دقیق‌تر را مشخص کنید).'
+            else:
+                msg = 'مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.'
+            return dict(answer=msg,
                 kind='clarification', sources=[], provider='system', model='',
                 meta=dict(status='clarify', reason=details.get('resolution', 'customer_unresolved'),
-                          query_executed=False, entity='incident')), None
+                          query_executed=False, entity='incident', candidates=cands)), None
         cid, ctype, name = resolved
         bound = dict(id=cid, type=ctype, name=name)
         operation = 'count' if match['method'].startswith('count') else 'list'
@@ -205,11 +213,23 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             if data is not None:data['meta']['entity']='incident'
             return data,None
         from types import SimpleNamespace
-        match=None if p['reference']=='scope' else dict(method=('count' if p['operation']=='count' else 'list')+'_customer_incidents',name=p['name'],limit=p['limit'] or 10,open_only=p['status']=='open')
-        if p['date_period']!='none' or p['priority']!='preserve' or p['status'] not in ('preserve','open'):return None,None
-        previous={**previous,'typed_followup':dict(operation=p['operation'],status=p['status'],sort=p['sort'])} if p['reference']=='scope' else {}
-        if p['reference']=='scope' and p['limit'] is not None:previous['limit']=p['limit']
-        return customer_read('',SimpleNamespace(sql=previous),match,snapshot,settings,executor,rid,cancel_event)
+        period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
+        bounds_val = previous.get('bounds') or previous.get('effective_bounds')
+        if not bounds_val and period_val and period_val != 'none':
+            from app.sql_agent.temporal_contract import temporary_incident_bounds
+            bounds_val = temporary_incident_bounds(period_val)
+        match = None if p['reference'] == 'scope' else dict(
+            method=('count' if p['operation'] == 'count' else 'list') + '_customer_incidents',
+            name=p['name'], limit=p['limit'] or 10, open_only=p['status'] == 'open',
+            date_period=period_val, bounds=bounds_val
+        )
+        if p['priority'] != 'preserve' or p['status'] not in ('preserve', 'open'): return None, None
+        previous = {**previous, 'typed_followup': dict(operation=p['operation'], status=p['status'], sort=p['sort'])} if p['reference'] == 'scope' else {}
+        if p['reference'] == 'scope' and p['limit'] is not None: previous['limit'] = p['limit']
+        if bounds_val:
+            previous['bounds'] = bounds_val
+            previous['date_period'] = period_val
+        return customer_read('', SimpleNamespace(sql=previous), match, snapshot, settings, executor, rid, cancel_event)
     bounds=None
     if p['date_period']!='none':
         if entity!='incident' or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None
@@ -224,6 +244,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         limit=req.limit,sort_by=p['sort'],created_at=time.time(),catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
     if bounds:
         scope['date_period']=p['date_period']
+        scope['bounds']=bounds
         data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='utc_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=True,source_utc_verified=False)
         data['answer']+='\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده به UTC روی فیلد CreatedOn است: شروع شامل و پایان خارج.'
     return data,scope
