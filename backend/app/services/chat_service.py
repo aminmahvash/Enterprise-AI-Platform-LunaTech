@@ -3696,7 +3696,7 @@ class ChatService:
             if clarification=='role':result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
             return self._defer_policy_history(result)
         sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
-        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
+        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls','responses')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
             return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
         try:
             data,scope=None,None
@@ -3718,7 +3718,7 @@ class ChatService:
         if result.meta.get('status')=='done':
             if p.get('pending_action')!='preserve':context.pop('semantic_pending',None)
             if p['name']:context.setdefault('dialogue_v1',{})['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
-            if result.meta.get('zero_result') or (result.table and not result.table.get('rows')) or not result.table:
+            if (result.meta.get('zero_result') and p.get('requested_field') not in ('notes', 'emails', 'calls', 'responses')) or (result.table and not result.table.get('rows')):
                 context.pop('current_record', None)
                 context.pop('row_reference', None)
             self._sessions.commit_context(session_id,context,turn_version)

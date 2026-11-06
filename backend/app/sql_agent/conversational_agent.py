@@ -50,7 +50,7 @@ SYSTEM += (" For the customer(s) with the greatest ticket count use entity=incid
  "The same exact required schema is also present in response_contract; return every declared property, with no extra key. "
  "An explanation of a selected record uses mode=summary; a request for technical resolution uses mode=advice. "
  "A valid SQL request without a reference uses reference=none, never an invented row or relationship. "
- "Notes or emails of a selected record use requested_field=notes or emails, entity=the selected record entity, reference=current or row:N. "
+ "Notes or emails of a selected record use requested_field=notes or emails. Ticket response inquiries use requested_field=responses, entity=incident, reference=current or row:N. "
  "Opportunity line items use entity=opportunityproduct, requested_field=related, reference=current or row:N of the opportunity. "
  "Activities are only supported when bound to a selected record, never as a global activity feed.")
 
@@ -180,7 +180,7 @@ def _semantic_schema(doc):
         pending_action=['preserve','consume','clear'])
     if state.get('sales_contract'):
         enums['operation']+=['sum','customer_ticket_rank','max_company_invoice']
-        enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls']
+        enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls','responses']
     props={k:dict(type='string',enum=v) for k,v in enums.items()};props['name']=dict(type='string',maxLength=200)
     if state.get('sales_contract'):
         for key in ('date_start','date_end'):props[key]=dict(type='string',maxLength=10)
@@ -239,7 +239,7 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
         if plan.visible_result_id is not None and plan.visible_result_id!=reference.get('result_id'):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست قابل مشاهده با مرجع سرور یکسان نیست.')
         index=current.get('index') if ref=='current' else ref-1
-        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails','calls')
+        related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails','calls','responses')
         if not reference or (not related and p['entity']!=reference.get('entity')) or type(index) is not int or not 0<=index<len(reference.get('row_ids',())) or name:
             raise ModelServiceError('AGENT_REFERENCE_INVALID','شناسه و ترتیب مرجع قابل اثبات نیست.')
         from app.sql_agent.catalog import _freeze
@@ -485,6 +485,13 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
         props=response_schema(request)['schema']['properties']
         if any(value[k] not in props[k]['enum'] for k in ('role','topic_action','clarification','requested_field','date_period','pending_action')) or not isinstance(value['name'],str) or len(value['name'])>200 or any(ord(c)<32 for c in value['name']):
             raise ModelServiceError('AGENT_PLAN_INVALID','بخش معنایی طرح معتبر نیست.')
+    import re
+    if re.search(r'(?:جواب|پاسخ)(?:ی)?\s+(?:برای\s+این\s+تیکت\s+)?ثبت\s+شده', request.current_question):
+        if value.get('entity') in ('incident', '') and value.get('requested_field') in ('notes', 'latest_note', 'default', 'responses'):
+            value['entity'] = 'incident'
+            value['requested_field'] = 'responses'
+            if value.get('reference') in ('none', None):
+                value['reference'] = 'current'
     value['_provider'] = provider_ident_name
     value['_model'] = provider_ident_model
     return value

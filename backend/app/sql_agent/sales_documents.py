@@ -153,7 +153,9 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
     if p['operation'] in ('customer_ticket_rank','max_company_invoice'):
         return customer_extreme(p,service),None
-    if p['requested_field'] in ('notes','emails','calls'):
+    if p['requested_field'] in ('notes','emails','calls','responses'):
+        if p['requested_field'] == 'responses':
+            return check_ticket_responses(service, reference, index), None
         return bound_record_text(p,reference,index,service),None
     if p['requested_field'] in ('related','sales_documents'):
         return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
@@ -312,6 +314,113 @@ def customer_extreme(p,service):
     elif len(rows)>1:
         res_id=None
     return envelope(service,entity,rows,fields,meta,'؛ '.join(summaries)+'\n'+explanation,'aggregate',result_id=res_id)
+
+def check_ticket_responses(service, reference, index):
+    """Check notes (AnnotationBase), emails (ActivityPointerBase 4202), and phone calls (ActivityPointerBase 4210)."""
+    snapshot = service._snapshot
+    rid = service._request_id
+    if not reference or index is None or not (0 <= index < len(reference.get('row_ids', ()))):
+        return limitation(rid, 'incident', 'رکورد تیکت جاری مشخص نیست؛ لطفاً ابتدا تیکت مورد نظر را انتخاب کنید.', 'denied')
+    identifier = reference_id(reference, index, snapshot)
+    code = snapshot.entity_codes.get('incident', 112)
+    spec = snapshot.sources.get('incident')
+    if not spec:
+        return limitation(rid, 'incident', 'دسترسی به تیکت در تنظیمات کاتالوگ مجاز نیست.', 'denied')
+    parent, meta = read(service, 'incident', [spec['id_column']], f'[{spec["id_column"]}] = ?', [identifier], 2)
+    if len(parent) != 1:
+        return limitation(rid, 'incident', 'به این رکورد دسترسی نداری یا در دامنهٔ مجاز نیست.', 'denied')
+
+    checked_sources = []
+    counts = {}
+    latest_items = []
+
+    # Source 1: AnnotationBase (Notes)
+    if 'annotation' in snapshot.sources:
+        checked_sources.append('یادداشت‌ها (AnnotationBase)')
+        _, note_table, _ = service._mapping('annotation')
+        c_rows, _ = service._execute(f'SELECT COUNT_BIG([AnnotationId]) AS [total_count] FROM {note_table} WHERE [ObjectId] = ? AND [ObjectTypeCode] = ?', [identifier, code], 'annotation', 1)
+        cnt = c_rows[0]['total_count'] if c_rows else 0
+        counts['یادداشت'] = cnt
+        if cnt > 0:
+            n_rows, _ = service._execute(f'SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn] FROM {note_table} WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC', [identifier, code], 'annotation', 1)
+            if n_rows:
+                nr = n_rows[0]
+                snippet = (nr.get('NoteText') or nr.get('Subject') or 'بدون متن').strip()
+                if len(snippet) > 200: snippet = snippet[:200] + '...'
+                latest_items.append((nr.get('CreatedOn'), str(nr.get('AnnotationId')), 'یادداشت', snippet))
+
+    # Source 2 & 3: ActivityPointerBase (Emails 4202, Calls 4210)
+    if 'activitypointer' in snapshot.sources:
+        _, act_table, _ = service._mapping('activitypointer')
+        # Emails
+        checked_sources.append('ایمیل‌ها (ActivityPointerBase کد ۴۲۰۲)')
+        e_rows, _ = service._execute(f'SELECT COUNT_BIG([ActivityId]) AS [total_count] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4202', [identifier, code], 'activitypointer', 1)
+        cnt_e = e_rows[0]['total_count'] if e_rows else 0
+        counts['ایمیل'] = cnt_e
+        if cnt_e > 0:
+            em_rows, _ = service._execute(f'SELECT TOP 1 [ActivityId], [Subject], [Description], [CreatedOn] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4202 ORDER BY [CreatedOn] DESC, [ActivityId] DESC', [identifier, code], 'activitypointer', 1)
+            if em_rows:
+                er = em_rows[0]
+                from app.services.company_360 import strip_html
+                snippet = strip_html(er.get('Description') or er.get('Subject') or 'بدون شرح').strip()
+                if len(snippet) > 200: snippet = snippet[:200] + '...'
+                latest_items.append((er.get('CreatedOn'), str(er.get('ActivityId')), 'ایمیل', snippet))
+
+        # Calls
+        checked_sources.append('تماس‌ها (ActivityPointerBase کد ۴۲۱۰)')
+        c_rows, _ = service._execute(f'SELECT COUNT_BIG([ActivityId]) AS [total_count] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4210', [identifier, code], 'activitypointer', 1)
+        cnt_c = c_rows[0]['total_count'] if c_rows else 0
+        counts['تماس'] = cnt_c
+        if cnt_c > 0:
+            call_rows, _ = service._execute(f'SELECT TOP 1 [ActivityId], [Subject], [Description], [CreatedOn] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4210 ORDER BY [CreatedOn] DESC, [ActivityId] DESC', [identifier, code], 'activitypointer', 1)
+            if call_rows:
+                cr = call_rows[0]
+                from app.services.company_360 import strip_html
+                snippet = strip_html(cr.get('Description') or cr.get('Subject') or 'بدون شرح').strip()
+                if len(snippet) > 200: snippet = snippet[:200] + '...'
+                latest_items.append((cr.get('CreatedOn'), str(cr.get('ActivityId')), 'تماس', snippet))
+
+    total_cnt = sum(counts.values())
+    counts_desc = '؛ '.join(f'{k}: {v}' for k, v in counts.items())
+    if total_cnt == 0:
+        ans_text = f'برای این تیکت هیچ پاسخ، یادداشت، ایمیل یا تماسی ثبت نشده است ({counts_desc}).'
+        return dict(
+            answer=ans_text, kind='prepared_sql',
+            sources=[dict(table='ActivityPointerBase', type='authorized_sql'), dict(table='AnnotationBase', type='authorized_sql')],
+            provider='system', model='catalog', table=None,
+            meta={**meta, 'status': 'done', 'intent': 'DATA', 'entity': 'incident', 'answer_type': 'detail',
+                  'response_source': 'prepared_sql', 'request_id': rid, 'checked_sources': checked_sources,
+                  'counts': counts, 'zero_result': True, 'query_executed': True}
+        )
+
+    from datetime import datetime
+    def sort_key(item):
+        dt = item[0]
+        if dt is None: return datetime.min
+        if isinstance(dt, str):
+            try: return datetime.fromisoformat(dt.replace('Z', '+00:00'))
+            except Exception: return datetime.min
+        return dt
+
+    latest_items.sort(key=sort_key, reverse=True)
+    best = latest_items[0]
+    from app.sql_agent.temporal_contract import format_temporal_display
+    time_str = format_temporal_display(best[0], is_date_only=False) if best[0] else 'نامشخص'
+
+    ans_text = (
+        f'بررسی منابع مرتبط با این تیکت انجام شد ({counts_desc}).\n'
+        f'آخرین مورد ثبت‌شده: نوع «{best[2]}»، زمان ثبت بر مبنای CreatedOn: {time_str} (ساعت تهران و تاریخ شمسی)، شناسه: {best[1]}.\n'
+        f'خلاصه (دادهٔ غیرقابل اعتماد): {best[3]}\n'
+        f'توجه: وجود ردیف در ActivityPointerBase به‌تنهایی اثبات ارسال موفق، محتوای کامل یا پاسخ قطعی پشتیبانی نیست؛ جهت و وضعیت از این منبع احراز نشده است.'
+    )
+    return dict(
+        answer=ans_text, kind='prepared_sql',
+        sources=[dict(table='ActivityPointerBase', type='authorized_sql'), dict(table='AnnotationBase', type='authorized_sql')],
+        provider='system', model='catalog', table=None,
+        meta={**meta, 'status': 'done', 'intent': 'DATA', 'entity': 'incident', 'answer_type': 'detail',
+              'response_source': 'prepared_sql', 'request_id': rid, 'checked_sources': checked_sources,
+              'counts': counts, 'latest_type': best[2], 'latest_id': best[1], 'query_executed': True}
+    )
 
 def bound_record_text(p,reference,index,service):
     snapshot=service._snapshot;rid=service._request_id;entity=p['entity']
