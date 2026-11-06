@@ -76,7 +76,7 @@ class ModelProvider(ABC):
         a single full response.
         """
         response = self.chat(messages, system=system, max_tokens=max_tokens, **kwargs)
-        yield StreamChunk(content=response.content, usage=response.usage, provider=response.provider, done=True, finish_reason=response.finish_reason or 'stop')
+        yield StreamChunk(content=response.content, usage=response.usage, provider=response.provider, done=True, finish_reason=response.finish_reason)
 
     def embed(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
         """Generate embeddings. Optional; not all providers support it.

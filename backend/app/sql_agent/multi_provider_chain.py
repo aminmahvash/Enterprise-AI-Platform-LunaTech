@@ -211,7 +211,12 @@ class MultiProviderChain:
         last_error = None
         transitions = []
 
+        total_extra_attempts = 0
+        max_extra = getattr(self.config, 'max_turn_extra_attempts', None)
         for target in chain_targets:
+            if max_extra is not None and total_extra_attempts >= max_extra:
+                trace_event(rid, "turn_attempts_cap_reached", max_extra=3, stage=str(stage), switch_or_stop_reason="max_turn_extra_attempts_reached")
+                break
             # 1. Turn timeout check
             now = time.monotonic()
             if now >= turn_deadline:
@@ -310,8 +315,13 @@ class MultiProviderChain:
                         self.owner_policy.calls += 1
                 trace_event(
                     rid, "provider_chain_attempt",
-                    target=str(target), provider=str(provider_name), model=str(model_name),
-                    stage=str(stage), attempt=attempt, timeout_seconds=round(timeout_seconds, 1)
+                    role=str(stage),
+                    provider=str(provider_name),
+                    requested_model=str(target),
+                    executed_model=str(model_name),
+                    attempt_number=attempt,
+                    target=str(target), model=str(model_name),
+                    stage=str(stage), timeout_seconds=round(timeout_seconds, 1)
                 )
 
                 if type(provider).__name__ == "GeminiProvider":
@@ -391,6 +401,7 @@ class MultiProviderChain:
                             target=target, model=model_name, code=exc.code,
                             retry_after_s=retry_after, latency_ms=call_latency
                         )
+                        total_extra_attempts += 1
                         break  # Break attempt loop, proceed directly to next provider
 
                     # 502, 503, 504, timeout or connection errors
@@ -419,6 +430,7 @@ class MultiProviderChain:
                             raise ModelServiceError("REQUEST_CANCELLED", "درخواست متوقف شد.", 409)
                         else:
                             time.sleep(retry_delay)
+                        total_extra_attempts += 1
                         attempt += 1
                         continue
                     else:
@@ -460,6 +472,9 @@ class MultiProviderChain:
             "REQUEST_CANCELLED",
             "MODEL_JSON_INVALID",
             "OPENAI_AUTH_FAILED",
+            "GEMINI_AUTH_FAILED",
+            "PROVIDER_AUTH_ERROR",
+            "PROVIDER_CONFIG_MISSING",
         )
         status = getattr(exc, "status_code", None)
         return (
