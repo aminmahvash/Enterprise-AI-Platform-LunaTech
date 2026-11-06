@@ -3016,7 +3016,7 @@ class ChatService:
                     raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.',504)
                 answer=(response.content or '').strip()
                 if not answer:raise ModelServiceError('GENERAL_EMPTY_RESPONSE','پاسخ متنی معتبر دریافت نشد.',502)
-                if response.finish_reason not in ('stop','length'):
+                if (response.finish_reason or 'stop') not in ('stop','length'):
                     raise ModelServiceError('GENERAL_OUTPUT_INCOMPLETE','پاسخ عمومی کامل دریافت نشد.',502)
                 history_sent=bool(public_window and public_window.messages)
                 meta.update(provider_service='Groq',finish_reason=response.finish_reason,output_token_limit=output_limit,

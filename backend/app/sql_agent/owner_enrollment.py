@@ -165,7 +165,7 @@ def review_document(settings=None, *, allow_policy_update=False):
     endpoint=urlsplit(profile.get('base_url',''))
     approved=(endpoint.hostname=='api.groq.com' and profile.get('provider') in ('custom','openai')
         or endpoint.hostname=='generativelanguage.googleapis.com' and profile.get('provider')=='gemini'
-        and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.8-flash'))
+        and profile.get('model') in ('gemini-3.5-flash-lite','gemini-3.5-flash'))
     if (endpoint.scheme!='https' or not approved or endpoint.username is not None or endpoint.password is not None):
         raise PermissionError('EXISTING_APPROVED_CLOUD_ENDPOINT_REQUIRED')
     pins=dict(owner_sid=runtime.owner_sid(),profile_owner=pair,profile_id=profile['id'],
