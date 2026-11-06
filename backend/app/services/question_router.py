@@ -530,7 +530,7 @@ _SCOPE_PREFIX_TOKENS = frozenset({
 _DATE_TERMS = ("امروز", "دیروز", "today", "yesterday")
 _RELATIVE_DATE_RE = re.compile(
     r"(?P<today>امروز)|(?P<yesterday>دیروز)|"
-    r"(?P<this_week>این[\s‌]*هفته|هفته[\s‌]*(?:جاری|کنونی))|"
+    r"(?P<this_week>این[\s‌]*(?:هفته|هقته)|هفته[\s‌]*(?:جاری|کنونی))|"
     r"(?P<last_week>هفته[\s‌]*(?:گذشته|قبل|پیش))|"
     r"(?P<rolling_week>(?:یک|1|یه)[\s‌]*هفته[\s‌]*(?:اخیر|گذشته|پیش)?|هفته[\s‌]*اخیر)|"
     r"(?P<this_month>این[\s‌]*ماه|ماه[\s‌]*(?:جاری|کنونی))|"

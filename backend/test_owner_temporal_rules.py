@@ -125,5 +125,27 @@ class TestTemporalRules(unittest.TestCase):
         self.assertEqual(b_7.end_utc, datetime(2026, 11, 6, 8, 0))
 
 
+    def test_this_week_aliases_and_typo(self):
+        now = datetime(2026, 11, 6, 8, 0, tzinfo=timezone.utc)
+        b_std = calculate_temporal_bounds("this_week", now=now)
+        for alias in ("این هفته", "این هقته", "هفته جاری", "هفته کنونی"):
+            b_alias = calculate_temporal_bounds(alias, now=now)
+            self.assertEqual(b_alias.start_utc, b_std.start_utc, f"Mismatch for alias {alias}")
+            self.assertEqual(b_alias.end_utc, b_std.end_utc, f"Mismatch for alias {alias}")
+
+    def test_router_this_week_phrasing_and_typo(self):
+        from app.services.question_router import _RELATIVE_DATE_RE
+        phrasings = [
+            ("این هفته چند تیکت اومده؟", "this_week"),
+            ("این هقته چند تیکت ثبت شده؟", "this_week"),
+            ("هفته جاری چند تیکت داشتیم؟", "this_week"),
+            ("هفته کنونی تیکت‌ها چقدر است؟", "this_week"),
+        ]
+        for query, expected_group in phrasings:
+            m = _RELATIVE_DATE_RE.search(query)
+            self.assertIsNotNone(m, f"Regex should match: {query}")
+            self.assertEqual(m.lastgroup, expected_group, f"Group should be {expected_group} for {query}")
+
+
 if __name__ == "__main__":
     unittest.main()

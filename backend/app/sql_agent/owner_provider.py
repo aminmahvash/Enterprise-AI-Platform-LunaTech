@@ -279,6 +279,16 @@ class OwnerProviderFactory:
                         or set(kwargs)-{'system','max_tokens','timeout_seconds','cancel_event'}):
                     with policy._lock:policy.blocked+=1
                     raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','قرارداد پاسخ عمومی جریانی تأیید نشده است.',403)
+                if hasattr(policy, 'chain') and policy.chain is not None:
+                    reply, prov_name, mod_name = policy.chain.execute(
+                        'general_chat', prompt, system=kwargs.get('system') or GENERAL_SYSTEM_PROMPT,
+                        max_tokens=kwargs.get('max_tokens', 1200)
+                    )
+                    from app.providers.base import StreamChunk
+                    if reply.content:
+                        yield StreamChunk(content=reply.content, done=False, provider=prov_name, model=mod_name)
+                    yield StreamChunk(content='', done=True, usage=reply.usage, provider=prov_name, model=mod_name, finish_reason=reply.finish_reason)
+                    return
                 with policy._lock:
                     if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
                     policy.calls+=1

@@ -10647,8 +10647,8 @@ class ChatService:
                 yield {"type": "meta", "provider": result.provider, "model": result.model,
                        "kind": result.kind, "sources": result.sources, "session_id": session_id,
                        "table": result.table, "meta": result.meta}
-                if result.answer and (not streamed or (result.meta or {}).get('status') not in ('done','incomplete')):
-                    yield {"type": "chunk", "content": ('\n\n' if streamed else '')+result.answer}
+                if result.answer and not streamed:
+                    yield {"type": "chunk", "content": result.answer}
                 yield {"type": "done", "usage": result.usage,
                        "cancelled": stop_event.is_set(), "generation": None,
                        "status": (result.meta or {}).get('status')}

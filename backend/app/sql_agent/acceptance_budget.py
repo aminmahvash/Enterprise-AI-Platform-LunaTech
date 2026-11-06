@@ -60,6 +60,9 @@ def reserve(kind,stage):
     elif auth == 'final-fixes-20261106':
      if mission.get('allowance')!={'native_sql':60,'provider':70,'live_cycles':1}:
       raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    elif auth == 'unblock-20261106':
+     if mission.get('allowance')!={'native_sql':25,'provider':25,'live_cycles':1}:
+      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     else:
      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     expected={k:mission['start'][k]+v for k,v in mission['allowance'].items()}

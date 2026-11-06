@@ -34,7 +34,7 @@ def calculate_temporal_bounds(period, *, now=None, n_days=None, gregorian=False,
     elif p in ('yesterday', 'دیروز'):
         start_t = datetime.combine(today - timedelta(days=1), time.min, tzinfo=zone)
         end_t = datetime.combine(today, time.min, tzinfo=zone)
-    elif p in ('this_week', 'week', 'این هفته', 'هفته جاری', 'هفته کنونی'):
+    elif p in ('this_week', 'week', 'این هفته', 'این هقته', 'هفته جاری', 'هفته کنونی'):
         days_since_sat = (today.weekday() - 5) % 7
         sat = today - timedelta(days=days_since_sat)
         start_t = datetime.combine(sat, time.min, tzinfo=zone)
