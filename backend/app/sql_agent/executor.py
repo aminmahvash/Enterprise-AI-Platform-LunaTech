@@ -369,22 +369,37 @@ class CatalogIncidentSqlService(IncidentSqlService):
         if any(c not in columns for c in required):
             raise CatalogConfigError('ستون‌های لازم برای فیلتر دقیق مشتری فعال نیستند.')
         matches = []
+        norm_name = str(name or '').translate(str.maketrans('يىك', 'ییک')).replace('‌', ' ').strip()
+        variants = list(dict.fromkeys([name, norm_name, str(name or '').translate(str.maketrans('ییک', 'يىك'))]))
         for edge,target,label,poly in resolved_edges:
             _, qualified, _ = self._mapping(edge['to'])
-            # Detection normalization grants no alternate record value. Bind
-            # only the original literal; collation remains the DB's policy.
-            rows, _ = self._execute(f'SELECT TOP 2 {self._qi(target["id_column"])} AS customer_id, '
-                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} = ? ORDER BY {self._qi(target["id_column"])}',
-                [name], edge['to'], 2)
+            ph = ','.join('?' for _ in variants)
+            rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
+                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} IN ({ph}) ORDER BY {self._qi(target["id_column"])}',
+                variants, edge['to'], 6)
             for row in rows:
                 cid = normalize_canonical_guid(row.get('customer_id'))
                 if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
-                matches.append((cid,int(poly['to_type_value']),row['name']))
+                if not any(m[0]==cid for m in matches):
+                    matches.append((cid,int(poly['to_type_value']),row['name']))
+        if not matches and len(norm_name) >= 3:
+            for edge,target,label,poly in resolved_edges:
+                _, qualified, _ = self._mapping(edge['to'])
+                like_pat = f"%{norm_name}%"
+                rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
+                    f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} LIKE ? ORDER BY {self._qi(target["id_column"])}',
+                    [like_pat], edge['to'], 6)
+                for row in rows:
+                    cid = normalize_canonical_guid(row.get('customer_id'))
+                    if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
+                    if not any(m[0]==cid for m in matches):
+                        matches.append((cid,int(poly['to_type_value']),row['name']))
         if len(matches)!=1:
             return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found',
                           'lookup_count':len(resolved_edges),
-                          **({'candidates':[{'account_id':m[0],'name':m[2]} for m in matches[:2]]}
-                             if account_only and matches else {})}
+                          **({'candidates':[{'account_id':m[0],'name':m[2]} for m in matches[:5]],
+                              'has_more':len(matches)>5}
+                             if matches else {})}
         return matches[0], {'resolution':'unique','lookup_count':len(resolved_edges)}
 
     def count_customer_incidents(self, name, start_date=None, end_date=None, *, account_only=False, open_only=False, state_intent=None):

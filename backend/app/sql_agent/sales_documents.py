@@ -87,8 +87,17 @@ def resolve_name(service,p):
     if not target:return None
     spec=service._snapshot.sources[target];column='Name' if target=='account' else 'FullName';key=spec['id_column']
     rows,_=read(service,target,[key,column],'['+column+'] = ?',[p['name']],2)
-    if len(rows)!=1:return None
-    return rows[0][key]
+    if len(rows)==1:return rows[0][key]
+    if len(rows)>1:return None
+    norm_name = str(p['name'] or '').translate(str.maketrans('يىك', 'ییک')).replace('‌', ' ').strip()
+    if norm_name != p['name']:
+        rows,_=read(service,target,[key,column],'['+column+'] = ?',[norm_name],2)
+        if len(rows)==1:return rows[0][key]
+        if len(rows)>1:return None
+    if len(norm_name) >= 3:
+        rows,_=read(service,target,[key,column],'['+column+'] LIKE ?',[f'%{norm_name}%'],2)
+        if len(rows)==1:return rows[0][key]
+    return None
 
 def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=None,all_documents=False):
     identifier=reference_id(reference,index,snapshot);origin=reference['entity']
@@ -321,11 +330,15 @@ def bound_record_text(p,reference,index,service):
             if 'Description' in r and r['Description'] is not None:
                 cleaned=strip_html(r['Description'])
                 r['Description']=cleaned[:1500] if len(cleaned)>1500 else cleaned
-        explanation=f'فقط فعالیت‌های {activity_noun} مرتبط با همین ID/نوع رکورد از ActivityPointerBase؛ حداکثر{limit} ردیف. جزئیات اختصاصی EmailBase و فرستنده/گیرنده خوانده نشده‌اند.'
+        if req_field == 'calls':
+            explanation=f'فقط آخرین فعالیت‌های {activity_noun} مرتبط با همین ID و نوع رکورد از ActivityPointerBase؛ حداکثر {limit} ردیف با ترتیب زمان و شناسه. جهت و وضعیت تماس از این منبع احراز نشده است.'
+        else:
+            explanation=f'فقط آخرین فعالیت‌های {activity_noun} مرتبط با همین ID و نوع رکورد از ActivityPointerBase؛ حداکثر {limit} ردیف با ترتیب زمان و شناسه. جزئیات اختصاصی فرستنده/گیرنده از EmailBase خوانده نشده‌اند.'
     if not rows:
         target_name='تیکت' if entity=='incident' else 'حساب' if entity=='account' else 'رکورد'
         item_name='یادداشتی' if source=='annotation' else activity_noun
         explanation=f'در این {target_name} {item_name} پیدا نشد. '+explanation
+        return envelope(service,entity,[],[],meta,explanation,'detail',[],reference['result_id'])
     extra['limit_reached']=len(rows)>=limit
     related_table=dict(title=activity_title,entity=source,**table_for(rows,fields,snapshot.sources[source],extra))
     return envelope(service,entity,parent,[spec['id_column']],meta,explanation,'detail',[related_table],reference['result_id'])

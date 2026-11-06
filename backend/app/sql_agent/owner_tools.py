@@ -72,6 +72,14 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
     where = '[CustomerId] = ? AND [CustomerIdType] = ?'
     if codes:
         where += ' AND [StateCode] IN (' + ','.join('?' for _ in codes) + ')';params.extend(codes)
+    raw_bounds = (match or {}).get('bounds') or previous.get('bounds')
+    period = (match or {}).get('date_period') or previous.get('date_period')
+    if not raw_bounds and period and period != 'none':
+        from app.sql_agent.temporal_contract import temporary_incident_bounds
+        raw_bounds = temporary_incident_bounds(period)
+    if raw_bounds:
+        where += ' AND [CreatedOn] >= ? AND [CreatedOn] < ?'
+        params.extend(raw_bounds)
     count = operation == 'count'
     columns = ['total_count'] if count else fields
     sql = ('SELECT COUNT_BIG([IncidentId]) AS [total_count]' if count else
@@ -216,6 +224,6 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         limit=req.limit,sort_by=p['sort'],created_at=time.time(),catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
     if bounds:
         scope['date_period']=p['date_period']
-        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='utc_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=True,source_utc_verified=True)
+        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='utc_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=True,source_utc_verified=False)
         data['answer']+='\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده به UTC روی فیلد CreatedOn است: شروع شامل و پایان خارج.'
     return data,scope

@@ -254,6 +254,13 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
         for key in ('name','role','status','priority','date_period','date_start','date_end'):
             p[key]=saved.get(key,p.get(key,''))
     elif ref=='scope':p['role']='customer'
+    if p['operation']=='count' and p.get('date_period','none')=='none' and p.get('topic_action')!='switch':
+        saved_sql=(context or {}).get('dialogue_v1',{}).get('sql') or {}
+        q_norm=request.current_question or ''
+        is_subcount=any(w in q_norm for w in ('چندتاش','چند تاش','از این','ازشون','از انها','از آنها'))
+        if (is_subcount or ref in ('scope','none')) and saved_sql.get('operation')=='count' and saved_sql.get('date_period'):
+            p['date_period']=saved_sql['date_period']
+            if not p['entity']:p['entity']=saved_sql.get('entity','incident')
     if p['mode'] in ('advice','effort','note') and ref is None and not p['name']:
         return replace(plan,route='CLARIFY',reason='current_record_missing',answer='رکورد جاری مشخص نیست؛ ابتدا رکورد موردنظر را انتخاب کنید.',interpreted=p)
     if p['entity']=='lead' and p['mode']=='owner':return replace(plan,route='SEMANTIC',target_entity='lead',interpreted=p)
