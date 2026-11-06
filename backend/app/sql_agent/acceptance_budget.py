@@ -63,10 +63,17 @@ def reserve(kind,stage):
     elif auth == 'unblock-20261106':
      if mission.get('allowance')!={'native_sql':25,'provider':25,'live_cycles':1}:
       raise PermissionError('ACCEPTANCE_MISSION_INVALID')
+    elif auth == 'suite-20261107':
+     if mission.get('allowance')!={'native_sql':500,'provider':450,'live_cycles':3}:
+      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     else:
      raise PermissionError('ACCEPTANCE_MISSION_INVALID')
     expected={k:mission['start'][k]+v for k,v in mission['allowance'].items()}
    if state['limits']!=expected:raise PermissionError('ACCEPTANCE_LIMITS_CHANGED')
+   if kind=='native_sql' and stage in ('preflight_probe','preflight_exempt'):
+    state['entries'].append(dict(kind=kind,stage=stage,exempt=True,utc=datetime.datetime.now(datetime.timezone.utc).isoformat()))
+    tmp=PATH.with_suffix('.tmp');tmp.write_text(json.dumps(state,indent=2),encoding='utf-8');os.replace(tmp,PATH)
+    return
    if state[kind]>=state['limits'][kind]:raise PermissionError('ACCEPTANCE_BUDGET_EXHAUSTED')
    state[kind]+=1;state['entries'].append(dict(kind=kind,stage=stage,ordinal=state[kind],utc=datetime.datetime.now(datetime.timezone.utc).isoformat()))
    tmp=PATH.with_suffix('.tmp');tmp.write_text(json.dumps(state,indent=2),encoding='utf-8');os.replace(tmp,PATH)

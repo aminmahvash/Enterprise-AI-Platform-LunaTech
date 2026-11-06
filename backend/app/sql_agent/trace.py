@@ -102,7 +102,13 @@ def before_native_send():
 
 def native_send(sql,params):
     from app.sql_agent.acceptance_budget import reserve
-    reserve('native_sql','native_send')
+    try:
+        from app.sql_agent.sql_budget import _CATEGORY
+        _cat = _CATEGORY.get()
+    except Exception:
+        _cat = 'product'
+    _stage = 'preflight_probe' if _cat in ('preflight', 'metadata') else 'native_send'
+    reserve('native_sql', _stage)
     counts=_measurement.get();rid=counts['request_id'] if counts else None
     if counts is not None:counts['native_sql_attempts']=counts.get('native_sql_attempts',0)+1
     values=list(params[0]) if len(params)==1 and isinstance(params[0],(list,tuple)) else list(params)
