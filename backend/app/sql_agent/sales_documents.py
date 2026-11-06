@@ -185,7 +185,12 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         where.append('['+col+'] IN ('+','.join('?' for _ in numbers)+')');params.extend(numbers)
     if p.get('date_start'):
         where+=['[CreatedOn] >= ?','[CreatedOn] < ?'];params.extend([datetime.fromisoformat(p['date_start']),datetime.fromisoformat(p['date_end'])])
-    elif p['date_period']!='none':return limitation(rid,entity,'برای سند فروش، بازه صریح ISO روی زمان خام CreatedOn لازم است؛ timezone واقعی منبع تأیید نشده است.','unsupported'),None
+    elif p.get('date_period','none')!='none':
+        if p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):
+            return limitation(rid,entity,'بازه زمانی پشتیبانی نشده است.','unsupported'),None
+        from app.sql_agent.temporal_contract import calculate_temporal_bounds
+        bounds=calculate_temporal_bounds(p['date_period'])
+        where+=['[CreatedOn] >= ?','[CreatedOn] < ?'];params.extend([bounds.start_utc,bounds.end_utc])
     if p['priority']!='preserve':return limitation(rid,entity,'فیلتر اولویت این سند پشتیبانی نشده است.','unsupported'),None
     _,source,_=service._mapping(entity);predicate=' WHERE '+' AND '.join(where) if where else ''
     operation=p['operation'];limit=min(p['limit'] or 10,20)
@@ -216,8 +221,17 @@ def limitation(rid,entity,text,status='clarify'):
 
 def customer_extreme(p,service):
     """One physical source, exact rank; all ties within the visible cap, typed lookups."""
-    snapshot=service._snapshot;entity=p['entity'];rid=service._request_id
-    if p['name'] or p['status']!='preserve' or p['priority']!='preserve' or p.get('date_period','none')!='none' or p.get('date_start'):
+    snapshot=service._snapshot;entity=p['entity'];rid=service._request_id;spec=snapshot.sources[entity]
+    date_filter=''
+    date_params=[]
+    if p.get('date_period','none')!='none':
+        if p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):
+            return limitation(rid,entity,'بازه زمانی پشتیبانی نشده است.','unsupported')
+        from app.sql_agent.temporal_contract import calculate_temporal_bounds
+        bounds=calculate_temporal_bounds(p['date_period'])
+        date_filter=' AND [CreatedOn] >= ? AND [CreatedOn] < ?'
+        date_params=[bounds.start_utc,bounds.end_utc]
+    if p['name'] or p['status']!='preserve' or p['priority']!='preserve' or p.get('date_start'):
         return limitation(rid,entity,'این شاخص فعلاً برای کل دامنهٔ مجاز و بدون فیلتر اضافی پشتیبانی می‌شود؛ شرط سؤال حذف نشد.','unsupported')
     account=snapshot.entity_codes.get('account');contact=snapshot.entity_codes.get('contact')
     if type(account) is not int or type(contact) is not int:
@@ -226,18 +240,18 @@ def customer_extreme(p,service):
     if p['operation']=='customer_ticket_rank' and entity=='incident':
         fields=['CustomerId','CustomerIdType','ticket_count']
         sql=('WITH grouped AS (SELECT [CustomerId],[CustomerIdType],COUNT_BIG([IncidentId]) AS [ticket_count] FROM '+source+
-             ' WHERE [CustomerId] IS NOT NULL AND [CustomerIdType] IN (?,?) GROUP BY [CustomerId],[CustomerIdType]),'
+             ' WHERE [CustomerId] IS NOT NULL AND [CustomerIdType] IN (?,?)'+date_filter+' GROUP BY [CustomerId],[CustomerIdType]),'
              ' ranked AS (SELECT [CustomerId],[CustomerIdType],[ticket_count],DENSE_RANK() OVER (ORDER BY [ticket_count] DESC) AS [metric_rank] FROM grouped)'
              ' SELECT TOP 20 [CustomerId],[CustomerIdType],[ticket_count] FROM ranked WHERE [metric_rank]=1 ORDER BY [CustomerIdType],[CustomerId]')
-        params=[account,contact]
+        params=[account,contact]+date_params
         explanation='بیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا سقف ۲۰ ردیف. تیکت فاقد مشتری یا نوع مشتری تأییدشده از این رتبه‌بندی خارج است.'
     elif p['operation']=='max_company_invoice' and entity=='invoice':
         fields=['InvoiceId','CustomerId','CustomerIdType','TransactionCurrencyId','TotalAmount']
         sql=('WITH ranked AS (SELECT '+','.join('['+c+']' for c in fields)+
              ',DENSE_RANK() OVER (PARTITION BY [TransactionCurrencyId] ORDER BY [TotalAmount] DESC) AS [metric_rank] FROM '+source+
-             ' WHERE [TotalAmount] IS NOT NULL AND [TransactionCurrencyId] IS NOT NULL AND [CustomerId] IS NOT NULL AND [CustomerIdType]=?)'
+             ' WHERE [TotalAmount] IS NOT NULL AND [TransactionCurrencyId] IS NOT NULL AND [CustomerId] IS NOT NULL AND [CustomerIdType]=?'+date_filter+')'
              ' SELECT TOP 20 '+','.join('['+c+']' for c in fields)+' FROM ranked WHERE [metric_rank]=1 ORDER BY [TransactionCurrencyId],[InvoiceId]')
-        params=[account]
+        params=[account]+date_params
         explanation='بیشترین TotalAmount در سطح هدر فاکتورِ مشتری حقوقی، جدا برای هر ارز؛ رتبه‌های مساوی تا سقف ۲۰ ردیف. مشتری حقیقی و مبلغ/ارز/مشتری تهی خارج‌اند. ارزهای متفاوت مقایسه یا تبدیل نشده‌اند؛ اقلام join نشده و مالیات/تخفیف دوباره جمع نشده‌اند.'
     else:return limitation(rid,entity,'شاخص با موجودیت درخواست‌شده سازگار نیست.','unsupported')
     rows,meta=service._execute(sql,params,entity,20);meta['limit_reached']=len(rows)>=20
@@ -255,7 +269,13 @@ def customer_extreme(p,service):
         for row in rows:row['CurrencyName']=names.get(str(row['TransactionCurrencyId']).lower())
         fields+=['CurrencyName']
     summaries=[' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','ticket_count')) if entity=='incident' else ' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','TotalAmount','CurrencyName')) for row in rows]
-    return envelope(service,entity,rows,fields,meta,('؛ '.join(summaries) if summaries else 'دادهٔ منطبق در دامنهٔ مجاز یافت نشد.')+'\n'+explanation,'aggregate')
+    res_id=None
+    if len(rows)==1 and spec.get('id_column') in rows[0]:
+        import uuid
+        res_id=str(uuid.uuid4()).replace('-','')[:16]
+        meta['result_id']=res_id
+        meta['row_ids']=[str(rows[0][spec['id_column']])]
+    return envelope(service,entity,rows,fields,meta,('؛ '.join(summaries) if summaries else 'دادهٔ منطبق در دامنهٔ مجاز یافت نشد.')+'\n'+explanation,'aggregate',result_id=res_id)
 
 def bound_record_text(p,reference,index,service):
     snapshot=service._snapshot;rid=service._request_id;entity=p['entity']

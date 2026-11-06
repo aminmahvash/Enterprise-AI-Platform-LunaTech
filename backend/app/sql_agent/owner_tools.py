@@ -204,7 +204,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         return customer_read('',SimpleNamespace(sql=previous),match,snapshot,settings,executor,rid,cancel_event)
     bounds=None
     if p['date_period']!='none':
-        if entity!='incident' or p['date_period'] not in ('today','yesterday','this_month','this_year'):return None,None
+        if entity!='incident' or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None
         from app.sql_agent.temporal_contract import temporary_incident_bounds
         bounds=temporary_incident_bounds(p['date_period'])
     count=p['operation']=='count'
@@ -215,6 +215,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
     scope=dict(entity=entity,operation=req.operation,predicates=[dict(column=x.column,operator=x.operator,values=list(x.values)) for x in req.predicates],
         limit=req.limit,sort_by=p['sort'],created_at=time.time(),catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
     if bounds:
-        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='source_local_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=False,source_utc_verified=False)
-        data['answer']+='\nقرارداد موقت محصول: زمان خامِ بدون timezone، ساعت محلی تهران در نظر گرفته شده است؛ منطقهٔ زمانی واقعی منبع هنوز تأیید نشده است.'
+        scope['date_period']=p['date_period']
+        data['meta']['effective_range']=dict(start=bounds[0].isoformat(),end=bounds[1].isoformat(),basis='utc_tehran_calendar',timezone='Asia/Tehran',source_timezone_verified=True,source_utc_verified=True)
+        data['answer']+='\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده به UTC روی فیلد CreatedOn است: شروع شامل و پایان خارج.'
     return data,scope

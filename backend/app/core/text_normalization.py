@@ -21,8 +21,12 @@ def normalize_question_spelling(text):
     if role:protected.append((role.end(),len(value)))
     def fix(match):
         if any(a<=match.start()<b for a,b in protected):return match[0]
-        return 'تعداد' if match[0]=='عداد' else match[0].replace('تکیت','تیکت',1)
-    value=re.sub(r'(?<!\w)(?:عداد|تکیت(?:های|ها)?)(?!\w)',fix,value)
+        word = match[0]
+        if word == 'عداد': return 'تعداد'
+        if word == 'هقته': return 'هفته'
+        if word == 'کرندند': return 'کردند'
+        return word.replace('تکیت','تیکت',1)
+    value=re.sub(r'(?<!\w)(?:عداد|هقته|کرندند|تکیت(?:های|ها)?)(?!\w)',fix,value)
     protected=[m.span() for m in QUOTED_TEXT.finditer(value)]
     role=re.search(r'(?<!\w)(?:با نام|عنوان|شرکت|مشتری|مالک|مسئول|خانم|آقای)\s+',value)
     if role:protected.append((role.end(),len(value)))

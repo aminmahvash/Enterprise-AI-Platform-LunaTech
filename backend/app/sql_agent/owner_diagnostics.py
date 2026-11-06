@@ -95,7 +95,7 @@ class TraceSink:
             elif key=='contract_field':
                 if value in ('none','route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period'):record[key]=value
             elif key in ('reference_kind','role','topic_action','requested_field','clarification','date_period'):
-                permitted={'none','ordinal','current','scope','pending','subject','customer','owner','record','continue','switch','default','status','description','phone','identifier','latest_note','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric','today','yesterday','this_month','this_year','unsupported'}
+                permitted={'none','ordinal','current','scope','pending','subject','customer','owner','record','continue','switch','default','status','description','phone','identifier','latest_note','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric','today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days','unsupported'}
                 if value in permitted:record[key]=value
             elif key in ('question_template','answer_template'):record[key]=self._template(value)
             elif key in ('context_before','context_after') and isinstance(value,dict):

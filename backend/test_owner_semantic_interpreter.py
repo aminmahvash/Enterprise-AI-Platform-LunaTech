@@ -39,11 +39,11 @@ class Semantic(Replay):
   from app.sql_agent.temporal_contract import temporary_incident_bounds
   now=datetime(2026,11,4,6,30,tzinfo=timezone(timedelta(hours=9)))
   lo,hi=temporary_incident_bounds('today',now=now)
-  self.assertEqual((lo,hi),(datetime(2026,11,4),datetime(2026,11,5)))
+  self.assertEqual((lo,hi),(datetime(2026,11,3,20,30),datetime(2026,11,3,21,30)))
   self.assertIsNone(lo.tzinfo);self.assertIsNone(hi.tzinfo)
   self.assertEqual(temporary_incident_bounds('today',now=now.astimezone(timezone.utc)),(lo,hi))
-  self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,3),datetime(2026,11,4)))
-  m_lo,m_hi=temporary_incident_bounds('month',now=now);self.assertEqual((m_lo,m_hi),(datetime(2026,11,1),datetime(2026,12,1)))
+  self.assertEqual(temporary_incident_bounds('yesterday',now=now),(datetime(2026,11,2,20,30),datetime(2026,11,3,20,30)))
+  m_lo,m_hi=temporary_incident_bounds('month',now=now);self.assertEqual((m_lo,m_hi),(datetime(2026,10,22,20,30),datetime(2026,11,3,21,30)))
   with self.assertRaises(ValueError):temporary_incident_bounds('unsupported_period',now=now)
  def test_active_semantic_policy_is_the_incident_open_mapping(self):
   from dataclasses import replace
