@@ -369,8 +369,13 @@ class CatalogIncidentSqlService(IncidentSqlService):
         if any(c not in columns for c in required):
             raise CatalogConfigError('ستون‌های لازم برای فیلتر دقیق مشتری فعال نیستند.')
         matches = []
+        import re
         norm_name = str(name or '').translate(str.maketrans('يىك', 'ییک')).replace('‌', ' ').strip()
-        variants = list(dict.fromkeys([name, norm_name, str(name or '').translate(str.maketrans('ییک', 'يىك'))]))
+        stripped_prefix = re.sub(r'^(?:شرکت|کارخانه|موسسه|مؤسسه|سازمان|فروشگاه)\s+', '', norm_name).strip()
+        raw_variants = [name, norm_name, str(name or '').translate(str.maketrans('ییک', 'يىك'))]
+        if stripped_prefix and stripped_prefix != norm_name and len(stripped_prefix) >= 3:
+            raw_variants.extend([stripped_prefix, stripped_prefix.translate(str.maketrans('ییک', 'يىك'))])
+        variants = list(dict.fromkeys(raw_variants))
         for edge,target,label,poly in resolved_edges:
             _, qualified, _ = self._mapping(edge['to'])
             ph = ','.join('?' for _ in variants)
@@ -383,18 +388,24 @@ class CatalogIncidentSqlService(IncidentSqlService):
                 if not any(m[0]==cid for m in matches):
                     matches.append((cid,int(poly['to_type_value']),row['name']))
         if not matches and len(norm_name) >= 3:
-            escaped_name = norm_name.replace('[', '[[]').replace('%', '[%]').replace('_', '[_]')
-            for edge,target,label,poly in resolved_edges:
-                _, qualified, _ = self._mapping(edge['to'])
-                like_pat = f"%{escaped_name}%"
-                rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
-                    f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} LIKE ? ORDER BY {self._qi(target["id_column"])}',
-                    [like_pat], edge['to'], 6)
-                for row in rows:
-                    cid = normalize_canonical_guid(row.get('customer_id'))
-                    if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
-                    if not any(m[0]==cid for m in matches):
-                        matches.append((cid,int(poly['to_type_value']),row['name']))
+            search_candidates = [norm_name]
+            if stripped_prefix and stripped_prefix != norm_name and len(stripped_prefix) >= 3:
+                search_candidates.append(stripped_prefix)
+            for cand in search_candidates:
+                if matches:
+                    break
+                escaped_name = cand.replace('[', '[[]').replace('%', '[%]').replace('_', '[_]')
+                for edge,target,label,poly in resolved_edges:
+                    _, qualified, _ = self._mapping(edge['to'])
+                    like_pat = f"%{escaped_name}%"
+                    rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
+                        f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} LIKE ? ORDER BY {self._qi(target["id_column"])}',
+                        [like_pat], edge['to'], 6)
+                    for row in rows:
+                        cid = normalize_canonical_guid(row.get('customer_id'))
+                        if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
+                        if not any(m[0]==cid for m in matches):
+                            matches.append((cid,int(poly['to_type_value']),row['name']))
         if len(matches)!=1:
             return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found',
                           'lookup_count':len(resolved_edges),

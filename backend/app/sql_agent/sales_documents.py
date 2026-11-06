@@ -89,13 +89,22 @@ def resolve_name(service,p):
     rows,_=read(service,target,[key,column],'['+column+'] = ?',[p['name']],2)
     if len(rows)==1:return rows[0][key]
     if len(rows)>1:return None
+    import re
     norm_name = str(p['name'] or '').translate(str.maketrans('يىك', 'ییک')).replace('‌', ' ').strip()
     if norm_name != p['name']:
         rows,_=read(service,target,[key,column],'['+column+'] = ?',[norm_name],2)
         if len(rows)==1:return rows[0][key]
         if len(rows)>1:return None
+    stripped_prefix = re.sub(r'^(?:شرکت|کارخانه|موسسه|مؤسسه|سازمان|فروشگاه)\s+', '', norm_name).strip()
+    if stripped_prefix and stripped_prefix != norm_name and len(stripped_prefix) >= 3:
+        rows,_=read(service,target,[key,column],'['+column+'] = ?',[stripped_prefix],2)
+        if len(rows)==1:return rows[0][key]
+        if len(rows)>1:return None
     if len(norm_name) >= 3:
         rows,_=read(service,target,[key,column],'['+column+'] LIKE ?',[f'%{norm_name}%'],2)
+        if len(rows)==1:return rows[0][key]
+    if stripped_prefix and stripped_prefix != norm_name and len(stripped_prefix) >= 3:
+        rows,_=read(service,target,[key,column],'['+column+'] LIKE ?',[f'%{stripped_prefix}%'],2)
         if len(rows)==1:return rows[0][key]
     return None
 
