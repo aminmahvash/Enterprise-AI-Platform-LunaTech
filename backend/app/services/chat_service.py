@@ -3718,6 +3718,9 @@ class ChatService:
         if result.meta.get('status')=='done':
             if p.get('pending_action')!='preserve':context.pop('semantic_pending',None)
             if p['name']:context.setdefault('dialogue_v1',{})['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
+            if result.meta.get('zero_result') or (result.table and not result.table.get('rows')) or not result.table:
+                context.pop('current_record', None)
+                context.pop('row_reference', None)
             self._sessions.commit_context(session_id,context,turn_version)
             if scope is not None:result._dialogue_sql=scope
             if p['operation']=='list' and (p['limit']==1 or p['role']=='record' and p['name']):result._selected_unique_record=True

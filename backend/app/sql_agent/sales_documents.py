@@ -277,6 +277,31 @@ def customer_extreme(p,service):
         names={str(r['TransactionCurrencyId']).lower():r.get('ISOCurrencyCode') or r.get('CurrencyName') for r in currency}
         for row in rows:row['CurrencyName']=names.get(str(row['TransactionCurrencyId']).lower())
         fields+=['CurrencyName']
+    if not rows:
+        target_title = 'فاکتوری' if entity == 'invoice' else 'سفارشی' if entity == 'salesorder' else 'تیکتی'
+        customer_type_desc = 'مشتریان حقوقی' if entity == 'invoice' else 'مشتریان'
+        period_str = p.get('date_period', '')
+        if period_str in ('this_year', 'year', 'امسال', 'سال جاری'):
+            ans_text = f'برای {customer_type_desc}، {target_title} در سال جاری (تا امروز) در دامنهٔ مجاز یافت نشد.'
+            if entity == 'invoice':
+                ans_text += '\nمی‌توانید بپرسید: «بیشترین فاکتور بدون بازهٔ زمانی را بررسی کنم؟»'
+        elif period_str in ('today', 'امروز'):
+            ans_text = f'برای {customer_type_desc}، {target_title} ثبت‌شده در امروز یافت نشد.'
+        elif period_str in ('this_month', 'این ماه'):
+            ans_text = f'برای {customer_type_desc}، {target_title} در این ماه (تا امروز) یافت نشد.'
+        elif period_str in ('this_week', 'این هفته'):
+            ans_text = f'برای {customer_type_desc}، {target_title} در این هفته (تا امروز) یافت نشد.'
+        else:
+            ans_text = f'دادهٔ منطبق برای {target_title} در دامنهٔ مجاز یافت نشد.'
+        return dict(
+            answer=ans_text, kind='prepared_sql',
+            sources=[dict(table=spec['physical_name'], type='authorized_sql')],
+            provider='system', model='catalog', table=None,
+            meta={**meta, 'status': 'done', 'intent': 'DATA', 'entity': entity, 'answer_type': 'aggregate',
+                  'response_source': 'prepared_sql', 'request_id': service._request_id,
+                  'result_id': None, 'zero_result': True, 'query_executed': True}
+        )
+
     summaries=[' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','ticket_count')) if entity=='incident' else ' / '.join(str(row.get(k) if row.get(k) is not None else 'نامشخص') for k in ('CustomerName','TotalAmount','CurrencyName')) for row in rows]
     res_id=None
     if len(rows)==1 and spec.get('id_column') in rows[0]:
@@ -284,7 +309,9 @@ def customer_extreme(p,service):
         res_id=str(uuid.uuid4()).replace('-','')[:16]
         meta['result_id']=res_id
         meta['row_ids']=[str(rows[0][spec['id_column']])]
-    return envelope(service,entity,rows,fields,meta,('؛ '.join(summaries) if summaries else 'دادهٔ منطبق در دامنهٔ مجاز یافت نشد.')+'\n'+explanation,'aggregate',result_id=res_id)
+    elif len(rows)>1:
+        res_id=None
+    return envelope(service,entity,rows,fields,meta,'؛ '.join(summaries)+'\n'+explanation,'aggregate',result_id=res_id)
 
 def bound_record_text(p,reference,index,service):
     snapshot=service._snapshot;rid=service._request_id;entity=p['entity']
