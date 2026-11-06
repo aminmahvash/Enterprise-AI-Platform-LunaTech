@@ -352,13 +352,16 @@ def check_ticket_responses(service, reference, index):
     # Source 2 & 3: ActivityPointerBase (Emails 4202, Calls 4210)
     if 'activitypointer' in snapshot.sources:
         _, act_table, _ = service._mapping('activitypointer')
+        _, parent_table, _ = service._mapping('incident')
         # Emails
         checked_sources.append('ایمیل‌ها (ActivityPointerBase کد ۴۲۰۲)')
-        e_rows, _ = service._execute(f'SELECT COUNT_BIG([ActivityId]) AS [total_count] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4202', [identifier, code], 'activitypointer', 1)
+        e_sql = f'SELECT COUNT_BIG(a.[ActivityId]) AS [total_count] FROM {act_table} a JOIN {parent_table} p ON a.[RegardingObjectId] = p.[{spec["id_column"]}] AND a.[RegardingObjectTypeCode] = {code} WHERE p.[{spec["id_column"]}] = ? AND a.[ActivityTypeCode] = 4202'
+        e_rows, _ = service._execute(e_sql, [identifier], 'activitypointer', 1)
         cnt_e = e_rows[0]['total_count'] if e_rows else 0
         counts['ایمیل'] = cnt_e
         if cnt_e > 0:
-            em_rows, _ = service._execute(f'SELECT TOP 1 [ActivityId], [Subject], [Description], [CreatedOn] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4202 ORDER BY [CreatedOn] DESC, [ActivityId] DESC', [identifier, code], 'activitypointer', 1)
+            em_sql = f'SELECT TOP 1 a.[ActivityId], a.[Subject], a.[Description], a.[CreatedOn] FROM {act_table} a JOIN {parent_table} p ON a.[RegardingObjectId] = p.[{spec["id_column"]}] AND a.[RegardingObjectTypeCode] = {code} WHERE p.[{spec["id_column"]}] = ? AND a.[ActivityTypeCode] = 4202 ORDER BY a.[CreatedOn] DESC, a.[ActivityId] DESC'
+            em_rows, _ = service._execute(em_sql, [identifier], 'activitypointer', 1)
             if em_rows:
                 er = em_rows[0]
                 from app.services.company_360 import strip_html
@@ -368,11 +371,13 @@ def check_ticket_responses(service, reference, index):
 
         # Calls
         checked_sources.append('تماس‌ها (ActivityPointerBase کد ۴۲۱۰)')
-        c_rows, _ = service._execute(f'SELECT COUNT_BIG([ActivityId]) AS [total_count] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4210', [identifier, code], 'activitypointer', 1)
+        c_sql = f'SELECT COUNT_BIG(a.[ActivityId]) AS [total_count] FROM {act_table} a JOIN {parent_table} p ON a.[RegardingObjectId] = p.[{spec["id_column"]}] AND a.[RegardingObjectTypeCode] = {code} WHERE p.[{spec["id_column"]}] = ? AND a.[ActivityTypeCode] = 4210'
+        c_rows, _ = service._execute(c_sql, [identifier], 'activitypointer', 1)
         cnt_c = c_rows[0]['total_count'] if c_rows else 0
         counts['تماس'] = cnt_c
         if cnt_c > 0:
-            call_rows, _ = service._execute(f'SELECT TOP 1 [ActivityId], [Subject], [Description], [CreatedOn] FROM {act_table} WHERE [RegardingObjectId] = ? AND [RegardingObjectTypeCode] = ? AND [ActivityTypeCode] = 4210 ORDER BY [CreatedOn] DESC, [ActivityId] DESC', [identifier, code], 'activitypointer', 1)
+            call_sql = f'SELECT TOP 1 a.[ActivityId], a.[Subject], a.[Description], a.[CreatedOn] FROM {act_table} a JOIN {parent_table} p ON a.[RegardingObjectId] = p.[{spec["id_column"]}] AND a.[RegardingObjectTypeCode] = {code} WHERE p.[{spec["id_column"]}] = ? AND a.[ActivityTypeCode] = 4210 ORDER BY a.[CreatedOn] DESC, a.[ActivityId] DESC'
+            call_rows, _ = service._execute(call_sql, [identifier], 'activitypointer', 1)
             if call_rows:
                 cr = call_rows[0]
                 from app.services.company_360 import strip_html
