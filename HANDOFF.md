@@ -1,11 +1,7 @@
-# HANDOFF - Mission fix-20261107
+# HANDOFF - Mission fix-20261107d
 - Worktree: C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
-- Branch: codex/dialogue-time-stage2-20261103 | HEAD: eb10741
-- Status: Server 18004 is LIVE and READY for owner manual browser testing at http://127.0.0.1:18004 (PID 14892).
-- Hardcode Audit: PASS. Zero ticket numbers, customer/owner names, or fixed numbers hardcoded in backend/app/.
-- Acceptance Gate: All 15 scenarios executed live across 2 full cycles with >=3.6s pacing against live SQL Server and Gemini 3.5 Flash Lite.
-  - 13/15 scenarios status=done
-  - 2/15 scenarios status=clarify (polite non-crashing clarification)
-  - 0 execution failures, 0 SQL errors.
-- Final Report: C:\Lunatech\review_out\dynamics-sales-b-20261104\live-report-fix.md
-- Action: Server remains RUNNING on port 18004 for owner manual browser verification before final migration to 18001 and freeze.
+- Branch: codex/dialogue-time-stage2-20261103
+- Owner Authorized Budget Delta: +150 SQL, +200 Provider, +2 Live Cycles
+- New Limits: native_sql=1639, provider=1225, live_cycles=15
+- Baseline Start: native_sql=1433, provider=1019, live_cycles=12
+- Status: Phase A completed; proceeding to Phase B implementation.
