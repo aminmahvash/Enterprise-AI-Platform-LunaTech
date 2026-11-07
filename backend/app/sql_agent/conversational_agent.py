@@ -203,8 +203,10 @@ def _prepare_semantic(question,snapshot,plan,context):
     value.document();return value
 
 
-def _semantic_schema(doc):
+def _semantic_schema(doc, question=''):
     state=doc['state'];schema=doc['request']['schema'];statuses={'preserve'}
+    has_time = any(w in question for w in ('امروز','دیروز','هفته','ماه','سال','روز','اخیر','قبل','گذشته','پیش','تازه'))
+    date_periods = ['none','today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days','unsupported'] if (has_time or not question) else ['none']
     for options in state['status_choices'].values():statuses.update(options)
     enums=dict(route=['SQL','CLARIFY','CONCEPT','CAPABILITIES','GENERAL_CHAT'],entity=['',*schema],operation=['list','count'],
         status=sorted(statuses),priority=['preserve','high','normal','low'],sort=['none','created','created_asc','created_desc','priority','amount_desc','amount_asc'],
@@ -213,7 +215,7 @@ def _semantic_schema(doc):
              (['scope'] if state['has_customer_scope'] or state.get('has_document_scope') else [])+(['pending'] if state['pending'] else [])+(['subject'] if state['subject'] else []),
         limit=['preserve',*['limit:'+str(n) for n in range(1,21)]],role=['none','customer','owner','record'],topic_action=['continue','switch'],
         clarification=['none','role','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric'],
-        requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days','unsupported'],
+        requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=date_periods,
         pending_action=['consume','preserve','clear'] if state.get('pending') else ['preserve','clear'])
     if state.get('sales_contract'):
         enums['operation']+=['sum','customer_ticket_rank','max_company_invoice','unpursued_leads','subject_ticket_rank']
@@ -375,7 +377,7 @@ def prepare(question,snapshot,plan,context):
 def response_schema(request):
     """Only declared references/enums may be emitted; server validation remains mandatory."""
     doc=request.document();safe=doc['request'];kinds={t['kind'] for t in safe['tokens']}
-    if doc['state'].get('semantic_contract'):return _semantic_schema(doc)
+    if doc['state'].get('semantic_contract'):return _semantic_schema(doc, getattr(request, 'current_question', ''))
     enums=dict(route=['SQL','CLARIFY'],entity=['',*safe['schema']],operation=['list','count'],
         status=['preserve','open'] if 'open' in kinds else ['preserve'],
         priority=['preserve',*[x for x in ('high','normal','low') if x in kinds]],
