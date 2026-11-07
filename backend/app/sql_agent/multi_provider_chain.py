@@ -332,6 +332,7 @@ class MultiProviderChain:
                         system=system,
                         max_tokens=max_tokens,
                         timeout_seconds=timeout_seconds,
+                        temperature=0.0,
                     )
                     if schema is not None:
                         call_kwargs["json_mode"] = True

@@ -1095,6 +1095,11 @@ def _semantic_continuation(question,pending,snapshot,turn_version):
             pending.get('catalog_version')!=snapshot.catalog_version or
             pending.get('semantic_version',snapshot.semantic_version)!=snapshot.semantic_version):return None
     reply=norm(question).strip(' ؟?');slot=pending.get('slot');name=pending.get('name','')
+    if slot=='last_reference':
+        if any(w in reply for w in ('فهرست','لیست','همین','ردیف','آخری','اخری')):
+            return pending['question'] + ' آخرین ردیف همین فهرست'
+        if any(w in reply for w in ('جدید','تازه','جدیدترین','ثبت شده')):
+            return 'جدیدترین ' + pending['question']
     if slot=='priority_confirmation' and reply in ('بله','آره','اره','بلی'):
         from app.services.conversation_flow import QUOTED
         parts=re.split(QUOTED,pending['question'])
@@ -3489,8 +3494,12 @@ class ChatService:
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         pending=context.get('semantic_pending') or {}
-                        if snapshot.catalog_llm:plan=replace(plan,question=question)
-                        continued=None if snapshot.catalog_llm else _semantic_continuation(question,pending,snapshot,turn_version)
+                        continued=_semantic_continuation(question,pending,snapshot,turn_version)
+                        if continued:
+                            plan=replace(plan,question=continued,route='DATA')
+                            question=continued
+                        elif snapshot.catalog_llm:
+                            plan=replace(plan,question=question)
                         if (not snapshot.catalog_llm and pending.get('slot')=='role' and question.strip(' ؟?') in ('مالک','مشتری','مسئول','نام رکورد') and not continued):
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
@@ -3673,27 +3682,58 @@ class ChatService:
             return self._defer_policy_history(response('این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.','unsupported',clarification))
         if p['entity']=='lead' and (p['mode']=='owner' or p['requested_field']=='owner'):
             return self._defer_policy_history(response('مسیر معتبر خواندن نام مالک سرنخ در سقف دسترسی فعلی وجود ندارد؛ مالک حدس زده نشد.','unsupported','owner_field_unavailable'))
-        if p['mode'] in ('number','last') and clarification=='none':clarification='number_kind' if p['mode']=='number' else 'last_reference'
-        if p['name'] and p['role']=='none' and clarification=='none':clarification='role'
-        if clarification!='none' or p['route']=='CLARIFY':
-            messages=dict(role='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',
+        has_active_list = bool((context.get('dialogue_v1') or {}).get('last_list') or (context.get('dialogue_v1') or {}).get('row_reference'))
+        if p['mode'] == 'last':
+            if not has_active_list and not any(w in question for w in ('همین فهرست', 'این لیست', 'همین لیست', 'از این فهرست', 'ردیف')):
+                p['sort'] = 'created_desc'
+                p['limit'] = 1
+                p['operation'] = 'list'
+                clarification = 'none'
+            elif clarification == 'none':
+                clarification = 'last_reference'
+        elif p['mode'] == 'number' and clarification == 'none':
+            clarification = 'number_kind'
+        if p['name'] and p['role'] == 'none' and clarification == 'none':
+            clarification = 'role'
+        if clarification != 'none' or p['route'] == 'CLARIFY':
+            clarif_count = context.get('clarification_count', 0)
+            if clarif_count >= 1:
+                context.pop('semantic_pending', None)
+                context['clarification_count'] = 0
+                self._sessions.commit_context(session_id, context, turn_version)
+                return self._defer_policy_history(response('متوجه منظور شما نشدم. لطفاً سؤال خود را به صورت کامل با ذکر نام یا شماره رکورد بفرمایید.', 'clarify', 'clarification_limit_reached'))
+            context['clarification_count'] = clarif_count + 1
+            entity_label = 'تیکت' if p['entity'] == 'incident' else ('فرصت' if p['entity'] == 'opportunity' else ('سرنخ' if p['entity'] == 'lead' else 'رکورد'))
+            messages = dict(
+                role='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',
                 number_kind='منظورتان شماره تلفن، شماره تیکت یا شناسه است؟ رابطهٔ مدیر شرکت باید در کاتالوگ تأیید شده باشد.',
-                last_reference='منظورتان آخرین ردیف همین فهرست است یا جدیدترین تیکت این مشتری؟',
-                missing_record='رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.',missing_pending='درخواست معلق معتبر نیست؛ سؤال اصلی را دوباره بنویسید.')
-            reason=dict(role='role_ambiguous',number_kind='number_kind_ambiguous',last_reference='last_reference_ambiguous').get(clarification,'semantic_ambiguity')
-            if clarification=='missing_pending' and context.get('semantic_pending') and not _pending_is_live(context['semantic_pending'],turn_version):
-                reason='pending_expired';context.pop('semantic_pending',None)
-            if clarification in ('role','number_kind'):
-                context['semantic_pending']=dict(slot='role' if clarification=='role' else 'number_kind',name=p['name'],question=question,
-                    request=p,created_turn=turn_version,catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version)
-            elif plan.explicit_topic_change:context.pop('semantic_pending',None)
-            state=context.setdefault('dialogue_v1',{})
-            if p['name'] and p['role']!='none':state['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
+                last_reference=f'منظورتان آخرین ردیف همین فهرست است یا جدیدترین {entity_label}؟',
+                missing_record='رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.',
+                missing_pending='درخواست معلق معتبر نیست؛ سؤال اصلی را دوباره بنویسید.'
+            )
+            reason = dict(role='role_ambiguous', number_kind='number_kind_ambiguous', last_reference='last_reference_ambiguous').get(clarification, 'semantic_ambiguity')
+            if clarification == 'missing_pending' and context.get('semantic_pending') and not _pending_is_live(context['semantic_pending'], turn_version):
+                reason = 'pending_expired'
+                context.pop('semantic_pending', None)
+            if clarification in ('role', 'number_kind', 'last_reference'):
+                context['semantic_pending'] = dict(
+                    slot=clarification, name=p['name'], question=question,
+                    request=p, created_turn=turn_version, catalog_version=snapshot.catalog_version, semantic_version=snapshot.semantic_version
+                )
+            elif plan.explicit_topic_change:
+                context.pop('semantic_pending', None)
+            state = context.setdefault('dialogue_v1', {})
+            if p['name'] and p['role'] != 'none':
+                state['subject'] = dict(name=p['name'], role=p['role'], entity=p['entity'])
             if plan.explicit_topic_change:
-                for key in ('sql','row_reference','last_list','current_record'):state.pop(key,None)
-            self._sessions.commit_context(session_id,context,turn_version)
-            result=response(messages.get(clarification,'لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.'),'clarify',reason)
-            if clarification=='role':result.meta['clarification_options']=['مشتری','مالک','نام رکورد']
+                for key in ('sql', 'row_reference', 'last_list', 'current_record'):
+                    state.pop(key, None)
+            self._sessions.commit_context(session_id, context, turn_version)
+            result = response(messages.get(clarification, 'لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.'), 'clarify', reason)
+            if clarification == 'role':
+                result.meta['clarification_options'] = ['مشتری', 'مالک', 'نام رکورد']
+            elif clarification == 'last_reference':
+                result.meta['clarification_options'] = ['آخرین ردیف همین فهرست', f'جدیدترین {entity_label}']
             return self._defer_policy_history(result)
         sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
         if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls','responses')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
@@ -3716,6 +3756,7 @@ class ChatService:
         if data is None:return self._defer_policy_history(response('این ترکیب فیلد و فیلتر در ابزارهای مجاز فعلی پشتیبانی نمی‌شود؛ SQL جایگزین اجرا نشد.','unsupported','tool_contract_unavailable'))
         result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True;result._semantic_snapshot=snapshot
         if result.meta.get('status')=='done':
+            context['clarification_count'] = 0
             if p.get('pending_action')!='preserve':context.pop('semantic_pending',None)
             if p['name']:context.setdefault('dialogue_v1',{})['subject']=dict(name=p['name'],role=p['role'],entity=p['entity'])
             if (result.meta.get('zero_result') and p.get('requested_field') not in ('notes', 'emails', 'calls', 'responses')) or (result.table and not result.table.get('rows')):

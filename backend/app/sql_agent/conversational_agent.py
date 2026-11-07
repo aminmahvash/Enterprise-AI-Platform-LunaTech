@@ -1,3 +1,40 @@
+import re
+
+def _is_name_grounded_in_question(name, question, pending_name="", subject_name=""):
+    if not name:
+        return True
+    if pending_name and name == pending_name:
+        return True
+    if subject_name and name == subject_name:
+        return True
+    if re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', question):
+        return True
+    norm_q = question.translate(str.maketrans('يىكإأآة', 'ییکاااه')).replace('‌', ' ')
+    norm_name = name.translate(str.maketrans('يىكإأآة', 'ییکاااه')).replace('‌', ' ')
+    if norm_name in norm_q:
+        return True
+    q_tokens = [t.strip() for t in re.split(r'[\s.,،؛;:!?«»"\'()[\]]+', norm_q) if len(t.strip()) >= 2]
+    for token in q_tokens:
+        if token == norm_name:
+            return True
+        if len(norm_name) >= 3 and len(token) >= 3:
+            if token.endswith(norm_name) or norm_name.endswith(token) or token in norm_name or norm_name in token:
+                return True
+            if abs(len(token) - len(norm_name)) <= 2:
+                s1, s2 = token, norm_name
+                if len(s1) < len(s2):
+                    s1, s2 = s2, s1
+                prev_row = list(range(len(s2) + 1))
+                for c1 in s1:
+                    curr_row = [prev_row[0] + 1]
+                    for j, c2 in enumerate(s2):
+                        cost = 0 if c1 == c2 else 1
+                        curr_row.append(min(prev_row[j + 1] + 1, curr_row[j] + 1, prev_row[j] + cost))
+                    prev_row = curr_row
+                if prev_row[-1] <= 2:
+                    return True
+    return False
+
 """Shared owner-agent admission before existing deterministic CRM tools.
 
 The LLM sees semantic tokens and a value-free context summary. It can agree
@@ -215,7 +252,7 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
     if ref in ('current','scope') or type(ref) is int:
         if any((a or b) not in (name,subject.get('name')) for a,b in quoted):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','قید نام صریح به مرجع قبلی تبدیل نشد.')
-    if name and not (re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',request.current_question) or name==pending.get('name') or name==subject.get('name')):
+    if name and not _is_name_grounded_in_question(name, request.current_question, pending.get('name', ''), subject.get('name', '')):
         raise ModelServiceError('AGENT_VALUE_INVALID','نام پیشنهادی، عبارت معتبر سؤال یا context نیست؛ SQL اجرا نشد.')
     if ref=='pending':
         if not pending:raise ModelServiceError('AGENT_REFERENCE_INVALID','درخواست معلق معتبر نیست.')

@@ -177,6 +177,7 @@ class GeminiProvider(ModelProvider):
         if max_tokens is not None:
             if type(max_tokens) is not int or max_tokens<=0: raise ModelServiceError('GEMINI_TOKEN_BOUND','سقف خروجی معتبر نیست.',400)
             config['maxOutputTokens'] = max_tokens
+        config['temperature'] = float(kwargs.get('temperature', 0.0))
         payload = {'contents':contents,'generationConfig':config}
         if system: payload['systemInstruction'] = {'parts':[{'text':system}]}
         from app.sql_agent.trace import model_payload
