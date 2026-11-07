@@ -263,7 +263,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             if p['role'] == 'owner':
                 norm_name = str(p['name'] or '').strip()
                 stripped = re.sub(r'^(?:خانم|آقای|اقای)\s+', '', norm_name)
-                urows, _ = service._execute('SELECT TOP 2 [SystemUserId] AS [id], [FullName] AS [name] FROM dbo.SystemUser WHERE [FullName] LIKE ? AND [IsDisabled] = 0', [f'%{stripped}%'], 'systemuser', 2)
+                urows, _ = service._execute('SELECT DISTINCT TOP 2 [OwnerId] AS [id], [OwnerIdName] AS [name] FROM dbo.Incident WHERE [OwnerIdName] LIKE ? AND [OwnerId] IS NOT NULL', [f'%{stripped}%'], 'incident', 2)
                 if len(urows) == 1:
                     predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
                 elif not urows:
@@ -279,7 +279,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 elif 'CustomerIdName' in spec['columns']:
                     predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
                 else:
-                    urows, _ = service._execute('SELECT TOP 2 [SystemUserId] AS [id], [FullName] AS [name] FROM dbo.SystemUser WHERE [FullName] LIKE ? AND [IsDisabled] = 0', [f'%{stripped}%'], 'systemuser', 2)
+                    urows, _ = service._execute('SELECT DISTINCT TOP 2 [OwnerId] AS [id], [OwnerIdName] AS [name] FROM dbo.Incident WHERE [OwnerIdName] LIKE ? AND [OwnerId] IS NOT NULL', [f'%{stripped}%'], 'incident', 2)
                     if len(urows) == 1:
                         predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
                     elif not arows and not urows:
