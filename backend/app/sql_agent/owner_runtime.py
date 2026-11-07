@@ -332,7 +332,8 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
             reader=CatalogMetadataReader(prompt_snapshot,sql,settings))
         service._semantic_catalog_store=semantic_store
         prompt_snapshot=semantic_store.apply(prompt_snapshot)
-    provider_policy=OwnerProviderFactory(settings,profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles[1:],conversational=True,
+    default_profile=profiles[0] if profiles else profile
+    provider_policy=OwnerProviderFactory(settings,default_profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles,conversational=True,
         authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None,
         catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1')
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)

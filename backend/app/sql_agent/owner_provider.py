@@ -17,7 +17,14 @@ class OwnerProviderFactory:
         self.factory=factory
         self.settings=settings
         self.profile=dict(profile)
-        self.profiles=tuple(dict(p) for p in (profile,*profiles))
+        seen = set()
+        deduped = []
+        for p in (profile, *profiles):
+            k = (p.get('provider'), p.get('model'), p.get('id'), p.get('connection_id'))
+            if k not in seen:
+                seen.add(k)
+                deduped.append(dict(p))
+        self.profiles=tuple(deduped)
         self.max_calls=max_calls
         self.catalog_snapshot=catalog_snapshot
         self.conversational=conversational
@@ -110,8 +117,16 @@ class OwnerProviderFactory:
 
     def for_profile(self,profile):
         """Request-local selection; approved destinations and counters stay shared."""
+        from app.sql_agent.owner_models import is_forbidden_model
+        mod = profile.get('model') if isinstance(profile, dict) else None
+        if is_forbidden_model(mod):
+            raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
         if not any(dict(profile)==p for p in self.profiles):
-            raise ModelServiceError('PROFILE_CHANGED','پروفایل انتخاب‌شده مجاز نیست.',403)
+            default_p = next((p for p in self.profiles if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), self.profiles[0] if self.profiles else None)
+            if default_p is not None:
+                profile = default_p
+            else:
+                raise ModelServiceError('PROFILE_CHANGED','پروفایل انتخاب‌شده مجاز نیست.',403)
         if dict(profile)==self.profile:return self
         child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
             catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
@@ -172,6 +187,9 @@ class OwnerProviderFactory:
         return Guarded()
 
     def select_profile(self,provider,model):
+        from app.sql_agent.owner_models import is_forbidden_model
+        if is_forbidden_model(model):
+            raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
         matches=[p for p in self.profiles if p['provider']==provider and p['model']==model]
         if not matches:
             raise ModelServiceError('PROFILE_UNAVAILABLE','مدل انتخاب‌شده در پروفایل‌های مجاز این اجرا موجود نیست؛ مدل دیگری جایگزین نشد.')

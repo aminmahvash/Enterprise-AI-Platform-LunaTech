@@ -42,11 +42,18 @@ def _connection_profile(payload, principal, settings, container, general_model):
     owner=getattr(principal,'auth_source','')=='local_owner_session'
     choices=getattr(container,'owner_profiles',None)
     if owner and choices is not None:
+        from app.sql_agent.owner_models import is_forbidden_model
+        if is_forbidden_model(payload.model):
+            raise HTTPException(status_code=403,detail='[403] مدل انتخابی ممنوع است.')
         matches=[p for p in choices
                  if p['provider']==payload.provider_mode and payload.model in (None,p['model'])
                  and payload.connection_id in (None,p['id'])]
-        if len(matches)!=1:raise HTTPException(status_code=403,detail='Approved owner profile required')
-        return dict(matches[0])
+        if len(matches)==1:
+            return dict(matches[0])
+        default_choice = next((p for p in choices if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), choices[0] if choices else None)
+        if default_choice is not None:
+            return dict(default_choice)
+        raise HTTPException(status_code=403,detail='Approved owner profile required')
     if owner and getattr(container.chat_service,'_owner_snapshot_loader',None) is not None:
         raise HTTPException(status_code=403,detail='Pinned owner profiles unavailable')
     # The ordinary application keeps its original connection/consent policy.

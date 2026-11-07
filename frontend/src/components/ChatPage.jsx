@@ -87,13 +87,24 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
       setPilotInfo(info)
       if (!info.owner_session) setDateFilter('all')
       if (info.owner_session) {
-        if (!localStorage.getItem('selectedModel')) {
-          setProviderMode(info.provider)
-          setModel(info.model)
-        }
         if (info.model_choices) {
           setAvailableModels(info.model_choices)
           setModelsStatus('ready')
+        }
+        const saved = readModelSelection(localStorage)
+        const choices = info.model_choices || []
+        const isValidChoice = choices.some(
+          (c) => c.provider === saved.provider && (c.model === saved.model || c.id === saved.model)
+        )
+        if (!isValidChoice) {
+          const defaultProv = info.provider || 'local'
+          const defaultMod = info.model || 'qwen2.5:14B'
+          setProviderMode(defaultProv)
+          setModel(defaultMod)
+          saveModelSelection(localStorage, defaultProv, defaultMod)
+        } else {
+          setProviderMode(saved.provider)
+          setModel(saved.model)
         }
         return
       }

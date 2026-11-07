@@ -1,10 +1,25 @@
+const FORBIDDEN_MODELS = ['gemini-2.5-flash', 'gemini-3.8-flash', 'llama-3.3-70b']
+
+export function isForbiddenModel(name) {
+  if (typeof name !== 'string') return false
+  const nl = name.trim().toLowerCase()
+  if (FORBIDDEN_MODELS.includes(nl)) return true
+  if (nl.includes('7b')) return true
+  if (nl.includes('bge-m3') || nl.includes('embedding') || nl.includes('uigen')) return true
+  return false
+}
+
 export function readModelSelection(storage) {
   const saved = storage.getItem('selectedModel')
   if (!saved) return { provider: 'local', model: 'qwen2.5:14B' }
   try {
     const value = JSON.parse(saved)
-    if (typeof value.model === 'string' && ['local', 'cloud', 'auto', 'gemini', 'custom', 'openai', 'anthropic'].includes(value.provider)) return value
+    if (typeof value.model === 'string' && ['local', 'cloud', 'auto', 'gemini', 'custom', 'openai', 'anthropic'].includes(value.provider)) {
+      if (isForbiddenModel(value.model)) return { provider: 'local', model: 'qwen2.5:14B' }
+      return value
+    }
   } catch (_) { /* Migrate the former plain local model id. */ }
+  if (isForbiddenModel(saved)) return { provider: 'local', model: 'qwen2.5:14B' }
   return { provider: 'local', model: saved || 'qwen2.5:14B' }
 }
 
