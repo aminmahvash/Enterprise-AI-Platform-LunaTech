@@ -363,12 +363,14 @@ class MultiProviderChain:
                                 rid, "provider_invalid_json",
                                 target=target, model=model_name, error=str(validation_err)
                             )
-                            repaired_reply = self._attempt_repair(
-                                provider, effective_prompt, reply.content,
-                                system=system, schema=schema, max_tokens=max_tokens,
-                                timeout_seconds=timeout_seconds, rid=rid, stage=stage,
-                                validator_fn=validator_fn, repair_prompt_fn=repair_prompt_fn
-                            )
+                            repaired_reply = None
+                            if not is_local:
+                                repaired_reply = self._attempt_repair(
+                                    provider, effective_prompt, reply.content,
+                                    system=system, schema=schema, max_tokens=max_tokens,
+                                    timeout_seconds=timeout_seconds, rid=rid, stage=stage,
+                                    validator_fn=validator_fn, repair_prompt_fn=repair_prompt_fn
+                                )
                             if repaired_reply is not None:
                                 if target != primary_target:
                                     fb_msg = f"\n\nمدل انتخابی جواب نداد، با {model_name} جواب داده شد."
