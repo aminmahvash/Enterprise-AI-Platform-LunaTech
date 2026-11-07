@@ -24,7 +24,7 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
     bound = previous.get('bound_customer')
     typed=previous.get('typed_followup')
     if typed is not None and (set(typed)!={'operation','status','sort'} or typed['operation'] not in ('list','count')
-            or typed['status'] not in ('preserve','open') or typed['sort'] not in ('none','created','priority')):
+            or typed['status'] not in ('preserve','open') or typed['sort'] not in ('none','created','created_asc','created_desc','priority','amount_desc','amount_asc')):
         raise CatalogConfigError('طرح پیگیری مشتری معتبر نیست.')
     followup = customer_followup(question) or typed is not None
     initial = match and match.get('method') in ('count_customer_incidents', 'list_customer_incidents')
@@ -134,12 +134,23 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     count=request.operation=='count';limit=min(request.limit or 10, settings.sql_agent_max_rows)
     columns=['total_count'] if count else list(dict.fromkeys(c for c in (spec['id_column'],
         spec.get('semantic',{}).get('name_column'),spec.get('semantic',{}).get('title_column'),
-        'StateCode','StatusCode','CreatedOn') if c in spec['columns']))
+        'EstimatedValue','TotalAmount','StateCode','StatusCode','CreatedOn') if c in spec['columns']))
     if request.entity=='incident' and not count:columns=list(policy_for(snapshot)['list_fields'])
     sql=('SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count]' if count else
          'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns))+' FROM '+source
     if where:sql+=' WHERE '+' AND '.join(where)
-    if not count:sql+=' ORDER BY '+(order_sql(request,policy_for(snapshot)) if request.entity=='incident' else ('['+request.order_column+'] DESC, ' if request.order_column else '')+'['+spec['id_column']+'] DESC')
+    if not count:
+        if request.entity == 'incident':
+            order_clause = order_sql(request, policy_for(snapshot))
+        elif request.sort_by in ('amount_desc', 'largest') or (request.order_column == 'EstimatedValue' and request.sort_by not in ('amount_asc', 'smallest')):
+            order_clause = f'[EstimatedValue] DESC, [{spec["id_column"]}] DESC'
+        elif request.sort_by in ('amount_asc', 'smallest'):
+            order_clause = f'[EstimatedValue] ASC, [{spec["id_column"]}] ASC'
+        elif request.sort_by in ('created_asc', 'oldest'):
+            order_clause = f'[{request.order_column or "CreatedOn"}] ASC, [{spec["id_column"]}] ASC'
+        else:
+            order_clause = (('[' + request.order_column + '] DESC, ' if request.order_column else '') + '[' + spec['id_column'] + '] DESC')
+        sql += ' ORDER BY ' + order_clause
     values=iter(params)
     def bind(n):
         if not isinstance(n,exp.Placeholder):return n
@@ -154,6 +165,18 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     validate_semantics(proof.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,request.entity,1 if count else limit)
     if count and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
+    if not count and rows:
+        for row in rows:
+            for pred in request.predicates:
+                if pred.column in row and pred.operator in ('in', '=') and row[pred.column] not in pred.values:
+                    raise ValueError(f'RESULT_STATUS_MISMATCH: فیلتر وضعیت {pred.column} با رکورد تطابق ندارد.')
+        if len(rows) > 1:
+            if request.sort_by in ('amount_desc', 'largest') and 'EstimatedValue' in rows[0]:
+                if (rows[0].get('EstimatedValue') or 0) < (rows[-1].get('EstimatedValue') or 0):
+                    raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی نزولی مبلغ با نتایج تطابق ندارد.')
+            elif request.sort_by in ('created_asc', 'oldest') and 'CreatedOn' in rows[0]:
+                if str(rows[0].get('CreatedOn', '')) > str(rows[-1].get('CreatedOn', '')):
+                    raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی صعودی زمان با نتایج تطابق ندارد.')
     return dict(answer='تعداد رکوردهای منطبق: '+str(rows[0]['total_count']) if count else
                 ('فهرست مشتریان حقوقی در دامنهٔ مجاز؛ حداکثر '+str(limit)+' رکورد.' if request.entity=='account' else 'فهرست محدود رکوردهای منطبق.'),
         kind='prepared_sql',sources=[],provider='system',model='catalog',
@@ -236,8 +259,15 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         from app.sql_agent.temporal_contract import temporary_incident_bounds
         bounds=temporary_incident_bounds(p['date_period'])
     count=p['operation']=='count'
+    sort_val = p.get('sort', 'none')
+    order_col = ''
+    if not count:
+        if sort_val in ('amount_desc', 'amount_asc') or (entity == 'opportunity' and sort_val in ('amount_desc', 'amount_asc')):
+            order_col = 'EstimatedValue'
+        elif 'CreatedOn' in spec['columns']:
+            order_col = 'CreatedOn'
     req=SemanticRequest(entity=entity,operation=p['operation'],predicates=tuple(predicates),limit=None if count else p['limit'] or 10,
-        order_column='CreatedOn' if not count and 'CreatedOn' in spec['columns'] else '',sort_by='priority' if not count and p['sort']=='priority' else '')
+        order_column=order_col,sort_by=sort_val if not count and sort_val != 'none' else '')
     data=sales_read(req,snapshot,settings,executor,rid,cancel_event,raw_bounds=bounds,semantic_request=True)
     if data is None:return None,None
     scope=dict(entity=entity,operation=req.operation,predicates=[dict(column=x.column,operator=x.operator,values=list(x.values)) for x in req.predicates],

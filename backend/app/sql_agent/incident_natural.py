@@ -19,7 +19,8 @@ def order_sql(request,policy):
         if len(values)!=3 or any(type(v) is not int for v in values) or len(set(values))!=3:raise CatalogConfigError('ترتیب معنایی اولویت هنوز تأیید نشده است؛ کدها به ترتیب عددی مرتب نشدند.')
         primary='CASE '+''.join('WHEN [PriorityCode] = '+str(v)+' THEN '+str(i)+' ' for i,v in enumerate(values))+'ELSE 3 END ASC, '
     else:primary=''
-    return primary+'['+policy['created_column']+'] DESC, ['+policy['key_column']+'] DESC'
+    direction = 'ASC' if getattr(request, 'sort_by', '') in ('created_asc', 'oldest', 'asc') else 'DESC'
+    return primary + '[' + policy['created_column'] + '] ' + direction + ', [' + policy['key_column'] + '] ' + direction
 
 def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,question=''):
     if (request.entity!='incident' or request.issue or request.operation!='list' or request.grouping
@@ -49,11 +50,30 @@ def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,quest
     tree=parse_one(sql,read='tsql').transform(lambda n:exp.Literal.number(next(values)) if isinstance(n,exp.Placeholder) else n)
     validate_semantics(tree.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,'incident',limit)
-    if request.limit==1 and request.order_column:
-        answer='آخرین تیکت منطبق در دامنهٔ مجاز، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
+    # Post-execution validation
+    for row in rows:
+        for p in request.predicates:
+            if p.column in row and p.operator in ('in', '=') and row[p.column] not in p.values:
+                raise ValueError(f'RESULT_STATUS_MISMATCH: فیلتر وضعیت {p.column}={p.values} با رکورد تطابق ندارد.')
+    if len(rows) > 1:
+        created_col = policy.get('created_column', 'CreatedOn')
+        if getattr(request, 'sort_by', '') in ('created_asc', 'oldest') and created_col in rows[0]:
+            if str(rows[0][created_col]) > str(rows[-1][created_col]):
+                raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی صعودی با نتایج تطابق ندارد.')
+        elif getattr(request, 'sort_by', '') in ('created_desc', 'newest') and created_col in rows[0]:
+            if str(rows[0][created_col]) < str(rows[-1][created_col]):
+                raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی نزولی با نتایج تطابق ندارد.')
+
+    if request.limit == 1 and getattr(request, 'sort_by', '') in ('created_asc', 'oldest'):
+        answer = 'قدیمی‌ترین تیکت منطبق در دامنهٔ مجاز، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
+    elif request.limit == 1 and request.order_column:
+        answer = 'آخرین تیکت منطبق در دامنهٔ مجاز، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
+    elif getattr(request, 'sort_by', '') in ('created_asc', 'oldest'):
+        answer = 'فهرست تیکت‌های منطبق از قدیمی‌ترین به جدیدترین.'
     elif request.sort_by:
-        answer='تیکت‌های منطبق به ترتیب اولویت بالا، عادی و پایین؛ سپس تاریخ ایجاد و شناسه مرتب شده‌اند.'
-    else:answer='فهرست محدود تیکت‌های منطبق با شرط‌های درخواست.'
+        answer = 'تیکت‌های منطبق به ترتیب اولویت بالا، عادی و پایین؛ سپس تاریخ ایجاد و شناسه مرتب شده‌اند.'
+    else:
+        answer = 'فهرست محدود تیکت‌های منطبق با شرط‌های درخواست.'
     answer+=('\n'+str(len(rows))+' تیکت در این نتیجه نمایش داده شد؛ این تعداد، شمارش کل CRM نیست.' if rows else
              '\nپرس‌وجو موفق بود؛ تیکت منطبق پیدا نشد.')
     return dict(answer=answer,kind='prepared_sql',sources=[],provider='system',model='catalog',
