@@ -111,3 +111,33 @@ def original_fragment(text, fragment, *, alef_equivalent=False):
     candidates={str(text)[offsets[m.start()][0]:offsets[m.end()-1][1]]
                 for m in re.finditer(r'(?<!\w)'+re.escape(target)+r'(?!\w)',value)}
     return next(iter(candidates)) if len(candidates)==1 else ''
+
+
+_QWERTY_TO_FA = {
+    'q': 'ض', 'w': 'ص', 'e': 'ث', 'r': 'ق', 't': 'ف', 'y': 'غ', 'u': 'ع', 'i': 'ه', 'o': 'خ', 'p': 'ح', '[': 'ج', ']': 'چ', '\\': 'پ',
+    'a': 'ش', 's': 'س', 'd': 'ی', 'f': 'ب', 'g': 'ل', 'h': 'ا', 'j': 'ت', 'k': 'ن', 'l': 'م', ';': 'ک', "'": 'گ',
+    'z': 'ظ', 'x': 'ط', 'c': 'ز', 'v': 'ر', 'b': 'ذ', 'n': 'د', 'm': 'ئ', ',': 'و',
+    'C': 'ژ', 'H': 'آ', 'T': '،', '?': '؟'
+}
+_COMMON_ENGLISH = {
+    'what', 'how', 'why', 'when', 'where', 'who', 'which', 'is', 'are', 'the', 'a', 'an', 'and', 'or', 'to', 'for',
+    'in', 'on', 'at', 'by', 'from', 'with', 'show', 'list', 'open', 'closed', 'ticket', 'tickets', 'lead', 'leads',
+    'opportunity', 'opportunities', 'help', 'hello', 'hi', 'yes', 'no', 'can', 'could', 'would', 'should', 'me', 'my',
+    'you', 'your', 'all', 'count', 'detail', 'details', 'status', 'priority', 'date', 'customer', 'company', 'owner', 'name'
+}
+
+def transliterate_qwerty_persian(text: str) -> str:
+    raw = str(text or '').strip()
+    if not raw:
+        return raw
+    if re.search(r'[\u0600-\u06FF]', raw):
+        return raw
+    if not re.fullmatch(r'[\x20-\x7E]+', raw):
+        return raw
+    words = re.findall(r'[a-zA-Z]+', raw.lower())
+    if any(w in _COMMON_ENGLISH for w in words):
+        return raw
+    converted = ''.join(_QWERTY_TO_FA.get(c, c) for c in raw)
+    if re.search(r'[\u0600-\u06FF]', converted):
+        return converted
+    return raw

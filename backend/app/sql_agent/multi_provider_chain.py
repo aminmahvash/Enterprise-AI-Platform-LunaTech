@@ -207,6 +207,7 @@ class MultiProviderChain:
         start_time = turn_start_time if turn_start_time is not None else time.monotonic()
         turn_deadline = start_time + self.config.turn_timeout_seconds
         chain_targets = self.config.effective_chain()
+        primary_target = chain_targets[0] if chain_targets else None
 
         last_error = None
         transitions = []
@@ -369,6 +370,19 @@ class MultiProviderChain:
                                 validator_fn=validator_fn, repair_prompt_fn=repair_prompt_fn
                             )
                             if repaired_reply is not None:
+                                if target != primary_target:
+                                    fb_msg = f"\n\nمدل انتخابی جواب نداد، با {model_name} جواب داده شد."
+                                    trace_event(rid, "fallback_notice_attached", from_target=primary_target, to_target=target, fallback_model=model_name)
+                                    if stage in ('record_analysis', 'general_chat', 'answer_writing'):
+                                        from app.providers.base import ModelResponse
+                                        repaired_reply = ModelResponse(
+                                            content=(repaired_reply.content or '') + fb_msg,
+                                            usage=repaired_reply.usage,
+                                            provider=provider_name,
+                                            model=model_name,
+                                            finish_reason=repaired_reply.finish_reason
+                                        )
+                                    setattr(repaired_reply, 'fallback_notice', fb_msg)
                                 return repaired_reply, provider_name, model_name
                             # Repair failed -> move to next provider
                             last_error = ModelServiceError("MODEL_JSON_INVALID", "ساختار پاسخ مدل با قرارداد مکالمه سازگار نبود؛ هیچ ابزار داده اجرا نشد.", 400)
@@ -377,6 +391,20 @@ class MultiProviderChain:
                                 target=target, model=model_name
                             )
                             break  # Break attempt loop, go to next provider
+
+                    if target != primary_target:
+                        fb_msg = f"\n\nمدل انتخابی جواب نداد، با {model_name} جواب داده شد."
+                        trace_event(rid, "fallback_notice_attached", from_target=primary_target, to_target=target, fallback_model=model_name)
+                        if stage in ('record_analysis', 'general_chat', 'answer_writing'):
+                            from app.providers.base import ModelResponse
+                            reply = ModelResponse(
+                                content=(reply.content or '') + fb_msg,
+                                usage=reply.usage,
+                                provider=provider_name,
+                                model=model_name,
+                                finish_reason=reply.finish_reason
+                            )
+                        setattr(reply, 'fallback_notice', fb_msg)
 
                     return reply, provider_name, model_name
 

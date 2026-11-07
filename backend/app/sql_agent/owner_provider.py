@@ -36,20 +36,25 @@ class OwnerProviderFactory:
         prim_prov = self.profile.get('provider', '')
         prim_model = self.profile.get('model', '')
 
-        if prim_prov == 'gemini' or any(p.get('provider') == 'gemini' for p in self.profiles):
-            chain_profiles['gemini-3.5-flash-lite'] = dict(self.profile, model='gemini-3.5-flash-lite')
-            chain_profiles['gemini-3.5-flash'] = dict(self.profile, model='gemini-3.5-flash')
-            default_order = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'groq', 'local']
-        elif prim_model == 'fixture-model' or (len(self.profiles) <= 1 and not any(p.get('provider') == 'gemini' for p in self.profiles)):
-            chain_profiles['groq'] = dict(self.profile)
-            default_order = ['groq']
-        elif prim_prov == 'custom' or 'groq' in prim_model.lower():
-            chain_profiles['groq'] = dict(self.profile)
-            chain_profiles['openai/gpt-oss-120b'] = dict(self.profile)
-            default_order = ['groq', 'local']
+        if prim_prov == 'local' or 'qwen' in prim_model.lower():
+            prim_target = 'local'
+        elif prim_prov == 'gemini':
+            if 'flash-lite' in prim_model.lower() or 'flash_lite' in prim_model.lower():
+                prim_target = 'gemini-3.5-flash-lite'
+            elif 'flash' in prim_model.lower():
+                prim_target = 'gemini-3.5-flash'
+            else:
+                prim_target = 'gemini-3.5-flash-lite'
+        elif prim_prov in ('custom', 'groq') or 'groq' in prim_model.lower() or 'gpt-oss' in prim_model.lower():
+            prim_target = 'groq'
         else:
-            chain_profiles[prim_model or 'primary'] = dict(self.profile)
-            default_order = [prim_model or 'primary', 'local']
+            prim_target = prim_model or 'primary'
+
+        standard_base = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'groq', 'local']
+        if prim_target in standard_base:
+            default_order = [prim_target] + [t for t in standard_base if t != prim_target]
+        else:
+            default_order = [prim_target] + standard_base
 
         for p in self.profiles:
             if p.get('provider') == 'custom' or 'groq' in p.get('name', '').lower() or p.get('model') == 'openai/gpt-oss-120b':
@@ -60,6 +65,14 @@ class OwnerProviderFactory:
                 chain_profiles['gemini-3.5-flash'] = dict(p, model='gemini-3.5-flash')
             elif p.get('provider') == 'local':
                 chain_profiles['local'] = dict(p)
+
+        if prim_target == 'local':
+            chain_profiles['local'] = dict(self.profile)
+        elif prim_target in ('groq', 'openai/gpt-oss-120b'):
+            chain_profiles['groq'] = dict(self.profile)
+            chain_profiles['openai/gpt-oss-120b'] = dict(self.profile)
+        elif prim_prov == 'gemini':
+            chain_profiles[prim_target] = dict(self.profile)
 
         import os
         if 'groq' not in chain_profiles and not os.environ.get('PHASE3_MATRIX_JSON') and not os.environ.get('SQL_HOST', '').startswith('offline'):

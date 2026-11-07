@@ -1893,7 +1893,7 @@ class SessionStore:
             info=getattr(result,'_dialogue_sql',None)
             sql_ref=None
             if status=='done' and meta.get('query_executed') is True and info:
-                state['sql']={**info,'source_request_id':meta.get('request_id')}
+                state['sql']={**info,'source_request_id':meta.get('request_id'),'interpreted':getattr(plan, 'interpreted', None)}
                 sql_ref=meta.get('request_id')
             elif status in ('done','clarify') and plan.sql and not plan.explicit_topic_change:
                 sql_ref=previous_sql.get('source_request_id')
@@ -3455,7 +3455,9 @@ class ChatService:
         corrected=question if getattr(ingress_policy,'catalog_llm',False) else normalize_question_spelling(question)
         if corrected!=question:question=corrected;owner_turn_plan=None
         from app.sql_agent.trace import event, measured_request
-        with measured_request(rid,budget_seconds=float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))) as counts:
+        is_local_turn = bool(provider_mode == 'local' or getattr(ingress_policy, 'profile', {}).get('provider') == 'local')
+        turn_budget = 480.0 if is_local_turn else float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))
+        with measured_request(rid,budget_seconds=turn_budget) as counts:
             from app.sql_agent.trace import owner_sink,public_trace_id
             sink=owner_sink();context_before=None;initial_route=None
             if sink is not None:
@@ -3507,21 +3509,60 @@ class ChatService:
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
-                        request=prepare(plan.question,snapshot,plan,context)
-                        inactive=None  # Modern intent is decided by the typed model plan; inactive sources are not SQL authority.
-                        if inactive:
-                            agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
-                                kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                                meta=dict(status='unsupported',source_type='catalog_policy',reason='catalog_entity_inactive',entity=inactive,query_executed=False,request_id=rid))
-                        if request_remaining(30)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
-                        approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(30),cancel_event=cancel_event))
-                        if isinstance(approved,dict):
-                            event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
-                            if request.document()['state'].get('semantic_contract'):
-                                event(rid,'semantic_slots',stage='conversation_agent',reference_kind='ordinal' if type(approved['reference']) is int else approved['reference'] or 'none',
-                                    role=approved['role'],topic_action=approved['topic_action'],requested_field=approved['requested_field'],clarification=approved['clarification'],date_period=approved['date_period'])
-                            plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
-                            approved=True
+                        prev_sql = context.get('dialogue_v1', {}).get('sql') or {}
+                        is_show_all = bool(
+                            (getattr(plan, 'sql', None) and plan.sql.get('show_full'))
+                            or (prev_sql.get('operation') == 'list' and re.search(
+                                r'^(?:لطفاً\s+|لطفا\s+)?(?:کامل|همه\s*رو|همشو|تمامش\s*رو|کلش\s*رو|فهرست\s*کامل|لیست\s*کامل)(?:\s+(?:رو\s+)?(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بیار|بگو))?[؟?!. ]*$',
+                                question.strip()
+                            ))
+                        )
+                        if is_show_all and prev_sql:
+                            p = dict(prev_sql.get('interpreted') or {})
+                            if not p:
+                                p = dict(
+                                    entity=prev_sql.get('entity', 'incident'),
+                                    operation='list',
+                                    status='open' if any(pred.get('column') == 'StateCode' and (pred.get('values') == (0,) or pred.get('values') == [0]) for pred in prev_sql.get('predicates', [])) else 'preserve',
+                                    priority='high' if any(pred.get('column') == 'PriorityCode' and (pred.get('values') == (1,) or pred.get('values') == [1]) for pred in prev_sql.get('predicates', [])) else 'preserve',
+                                    sort=prev_sql.get('sort_by', 'created_desc'),
+                                    reference='scope',
+                                    mode='detail',
+                                    limit=50,
+                                    relationships=[],
+                                    role='none',
+                                    name=prev_sql.get('bound_customer', {}).get('name', ''),
+                                    topic_action='preserve',
+                                    clarification='none',
+                                    requested_field='default',
+                                    date_period=prev_sql.get('date_period', 'none'),
+                                    pending_action='preserve'
+                                )
+                            else:
+                                p['limit'] = 50
+                                p['operation'] = 'list'
+                                p['clarification'] = 'none'
+                            from app.services.conversation_flow import TurnPlan
+                            plan = TurnPlan(question, 'SEMANTIC', turn_version, sql={**prev_sql, 'limit': 50, 'show_full': True}, interpreted=p, target_entity=p['entity'])
+                            approved = True
+                        else:
+                            request=prepare(plan.question,snapshot,plan,context)
+                            inactive=None  # Modern intent is decided by the typed model plan; inactive sources are not SQL authority.
+                            if inactive:
+                                agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
+                                    kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                                    meta=dict(status='unsupported',source_type='catalog_policy',reason='catalog_entity_inactive',entity=inactive,query_executed=False,request_id=rid))
+                            if request_remaining(300)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
+                            approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(300),cancel_event=cancel_event))
+                            if isinstance(approved,dict):
+                                event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
+                                if request.document()['state'].get('semantic_contract'):
+                                    event(rid,'semantic_slots',stage='conversation_agent',reference_kind='ordinal' if type(approved['reference']) is int else approved['reference'] or 'none',
+                                        role=approved['role'],topic_action=approved['topic_action'],requested_field=approved['requested_field'],clarification=approved['clarification'],date_period=approved['date_period'])
+                                plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
+                                if approved.get('_fallback_notice'):
+                                    plan = replace(plan, fallback_notice=approved['_fallback_notice'])
+                                approved=True
                         coordinated=not bool(inactive)
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
@@ -3593,6 +3634,9 @@ class ChatService:
                         general_authorized_v1=dict(turn=turn_version,request_id=rid))
                 result = self._persist_policy_history(question, result,history_meta=stamp)
             if plan:
+                if getattr(plan, 'fallback_notice', None) and getattr(result, 'answer', None):
+                    if plan.fallback_notice not in result.answer:
+                        result.answer = (result.answer or '') + plan.fallback_notice
                 result.meta['dialogue_context_status']=self._sessions.commit_owner_turn(
                     result,getattr(result,'_interpreted_row_plan',plan),turn_version,provider_mode,model_override)
         rows = (result.table or {}).get('rows') or []

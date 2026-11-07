@@ -302,7 +302,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         catalog_admin: bool = False
     principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant,catalog_admin=catalog_admin_enabled(config))
     settings.sql_agent_cloud_schema_approved=True
-    settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,20)
+    settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,50)
     settings.sql_agent_log_path=str(config_path().parent/'metrics.jsonl')
     from app.services.model_registry import ModelRegistry
     from app.services.cloud_connection import CloudConnectionStore

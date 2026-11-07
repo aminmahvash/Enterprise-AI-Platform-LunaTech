@@ -77,7 +77,7 @@ def analyze_current(data,question,reference,index,snapshot,settings,executor,pol
             event(rid,'llm_called',stage='record_analysis')
             from app.sql_agent.trace import model_payload
             model_payload(prompt,'record_analysis')
-            response=provider.generate(prompt,system=SYSTEM,max_tokens=3200,timeout_seconds=request_remaining(40))
+            response=provider.generate(prompt,system=SYSTEM,max_tokens=3200,timeout_seconds=request_remaining(300))
         provider_ident_name = provider.name
         provider_ident_model = provider.model
     usage=response.usage or {}

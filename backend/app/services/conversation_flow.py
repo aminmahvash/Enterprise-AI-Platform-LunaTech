@@ -75,6 +75,7 @@ class TurnPlan:
     row_mode:str='detail'
     target_entity:str=''
     interpreted:dict|None=None
+    fallback_notice:str=''
 
 def plan_turn(question,context,history,session_id,version):
     q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
@@ -103,6 +104,8 @@ def plan_turn(question,context,history,session_id,version):
         if live and reference and current.get('result_id')==reference.get('result_id'):
             return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],row_reference=reference,row_mode='note')
         return TurnPlan(question,'CLARIFY',version,answer='رکورد جاری مشخص نیست؛ ابتدا ردیف موردنظر را انتخاب کنید.',reason='current_record_missing')
+    if sql and (re.fullmatch(r'(?:لطفاً\s+|لطفا\s+)?(?:کامل|همه\s*رو|همشو|تمامش\s*رو|کلش\s*رو|فهرست\s*کامل|لیست\s*کامل)(?:\s+(?:رو\s+)?(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بیار|بگو))?',q) or re.fullmatch(r'(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|لیست\s*کن|فهرست\s*کن)\s+کامل',q)):
+        return TurnPlan(sql.get('question', question) + ' کامل','DATA',version,sql={**sql,'limit':50,'show_full':True},row_reference=state.get('row_reference'))
     if sql and sql.get('bound_customer') and re.fullmatch(r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|لیست کن|نمایش بده|نشان بده|(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن',q):
         return TurnPlan(question,'DATA',version,sql=sql,row_reference=state.get('row_reference'))
     followup=public_followup(question)

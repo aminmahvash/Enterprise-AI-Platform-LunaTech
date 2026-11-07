@@ -533,6 +533,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                 value['reference'] = 'current'
     value['_provider'] = provider_ident_name
     value['_model'] = provider_ident_model
+    if hasattr(reply, 'fallback_notice'):
+        value['_fallback_notice'] = reply.fallback_notice
     return value
 
 

@@ -91,7 +91,7 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
     count = operation == 'count'
     columns = ['total_count'] if count else fields
     sql = ('SELECT COUNT_BIG([IncidentId]) AS [total_count]' if count else
-           'SELECT TOP ' + str(limit) + ' ' + ', '.join('[' + c + ']' for c in fields))
+           'SELECT TOP ' + str(limit) + ' ' + ', '.join('[' + c + ']' for c in fields) + ', COUNT_BIG(*) OVER() AS [_full_count]')
     sql += ' FROM ' + source + ' WHERE ' + where
     if not count:
         from types import SimpleNamespace
@@ -104,8 +104,13 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
         catalog_version=snapshot.catalog_version, semantic_version=snapshot.semantic_version,
         predicates=[dict(column='StateCode', operator='in', values=list(codes))] if codes else [],
         filters=['مشتری انتخاب‌شده'] + (['وضعیت تأییدشده'] if codes else []))
+    cr_full_cnt = None
+    if not count and rows and '_full_count' in rows[0]:
+        cr_full_cnt = rows[0].get('_full_count')
+        for r in rows: r.pop('_full_count', None)
+    cr_limit_desc = f' (نمایش {len(rows)} از {cr_full_cnt})' if cr_full_cnt is not None else f'؛ {len(rows)} رکورد نمایش داده شد.'
     return dict(answer=('تعداد تیکت‌های مشتری انتخاب‌شده: ' + str(rows[0]['total_count']) if count else
-                       'فهرست تیکت‌های مشتری انتخاب‌شده؛ ' + str(len(rows)) + ' رکورد نمایش داده شد.'),
+                       'فهرست تیکت‌های مشتری انتخاب‌شده' + cr_limit_desc),
         kind='prepared_sql', sources=[], provider='system', model='catalog',
         table=dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c:c for c in columns})),
         meta={**meta, 'status':'done', 'entity':'incident', 'answer_type':operation,
@@ -150,7 +155,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     elif count:
         sql = 'SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source
     else:
-        sql = 'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns)+' FROM '+source
+        sql = 'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns)+', COUNT_BIG(*) OVER() AS [_full_count] FROM '+source
     if where:sql+=' WHERE '+' AND '.join(where)
     if not count:
         if request.entity == 'incident':
@@ -180,7 +185,12 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     validate_semantics(proof.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,request.entity,1 if count else limit)
     if request.operation == 'count' and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
+    full_count = None
     if not count and rows:
+        if '_full_count' in rows[0]:
+            full_count = rows[0].get('_full_count')
+            for r in rows:
+                r.pop('_full_count', None)
         for row in rows:
             for pred in request.predicates:
                 if pred.column in row and pred.operator in ('in', '=') and row[pred.column] not in pred.values:
@@ -215,7 +225,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
                     meta={**meta, 'status':'done', 'entity':request.entity, 'answer_type':'list',
                           'response_source':'prepared_sql', 'request_id':rid, 'empty_result':True, 'total_count':0})
     if not count:
-        limit_desc = f' (نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else ''
+        limit_desc = f' (نمایش {len(rows)} از {full_count})' if full_count is not None else (f' (نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else '')
         ans_text = ('فهرست مشتریان حقوقی در دامنهٔ مجاز' if request.entity == 'account' else 'فهرست رکوردهای منطبق') + limit_desc + '؛ مرجع از دادهٔ مجاز احراز شد.'
     else:
         ans_text = 'تعداد رکوردهای منطبق: ' + str(rows[0]['total_count'])

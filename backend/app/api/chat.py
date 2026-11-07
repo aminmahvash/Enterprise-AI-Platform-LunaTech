@@ -190,10 +190,12 @@ def _model_policy_target(payload,principal,container):
             from dataclasses import replace
             plan=replace(plan,route='CLARIFY',row_reference=None,row_index=None,
                 answer='جدول قابل مشاهده با مرجع فعلی گفتگو یکسان نیست؛ فهرست را دوباره درخواست کنید.',reason='visible_result_changed')
-        if plan.route in ('LOCAL','CLARIFY','ROW_DETAIL'):
+        if plan.route in ('LOCAL','CLARIFY'):
             # Immutable local plans cannot invoke a provider or data query.
             # A stale preflight is rejected again by the service turn version.
-            return None,None,True,plan
+            return None,None,False,plan
+        if plan.route=='ROW_DETAIL':
+            return payload.provider_mode,payload.model,False,plan
         from datetime import datetime,timezone
         sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',None)
         if plan.route=='DATA' and sql_end is not None and datetime.now(timezone.utc)>=sql_end:
@@ -330,7 +332,9 @@ def chat(
     container: Container = Depends(get_container),
     settings: Settings = Depends(get_settings),
 ):
-    question = payload.question.strip()
+    from app.core.text_normalization import transliterate_qwerty_persian
+    question = transliterate_qwerty_persian(payload.question.strip())
+    payload.question = question
     from app.sql_agent.trace import event, fingerprint
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
@@ -444,7 +448,9 @@ def chat_stream(
     settings: Settings = Depends(get_settings),
 ):
     from app.sql_agent.trace import event as trace_event, fingerprint
-    question = payload.question.strip()
+    from app.core.text_normalization import transliterate_qwerty_persian
+    question = transliterate_qwerty_persian(payload.question.strip())
+    payload.question = question
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
 

@@ -221,7 +221,10 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     if p['name']:
         if p['role'] not in ('customer','owner'):return limitation(rid,entity,'نقش نام باید مشتری یا مالک باشد.'),None
         identifier=resolve_name(service,p)
-        if identifier is None:return limitation(rid,entity,'نام در نقش انتخابی یکتا یا قابل خواندن نیست.'),None
+        if identifier is None:
+            name_val = p.get('name') or ''
+            role_lbl = 'مشتری' if p.get('role') == 'customer' else 'مالک'
+            return limitation(rid, entity, f'{role_lbl} با نام {name_val} پیدا نشد.' if name_val else f'{role_lbl} پیدا نشد.', status='done'), None
         col='CustomerId' if p['role']=='customer' else 'OwnerId';type_col=col+'Type'
         code=snapshot.entity_codes.get('account' if p['role']=='customer' else 'systemuser')
         if type(code) is not int or type_col not in spec['columns']:return limitation(rid,entity,'نوع lookup این نقش احراز نشده است؛ فیلتر حدس زده نشد.','unsupported'),None
@@ -258,6 +261,14 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     elif operation=='list':
         fields=[c for c in [spec['id_column'],'Name',{'quote':'QuoteNumber','salesorder':'OrderNumber','invoice':'InvoiceNumber','contract':'ContractNumber'}.get(entity,'Name'),'CreatedOn','StateCode','StatusCode','CustomerId','OwnerId','TotalAmount','TransactionCurrencyId'] if c in spec['columns']]
         rows,meta=read(service,entity,fields,' AND '.join(where),params,limit,'[CreatedOn] DESC,['+spec['id_column']+'] DESC')
+        if not rows:
+            doc_lbl = ALL_HEADERS.get(entity, (entity,))[0]
+            cust_name = p.get('name') or ''
+            if cust_name:
+                ans = f'برای {cust_name} {doc_lbl}ی ثبت نشده.'
+            else:
+                ans = f'هیچ {doc_lbl}ی با این شرایط در سیستم ثبت نشده.'
+            return envelope(service, entity, [], fields, meta, ans), None
         data=envelope(service,entity,rows,fields,meta,'فهرست '+ALL_HEADERS[entity][0]+' منطبق؛ حداکثر '+str(limit)+' رکورد، با ترتیب زمان ایجاد و شناسه.')
     else:return limitation(rid,entity,'عملیات این سند پشتیبانی نشده است.','unsupported'),None
     if p.get('date_start'):data['answer']+='\nبازه روی زمان خام CreatedOn است: شروع شامل و پایان خارج؛ تبدیل timezone اعمال نشده است.'
