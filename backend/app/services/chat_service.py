@@ -3510,6 +3510,7 @@ class ChatService:
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
+                        inactive = None
                         prev_sql = context.get('dialogue_v1', {}).get('sql') or (getattr(plan, 'sql', None) or {})
                         is_show_all = bool(
                             (getattr(plan, 'sql', None) and plan.sql.get('show_full'))
@@ -3570,6 +3571,7 @@ class ChatService:
                             approved=False
                         if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
                     except Exception as exc:
+                        import traceback; traceback.print_exc()
                         from app.sql_agent.failure_category import exception_category
                         failure_category=exception_category(exc,'interpretation')
                         code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')
