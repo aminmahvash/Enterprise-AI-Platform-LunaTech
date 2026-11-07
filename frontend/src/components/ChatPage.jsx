@@ -35,6 +35,12 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     messages, ask, stop, busy, clear, newChat, switchChat, deleteChat,
     sessions, activeSessionId, authError: chatAuthError,
   } = useChat()
+  const handleNewChat = () => {
+    setProviderMode('local')
+    setModel('qwen2.5:14B')
+    saveModelSelection(localStorage, 'local', 'qwen2.5:14B')
+    newChat()
+  }
   const initialSelection = useRef(readModelSelection(localStorage))
   const selectionRevision = useRef(0)
   const [providerMode, setProviderMode] = useState(initialSelection.current.provider)
@@ -81,8 +87,10 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
       setPilotInfo(info)
       if (!info.owner_session) setDateFilter('all')
       if (info.owner_session) {
-        setProviderMode(info.provider)
-        setModel(info.model)
+        if (!localStorage.getItem('selectedModel')) {
+          setProviderMode(info.provider)
+          setModel(info.model)
+        }
         if (info.model_choices) {
           setAvailableModels(info.model_choices)
           setModelsStatus('ready')
@@ -143,7 +151,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         onToggleCollapse={onToggleSidebar}
         sessions={sessions}
         activeSessionId={activeSessionId}
-        onNewChat={newChat}
+        onNewChat={handleNewChat}
         onSwitchChat={switchChat}
         onDeleteChat={deleteChat}
         detailTab={detailTab}

@@ -98,8 +98,8 @@ class ProviderChainConfig:
         order: Optional[List[str]] = None,
         local_only: bool = False,
         timeout_cloud: float = 30.0,
-        timeout_local: float = 300.0,
-        turn_timeout_seconds: float = 480.0,
+        timeout_local: float = 900.0,
+        turn_timeout_seconds: float = 1000.0,
     ):
         self.order = list(order) if order is not None else list(self.DEFAULT_ORDER)
         self.local_only = bool(local_only)
@@ -148,9 +148,13 @@ class MultiProviderChain:
             )
         if owner_prof and profile and profile.get("provider") == owner_prof.get("provider"):
             profile = dict(profile, api_key=owner_prof.get("api_key", profile.get("api_key")))
-        if target_name == "local":
-            local_prof = dict(profile or {"provider": "local", "model": "qwen2.5:14B"})
-            local_prof["model"] = "qwen2.5:14B"
+        target_model = target_name.split(':', 1)[1] if target_name.startswith('local:') else target_name
+        is_local_target = (target_name == "local" or target_name.startswith("local:") or "qwen" in target_name.lower())
+        if is_local_target:
+            model_to_use = target_model if target_model not in ("local", "") else (getattr(owner_prof, 'get', lambda k, d=None: d)('model', 'qwen2.5:14B') if owner_prof else "qwen2.5:14B")
+            local_prof = dict(profile or {"provider": "local", "model": model_to_use})
+            local_prof["model"] = model_to_use
+            local_prof["provider"] = "local"
             if "api_key" not in local_prof:
                 local_prof["api_key"] = "local"
             if "base_url" not in local_prof:
@@ -165,7 +169,7 @@ class MultiProviderChain:
                 return prov
             except Exception:
                 try:
-                    prov = self.factory.create("local", model=local_prof.get("model", "qwen2.5:14B"))
+                    prov = self.factory.create("local", model=model_to_use)
                     self._provider_cache[target_name] = prov
                     return prov
                 except Exception:
@@ -207,6 +211,18 @@ class MultiProviderChain:
         start_time = turn_start_time if turn_start_time is not None else time.monotonic()
         turn_deadline = start_time + self.config.turn_timeout_seconds
         chain_targets = self.config.effective_chain()
+
+        owner_prof = getattr(self.owner_policy, "profile", None) or {}
+        req_prov = owner_prof.get("provider", "")
+        req_model = owner_prof.get("model", "")
+        is_local_selection = bool(self.config.local_only or req_prov == "local" or "qwen" in req_model.lower() or (chain_targets and chain_targets[0] in ("local", "qwen2.5:14B", "Qwen3.5:4B")))
+
+        if is_local_selection:
+            # Local fallback isolation: ONLY local models (active local model, then second local model), NEVER cloud without explicit selection!
+            prim_local = req_model if req_prov == "local" and req_model else "qwen2.5:14B"
+            sec_local = "Qwen3.5:4B" if "14b" in prim_local.lower() else "qwen2.5:14B"
+            chain_targets = [prim_local, sec_local]
+
         primary_target = chain_targets[0] if chain_targets else None
 
         last_error = None
@@ -229,7 +245,7 @@ class MultiProviderChain:
                 )
 
             # 2. Local-only policy check
-            is_local = (target == "local")
+            is_local = bool(target in ("local", "qwen2.5:14B", "Qwen3.5:4B") or target.startswith("local:") or "qwen" in str(target).lower())
             if self.config.local_only and not is_local:
                 raise ModelServiceError(
                     "LOCAL_ONLY_VIOLATION",
@@ -292,7 +308,7 @@ class MultiProviderChain:
             remaining_turn = turn_deadline - time.monotonic()
             timeout_seconds = max(1.0, min(per_attempt_timeout, remaining_turn - 1.0))
 
-            max_attempts = 1 if is_local else 2
+            max_attempts = 2 if (is_local and target == chain_targets[0]) else (1 if is_local else 2)
             attempt = 1
 
             while attempt <= max_attempts:
@@ -443,9 +459,17 @@ class MultiProviderChain:
                     )
 
                     if is_local:
-                        # Local: never retry
+                        if attempt == 1 and target == chain_targets[0]:
+                            trace_event(
+                                rid, "local_error_retry_attempt",
+                                target=target, code=exc.code, latency_ms=call_latency
+                            )
+                            time.sleep(1.0)
+                            total_extra_attempts += 1
+                            attempt += 1
+                            continue
                         trace_event(
-                            rid, "local_error_no_retry",
+                            rid, "local_error_no_further_retry",
                             target=target, code=exc.code, latency_ms=call_latency
                         )
                         break
@@ -482,6 +506,9 @@ class MultiProviderChain:
 
         # All providers exhausted
         trace_event(rid, "all_providers_exhausted", stage=stage)
+        if is_local_selection:
+            polite_msg = "متأسفانه مدل‌های محلی سیستم در حال حاضر امکان پاسخگویی نداشتند. لطفاً در صورت تمایل از منوی بالای صفحه یکی از مدل‌های ابری را انتخاب بفرمایید."
+            raise ModelServiceError("LOCAL_MODELS_UNAVAILABLE", polite_msg, 503)
         polite_msg = "متأسفانه در حال حاضر به دلیل ناپایداری ارتباط با تمامی مدل‌ها، امکان پاسخگویی به درخواست شما فراهم نشد. لطفاً دقایقی دیگر مجدداً تلاش نمایید."
         if last_error is not None and hasattr(last_error, "code"):
             code = last_error.code if last_error.code.startswith(("OPENAI_", "GEMINI_", "MODEL_", "PROVIDER_")) else "PROVIDER_ALL_UNAVAILABLE"

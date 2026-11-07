@@ -117,13 +117,11 @@ class OllamaProvider(ModelProvider):
         return httpx.Timeout(connect=connect, write=connect, pool=connect, read=read)
 
     def _options(self, max_tokens: int | None) -> dict[str, Any]:
-        options: dict[str, Any] = {}
-        # num_predict follows the effective requested budget verbatim: the
-        # previous max() floor against ollama_max_tokens silently overrode
-        # small budgets (e.g. 300 -> 8192). num_ctx is untouched (no num_ctx
-        # is set anywhere in this codebase).
+        options: dict[str, Any] = {"num_ctx": 8192}
         if max_tokens is not None and max_tokens > 0:
             options["num_predict"] = int(max_tokens)
+        else:
+            options["num_predict"] = 2048
         if self._settings.ollama_num_threads and self._settings.ollama_num_threads > 0:
             options["num_thread"] = self._settings.ollama_num_threads
         return options
@@ -188,6 +186,8 @@ class OllamaProvider(ModelProvider):
         content = (data.get("message", {}) or {}).get("content", "")
         usage = self._usage(data)
         finish=data.get('done_reason') if data.get('done') is True else None
+        if finish == 'length':
+            raise ModelServiceError('MODEL_OUTPUT_TRUNCATED', 'پاسخ مدل به دلیل محدودیت طول خروجی بریده شد؛ متن ناقص نمایش داده نشد.', 502)
         return ModelResponse(content=content, usage=usage, provider=self.name, model=self._model,finish_reason=finish)
 
     @staticmethod

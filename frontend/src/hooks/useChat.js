@@ -173,6 +173,12 @@ export function useChat() {
               doneReceived = true
               patchMessage(targetSessionId, pendingId, (m) => applyDone(m, event))
             },
+            onHeartbeat: (event) => {
+              patchMessage(targetSessionId, pendingId, (m) => ({
+                ...m,
+                heartbeat: { model: event.model, elapsedSeconds: event.elapsed_seconds },
+              }))
+            },
           },
         )
         setAuthError(null)

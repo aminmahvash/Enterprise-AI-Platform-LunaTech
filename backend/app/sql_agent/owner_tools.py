@@ -109,10 +109,13 @@ def customer_read(question, plan, match, snapshot, settings, executor, rid, canc
         cr_full_cnt = rows[0].get('_full_count')
         for r in rows: r.pop('_full_count', None)
     cr_limit_desc = f' (نمایش {len(rows)} از {cr_full_cnt})' if cr_full_cnt is not None else f'؛ {len(rows)} رکورد نمایش داده شد.'
+    table_dict = dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c:c for c in columns}))
+    if not count:
+        table_dict['footnote'] = f'(نمایش {len(rows)} از {cr_full_cnt})' if cr_full_cnt is not None else (f'(نمایش {len(rows)} مورد اول)' if len(rows) >= limit else f'(نمایش {len(rows)} رکورد)')
     return dict(answer=('تعداد تیکت‌های مشتری انتخاب‌شده: ' + str(rows[0]['total_count']) if count else
                        'فهرست تیکت‌های مشتری انتخاب‌شده' + cr_limit_desc),
         kind='prepared_sql', sources=[], provider='system', model='catalog',
-        table=dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c:c for c in columns})),
+        table=table_dict,
         meta={**meta, 'status':'done', 'entity':'incident', 'answer_type':operation,
               'context_projection':{c:c for c in columns}, 'sort_by':sort,
               'response_source':'prepared_sql', 'request_id':rid}), scope
@@ -229,9 +232,12 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         ans_text = ('فهرست مشتریان حقوقی در دامنهٔ مجاز' if request.entity == 'account' else 'فهرست رکوردهای منطبق') + limit_desc + '؛ مرجع از دادهٔ مجاز احراز شد.'
     else:
         ans_text = 'تعداد رکوردهای منطبق: ' + str(rows[0]['total_count'])
+    table_dict = dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns}))
+    if not count:
+        table_dict['footnote'] = f'(نمایش {len(rows)} از {full_count})' if full_count is not None else (f'(نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else f'(نمایش {len(rows)} رکورد)')
     return dict(answer=ans_text,
         kind='prepared_sql',sources=[],provider='system',model='catalog',
-        table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
+        table=table_dict,
         meta={**meta,'status':'done','entity':request.entity,'answer_type':request.operation,
               'response_source':'prepared_sql','request_id':rid,'context_projection':{c:c for c in columns},'sort_by':request.sort_by or 'created_desc'})
 

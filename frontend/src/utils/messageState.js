@@ -147,8 +147,8 @@ export function applyDone(msg, event = {}) {
     cancelled: false,
     usage: event.usage || null,
     generation: event.generation || null,
-    provider: msg.provider || event.provider || '',
-    model: msg.model || event.model || '',
+    provider: event.provider || msg.provider || '',
+    model: event.model || msg.model || '',
     effectiveRange: msg.effectiveRange || event.meta?.effective_range || null,
   }
 }

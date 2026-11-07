@@ -1,11 +1,11 @@
 export function readModelSelection(storage) {
   const saved = storage.getItem('selectedModel')
-  if (!saved) return { provider: 'local', model: 'auto' }
+  if (!saved) return { provider: 'local', model: 'qwen2.5:14B' }
   try {
     const value = JSON.parse(saved)
     if (typeof value.model === 'string' && ['local', 'cloud', 'auto', 'gemini', 'custom', 'openai', 'anthropic'].includes(value.provider)) return value
   } catch (_) { /* Migrate the former plain local model id. */ }
-  return { provider: 'local', model: saved }
+  return { provider: 'local', model: saved || 'qwen2.5:14B' }
 }
 
 export function saveModelSelection(storage, provider, model) {

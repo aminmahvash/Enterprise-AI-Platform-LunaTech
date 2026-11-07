@@ -633,6 +633,7 @@ def chat_stream(
                         break
                     if time.perf_counter() - last_heartbeat >= _STREAM_HEARTBEAT_SECONDS:
                         logger.info("[STREAM] heartbeat_sent request_id=%s", request_id)
+                        yield _sse({"type": "heartbeat", "model": getattr(payload, 'model', '') or 'qwen2.5:14B', "elapsed_seconds": round(time.perf_counter() - started, 1)})
                         yield ": keepalive\n\n"
                         last_heartbeat = time.perf_counter()
                     continue

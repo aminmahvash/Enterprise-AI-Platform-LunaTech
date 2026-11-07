@@ -75,7 +75,7 @@ SYSTEM=("Interpret the question into exactly the properties and enums of the sup
   "Use requested_field=sales_documents for all approved related sales documents from the current lead/opportunity. "
   "Document detail includes its items. Explicit ISO date ranges use date_start inclusive/date_end exclusive, copying question dates exactly; otherwise leave both empty. "
   "The current_record and last_list descriptors are server-authoritative selection evidence. For a record-dependent advice/effort/summary question with a valid current_record, use reference=current and its entity. "
-  "Do not claim missing_record while a valid current exists; independent questions and explicit entity changes must still use their own target. " "Ordinal references like اولی, دومی, سومی (first, second, third) when last_list is present select the 1-based item from the list: entity=the list entity, operation=detail, reference=1, 2, 3. "
+  "Do not claim missing_record while a valid current exists; independent questions and explicit entity changes must still use their own target. " "Ordinal references like اولی, دومی, سومی (first, second, third) when last_list is present select the 1-based item from the list: entity=the list entity, operation=detail, reference=row:1, row:2, row:3. "
   "pending_action=preserve for social greetings/thanks or a neutral interruption; consume only when completing a valid pending with reference=pending; clear for an independent new request or topic switch. "
   "A greeting uses GENERAL_CHAT, mode=detail, entity empty, name empty, reference=none; it never needs a record. "
   "A quantity question uses operation=count and mode=detail, never mode=number (telephone/identifier disambiguation).")
@@ -515,7 +515,21 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     # Wire references are closed textual enums for vendor compatibility, not
     # record IDs. Decode only a reference/limit declared in this request.
     for field in ('reference','limit'):
-        item=value.get(field)
+        item = value.get(field)
+        if field == 'reference':
+            if isinstance(item, int):
+                item = f"row:{item}"
+                value[field] = item
+            elif isinstance(item, str) and item.isdigit():
+                item = f"row:{item}"
+                value[field] = item
+        elif field == 'limit':
+            if isinstance(item, int):
+                item = f"limit:{item}"
+                value[field] = item
+            elif isinstance(item, str) and item.isdigit():
+                item = f"limit:{item}"
+                value[field] = item
         if isinstance(item,str) and item not in ('current','scope','pending','subject'):
             if item not in response_schema(request)['schema']['properties'][field]['enum']:
                 raise ModelServiceError('AGENT_PLAN_INVALID','ارجاع یا سقف اعلام‌نشده پذیرفته نشد.')

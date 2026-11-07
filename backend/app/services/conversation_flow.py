@@ -1,3 +1,18 @@
+
+def is_full_list_request(text: str) -> bool:
+    if not isinstance(text, str):
+        return False
+    q = re.sub(r'[\s\u200c]+', ' ', text).strip(' ؟?!.،,')
+    patterns = [
+        r'^(?:لطفاً\s+|لطفا\s+)?(?:کامل|کاملش\s*کن|کاملش\s*بکن|کامل\s*(?:نشون|نشان|نمایش)?\s*بده|کامل\s*بیار|کامل\s*بگو|فهرست\s*کامل|لیست\s*کامل)$',
+        r'^(?:لطفاً\s+|لطفا\s+)?(?:همه|همه‌شون|همشون|همه‌ش|همش|همه‌رو|همه\s*رو|همه‌شو|همشو|تمامش|تمامش\s*رو|کلش|کلش\s*رو|همه\s*موارد)(?:\s+(?:رو\s+)?(?:بیار|نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بگو|بفرست))?$',
+        r'^(?:لطفاً\s+|لطفا\s+)?(?:بیشتر|بیشتر\s*نشون\s*بده|بیشتر\s*نشان\s*بده|بیشتر\s*بیار|بقیه|بقیه‌ش|بقیه\s*رو|ادامه|ادامه‌ش|ادامه\s*بده)(?:\s+(?:رو\s+)?(?:بیار|نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بگو))?$',
+    ]
+    for pat in patterns:
+        if re.search(pat, q, re.IGNORECASE):
+            return True
+    return False
+
 """Owner conversation interpretation. No SQL, network, records or model calls.
 
 State lives in SessionStore._contexts. Public windows reference server-stamped
@@ -104,7 +119,7 @@ def plan_turn(question,context,history,session_id,version):
         if live and reference and current.get('result_id')==reference.get('result_id'):
             return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=current['index'],row_reference=reference,row_mode='note')
         return TurnPlan(question,'CLARIFY',version,answer='رکورد جاری مشخص نیست؛ ابتدا ردیف موردنظر را انتخاب کنید.',reason='current_record_missing')
-    if sql and (re.fullmatch(r'(?:لطفاً\s+|لطفا\s+)?(?:کامل|همه\s*رو|همشو|تمامش\s*رو|کلش\s*رو|فهرست\s*کامل|لیست\s*کامل)(?:\s+(?:رو\s+)?(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بیار|بگو))?',q) or re.fullmatch(r'(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|لیست\s*کن|فهرست\s*کن)\s+کامل',q)):
+    if sql and (is_full_list_request(q) or re.fullmatch(r'(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|لیست\s*کن|فهرست\s*کن)\s+کامل',q)):
         return TurnPlan(sql.get('question', question) + ' کامل','DATA',version,sql={**sql,'limit':50,'show_full':True},row_reference=state.get('row_reference'))
     if sql and sql.get('bound_customer') and re.fullmatch(r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|لیست کن|نمایش بده|نشان بده|(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن',q):
         return TurnPlan(question,'DATA',version,sql=sql,row_reference=state.get('row_reference'))
@@ -125,8 +140,8 @@ def plan_turn(question,context,history,session_id,version):
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
     advice=bool(re.fullmatch(r'(?:برای )?(?:حلش|حل آن|حل این تیکت) چه (?:کنم|کار کنم)(?: و چه (?:جواب|پاسخ) (?:بدهم|بدم))?',q))
     advice=advice or bool(re.fullmatch(r'(?:جوابش|حلش|پاسخش)(?: (?:را|رو))?(?: (?:بده|بگو))?',q))
-    advice=advice or bool(re.search(r'(?<!\w)(?:حلش|جوابشو|پاسخشو)(?!\w)',q) and
-        re.search(r'چیکار|چکار|چه کار|چه کنم|چی جواب|چه جواب|چی پاسخ|بدم|بدهم',q))
+    advice=advice or bool(re.search(r'(?<!\w)(?:حلش|جوابشو|پاسخشو|حل)(?!\w)',q) and
+        re.search(r'چیکار|چکار|چه کار|چه کنم|چی جواب|چه جواب|چی پاسخ|بدم|بدهم|چجوری|چگونه|چطور|چطوری',q))
     advice=advice or bool(re.fullmatch(r'(?:(?:جواب|پاسخ) )?(?:دقیق تر|دقیقتر|مفصل تر|مفصلتر|کامل تر) (?:بده|بگو)|تحلیلش کن|تحلیل کن|قدم بعدی چیست',q))
     record_action=record_action or re.fullmatch(r'(?:این|همین|خلاصه اش|خلاصه\s*اش|توضیحش)(?: (?:را|رو))?(?: (?:بده|کن|بگو))?',q)
     if (record_action or advice) and current and current.get('result_id')==(state.get('row_reference') or {}).get('result_id'):

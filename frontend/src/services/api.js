@@ -208,6 +208,7 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
       else if (event.type === 'token' || event.type === 'chunk') handlers.onChunk?.(event.content || '')
       else if (event.type === 'error') throw new ApiError(event.message || event.detail || 'خطا در streaming', Number.isInteger(event.status) ? event.status : 502, event.request_id)
       else if (event.type === 'done') handlers.onDone?.(event)
+      else if (event.type === 'heartbeat') handlers.onHeartbeat?.(event)
     }
   }
 }

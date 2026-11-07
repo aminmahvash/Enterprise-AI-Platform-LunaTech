@@ -326,6 +326,11 @@ export default function ChatPanel({
               {status === STATUS.STREAMING && (
                 <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
               )}
+              {m.heartbeat && (status === STATUS.PENDING || status === STATUS.STREAMING) && (
+                <div className="usage heartbeat-status" dir="auto" style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                  در حال پردازش با مدل {m.heartbeat.model} ({m.heartbeat.elapsedSeconds} ثانیه)…
+                </div>
+              )}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.confirmation_options) && (
                 <div className="clarification-options" aria-label="تأیید معنای مهم">
                   {m.meta.confirmation_options.filter(v => ['بله','نه'].includes(v)).map(value => <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => submit(value)}>{value}</button>)}
@@ -579,6 +584,7 @@ function DataTable({ table }) {
         </tbody>
       </table>
       {(table.display_notes || []).map((note,i) => <p className="detail-note" key={i}>{note}</p>)}
+      {table.footnote && <div className="table-footnote" dir="auto" style={{ marginTop: '6px', fontSize: '13px', color: '#64748b' }}>{table.footnote}</div>}
     </div>
   )
 }

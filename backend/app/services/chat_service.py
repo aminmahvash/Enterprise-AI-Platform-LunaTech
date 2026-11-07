@@ -500,6 +500,9 @@ def fill_slots(template: dict | None, fragment: str) -> str | None:
     # Verbose («کامل بنویس») re-renders the previous entity/ticket in full.
     # A fragment that names its own entity («بتا کامل») is a new explicit
     # request: it routes on its own terms instead of inheriting the old one.
+    from app.services.conversation_flow import is_full_list_request
+    if is_full_list_request(q):
+        return None
     if _VERBOSE_FRAGMENT_RE.search(q):
         if _fragment_entity_name(q):
             return None
@@ -3456,7 +3459,7 @@ class ChatService:
         if corrected!=question:question=corrected;owner_turn_plan=None
         from app.sql_agent.trace import event, measured_request
         is_local_turn = bool(provider_mode == 'local' or getattr(ingress_policy, 'profile', {}).get('provider') == 'local')
-        turn_budget = 480.0 if is_local_turn else float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))
+        turn_budget = 1000.0 if is_local_turn else float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))
         with measured_request(rid,budget_seconds=turn_budget) as counts:
             from app.sql_agent.trace import owner_sink,public_trace_id
             sink=owner_sink();context_before=None;initial_route=None
@@ -3512,21 +3515,25 @@ class ChatService:
                         if continued:plan=replace(plan,question=continued,route='DATA')
                         inactive = None
                         prev_sql = context.get('dialogue_v1', {}).get('sql') or (getattr(plan, 'sql', None) or {})
+                        from app.services.conversation_flow import is_full_list_request
                         is_show_all = bool(
                             (getattr(plan, 'sql', None) and plan.sql.get('show_full'))
-                            or (prev_sql.get('operation') == 'list' and re.search(
-                                r'^(?:لطفاً\s+|لطفا\s+)?(?:کامل|همه\s*رو|همشو|تمامش\s*رو|کلش\s*رو|فهرست\s*کامل|لیست\s*کامل)(?:\s+(?:رو\s+)?(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|بده|بیار|بگو))?[؟?!. ]*$',
-                                question.strip()
-                            ))
+                            or (prev_sql.get('operation') == 'list' and is_full_list_request(question))
                         )
                         if is_show_all and prev_sql:
                             p = dict(prev_sql.get('interpreted') or {})
                             if not p:
+                                state_pred = next((pred for pred in prev_sql.get('predicates', []) if pred.get('column') == 'StateCode'), None)
+                                if state_pred and state_pred.get('values'):
+                                    status_val = 'open' if list(state_pred['values']) == [0] else f"StateCode:{','.join(map(str, state_pred['values']))}"
+                                else:
+                                    status_val = 'preserve'
+                                priority_pred = next((pred for pred in prev_sql.get('predicates', []) if pred.get('column') == 'PriorityCode'), None)
                                 p = dict(
                                     entity=prev_sql.get('entity', 'incident'),
                                     operation='list',
-                                    status='open' if any(pred.get('column') == 'StateCode' and (pred.get('values') == (0,) or pred.get('values') == [0]) for pred in prev_sql.get('predicates', [])) else 'preserve',
-                                    priority='high' if any(pred.get('column') == 'PriorityCode' and (pred.get('values') == (1,) or pred.get('values') == [1]) for pred in prev_sql.get('predicates', [])) else 'preserve',
+                                    status=status_val,
+                                    priority='high' if priority_pred and list(priority_pred.get('values', [])) == [1] else 'preserve',
                                     sort=prev_sql.get('sort_by', 'created_desc'),
                                     reference='scope',
                                     mode='detail',
@@ -3554,8 +3561,9 @@ class ChatService:
                                 agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
                                     kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                                     meta=dict(status='unsupported',source_type='catalog_policy',reason='catalog_entity_inactive',entity=inactive,query_executed=False,request_id=rid))
-                            if request_remaining(300)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
-                            approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(300),cancel_event=cancel_event))
+                            admit_timeout = 900.0 if is_local_turn else 30.0
+                            if request_remaining(admit_timeout)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
+                            approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(admit_timeout),cancel_event=cancel_event))
                             if isinstance(approved,dict):
                                 event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
                                 if request.document()['state'].get('semantic_contract'):
