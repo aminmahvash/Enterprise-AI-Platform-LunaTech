@@ -437,6 +437,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                         return False, "clarification role without name"
                     if ref_val == 'current' and not state.get('has_current'):
                         return False, "current reference without current record"
+                    if val.get('status') != 'preserve' and val.get('status') not in state.get('status_choices', {}).get(val.get('entity'), {}):
+                        return False, "status not in entity status choices"
                 return True, ""
             except Exception as e:
                 return False, str(e)
