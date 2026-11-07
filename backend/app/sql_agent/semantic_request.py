@@ -455,7 +455,7 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         if (len(amounts)!=1 or tree.args.get('joins') or
                 not any(isinstance(p,exp.Sum) and column(p.this,next(iter(amounts))) for p in projected)):
             reject()
-    if request.limit:
+    if request.limit and request.operation not in ('count', 'sum'):
         limit=tree.args.get('limit')
         if not limit or not isinstance(limit.expression,exp.Literal) or not str(limit.expression.this).isdigit() or int(limit.expression.this)>request.limit:
             reject()

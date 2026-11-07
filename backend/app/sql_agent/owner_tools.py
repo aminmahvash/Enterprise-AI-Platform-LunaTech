@@ -299,7 +299,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             elif p['role'] == 'owner':
                 from app.sql_agent.local_role_read import answer_owner
                 if p['reference']=='scope' or p['date_period']!='none' or p['priority']!='preserve':return None,None
-                data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation']=='count',open=p['status']=='open'))
+                data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation'] in ('count','sum'),open=p['status']=='open'))
                 if data is not None:data['meta']['entity']='incident'
                 return data,None
             else:
