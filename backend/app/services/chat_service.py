@@ -3496,6 +3496,7 @@ class ChatService:
                     from dataclasses import replace
                     snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=grant)
                     if blocked is not None:return blocked
+                    coordinator_snapshot = snapshot
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         pending=context.get('semantic_pending') or {}
@@ -3509,7 +3510,7 @@ class ChatService:
                             if not _pending_is_live(pending,turn_version):raise ModelServiceError('PENDING_EXPIRED','درخواست معلق منقضی شده است؛ سؤال اصلی را دوباره بنویسید.',409)
                             raise ModelServiceError('PENDING_VALUE_MISSING','درخواست معلق نام معتبر و قابل تکمیل ندارد؛ سؤال اصلی را دوباره بنویسید.',409)
                         if continued:plan=replace(plan,question=continued,route='DATA')
-                        prev_sql = context.get('dialogue_v1', {}).get('sql') or {}
+                        prev_sql = context.get('dialogue_v1', {}).get('sql') or (getattr(plan, 'sql', None) or {})
                         is_show_all = bool(
                             (getattr(plan, 'sql', None) and plan.sql.get('show_full'))
                             or (prev_sql.get('operation') == 'list' and re.search(
@@ -3716,6 +3717,8 @@ class ChatService:
         return self._persist_policy_history(question, result, history_meta=meta)
 
     def _semantic_tool_answer(self,question,session_id,rid,principal,plan,snapshot,cancel_event,turn_version):
+        if snapshot is None:
+            snapshot, _ = self._sql_agent_sources(session_id, rid, access_grant=getattr(principal, 'sql_grant', None))
         """One validated plan, existing tools, transactional session context."""
         from app.sql_agent.owner_tools import semantic_read
         from app.sql_agent.executor import PreparedReadCancelled
