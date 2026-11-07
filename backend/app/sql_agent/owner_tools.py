@@ -276,12 +276,12 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 arows, _ = service._execute('SELECT TOP 2 [AccountId] AS [id], [Name] AS [name] FROM dbo.Account WHERE [Name] LIKE ?', [f'%{stripped}%'], 'account', 2)
                 if len(arows) == 1:
                     predicates.append(Predicate('CustomerId', '=', (arows[0]['id'],)))
-                elif 'CustomerIdName' in spec['columns']:
-                    predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
                 else:
                     urows, _ = service._execute('SELECT DISTINCT TOP 2 [OwnerId] AS [id], [OwnerIdName] AS [name] FROM dbo.Incident WHERE [OwnerIdName] LIKE ? AND [OwnerId] IS NOT NULL', [f'%{stripped}%'], 'incident', 2)
                     if len(urows) == 1:
                         predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
+                    elif 'CustomerIdName' in spec['columns'] and arows:
+                        predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
                     elif not arows and not urows:
                         return dict(answer='مشتری یا مالکی با این نام یافت نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_not_found', 'entity':entity, 'request_id':rid}), None
                     else:

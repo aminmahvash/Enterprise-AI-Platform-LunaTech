@@ -396,6 +396,10 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
         if isinstance(node,(exp.And,exp.Or)):
             parts=[implies(n,p) for n in (node.this,node.expression)]
             return any(parts) if isinstance(node,exp.And) else all(parts)
+        if p.operator in ('like', 'contains'):
+            return (isinstance(node,exp.Like) and column(node.this,p.column)
+                and isinstance(node.expression,(exp.Literal,exp.National))
+                and node.expression.this==p.values[0])
         if p.operator=='prefix':
             return (isinstance(node,exp.Like) and column(node.this,p.column)
                 and isinstance(node.expression,(exp.Literal,exp.National))
