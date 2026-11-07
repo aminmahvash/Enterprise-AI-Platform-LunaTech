@@ -3571,7 +3571,6 @@ class ChatService:
                             approved=False
                         if not approved:plan=replace(plan,route='CLARIFY',answer='طرح یا مرجع گفتگو نیاز به روشن‌سازی دارد؛ درخواست را دوباره مشخص کنید.',reason='agent_clarification')
                     except Exception as exc:
-                        import traceback; traceback.print_exc()
                         from app.sql_agent.failure_category import exception_category
                         failure_category=exception_category(exc,'interpretation')
                         code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')

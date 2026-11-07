@@ -214,7 +214,7 @@ def _semantic_schema(doc):
         limit=['preserve',*['limit:'+str(n) for n in range(1,21)]],role=['none','customer','owner','record'],topic_action=['continue','switch'],
         clarification=['none','role','number_kind','last_reference','missing_record','missing_pending','unsupported_field','unsupported_relation','unsupported_metric'],
         requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days','unsupported'],
-        pending_action=['preserve','consume','clear'])
+        pending_action=['consume','preserve','clear'] if state.get('pending') else ['preserve','clear'])
     if state.get('sales_contract'):
         enums['operation']+=['sum','customer_ticket_rank','max_company_invoice','unpursued_leads','subject_ticket_rank']
         enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls','responses','unpursued','subject_rank']
@@ -422,6 +422,19 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                 val = json.loads(content)
                 if not isinstance(val, dict):
                     return False, "Not a dictionary"
+                state = request.document().get('state', {})
+                if state.get('semantic_contract'):
+                    act = val.get('pending_action')
+                    ref_val = val.get('reference')
+                    pending = state.get('pending')
+                    if act == 'consume' and (ref_val != 'pending' or not pending):
+                        return False, "consume without pending"
+                    if ref_val == 'pending' and act != 'consume':
+                        return False, "pending without consume"
+                    if val.get('clarification') == 'role' and (not val.get('name') or val.get('role') != 'none'):
+                        return False, "clarification role without name"
+                    if ref_val == 'current' and not state.get('has_current'):
+                        return False, "current reference without current record"
                 return True, ""
             except Exception as e:
                 return False, str(e)
