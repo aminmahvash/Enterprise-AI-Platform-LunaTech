@@ -405,11 +405,13 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
                 and isinstance(node.expression,(exp.Literal,exp.National))
                 and node.expression.this==p.values[0]+'%'
                 and (p.values[0].isascii() or isinstance(node.expression,exp.National)))
-        if p.operator=='eq':
-            return (isinstance(node,exp.EQ) and column(node.this,p.column)
-                and isinstance(node.expression,(exp.Literal,exp.National))
-                and node.expression.this==p.values[0]
-                and (str(p.values[0]).isascii() or isinstance(node.expression,exp.National)))
+        if p.operator in ('eq', '='):
+            if isinstance(node, (exp.EQ, exp.In)) and column(node.this, p.column):
+                val = str(p.values[0]).lower()
+                if isinstance(node, exp.EQ) and isinstance(node.expression, (exp.Literal, exp.National)):
+                    return str(node.expression.this).lower() == val
+                if isinstance(node, exp.In) and len(node.expressions) == 1:
+                    return str(node.expressions[0].this).lower() == val
         if p.operator=='in':
             if not isinstance(node,(exp.EQ,exp.In)) or not column(node.this,p.column):return False
             values=node.expressions if isinstance(node,exp.In) else [node.expression]

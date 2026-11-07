@@ -130,6 +130,9 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         if p.operator == 'like':
             where.append('['+p.column+'] LIKE ?')
             params.append(p.values[0])
+        elif p.operator == '=' and len(p.values) == 1:
+            where.append('['+p.column+'] = ?')
+            params.append(p.values[0])
         else:
             where.append('['+p.column+'] IN ('+','.join('?' for _ in p.values)+')')
             params.extend(p.values)
