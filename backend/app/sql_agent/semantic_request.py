@@ -343,6 +343,9 @@ def parse_request(question, snapshot):
             'تاریخ','مبلغ','امروز','دیروز','هفته','ماه','روز','سال','ثبت','پاسخ')):
         if any(contains(bare,w) for w in ('که','شامل','دارای','بدون')):
             return stop('filter_unsupported','صورت این شرط در قرارداد محدود فعلی قابل اثبات نیست؛ شرط حذف نشد و خواندن عمومی جایگزین نشد.')
+        # Technical keywords (e.g. لایسنس, سامانه, پشتیبانی) are subject/title text filters, not ambiguous person names
+        if any(contains(bare, w) for w in ('لایسنس', 'لایسنسها', 'سامانه', 'نرم افزار', 'پشتیبانی', 'سفارشی')):
+            return SemanticRequest(key, operation, (Predicate('Title', 'like', (f"%{bare}%",)),), grouping, order, limit, sort_by=sort_by)
         return SemanticRequest(key,operation,issue='role_ambiguous',message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط‌های سؤال حفظ می‌شوند.',slot='role',unresolved_name=original_fragment(question,bare))
     if important:
         return SemanticRequest(key,operation,tuple(predicates),grouping,order,limit,

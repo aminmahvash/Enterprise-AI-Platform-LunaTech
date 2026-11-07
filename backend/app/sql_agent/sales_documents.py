@@ -160,6 +160,33 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
 
 def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,index=None):
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
+    if entity == 'lead' and (p.get('requested_field') in ('unpursued', 'unfollowed') or p.get('mode') == 'unpursued' or p.get('operation') == 'unpursued_leads'):
+        sql = (
+            'SELECT COUNT_BIG([LeadId]) AS [total_count] FROM dbo.LeadBase L '
+            'WHERE L.[StateCode] = 0 '
+            'AND NOT EXISTS (SELECT 1 FROM dbo.ActivityPointerBase A WHERE A.[RegardingObjectId] = L.[LeadId] AND A.[RegardingObjectTypeCode] = 4) '
+            'AND NOT EXISTS (SELECT 1 FROM dbo.AnnotationBase N WHERE N.[ObjectId] = L.[LeadId] AND N.[ObjectTypeCode] = 4)'
+        )
+        rows, meta = service._execute(sql, [], 'lead', 1)
+        cnt = rows[0].get('total_count', 0)
+        return envelope(service, 'lead', rows, ['total_count'], meta, f'تعداد سرنخ‌های باز بدون هیچ‌گونه فعالیت یا یادداشت پیگیری: {cnt} سرنخ.', 'count'), None
+    if entity == 'incident' and (p.get('requested_field') in ('subject_rank', 'frequent_subjects') or p.get('operation') == 'subject_ticket_rank'):
+        where = ['[SubjectIdName] IS NOT NULL']
+        params = []
+        if p.get('date_period', 'none') != 'none':
+            from app.sql_agent.temporal_contract import calculate_temporal_bounds
+            bounds = calculate_temporal_bounds(p['date_period'])
+            where += ['[CreatedOn] >= ?', '[CreatedOn] < ?']
+            params += [bounds.start_utc, bounds.end_utc]
+        sql = (
+            f'SELECT TOP 5 [SubjectIdName], COUNT_BIG([IncidentId]) AS [ticket_count] FROM dbo.Incident '
+            f'WHERE {" AND ".join(where)} '
+            f'GROUP BY [SubjectIdName] ORDER BY COUNT_BIG([IncidentId]) DESC'
+        )
+        rows, meta = service._execute(sql, params, 'incident', 5)
+        text_lines = [f"{i+1}. {r['SubjectIdName']}: {r['ticket_count']} تیکت" for i, r in enumerate(rows)]
+        summary = "سوژه‌های پرتکرار تیکت‌ها در این دوره:\n" + "\n".join(text_lines) if rows else "تیکتی با سوژه ثبت‌شده در این بازه یافت نشد."
+        return envelope(service, 'incident', rows, ['SubjectIdName', 'ticket_count'], meta, summary, 'aggregate'), None
     if p['operation'] in ('customer_ticket_rank','max_company_invoice'):
         return customer_extreme(p,service),None
     if p['requested_field'] in ('notes','emails','calls','responses'):

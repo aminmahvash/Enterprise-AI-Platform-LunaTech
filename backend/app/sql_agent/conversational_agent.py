@@ -216,8 +216,9 @@ def _semantic_schema(doc):
         requested_field=['default','owner','status','customer','description','phone','identifier','latest_note'],date_period=['none','today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days','unsupported'],
         pending_action=['preserve','consume','clear'])
     if state.get('sales_contract'):
-        enums['operation']+=['sum','customer_ticket_rank','max_company_invoice']
-        enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls','responses']
+        enums['operation']+=['sum','customer_ticket_rank','max_company_invoice','unpursued_leads','subject_ticket_rank']
+        enums['requested_field']+=['related','sales_documents','amount','notes','emails','calls','responses','unpursued','subject_rank']
+        enums['mode']+=['unpursued']
     props={k:dict(type='string',enum=v) for k,v in enums.items()};props['name']=dict(type='string',maxLength=200)
     if state.get('sales_contract'):
         for key in ('date_start','date_end'):props[key]=dict(type='string',maxLength=10)

@@ -117,7 +117,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         return None
     if request.entity=='incident' and not semantic_request:return None
     if request.entity=='account' and request.operation!='list' and not semantic_request:return None
-    if request.operation not in ('count','list') or any(p.operator not in ('in','=') for p in request.predicates):
+    if request.operation not in ('count','list','sum') or any(p.operator not in ('in','=','like') for p in request.predicates):
         return None
     from sqlglot import parse_one, exp
     from app.sql_agent.semantic_request import validate_semantics
@@ -127,17 +127,27 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     params=[];where=[]
     for p in request.predicates:
         if p.column not in spec['columns'] or not p.values:raise CatalogConfigError('قید مجاز نیست.')
-        where.append('['+p.column+'] IN ('+','.join('?' for _ in p.values)+')');params.extend(p.values)
+        if p.operator == 'like':
+            where.append('['+p.column+'] LIKE ?')
+            params.append(p.values[0])
+        else:
+            where.append('['+p.column+'] IN ('+','.join('?' for _ in p.values)+')')
+            params.extend(p.values)
     if raw_bounds is not None:
-        if request.entity!='incident' or not snapshot.owner_decisions.get('incident_raw_day',{}).get('enabled') or spec.get('column_metadata',{}).get('CreatedOn',{}).get('data_type')!='datetime':raise CatalogConfigError('قرارداد تاریخ منبع معتبر نیست.')
+        if request.entity not in ('incident','opportunity','lead') or spec.get('column_metadata',{}).get('CreatedOn',{}).get('data_type')!='datetime':raise CatalogConfigError('قرارداد تاریخ منبع معتبر نیست.')
         where.extend(('[CreatedOn] >= ?','[CreatedOn] < ?'));params.extend(raw_bounds)
     count=request.operation=='count';limit=min(request.limit or 10, settings.sql_agent_max_rows)
     columns=['total_count'] if count else list(dict.fromkeys(c for c in (spec['id_column'],
         spec.get('semantic',{}).get('name_column'),spec.get('semantic',{}).get('title_column'),
         'EstimatedValue','TotalAmount','StateCode','StatusCode','CreatedOn') if c in spec['columns']))
     if request.entity=='incident' and not count:columns=list(policy_for(snapshot)['list_fields'])
-    sql=('SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count]' if count else
-         'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns))+' FROM '+source
+    if request.operation == 'sum':
+        sum_col = 'EstimatedValue' if 'EstimatedValue' in spec['columns'] else 'TotalAmount'
+        sql = 'SELECT SUM(['+sum_col+']) AS [total_amount], COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source
+    elif count:
+        sql = 'SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source
+    else:
+        sql = 'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns)+' FROM '+source
     if where:sql+=' WHERE '+' AND '.join(where)
     if not count:
         if request.entity == 'incident':
@@ -177,6 +187,13 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
             elif request.sort_by in ('created_asc', 'oldest') and 'CreatedOn' in rows[0]:
                 if str(rows[0].get('CreatedOn', '')) > str(rows[-1].get('CreatedOn', '')):
                     raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی صعودی زمان با نتایج تطابق ندارد.')
+    if request.operation == 'sum':
+        total = rows[0].get('total_amount') or 0
+        cnt = rows[0].get('total_count') or 0
+        answer_text = f'مبلغ کل فرصت‌های منطبق: {total:,} ریال (برای {cnt} رکورد).'
+        return dict(answer=answer_text, kind='prepared_sql', sources=[], provider='system', model='catalog',
+                    table=dict(columns=['total_amount', 'total_count'], rows=rows, **prepared_display(['total_amount', 'total_count'], rows, spec, {'total_amount':'مبلغ کل (ریال)', 'total_count':'تعداد'})),
+                    meta={**meta, 'status':'done', 'entity':request.entity, 'answer_type':'aggregate', 'total_amount':total, 'total_count':cnt, 'request_id':rid}), None
     return dict(answer='تعداد رکوردهای منطبق: '+str(rows[0]['total_count']) if count else
                 ('فهرست مشتریان حقوقی در دامنهٔ مجاز؛ حداکثر '+str(limit)+' رکورد.' if request.entity=='account' else 'فهرست محدود رکوردهای منطبق.'),
         kind='prepared_sql',sources=[],provider='system',model='catalog',
@@ -228,13 +245,44 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         values=policy_for(snapshot)['priority_values'];index=('high','normal','low').index(p['priority'])
         predicates.append(Predicate('PriorityCode','in',(values[index],)))
     if p['name'] or p['reference']=='scope':
-        if entity!='incident' or p['role'] not in ('customer','owner'):return None,None
-        if p['role']=='owner':
-            from app.sql_agent.local_role_read import answer_owner
-            if p['reference']=='scope' or p['date_period']!='none' or p['priority']!='preserve':return None,None
-            data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation']=='count',open=p['status']=='open'))
-            if data is not None:data['meta']['entity']='incident'
-            return data,None
+        if entity in ('opportunity', 'lead'):
+            service = CatalogIncidentSqlService(settings, snapshot, executor, rid, cancel_event=cancel_event)
+            if p['role'] == 'owner':
+                norm_name = str(p['name'] or '').strip()
+                stripped = re.sub(r'^(?:خانم|آقای|اقای)\s+', '', norm_name)
+                urows, _ = service._execute('SELECT TOP 2 [SystemUserId] AS [id], [FullName] AS [name] FROM dbo.SystemUser WHERE [FullName] LIKE ? AND [IsDisabled] = 0', [f'%{stripped}%'], 'systemuser', 2)
+                if len(urows) == 1:
+                    predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
+                elif not urows:
+                    return dict(answer='مالکی با این نام در سیستم یافت نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'owner_not_found', 'entity':entity, 'request_id':rid}), None
+                else:
+                    return dict(answer='این نام به چند مالک مربوط است؛ نام کامل را بفرمایید.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'owner_ambiguous', 'entity':entity, 'request_id':rid}), None
+            elif p['role'] == 'customer':
+                norm_name = str(p['name'] or '').strip()
+                stripped = re.sub(r'^(?:شرکت|کارخانه|موسسه|مؤسسه|سازمان|فروشگاه)\s+', '', norm_name).strip()
+                arows, _ = service._execute('SELECT TOP 2 [AccountId] AS [id], [Name] AS [name] FROM dbo.Account WHERE [Name] LIKE ?', [f'%{stripped}%'], 'account', 2)
+                if len(arows) == 1:
+                    predicates.append(Predicate('CustomerId', '=', (arows[0]['id'],)))
+                elif 'CustomerIdName' in spec['columns']:
+                    predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
+                else:
+                    return dict(answer='مشتری با این نام پیدا نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_not_found', 'entity':entity, 'request_id':rid}), None
+            elif p['role'] in ('record', 'none') and p['name']:
+                title_col = spec.get('semantic', {}).get('name_column') or spec.get('semantic', {}).get('title_column') or 'Name'
+                if title_col in spec['columns']:
+                    predicates.append(Predicate(title_col, 'like', (f"%{p['name']}%",)))
+        elif entity == 'incident':
+            if p['role'] == 'record' and p['name']:
+                # Keyword search like لایسنس
+                predicates.append(Predicate('Title', 'like', (f"%{p['name']}%",)))
+            elif p['role'] == 'owner':
+                from app.sql_agent.local_role_read import answer_owner
+                if p['reference']=='scope' or p['date_period']!='none' or p['priority']!='preserve':return None,None
+                data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation']=='count',open=p['status']=='open'))
+                if data is not None:data['meta']['entity']='incident'
+                return data,None
+        else:
+            return None, None
         from types import SimpleNamespace
         period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
         bounds_val = previous.get('bounds') or previous.get('effective_bounds')
@@ -255,7 +303,7 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
         return customer_read('', SimpleNamespace(sql=previous), match, snapshot, settings, executor, rid, cancel_event)
     bounds=None
     if p['date_period']!='none':
-        if entity!='incident' or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None
+        if entity not in ('incident','opportunity','lead') or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None
         from app.sql_agent.temporal_contract import temporary_incident_bounds
         bounds=temporary_incident_bounds(p['date_period'])
     count=p['operation']=='count'
