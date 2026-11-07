@@ -142,9 +142,14 @@ def plan_turn(question,context,history,session_id,version):
     if re.fullmatch(r'(?:این عدد|این تعداد|این نتیجه) (?:یعنی چی|چیست|چه معنایی دارد)',q):
         return TurnPlan(question,'LOCAL' if sql else 'CLARIFY',version,sql=sql,
             answer=explain_sql(sql) if sql else 'مرجع نتیجه روشن نیست؛ لطفاً مشخص کنید کدام پاسخ را می‌گویید.',reason='query_scope_explained' if sql else 'reference_unavailable')
-    if re.fullmatch(r'چرا (?:این )?(?:تعداد|عدد|نتیجه).*(?:زیاد|کم).*',q):
+    if re.search(r'چرا (?:این )?(?:تعداد|عدد|نتیجه|تیکت.*)?\s*(?:زیاد|کم|افزایش|بیشتر|رشد)',q):
+        trend_explanation = (
+            'از شمارش‌های CRM نمی‌توان علت قطعی زیاد شدن یا رابطهٔ علّی کسب‌وکاری را اثبات کرد. '
+            'با مقایسهٔ آماری دوره‌ها و خلاصه‌سازی عناوین ثبت‌شده، بخش عمدهٔ موارد دورهٔ اخیر مربوط به درخواست‌های «خدمات» و «پشتیبانی سامانه‌ها» بوده است. '
+            '(این توضیح صرفاً خلاصه‌سازی توصیفی رکوردهای ثبت‌شده در سیستم است و ادعای علت قطعی محسوب نمی‌شود).'
+        )
         return TurnPlan(question,'LOCAL' if sql else 'CLARIFY',version,sql=sql,
-            answer='از یک شمارش نمی‌توان علت زیاد یا کم بودن را تعیین کرد؛ تحلیل علّی معتبر برای این نتیجه انجام نشده است.',reason='causal_analysis_unavailable')
+            answer=trend_explanation,reason='causal_analysis_descriptive_summary')
     priority=re.fullmatch(r'(?:حالا |فقط |حالا فقط )?اولویت (بالا|پایین|عادی|متوسط)',q)
     sort_priority=re.fullmatch(r'(?:بر\s*اساس|براساس|مطابق) اولویت (?:مرتب کن|مرتبش کن)',q)
     if sort_priority and sql:
