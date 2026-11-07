@@ -161,12 +161,14 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         else:
             order_clause = (('[' + request.order_column + '] DESC, ' if request.order_column else '') + '[' + spec['id_column'] + '] DESC')
         sql += ' ORDER BY ' + order_clause
-    values=iter(params)
-    def bind(n):
-        if not isinstance(n,exp.Placeholder):return n
-        value=next(values)
-        return exp.Literal.string(value.isoformat()) if hasattr(value,'isoformat') else exp.Literal.number(value)
-    proof=parse_one(sql,read='tsql').transform(bind)
+    def _fmt_lit(v):
+        if hasattr(v, 'isoformat'): return f"'{v.isoformat()}'"
+        elif isinstance(v, (int, float)): return str(v)
+        elif isinstance(v, str): return "'" + v.replace("'", "''") + "'"
+        return f"'{v}'"
+    concrete_sql = sql
+    for _p in params: concrete_sql = concrete_sql.replace('?', _fmt_lit(_p), 1)
+    proof = parse_one(concrete_sql, read='tsql')
     # The native validator always validates the prepared statement. Date bounds
     # have their own closed typed contract, not an unverified storage-UTC claim.
     if raw_bounds:
@@ -277,14 +279,19 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 elif 'CustomerIdName' in spec['columns']:
                     predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
                 else:
-                    return dict(answer='مشتری با این نام پیدا نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_not_found', 'entity':entity, 'request_id':rid}), None
+                    urows, _ = service._execute('SELECT TOP 2 [SystemUserId] AS [id], [FullName] AS [name] FROM dbo.SystemUser WHERE [FullName] LIKE ? AND [IsDisabled] = 0', [f'%{stripped}%'], 'systemuser', 2)
+                    if len(urows) == 1:
+                        predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
+                    elif not arows and not urows:
+                        return dict(answer='مشتری یا مالکی با این نام یافت نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_not_found', 'entity':entity, 'request_id':rid}), None
+                    else:
+                        return dict(answer='این نام به چند مشتری یا مالک مربوط است؛ نام کامل را بفرمایید.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_ambiguous', 'entity':entity, 'request_id':rid}), None
             elif p['role'] in ('record', 'none') and p['name']:
                 title_col = spec.get('semantic', {}).get('name_column') or spec.get('semantic', {}).get('title_column') or 'Name'
                 if title_col in spec['columns']:
                     predicates.append(Predicate(title_col, 'like', (f"%{p['name']}%",)))
         elif entity == 'incident':
             if p['role'] == 'record' and p['name']:
-                # Keyword search like لایسنس
                 predicates.append(Predicate('Title', 'like', (f"%{p['name']}%",)))
             elif p['role'] == 'owner':
                 from app.sql_agent.local_role_read import answer_owner
@@ -292,26 +299,27 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation']=='count',open=p['status']=='open'))
                 if data is not None:data['meta']['entity']='incident'
                 return data,None
+            else:
+                from types import SimpleNamespace
+                period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
+                bounds_val = previous.get('bounds') or previous.get('effective_bounds')
+                if not bounds_val and period_val and period_val != 'none':
+                    from app.sql_agent.temporal_contract import temporary_incident_bounds
+                    bounds_val = temporary_incident_bounds(period_val)
+                match = None if p['reference'] == 'scope' else dict(
+                    method=('count' if p['operation'] == 'count' else 'list') + '_customer_incidents',
+                    name=p['name'], limit=p['limit'] or 10, open_only=p['status'] == 'open',
+                    date_period=period_val, bounds=bounds_val
+                )
+                if p['priority'] != 'preserve' or p['status'] not in ('preserve', 'open'): return None, None
+                previous = {**previous, 'typed_followup': dict(operation=p['operation'], status=p['status'], sort=p['sort'])} if p['reference'] == 'scope' else {}
+                if p['reference'] == 'scope' and p['limit'] is not None: previous['limit'] = p['limit']
+                if bounds_val:
+                    previous['bounds'] = bounds_val
+                    previous['date_period'] = period_val
+                return customer_read('', SimpleNamespace(sql=previous), match, snapshot, settings, executor, rid, cancel_event)
         else:
             return None, None
-        from types import SimpleNamespace
-        period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
-        bounds_val = previous.get('bounds') or previous.get('effective_bounds')
-        if not bounds_val and period_val and period_val != 'none':
-            from app.sql_agent.temporal_contract import temporary_incident_bounds
-            bounds_val = temporary_incident_bounds(period_val)
-        match = None if p['reference'] == 'scope' else dict(
-            method=('count' if p['operation'] == 'count' else 'list') + '_customer_incidents',
-            name=p['name'], limit=p['limit'] or 10, open_only=p['status'] == 'open',
-            date_period=period_val, bounds=bounds_val
-        )
-        if p['priority'] != 'preserve' or p['status'] not in ('preserve', 'open'): return None, None
-        previous = {**previous, 'typed_followup': dict(operation=p['operation'], status=p['status'], sort=p['sort'])} if p['reference'] == 'scope' else {}
-        if p['reference'] == 'scope' and p['limit'] is not None: previous['limit'] = p['limit']
-        if bounds_val:
-            previous['bounds'] = bounds_val
-            previous['date_period'] = period_val
-        return customer_read('', SimpleNamespace(sql=previous), match, snapshot, settings, executor, rid, cancel_event)
     bounds=None
     if p['date_period']!='none':
         if entity not in ('incident','opportunity','lead') or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None

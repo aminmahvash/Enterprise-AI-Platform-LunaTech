@@ -3739,7 +3739,7 @@ class ChatService:
                 result.meta['clarification_options'] = ['آخرین ردیف همین فهرست', f'جدیدترین {entity_label}']
             return self._defer_policy_history(result)
         sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
-        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls','responses')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
+        if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls','responses','unpursued','subject_rank')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
             return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
         try:
             data,scope=None,None

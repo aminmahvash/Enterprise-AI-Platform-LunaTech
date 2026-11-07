@@ -511,8 +511,9 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
         status=request.document()['state'].get('requested_status')
         if status:choices['status']+=(status,)
     if modern:
-        choices['status']=tuple(response_schema(request)['schema']['properties']['status']['enum'])
-        choices['operation']=tuple(response_schema(request)['schema']['properties']['operation']['enum'])
+        for _p in ('status', 'operation', 'mode', 'sort', 'route', 'priority'):
+            if _p in response_schema(request)['schema']['properties']:
+                choices[_p] = tuple(response_schema(request)['schema']['properties'][_p]['enum'])
     ref=value.get('reference');limit=value.get('limit')
     if (set(value)!=expected or any(value[k] not in allowed for k,allowed in choices.items()) or
             value['relationships']!=[] or value['entity'] not in ('',*request.document()['request']['schema']) or

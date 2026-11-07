@@ -457,9 +457,10 @@ def validate_semantics(sql, request, snapshot, *, allow_list_for_mixed_count=Fal
     if request.order_column and not scalar:
         order=tree.args.get('order')
         first=order.expressions[0] if order and order.expressions else None
-        if first is None or not column(first.this,request.order_column) or not first.args.get('desc'):
+        desc_expected = False if getattr(request, 'sort_by', '') in ('created_asc', 'oldest', 'amount_asc', 'asc') else True
+        if first is None or not column(first.this,request.order_column) or bool(first.args.get('desc')) != desc_expected:
             reject()
-    if request.sort_by:
+    if request.sort_by and request.entity == 'incident':
         from app.sql_agent.incident_natural import order_sql,policy_for
         expected=parse_one('SELECT 1 ORDER BY '+order_sql(request,policy_for(snapshot)),read='tsql').args['order']
         if not tree.args.get('order') or tree.args['order'].sql(normalize=True)!=expected.sql(normalize=True):reject()
