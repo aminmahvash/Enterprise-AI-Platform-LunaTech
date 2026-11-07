@@ -139,7 +139,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     if raw_bounds is not None:
         if request.entity not in ('incident','opportunity','lead') or spec.get('column_metadata',{}).get('CreatedOn',{}).get('data_type')!='datetime':raise CatalogConfigError('قرارداد تاریخ منبع معتبر نیست.')
         where.extend(('[CreatedOn] >= ?','[CreatedOn] < ?'));params.extend(raw_bounds)
-    count=request.operation=='count';limit=min(request.limit or 10, settings.sql_agent_max_rows)
+    count=request.operation in ('count','sum');limit=min(request.limit or 10, settings.sql_agent_max_rows)
     columns=['total_count'] if count else list(dict.fromkeys(c for c in (spec['id_column'],
         spec.get('semantic',{}).get('name_column'),spec.get('semantic',{}).get('title_column'),
         'EstimatedValue','TotalAmount','StateCode','StatusCode','CreatedOn') if c in spec['columns']))
@@ -179,7 +179,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         request=replace(request,date_column='CreatedOn',start_date=raw_bounds[0].isoformat(),end_date=raw_bounds[1].isoformat())
     validate_semantics(proof.sql(dialect='tsql'),request,snapshot)
     rows,meta=service._execute(sql,params,request.entity,1 if count else limit)
-    if count and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
+    if request.operation == 'count' and (len(rows)!=1 or type(rows[0].get('total_count')) is not int or rows[0]['total_count']<0):raise ValueError('INVALID_COUNT_RESULT')
     if not count and rows:
         for row in rows:
             for pred in request.predicates:
