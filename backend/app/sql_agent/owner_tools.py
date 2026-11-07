@@ -194,8 +194,19 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         return dict(answer=answer_text, kind='prepared_sql', sources=[], provider='system', model='catalog',
                     table=dict(columns=['total_amount', 'total_count'], rows=rows, **prepared_display(['total_amount', 'total_count'], rows, spec, {'total_amount':'مبلغ کل (ریال)', 'total_count':'تعداد'})),
                     meta={**meta, 'status':'done', 'entity':request.entity, 'answer_type':'aggregate', 'total_amount':total, 'total_count':cnt, 'request_id':rid}), None
-    return dict(answer='تعداد رکوردهای منطبق: '+str(rows[0]['total_count']) if count else
-                ('فهرست مشتریان حقوقی در دامنهٔ مجاز؛ حداکثر '+str(limit)+' رکورد.' if request.entity=='account' else 'فهرست محدود رکوردهای منطبق.'),
+    if not count and not rows:
+        entity_label = 'تیکتی' if request.entity == 'incident' else ('فرصت تجاری‌ای' if request.entity == 'opportunity' else ('سرنخی' if request.entity == 'lead' else 'رکوردی'))
+        answer_text = f'هیچ {entity_label} با شرایط درخواستی در دامنهٔ مجاز یافت نشد.'
+        return dict(answer=answer_text, kind='prepared_sql', sources=[], provider='system', model='catalog',
+                    table=None,
+                    meta={**meta, 'status':'done', 'entity':request.entity, 'answer_type':'list',
+                          'response_source':'prepared_sql', 'request_id':rid, 'empty_result':True, 'total_count':0}), None
+    if not count:
+        limit_desc = f' (نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else ''
+        ans_text = ('فهرست مشتریان حقوقی در دامنهٔ مجاز' if request.entity == 'account' else 'فهرست رکوردهای منطبق') + limit_desc + '؛ مرجع از دادهٔ مجاز احراز شد.'
+    else:
+        ans_text = 'تعداد رکوردهای منطبق: ' + str(rows[0]['total_count'])
+    return dict(answer=ans_text,
         kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns})),
         meta={**meta,'status':'done','entity':request.entity,'answer_type':request.operation,

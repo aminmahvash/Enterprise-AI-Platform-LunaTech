@@ -53,10 +53,12 @@ def envelope(service,entity,rows,fields,meta,answer,kind='list',related=None,res
         if opt.get('status')=='conflicting_metadata':
             warnings.append('برچسب '+col+' در metadata زبان '+str(opt.get('language_id'))+' متعارض است؛ کد خام نمایش داده می‌شود.')
     answer+='\n'+'\n'.join(warnings) if warnings else ''
+    tbl = table_for(rows,fields,spec,meta) if rows else None
+    res_id = result_id if rows else None
     return dict(answer=answer,kind='prepared_sql',sources=[dict(table=spec['physical_name'],type='authorized_sql')],provider='system',model='catalog',
-        table=table_for(rows,fields,spec,meta),meta={**meta,'status':'done','intent':'DATA','entity':entity,'answer_type':kind,
+        table=tbl,meta={**meta,'status':'done','intent':'DATA','entity':entity,'answer_type':kind,
         'response_source':'prepared_sql','request_id':service._request_id,'context_projection':{c:c for c in fields},
-        'sort_by':'created_desc','related_tables':related or [],'result_id':result_id,'warnings':warnings})
+        'sort_by':'created_desc','related_tables':related or [],'result_id':res_id,'warnings':warnings})
 
 def detail(reference,index,snapshot,settings,executor,rid,cancel_event=None):
     identifier=reference_id(reference,index,snapshot);entity=reference['entity'];spec=snapshot.sources[entity]
