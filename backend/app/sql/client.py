@@ -516,6 +516,7 @@ def verify_execution_connection(conn, settings: Settings) -> None:
                         (load_catalog().get('owner_decisions',{}).get('sales_read_v1')
                          and spec['physical_name'] in ('QuoteBase','QuoteDetailBase','SalesOrderBase','SalesOrderDetailBase','InvoiceBase','InvoiceDetailBase','ProductBase','TransactionCurrencyBase','OpportunityProductBase'))
                         or (spec['physical_name']=='OpportunityBase' and column and column.casefold()=='statecode')
+                        or spec['physical_name'] in ('Incident', 'ActivityPointerBase')
                 )):
                     # DBA rights may exceed the pinned application projection. SQL admission still enforces that projection.
                     if not column:seen.update(columns)
