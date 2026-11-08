@@ -116,6 +116,13 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'CLARIFY',version,answer='این انتخاب دیگر به درخواست فعالی مربوط نیست؛ سؤال نام‌دار را دوباره مشخص کنید.',reason='selection_no_longer_pending')
     if q in ('مالک','مشتری','مسئول','نام رکورد') and pending and not pending_live:
         return TurnPlan(question,'CLARIFY',version,answer='انتخاب قبلی منقضی یا نامعتبر است؛ سؤال و نقش را دوباره مشخص کنید.',reason='pending_expired')
+    if q in ('بله', 'آره', 'بلی', 'اره', 'باشه', 'اوکی'):
+        if pending and not pending_live:
+            return TurnPlan(question,'CLARIFY',version,answer='انتخاب یا روشن‌سازی قبلی منقضی شده است؛ سؤال را دوباره بپرسید.',reason='pending_expired')
+        if not pending:
+            return TurnPlan(question,'CLARIFY',version,answer='پاسخ «بله» به درخواست یا روشن‌سازی فعالی مربوط نیست؛ لطفاً سؤال خود را کامل بپرسید.',reason='confirmation_without_pending')
+        if pending_live and pending.get('slot') in ('role_confirmation', 'role_disambiguation', 'owner_name'):
+            return TurnPlan(question,'DATA',version)
     note=bool(re.fullmatch(r'(?:آخرین|اخرین) (?:یادداشتش|یادداشت این رکورد|نوتش)(?: چیست| چیه)?',q))
     if note:
         current=state.get('current_record') or {};reference=state.get('row_reference')
@@ -132,13 +139,19 @@ def plan_turn(question,context,history,session_id,version):
     row_mode='summary' if re.search(r'(?<!\w)خلاصه(?!\w)',q) else 'detail'
     if ordinal_index is not None and not (live and last.get('source')=='general_chat' and followup=='ordinal'):
         reference=state.get('row_reference') if live else None
-        if reference and ordinal_index>=0:
-            from app.sql_agent.catalog import _freeze
-            return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=ordinal_index,row_reference=_freeze(reference),row_mode=row_mode)
-        if reference:
-            from app.sql_agent.catalog import _freeze
-            return TurnPlan(question,'DATA',version,sql=sql,row_reference=_freeze(reference))
-        return TurnPlan(question,'CLARIFY',version,answer='مرجع این ردیف روشن یا معتبر نیست؛ فهرست تیکت را دوباره درخواست کنید.',reason='row_reference_unavailable')
+        if not reference:
+            return TurnPlan(question,'CLARIFY',version,answer='مرجع فهرستی برای این ارجاع وجود ندارد؛ ابتدا فهرست موردنظر را درخواست کنید.',reason='row_reference_unavailable')
+        ttl = 900
+        if time.time()-reference.get('created',0)>ttl:
+            return TurnPlan(question,'CLARIFY',version,answer='فهرست قبلی منقضی شده؛ دوباره فهرست را بخواهید.',reason='row_reference_expired')
+        row_ids = reference.get('row_ids', ())
+        count = len(row_ids)
+        if ordinal_index < 0 or ordinal_index >= count:
+            msg = (f'شمارهٔ ردیف در فهرست نمایش‌داده‌شده وجود ندارد؛ شماره‌ای بین ۱ تا {count} انتخاب کنید یا فهرست را دوباره بخواهید.'
+                   if count > 0 else 'فهرست نمایش‌داده‌شده خالی است؛ فهرست را دوباره درخواست کنید.')
+            return TurnPlan(question,'CLARIFY',version,answer=msg,reason='row_index_out_of_range')
+        from app.sql_agent.catalog import _freeze
+        return TurnPlan(question,'ROW_DETAIL',version,sql=sql,row_index=ordinal_index,row_reference=_freeze(reference),row_mode=row_mode)
     current=state.get('current_record') if live else None
     record_action=re.fullmatch(r'(?:لطفا )?(?:(?:این|همین)\s+(?:تیکت|رکورد|مورد)\s*(?:را|رو)?\s*)?(?:(?:برایم|برام)\s+)?(?:توضیح|شرح|خلاصه)\s+(?:بده|کن|بگو)',q)
     advice=bool(re.fullmatch(r'(?:برای )?(?:حلش|حل آن|حل این تیکت) چه (?:کنم|کار کنم)(?: و چه (?:جواب|پاسخ) (?:بدهم|بدم))?',q))

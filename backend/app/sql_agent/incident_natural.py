@@ -64,6 +64,7 @@ def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,quest
             if str(rows[0][created_col]) < str(rows[-1][created_col]):
                 raise ValueError('RESULT_ORDER_MISMATCH: جهت مرتب‌سازی نزولی با نتایج تطابق ندارد.')
 
+    is_single_record = (request.limit == 1 and (getattr(request, 'sort_by', '') in ('created_asc', 'oldest', 'created_desc', 'newest') or bool(request.order_column)))
     if request.limit == 1 and getattr(request, 'sort_by', '') in ('created_asc', 'oldest'):
         answer = 'قدیمی‌ترین تیکت منطبق در دامنهٔ مجاز، بر اساس تاریخ ایجاد و شناسهٔ پایدار.'
     elif request.limit == 1 and request.order_column:
@@ -78,7 +79,7 @@ def answer_list(request,snapshot,settings,executor,rid,cancel_event=None,*,quest
              '\nپرس‌وجو موفق بود؛ تیکت منطبق پیدا نشد.')
     return dict(answer=answer,kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=dict(columns=list(fields),rows=rows,**prepared_display(list(fields),rows,spec,{c:c for c in fields})),
-        meta={**meta,'intent':'DATA','status':'done','answer_type':'list','response_source':'prepared_sql',
+        meta={**meta,'intent':'DATA','status':'done','answer_type':'single_record' if is_single_record else 'list','response_source':'prepared_sql',
             'entity':'incident','llm_calls':0,'data_reads':1,'request_id':rid,
             'catalog_version':snapshot.catalog_version,'semantic_version':snapshot.semantic_version,
             'context_projection':{c:c for c in fields},'sort_by':request.sort_by or 'created_desc'})
@@ -109,7 +110,7 @@ def ordinal(question):
     rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|دوباره|کن|چیه|چیست|چی|هست|مربوط|درباره|درباره‌اش|دربارش|مشخصات|اطلاعات)(?!\w)',' ',rest)
     return index if not rest.strip(' ؟?!.،,') else -1
 
-def result_reference(result,snapshot,turn):
+def result_reference(result,snapshot,turn,*,session_id=None,access_scope=None):
     meta=result.meta or {};table=result.table or {}
     if meta.get('status')!='done' or not meta.get('query_executed') or meta.get('entity') not in ('incident','opportunity','lead','quote','salesorder','invoice','account') or meta.get('answer_type')!='list':return None
     from app.services.incident_sql import normalize_canonical_guid
@@ -121,20 +122,33 @@ def result_reference(result,snapshot,turn):
         identifiers.append(normalize_canonical_guid(values[0]))
     if len(identifiers)!=len(set(identifiers)):return None
     result_id=secrets.token_hex(16);meta['result_id']=result_id;table['result_id']=result_id
-    return dict(result_id=result_id,entity=meta['entity'],created=time.time(),turn=turn,
+    ref = dict(result_id=result_id,entity=meta['entity'],created=time.time(),turn=turn,
         semantic_version=snapshot.semantic_version or snapshot.catalog_version,
         row_ids=identifiers,sort_by=meta.get('sort_by','created_desc'),
         truncated=bool(meta.get('truncated')),displayed_count=len(identifiers))
+    if session_id: ref['session_id']=session_id
+    if access_scope: ref['access_scope']=access_scope
+    return ref
 
-def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None,*,mode='detail'):
+def read_ordinal(reference,index,snapshot,settings,executor,rid,cancel_event=None,*,mode='detail',session_id=None):
     from app.services.incident_sql import normalize_canonical_guid
+    from app.sql_agent.catalog import SqlAccessDenied
+    if not reference:
+        raise CatalogConfigError('مرجع فهرستی برای این ارجاع وجود ندارد؛ ابتدا فهرست موردنظر را درخواست کنید.')
+    if session_id and reference.get('session_id') and reference.get('session_id') != session_id:
+        raise SqlAccessDenied('دسترسی به مرجع این گفتگو مجاز نیست.')
     entity=(reference or {}).get('entity')
+    if entity not in ('incident','opportunity','lead','quote','salesorder','invoice','account') or entity not in snapshot.sources:
+        raise CatalogConfigError('مرجع فهرستی برای این ارجاع وجود ندارد؛ ابتدا فهرست موردنظر را درخواست کنید.')
+    if reference.get('semantic_version')!=(snapshot.semantic_version or snapshot.catalog_version):
+        raise CatalogConfigError('نسخه منابع از زمان ایجاد فهرست تغییر کرده است؛ فهرست را دوباره درخواست کنید.')
     policy=policy_for(snapshot) if entity=='incident' else {'result_ttl_seconds':900}
-    if (not reference or entity not in ('incident','opportunity','lead','quote','salesorder','invoice','account') or entity not in snapshot.sources or index<0 or
-            reference.get('semantic_version')!=(snapshot.semantic_version or snapshot.catalog_version) or
-            time.time()-reference.get('created',0)>policy['result_ttl_seconds'] or
-            not 0<=index<len(reference.get('row_ids',()))):
-        raise CatalogConfigError('مرجع ردیف نامشخص، منقضی یا خارج از نتیجه است؛ فهرست را دوباره درخواست کنید.')
+    ttl=policy.get('result_ttl_seconds', 900)
+    if time.time()-reference.get('created',0)>ttl:
+        raise CatalogConfigError('فهرست قبلی منقضی شده؛ دوباره فهرست را بخواهید.')
+    count=len(reference.get('row_ids',()))
+    if index<0 or index>=count:
+        raise CatalogConfigError(f'شمارهٔ ردیف در فهرست نمایش‌داده‌شده وجود ندارد؛ شماره‌ای بین ۱ تا {count} انتخاب کنید یا فهرست را دوباره بخواهید.' if count>0 else 'فهرست نمایش‌داده‌شده خالی است؛ فهرست را دوباره درخواست کنید.')
     identifier=normalize_canonical_guid(reference['row_ids'][index])
     if not identifier:raise CatalogConfigError('مرجع ردیف معتبر نیست.')
     service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)

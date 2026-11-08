@@ -1115,7 +1115,18 @@ def _semantic_continuation(question,pending,snapshot,turn_version):
         dimension={'وضعیت کلی':'StateCode','دلیل وضعیت':'StatusCode','جزئیات وضعیت':'StatusCode'}.get(reply,reply)
         return re.sub(r'(به تفکیک|بر اساس|براساس)\s+وضعیت',r'\1 '+dimension,pending['question'])
     if slot=='status' and re.fullmatch(r'(?:statecode|statuscode)\s*=\s*\d+',reply):return pending['question']+'؛ '+reply
-    if slot=='owner_name' and question.strip() in pending.get('names',()):
+    if slot=='role_disambiguation':
+        for c in pending.get('candidates', ()):
+            if c.get('name') and (c['name'] in question or question.strip() == c['name']):
+                return pending['question'].replace(name, f"{c['role']} «{c['name']}»", 1)
+        if reply in ('مالک', 'مسئول'):
+            return pending['question'].replace(name, f"مالک «{name}»", 1)
+        if reply in ('مشتری', 'شرکت'):
+            return pending['question'].replace(name, f"شرکت «{name}»", 1)
+        if reply in ('بله', 'آره', 'بلی', 'اره') and len(pending.get('candidates', ())) == 1:
+            c = pending['candidates'][0]
+            return pending['question'].replace(name, f"{c['role']} «{c['name']}»", 1)
+    if slot in ('owner_name', 'role_disambiguation') and question.strip() in pending.get('names',()):
         return pending['question'].replace(name,question.strip(),1) if name and pending['question'].count(name)==1 else None
     from app.services.current_message_intent import current_message_route
     from app.sql_agent.semantic_request import is_count_request
@@ -1914,20 +1925,21 @@ class SessionStore:
             # Public conversation, errors and tool/model changes keep them.
             if status=='done' and reference is not None:
                 state['row_reference']=reference;state['last_list']=reference
-            elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
-                state['row_reference']={**state['row_reference'],'turn':expected_version}
-                state['last_list']=state['row_reference']
-                state['current_record']=dict(result_id=meta['result_id'],index=plan.row_index)
-            elif status=='done' and meta.get('query_executed') and meta.get('answer_type')=='list':
-                state.pop('row_reference',None);state.pop('last_list',None);state.pop('current_record',None)
-            if status=='done' and reference is not None:
                 state.pop('current_record',None)
-                # A unique explicit-key read is also a server-selected record.
-                # The marker is private; IDs still come from the authorized
-                # result_reference, never from model output or request metadata.
                 if (getattr(result,'_selected_unique_record',False) is True
                         and len(reference.get('row_ids',()))==1):
                     state['current_record']=dict(result_id=reference['result_id'],index=0)
+            elif status=='done' and meta.get('answer_type')=='detail' and meta.get('result_id')==(state.get('row_reference') or {}).get('result_id'):
+                state['row_reference']={**state['row_reference'],'turn':expected_version}
+                state['last_list']=state['row_reference']
+                state['current_record']=dict(result_id=meta['result_id'],index=getattr(plan, 'row_index', 0))
+            elif status=='done' and meta.get('answer_type')=='single_record':
+                rows = (result.table or {}).get('rows') or []
+                if len(rows)==1:
+                    rid_val = meta.get('result_id') or 'single_record'
+                    state['current_record']=dict(result_id=rid_val,index=0)
+            elif status=='done' and meta.get('query_executed') and meta.get('answer_type')=='list':
+                state.pop('row_reference',None);state.pop('last_list',None);state.pop('current_record',None)
             state['public_refs']=[]
             index=getattr(result,'_history_pair_index',None)
             if source=='general_chat' and status in ('done','incomplete') and type(index) is int:
@@ -3660,7 +3672,7 @@ class ChatService:
                 from app.sql_agent.incident_natural import result_reference,restrict_list_display
                 result.meta['semantic_version']=result_snapshot.semantic_version
                 restrict_list_display(result,result_snapshot)
-                result._row_reference=result_reference(result,result_snapshot,turn_version)
+                result._row_reference=result_reference(result,result_snapshot,turn_version,session_id=session_id,access_scope=getattr(principal.sql_grant,'scope_id',None))
             if (result.meta or {}).get('status')=='done' and result.table:
                 from app.services.public_payload import record_fingerprints
                 result._record_fingerprints=record_fingerprints(result.table)
@@ -3974,7 +3986,7 @@ class ChatService:
                     policy=turn_policy
                     analyze=(getattr(policy,'catalog_llm',False) is True and dialogue_plan.row_mode in ('advice','summary'))
                     data=read_ordinal(dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
-                        self._settings,self._sql_agent()._executor,rid,cancel_event,mode='detail' if analyze else dialogue_plan.row_mode)
+                        self._settings,self._sql_agent()._executor,rid,cancel_event,mode='detail' if analyze else dialogue_plan.row_mode,session_id=session_id)
                     if analyze:
                         from app.sql_agent.record_analysis import analyze_current
                         data=analyze_current(data,question,dialogue_plan.row_reference,dialogue_plan.row_index,snapshot,
@@ -3982,6 +3994,9 @@ class ChatService:
                     result=ChatResult(session_id=session_id,**data)
                 except PreparedReadCancelled:
                     return self._cancelled_result(session_id,rid)
+                except CatalogConfigError as exc:
+                    result=ChatResult(answer=str(exc),kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+                        meta=dict(status='clarify',reason='row_reference_clarify',query_executed=False,request_id=rid))
                 except ModelServiceError as exc:
                     from app.sql_agent.failure_category import exception_category
                     result=ChatResult(answer=str(exc),kind='clarification',sources=[],session_id=session_id,provider='system',model='',
@@ -4242,11 +4257,16 @@ class ChatService:
                     result._semantic_snapshot=snapshot
                 result._policy_history_pending=True
                 context_before.pop('semantic_pending',None)
-                if result.meta.get('name_options') and scope:
+                if result.meta.get('candidates') and scope:
+                    context_before['semantic_pending']=dict(question=question,slot='role_disambiguation',name=scope['name'],
+                        candidates=result.meta['candidates'],names=result.meta.get('name_options') or [c['name'] for c in result.meta['candidates']],
+                        catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version,
+                        source_request_id=rid,created_turn=turn_version,created_at=time.time(),expires_at=time.time()+900)
+                elif result.meta.get('name_options') and scope:
                     context_before['semantic_pending']=dict(question=question,slot='owner_name',name=scope['name'],
                         names=result.meta['name_options'],catalog_version=snapshot.catalog_version,source_request_id=rid,created_turn=turn_version)
                     context_before['semantic_pending']['semantic_version']=snapshot.semantic_version
-                elif scope and result.meta.get('reason') in ('owner_not_found','owner_ambiguous'):
+                elif scope and result.meta.get('reason') in ('owner_not_found','owner_ambiguous','entity_not_found','customer_not_found'):
                     context_before['semantic_pending']=dict(question=question,slot='owner_correction',name=scope['name'],
                         catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version,
                         source_request_id=rid,created_turn=turn_version)
