@@ -501,7 +501,9 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     try:value=json.loads(reply.content)
     except (ValueError,TypeError):value=None
     if reply.finish_reason!='stop' or not isinstance(value,dict):
-        raise ModelServiceError('AGENT_PLAN_INVALID','طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+        if reply.finish_reason != 'stop':
+            raise ModelServiceError('MODEL_OUTPUT_INCOMPLETE', f'???? ??? ???? ??? (finish_reason={reply.finish_reason})? ??? ????? ???? ???? ???.')
+        raise ModelServiceError('MODEL_JSON_INVALID', '?????? ???? ??? ?? ??????? ?????? ?????? ????? ??? ????? ???? ???? ???.')
     # Older delegates may still return the original bounded tool agreement.
     # It has no authority to change a plan, filter or reference.
     if set(value)=={'tool','use_context'} and not request.document()['state'].get('semantic_contract'):
