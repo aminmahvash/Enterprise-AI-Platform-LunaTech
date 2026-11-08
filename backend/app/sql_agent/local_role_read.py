@@ -7,31 +7,78 @@ from app.sql_agent.formatter import prepared_display
 from app.sql_agent.incident_natural import policy_for
 
 
+def norm_compact(s):
+    if not s:
+        return ''
+    s = str(s).translate(str.maketrans('يىك۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\\', 'ییک01234567890123456789پ'))
+    s = re.sub(r'^(?:شرکت|موسسه|مؤسسه|کارخانه|فروشگاه|سازمان|گروه|صنایع|خانم|آقای|اقای)\s+', '', s.strip())
+    s = re.sub(r'[\s\u200c\-_«»"\'\.,،؛;:!?؟]', '', s)
+    return s.lower()
+
+
 def incident_role(question):
-    q = normalize_text(question)
-    m = re.fullmatch(
-        r'\s*(?P<count>تعداد|شمارش|چندتا|چند تا|چنتا|چند)?\s*'
-        r'(?:فهرست\s+)?(?:تیکت|کیس|incident)(?:\s*(?:های|ها))?'
-        r'(?:\s+(?P<state>باز|فعال))?'
-        r'(?:\s+(?P<role>مالک|مسئول|مشتری|شرکت))?\s+'
-        r'(?P<name>«[^»]+»|"[^"]+"|.+?)'
-        r'(?:\s+(?:(?:را|رو)\s+)?(?:نشان بده|نمایش بده|بشمار|بگو|داریم))?[؟?!.،, ]*',
-        q
-    )
-    if not m:
+    q = normalize_text(question).strip(' ؟?!.،,')
+    q_mapped = q.translate(str.maketrans('\\', 'پ'))
+    
+    # Check count prefixes & suffixes
+    count_prefix_pat = r'^(?:تعداد|شمارش|چندتا|چند تا|چنتا|چند)\s+'
+    count_suffix_pat = r'(?:\s+(?:چند\s*تاست|چند\s*تا\s*است|چندتاست|چندتا\s*است|چقدر\s*است|چند\s*(?:تا\s*)?تیکت\s*(?:زده|داره|ثبت\s*کرده)|چندتا\s*تیکت\s*(?:زده|داره)|چند\s*مورد\s*است))(?:\s+(?:داریم|هست))?$'
+    
+    is_count = False
+    m_cp = re.search(count_prefix_pat, q_mapped)
+    if m_cp:
+        is_count = True
+        q_clean = q_mapped[m_cp.end():].strip()
+    else:
+        q_clean = q_mapped
+
+    m_cs = re.search(count_suffix_pat, q_clean)
+    if m_cs:
+        is_count = True
+        q_clean = q_clean[:m_cs.start()].strip()
+
+    # Check latest signals
+    latest = False
+    latest_pat = r'(?:^|\s+)(?:آخرین|اخرین|جدیدترین|آخر|اخر|تازه‌ترین|تازه ترین)(?:\s+|$)'
+    m_lat = re.search(latest_pat, q_clean)
+    if m_lat:
+        latest = True
+        q_clean = (q_clean[:m_lat.start()] + ' ' + q_clean[m_lat.end():]).strip()
+
+    # Strip action endings
+    action_pat = r'(?:\s+(?:(?:را|رو)\s+)?(?:نشان\s*بده|نشون\s*بده|نمایش\s*بده|بشمار|بگو|داریم|چی\s*بوده|چی\s*بود|چیست|چیه))+$'
+    q_clean = re.sub(action_pat, '', q_clean).strip()
+
+    ent_pat = r'(?:فهرست\s+)?(?:تیکت|کیس|incident)(?:\s*(?:های|ها))?'
+    m_ent = re.search(ent_pat, q_clean)
+    
+    state_open = bool(re.search(r'\b(?:باز|فعال)\b', q_clean))
+    q_clean = re.sub(r'\b(?:باز|فعال)\b', '', q_clean).strip()
+    
+    role = None
+    role_span = None
+    m_role = re.search(r'\b(مالک|مسئول|مشتری|شرکت)\b', q_clean)
+    if m_role:
+        role = m_role.group(1)
+        role_span = m_role.span(1)
+        q_clean = (q_clean[:m_role.start()] + ' ' + q_clean[m_role.end():]).strip()
+        
+    if m_ent:
+        q_clean = re.sub(ent_pat, '', q_clean).strip()
+        
+    q_clean = re.sub(r'^(?:های|ها|از|برای)\s+', '', q_clean).strip()
+    q_clean = re.sub(r'\s+(?:های|ها|رو|را)$', '', q_clean).strip()
+    raw_name = q_clean.strip(' «»"\'')
+    
+    # Reject noise words
+    if set(raw_name.split()) & set('به تفکیک براساس بر اساس با که بدون در از تا دارای وضعیت اولویت امروز دیروز هفته ماه سال باز فعال بسته کل همه شرح'.split()):
         return None
-    a, b = m.span('name')
-    quoted = q[a] in '«"' and q[b-1] in '»"'
-    if quoted:
-        a, b = a + 1, b - 1
-    elif set(q[a:b].split()) & set('به تفکیک براساس بر اساس با که بدون در از تا دارای وضعیت اولویت امروز دیروز هفته ماه سال باز فعال بسته کل همه شرح'.split()):
+        
+    name = raw_name.strip()
+    if not name or len(name) < 2 or len(name) > 200 or any(ord(c) < 32 for c in name):
         return None
-    name = original_span(question, a, b)
-    if not name or len(name.strip()) < 2 or len(name) > 200 or any(ord(c) < 32 for c in name):
-        return None
-    role = m['role']
-    role_span = m.span('role') if role else None
-    return dict(role=role, name=name.strip(), count=bool(m['count']), open=bool(m['state']), role_span=role_span)
+        
+    return dict(role=role, name=name, count=is_count, latest=latest, open=state_open, role_span=role_span)
 
 
 def find_owner_candidates(name, service, source, max_rows):
@@ -93,20 +140,26 @@ def execute_owner_query(owner, scope, service, snapshot, settings):
         where += ' AND [StateCode] = ?'
         params.append(incident_open_code(snapshot))
     count = scope.get('count', False)
+    latest = scope.get('latest', False)
+    limit = 1 if (count or latest) else min(10, settings.sql_agent_max_rows)
     columns = ['total_count'] if count else [c for c in ('IncidentId','TicketNumber','Title','OwnerIdName','StateCode','StatusCode') if c in spec['columns']]
-    select = 'COUNT_BIG([IncidentId]) AS [total_count]' if count else 'TOP ' + str(min(10, settings.sql_agent_max_rows)) + ' ' + ', '.join(qi(c) for c in columns)
+    select = 'COUNT_BIG([IncidentId]) AS [total_count]' if count else 'TOP ' + str(limit) + ' ' + ', '.join(qi(c) for c in columns)
     sql = 'SELECT ' + select + ' FROM ' + source + where + ('' if count else ' ORDER BY [CreatedOn] DESC, [IncidentId] DESC')
-    rows, details = service._execute(sql, params, 'incident', 1 if count else min(10, settings.sql_agent_max_rows))
+    rows, details = service._execute(sql, params, 'incident', 1 if count else limit)
     if count and not (len(rows) == 1 and type(rows[0].get('total_count')) is int and rows[0]['total_count'] >= 0):
         raise ValueError('INVALID_OWNER_COUNT')
     owner_name = owner.get('name', '')
-    answer = (f"تعداد تیکت‌های مالک {owner_name}: {rows[0]['total_count']}" if count else
-              f"تیکت‌های مالک {owner_name}: {len(rows)} رکورد نمایش داده شد.")
+    if count:
+        answer = f"تعداد تیکت‌های مالک {owner_name}: {rows[0]['total_count']}"
+    elif latest:
+        answer = f"آخرین تیکت ثبت‌شدهٔ مالک {owner_name}؛ {len(rows)} رکورد نمایش داده شد."
+    else:
+        answer = f"تیکت‌های مالک {owner_name}: {len(rows)} رکورد نمایش داده شد."
     return dict(
         answer=answer, kind='prepared_sql', sources=[], provider='system', model='template',
         table=dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c: c for c in columns})),
         meta={**details, 'status': 'done', 'intent': 'DATA', 'llm_calls': 0, 'data_reads': 2,
-              'sql_agent_invoked': False, 'answer_type': 'count' if count else 'list',
+              'sql_agent_invoked': False, 'answer_type': 'count' if count else ('latest' if latest else 'list'),
               'template_id': 'INCIDENT_OWNER_NAME_SQL', 'response_source': 'prepared_sql',
               'entity': 'incident', 'role': 'مالک', 'resolved_name': owner_name}
     )
@@ -131,20 +184,26 @@ def execute_customer_query(customer, scope, service, snapshot, settings):
         where += ' AND [StateCode] = ?'
         params.append(incident_open_code(snapshot))
     count = scope.get('count', False)
+    latest = scope.get('latest', False)
+    limit = 1 if (count or latest) else min(10, settings.sql_agent_max_rows)
     columns = ['total_count'] if count else fields
-    select = 'COUNT_BIG([IncidentId]) AS [total_count]' if count else 'TOP ' + str(min(10, settings.sql_agent_max_rows)) + ' ' + ', '.join(service._qi(c) for c in fields)
+    select = 'COUNT_BIG([IncidentId]) AS [total_count]' if count else 'TOP ' + str(limit) + ' ' + ', '.join(service._qi(c) for c in fields)
     sql = 'SELECT ' + select + ' FROM ' + source + where + ('' if count else ' ORDER BY [CreatedOn] DESC, [IncidentId] DESC')
-    rows, details = service._execute(sql, params, 'incident', 1 if count else min(10, settings.sql_agent_max_rows))
+    rows, details = service._execute(sql, params, 'incident', 1 if count else limit)
     if count and not (len(rows) == 1 and type(rows[0].get('total_count')) is int and rows[0]['total_count'] >= 0):
         raise ValueError('INVALID_CUSTOMER_COUNT')
     cust_name = customer.get('name', '')
-    answer = (f"تعداد تیکت‌های مشتری {cust_name}: {rows[0]['total_count']}" if count else
-              f"فهرست تیکت‌های مشتری {cust_name}؛ {len(rows)} رکورد نمایش داده شد.")
+    if count:
+        answer = f"تعداد تیکت‌های مشتری {cust_name}: {rows[0]['total_count']}"
+    elif latest:
+        answer = f"آخرین تیکت ثبت‌شدهٔ مشتری {cust_name}؛ {len(rows)} رکورد نمایش داده شد."
+    else:
+        answer = f"فهرست تیکت‌های مشتری {cust_name}؛ {len(rows)} رکورد نمایش داده شد."
     return dict(
         answer=answer, kind='prepared_sql', sources=[], provider='system', model='template',
         table=dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c: c for c in columns})),
         meta={**details, 'status': 'done', 'intent': 'DATA', 'llm_calls': 0, 'data_reads': 2,
-              'sql_agent_invoked': False, 'answer_type': 'count' if count else 'list',
+              'sql_agent_invoked': False, 'answer_type': 'count' if count else ('latest' if latest else 'list'),
               'template_id': 'INCIDENT_CUSTOMER_NAME_SQL', 'response_source': 'prepared_sql',
               'entity': 'incident', 'role': 'مشتری', 'resolved_name': cust_name}
     )

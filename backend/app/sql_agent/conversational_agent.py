@@ -502,8 +502,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
     except (ValueError,TypeError):value=None
     if reply.finish_reason!='stop' or not isinstance(value,dict):
         if reply.finish_reason != 'stop':
-            raise ModelServiceError('MODEL_OUTPUT_INCOMPLETE', f'???? ??? ???? ??? (finish_reason={reply.finish_reason})? ??? ????? ???? ???? ???.')
-        raise ModelServiceError('MODEL_JSON_INVALID', '?????? ???? ??? ?? ??????? ?????? ?????? ????? ??? ????? ???? ???? ???.')
+            raise ModelServiceError('MODEL_OUTPUT_INCOMPLETE', f'خروجی مدل ناقص بود (finish_reason={reply.finish_reason})؛ هیچ ابزار داده اجرا نشد.')
+        raise ModelServiceError('MODEL_JSON_INVALID', 'ساختار پاسخ مدل با قرارداد مکالمه سازگار نبود؛ هیچ ابزار داده اجرا نشد.')
     # Older delegates may still return the original bounded tool agreement.
     # It has no authority to change a plan, filter or reference.
     if set(value)=={'tool','use_context'} and not request.document()['state'].get('semantic_contract'):
@@ -587,8 +587,14 @@ def resolve(proposal,request,snapshot,plan,context):
         return replace(plan,route='CLARIFY',target_entity=proposal['entity'],reason='number_kind_ambiguous',
             answer='منظورتان شماره تلفن، شماره تیکت یا شناسه است؟ برای شماره یک شخص، نام او و رابطه معتبر با شرکت لازم است؛ مدیر را مالک تیکت فرض نمی‌کنم.')
     if v2 and proposal['mode']=='last':
-        if not safe_state.get('has_list'):raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست معتبری برای آخرین ردیف نداریم.')
-        return replace(plan,route='CLARIFY',reason='last_reference_ambiguous',answer='منظورتان آخرین ردیف فهرست نمایش‌داده‌شده است یا جدیدترین تیکت همین مشتری؟')
+        if proposal.get('name'):
+            proposal['mode'] = 'latest'
+            proposal['sort'] = 'created_desc'
+            proposal['limit'] = 1
+            proposal['operation'] = 'list'
+        else:
+            if not safe_state.get('has_list'):raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست معتبری برای آخرین ردیف نداریم.')
+            return replace(plan,route='CLARIFY',reason='last_reference_ambiguous',answer='منظورتان آخرین ردیف فهرست نمایش‌داده‌شده است یا جدیدترین تیکت همین مشتری؟')
     if v2 and proposal['reference']=='scope':
         previous=(context or {}).get('dialogue_v1',{}).get('sql') or {}
         if (not safe_state.get('has_customer_scope') or safe_state.get('bound_values') or not previous.get('bound_customer')

@@ -370,11 +370,11 @@ class CatalogIncidentSqlService(IncidentSqlService):
             raise CatalogConfigError('ستون‌های لازم برای فیلتر دقیق مشتری فعال نیستند.')
         matches = []
         import re
-        norm_name = str(name or '').translate(str.maketrans('يىك', 'ییک')).replace('‌', ' ').strip()
+        norm_name = str(name or '').translate(str.maketrans('يىك\\', 'ییکپ')).replace('‌', ' ').strip()
         stripped_prefix = re.sub(r'^(?:شرکت|کارخانه|موسسه|مؤسسه|سازمان|فروشگاه)\s+', '', norm_name).strip()
-        raw_variants = [name, norm_name, str(name or '').translate(str.maketrans('ییک', 'يىك'))]
+        raw_variants = [name, norm_name, str(name or '').translate(str.maketrans('ییک\\', 'يىكپ'))]
         if stripped_prefix and stripped_prefix != norm_name and len(stripped_prefix) >= 3:
-            raw_variants.extend([stripped_prefix, stripped_prefix.translate(str.maketrans('ییک', 'يىك'))])
+            raw_variants.extend([stripped_prefix, stripped_prefix.translate(str.maketrans('ییک\\', 'يىكپ'))])
         variants = list(dict.fromkeys(raw_variants))
         for edge,target,label,poly in resolved_edges:
             _, qualified, _ = self._mapping(edge['to'])
@@ -406,6 +406,31 @@ class CatalogIncidentSqlService(IncidentSqlService):
                         if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
                         if not any(m[0]==cid for m in matches):
                             matches.append((cid,int(poly['to_type_value']),row['name']))
+            if not matches:
+                from app.sql_agent.local_role_read import norm_compact
+                target_compact = norm_compact(norm_name)
+                for cand in search_candidates:
+                    if matches:
+                        break
+                    if len(cand) >= 4 and ' ' not in cand:
+                        escaped_chars = [c.replace('[', '[[]').replace('%', '[%]').replace('_', '[_]') for c in cand]
+                        spaced_pat = '%' + '%'.join(escaped_chars) + '%'
+                        for edge,target,label,poly in resolved_edges:
+                            _, qualified, _ = self._mapping(edge['to'])
+                            rows, _ = self._execute(f'SELECT TOP 6 {self._qi(target["id_column"])} AS customer_id, '
+                                f'{self._qi(label)} AS name FROM {qualified} WHERE {self._qi(label)} LIKE ? ORDER BY {self._qi(target["id_column"])}',
+                                [spaced_pat], edge['to'], 6)
+                            for row in rows:
+                                if norm_compact(row.get('name')) == target_compact:
+                                    cid = normalize_canonical_guid(row.get('customer_id'))
+                                    if not cid: raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
+                                    if not any(m[0]==cid for m in matches):
+                                        matches.append((cid,int(poly['to_type_value']),row['name']))
+        if len(matches) > 1:
+            from app.sql_agent.local_role_read import norm_compact
+            exact = [m for m in matches if norm_compact(m[2]) == norm_compact(norm_name)]
+            if len(exact) == 1:
+                matches = exact
         if len(matches)!=1:
             return None, {'resolution':'customer_ambiguous' if matches else 'customer_not_found',
                           'lookup_count':len(resolved_edges),

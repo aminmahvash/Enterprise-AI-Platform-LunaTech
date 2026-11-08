@@ -131,7 +131,7 @@ def plan_turn(question,context,history,session_id,version):
         return TurnPlan(question,'CLARIFY',version,answer='رکورد جاری مشخص نیست؛ ابتدا ردیف موردنظر را انتخاب کنید.',reason='current_record_missing')
     if sql and (is_full_list_request(q) or re.fullmatch(r'(?:نشون\s*بده|نشان\s*بده|نمایش\s*بده|لیست\s*کن|فهرست\s*کن)\s+کامل',q)):
         return TurnPlan(sql.get('question', question) + ' کامل','DATA',version,sql={**sql,'limit':50,'show_full':True},row_reference=state.get('row_reference'))
-    if sql and sql.get('bound_customer') and re.fullmatch(r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|لیست کن|نمایش بده|نشان بده|(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن',q):
+    if sql and sql.get('bound_customer') and re.fullmatch(r'(?:فقط )?(?:بازها|باز|فعال|بسته|بسته ها|لغو|لغو شده|لغوشده)|لیست کن|نمایش بده|نشان بده|نشون بده|(?:(?:\d+|[۰-۹]+)\s*(?:تای\s*اول[و|رو]?|تا|تاشو|تا رو|تاش رو)?\s*)?(?:لیست|فهرست)?(?:ش|اش|شو)?(?:\s*(?:رو|را))?\s*(?:نشان\s*بده|نشون\s*بده|نمایش\s*بده|بیار)|(?:(?:همان|همین) فهرست را )?(?:بر اساس|براساس) اولویت مرتب کن',q):
         return TurnPlan(question,'DATA',version,sql=sql,row_reference=state.get('row_reference'))
     followup=public_followup(question)
     from app.sql_agent.incident_natural import ordinal
