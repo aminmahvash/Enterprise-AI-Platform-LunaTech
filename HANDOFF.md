@@ -1,9 +1,13 @@
 # HANDOFF - Mission fix-20261107d
 - Worktree: C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
 - Branch: codex/dialogue-time-stage2-20261103
-- HEAD: be4391a
-- Status: Server 18004 is RUNNING and READY (PID 7324, Build f92684623511a712).
+- HEAD: 083c9a1
+- Status: Server 18004 is RUNNING and READY (PID 14844).
 - Open panel: Owner can click open-18004.bat or browse to http://127.0.0.1:18004
 - Default model: local:qwen2.5:14B
 - Available models: local:qwen2.5:14B, local:Qwen3.5:4B, gemini:gemini-3.5-flash-lite, custom:openai/gpt-oss-120b
+- Incident fix-20261108: Resolved budget ceiling exhaustion (authorized fix-20261107d active, +150 SQL / +200 Provider / +2 Live Cycles).
+- Error Transparency: Budget exhaustion unmasked with clear truthful Persian error message.
+- Live SSE Verification: Both Gemini Flash Lite (3.64s) and Local Qwen 14B (125.76s) successfully returned 9 live CRM incident rows.
+- Remaining Budget: 147 SQL / 194 Provider / 2 Live Cycles.
 - Report: C:\Lunatech\review_out\dynamics-sales-b-20261104\live-report-fix-d.md
