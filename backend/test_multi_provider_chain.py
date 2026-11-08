@@ -282,5 +282,12 @@ class TestMultiProviderChain(unittest.TestCase):
         self.assertEqual(len(self.groq_p.calls), 0)
 
 
+    def test_9_budget_exhaustion_truthful_error(self):
+        chain = MultiProviderChain(self.factory, self.profiles, groq_tracker=self.tracker)
+        with patch("app.sql_agent.multi_provider_chain.reserve", side_effect=PermissionError("ACCEPTANCE_BUDGET_EXHAUSTED")):
+            with self.assertRaises(ModelServiceError) as ctx:
+                chain.execute("planner", "q", system="SYS")
+            self.assertEqual(ctx.exception.code, "BUDGET_EXHAUSTED")
+
 if __name__ == "__main__":
     unittest.main()

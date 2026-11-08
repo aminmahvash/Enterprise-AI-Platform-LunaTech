@@ -3582,13 +3582,19 @@ class ChatService:
                         from app.sql_agent.failure_category import exception_category
                         failure_category=exception_category(exc,'interpretation')
                         code=getattr(exc,'code','AGENT_PLAN_UNAVAILABLE')
-                        if isinstance(exc,ValueError) and str(exc) in ('LANGUAGE_CONTRACT','AGENT_CONTRACT'):code='INTERPRETATION_CONTRACT_INVALID'
+                        if isinstance(exc,PermissionError) and ('ACCEPTANCE_BUDGET_EXHAUSTED' in str(exc) or 'BUDGET_EXHAUSTED' in str(exc)):
+                            code='BUDGET_EXHAUSTED'
+                        elif isinstance(exc,ValueError) and str(exc) in ('LANGUAGE_CONTRACT','AGENT_CONTRACT'):code='INTERPRETATION_CONTRACT_INVALID'
                         if not isinstance(code,str) or not re.fullmatch(r'[A-Z_]{1,64}',code):code='AGENT_PLAN_UNAVAILABLE'
                         pending_failure=code in ('PENDING_VALUE_MISSING','PENDING_EXPIRED')
                         if pending_failure:
                             context.pop('semantic_pending',None);self._sessions.commit_context(session_id,context,turn_version)
                         event(rid,'interpretation_failed',stage='conversation_agent',code=code,error_type=type(exc).__name__)
                         safe_failure={
+                            'BUDGET_EXHAUSTED':'سقف بودجهٔ پایلوت تکمیل شده است؛ هیچ فراخوانی مدل مجاز نیست.',
+                            'ACCEPTANCE_BUDGET_EXHAUSTED':'سقف بودجهٔ پایلوت تکمیل شده است؛ هیچ فراخوانی مدل مجاز نیست.',
+                            'LOCAL_MODELS_UNAVAILABLE':'متأسفانه مدل‌های محلی سیستم در حال حاضر امکان پاسخگویی نداشتند. لطفاً در صورت تمایل از منوی بالای صفحه یکی از مدل‌های ابری را انتخاب بفرمایید.',
+                            'PROVIDER_ALL_UNAVAILABLE':'متأسفانه در حال حاضر به دلیل ناپایداری ارتباط با تمامی مدل‌ها، امکان پاسخگویی به درخواست شما فراهم نشد. لطفاً دقایقی دیگر مجدداً تلاش نمایید.',
                             'MODEL_JSON_INVALID':'ساختار پاسخ مدل با قرارداد مکالمه سازگار نبود؛ هیچ ابزار داده اجرا نشد.',
                             'MODEL_OUTPUT_EMPTY':'مدل پاسخ خالی داد؛ هیچ ابزار داده اجرا نشد.',
                             'MODEL_OUTPUT_INCOMPLETE':'خروجی مدل ناقص بود؛ هیچ ابزار داده اجرا نشد.',
@@ -3597,7 +3603,7 @@ class ChatService:
                             'MODEL_TIMEOUT':'مهلت پاسخ مدل انتخاب‌شده پایان یافت؛ ابزار داده اجرا نشد.'}.get(code,'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
                         agent_failure=ChatResult(answer=str(exc) if pending_failure else safe_failure,
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
-                            meta=dict(status='clarify' if pending_failure else 'generation_failed',error_category='clarification' if pending_failure else failure_category,source_type='conversation_agent',reason=code.lower() if pending_failure else 'agent_plan_unavailable',code=code,
+                            meta=dict(status='clarify' if pending_failure else 'generation_failed',error_category='clarification' if pending_failure else failure_category,source_type='conversation_agent',reason=code.lower() if (pending_failure or code in ('BUDGET_EXHAUSTED', 'ACCEPTANCE_BUDGET_EXHAUSTED', 'LOCAL_MODELS_UNAVAILABLE', 'PROVIDER_ALL_UNAVAILABLE')) else 'agent_plan_unavailable',code=code,
                                 query_executed=False,request_id=rid))
             result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
                 provider_mode,model_override,cancel_event,date_filter,time_filter,

@@ -320,6 +320,8 @@ class MultiProviderChain:
                     reserve("provider", stage)
                 except Exception as b_err:
                     trace_event(rid, "budget_reserve_error", error=str(b_err))
+                    if "ACCEPTANCE_BUDGET_EXHAUSTED" in str(b_err) or "BUDGET_EXHAUSTED" in str(b_err):
+                        raise ModelServiceError("BUDGET_EXHAUSTED", "سقف بودجهٔ پایلوت تکمیل شده است؛ هیچ فراخوانی مدل مجاز نیست.", 429)
 
                 t_call_start = time.perf_counter()
                 trace_event(rid, "conversation_attempt", stage=str(stage), attempt=attempt, model=str(model_name))
@@ -496,6 +498,8 @@ class MultiProviderChain:
                         break
 
                 except Exception as exc:
+                    if "ACCEPTANCE_BUDGET_EXHAUSTED" in str(exc) or "BUDGET_EXHAUSTED" in str(exc) or (isinstance(exc, ModelServiceError) and exc.code in ("BUDGET_EXHAUSTED", "ACCEPTANCE_BUDGET_EXHAUSTED")):
+                        raise ModelServiceError("BUDGET_EXHAUSTED", "سقف بودجهٔ پایلوت تکمیل شده است؛ هیچ فراخوانی مدل مجاز نیست.", 429)
                     call_latency = round((time.perf_counter() - t_call_start) * 1000, 2)
                     last_error = exc
                     trace_event(
@@ -528,6 +532,8 @@ class MultiProviderChain:
             "AGENT_CONTRACT",
             "OUTSIDE_LOCAL_OWNER_SCOPE",
             "REQUEST_CANCELLED",
+            "BUDGET_EXHAUSTED",
+            "ACCEPTANCE_BUDGET_EXHAUSTED",
             "MODEL_JSON_INVALID",
             "OPENAI_AUTH_FAILED",
             "GEMINI_AUTH_FAILED",
