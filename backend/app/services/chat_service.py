@@ -3030,7 +3030,8 @@ class ChatService:
                 if response.finish_reason not in ('stop','length'):
                     raise ModelServiceError('GENERAL_OUTPUT_INCOMPLETE','پاسخ عمومی کامل دریافت نشد.',502)
                 history_sent=bool(public_window and public_window.messages)
-                meta.update(provider_service='Groq',finish_reason=response.finish_reason,output_token_limit=output_limit,
+                actual_prov = response.provider or provider.name or owner_policy.profile.get('provider', 'system')
+                meta.update(provider_service=actual_prov,finish_reason=response.finish_reason,output_token_limit=output_limit,
                     history_sent=history_sent,context_scope='recent_public_contiguous',
                     public_history_pairs=len(public_window.messages)//2 if public_window else 0)
                 if response.finish_reason=='length':
@@ -3049,7 +3050,7 @@ class ChatService:
                     'provider_busy' if isinstance(exc,ProviderBusy) else 'provider_wait_timeout' if isinstance(exc,ProviderWaitTimeout) else 'generation_failed')
                 answer=('پاسخ عمومی کامل دریافت نشد؛ متن ناتمام به‌عنوان پاسخ موفق ثبت نشد.' if code=='GENERAL_OUTPUT_INCOMPLETE' else
                     'مهلت دریافت پاسخ عمومی پایان یافت؛ پاسخ موفقی دریافت نشد.' if status=='timeout' else
-                    'دریافت پاسخ عمومی از Groq انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.')
+                    f'?????? ???? ????? ?? {owner_policy.profile.get("provider", "???")} ????? ???? ???? ????? ?? ????? ?? ????? ????.')
                 return ChatResult(answer=answer,kind='general',sources=[],session_id=session_id,
                     provider=owner_policy.profile['provider'],model=owner_policy.profile['model'],
                     meta={**meta,'status':status,'code':code})
@@ -3572,6 +3573,10 @@ class ChatService:
                                 plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                                 if approved.get('_fallback_notice'):
                                     plan = replace(plan, fallback_notice=approved['_fallback_notice'])
+                                if approved.get('_model'):
+                                    plan = replace(plan, executed_model=approved['_model'])
+                                if approved.get('_provider'):
+                                    plan = replace(plan, executed_provider=approved['_provider'])
                                 approved=True
                         coordinated=not bool(inactive)
                         coordinator_snapshot=snapshot
@@ -3626,7 +3631,13 @@ class ChatService:
             category=result_category(result.meta or {})
             if category:result.meta['error_category']=category
             if coordinated:
-                result.meta.update(conversation_agent=True,interpretation_attempts=counts.get('interpretation_attempts',1),interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'])
+                exec_m = getattr(plan, 'executed_model', policy.profile['model'])
+                exec_p = getattr(plan, 'executed_provider', policy.profile['provider'])
+                fb_m = getattr(plan, 'fallback_model', None) or (exec_m if exec_m != policy.profile['model'] else None)
+                fb_not = getattr(plan, 'fallback_notice', None)
+                result.meta.update(conversation_agent=True,interpretation_attempts=counts.get('interpretation_attempts',1),
+                                   interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'],
+                                   executed_provider=exec_p,executed_model=exec_m,fallback_model=fb_m,fallback_notice=fb_not)
             elif agent_failure is not None:result.meta['interpretation_attempts']=counts.get('interpretation_attempts',0)
             # Complete the successful data envelope from verified execution,
             # not by relaxing the UI's failure check or disguising an error.

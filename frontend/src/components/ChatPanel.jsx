@@ -354,13 +354,15 @@ export default function ChatPanel({
                       className={`answer-model answer-model-${badge.type}`}
                       title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
                     >
-                      {m.meta?.source_type === 'general_chat' ? `پاسخ مدل؛ بدون داده CRM · اجراشده: ${m.meta.provider_service ? `${m.meta.provider_service} · ${m.model || 'مدل نامشخص'}` : badge.text}`
+                      {m.meta?.source_type === 'general_chat' ? `پاسخ مدل؛ بدون داده CRM · اجراشده: ${m.meta.provider_service ? `${m.meta.provider_service} · ${m.model || 'مدل نامشخص'}` : badge.text}${m.meta?.fallback_model ? ` (انتخاب ${m.meta.requested_model || requested || 'مدل'}، اجرا ${m.meta.fallback_model})` : ''}`
                         : m.meta?.response_source === 'prepared_sql' && m.meta?.query_executed
-                          ? m.meta?.interpretation_attempts
-                            ? `خواندن SQL؛ تفسیر درخواست با مدل ${m.meta.interpreter_provider || ''} · ${m.meta.interpreter_model || ''} و اجرای پارامتری`
-                            : m.meta?.conversation_agent && Number(m.meta?.llm_calls)>0
-                              ? 'خواندن SQL؛ تفسیر مکالمه با مدل و اجرای ابزار پارامتری'
-                              : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
+                          ? m.meta?.fallback_model
+                            ? `خواندن SQL؛ تفسیر با مدل (انتخاب ${m.meta.interpreter_model || requested || 'مدل'}، اجرا ${m.meta.fallback_model}) و اجرای پارامتری`
+                            : m.meta?.interpretation_attempts
+                              ? `خواندن SQL؛ تفسیر درخواست با مدل ${m.meta.interpreter_provider || ''} · ${m.meta.interpreter_model || ''} و اجرای پارامتری`
+                              : m.meta?.conversation_agent && Number(m.meta?.llm_calls)>0
+                                ? 'خواندن SQL؛ تفسیر مکالمه با مدل و اجرای ابزار پارامتری'
+                                : 'خواندن SQL؛ مسیر آماده بدون فراخوانی مدل'
                         : Number(m.meta?.llm_calls) > 0 && !m.meta?.query_executed && badge.type === 'system'
                           ? m.meta?.status === 'generation_failed' ? 'تفسیر درخواست با مدل ناموفق بود'
                             : m.meta?.status === 'execution_failed' ? 'اجرای SQL ناموفق بود؛ ابهام معنایی نیست'
