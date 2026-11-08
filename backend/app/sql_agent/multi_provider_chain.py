@@ -151,7 +151,11 @@ class MultiProviderChain:
         target_model = target_name.split(':', 1)[1] if target_name.startswith('local:') else target_name
         is_local_target = (target_name == "local" or target_name.startswith("local:") or "qwen" in target_name.lower())
         if is_local_target:
-            model_to_use = target_model if target_model not in ("local", "") else (getattr(owner_prof, 'get', lambda k, d=None: d)('model', 'qwen2.5:14B') if owner_prof else "qwen2.5:14B")
+            if target_model in ("local", "") or target_model.lower().startswith(('gemini', 'gpt', 'openai', 'claude')):
+                local_prof_model = (owner_prof.get('model', 'qwen2.5:14B') if (owner_prof and owner_prof.get('provider') == 'local') else 'qwen2.5:14B')
+                model_to_use = local_prof_model
+            else:
+                model_to_use = target_model
             local_prof = dict(profile or {"provider": "local", "model": model_to_use})
             local_prof["model"] = model_to_use
             local_prof["provider"] = "local"
@@ -213,12 +217,28 @@ class MultiProviderChain:
         chain_targets = self.config.effective_chain()
 
         owner_prof = getattr(self.owner_policy, "profile", None) or {}
+        has_owner_selection = bool(owner_prof)
         req_prov = owner_prof.get("provider", "")
         req_model = owner_prof.get("model", "")
-        is_local_selection = bool(self.config.local_only or req_prov == "local" or "qwen" in req_model.lower() or (chain_targets and chain_targets[0] in ("local", "qwen2.5:14B", "Qwen3.5:4B")))
+        is_local_selection = bool(self.config.local_only or req_prov == "local" or "qwen" in req_model.lower() or (not has_owner_selection and chain_targets and chain_targets[0] in ("local", "qwen2.5:14B", "Qwen3.5:4B")))
 
-        if is_local_selection:
-            # Local fallback isolation: ONLY local models (active local model, then second local model), NEVER cloud without explicit selection!
+        if has_owner_selection:
+            if is_local_selection:
+                prim_local = req_model if req_prov == "local" and req_model else "qwen2.5:14B"
+                sec_local = "Qwen3.5:4B" if "14b" in prim_local.lower() else "qwen2.5:14B"
+                chain_targets = [prim_local, sec_local]
+            else:
+                # Cloud selection: chain must NEVER contain local models!
+                if req_prov == "gemini":
+                    prim_cloud = req_model if "flash" in req_model.lower() else "gemini-3.5-flash-lite"
+                    alt_cloud = "gemini-3.5-flash" if "lite" in prim_cloud.lower() else "gemini-3.5-flash-lite"
+                    chain_targets = [prim_cloud, alt_cloud, "groq"]
+                elif req_prov in ("custom", "groq") or "groq" in req_model.lower() or "gpt-oss" in req_model.lower():
+                    chain_targets = ["groq", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
+                else:
+                    cloud_only = [t for t in chain_targets if t != "local" and not t.startswith("local:") and "qwen" not in t.lower()]
+                    chain_targets = cloud_only if cloud_only else ["gemini-3.5-flash-lite", "gemini-3.5-flash", "groq"]
+        elif is_local_selection:
             prim_local = req_model if req_prov == "local" and req_model else "qwen2.5:14B"
             sec_local = "Qwen3.5:4B" if "14b" in prim_local.lower() else "qwen2.5:14B"
             chain_targets = [prim_local, sec_local]
@@ -495,6 +515,12 @@ class MultiProviderChain:
                             rid, "attempt_failed_go_next",
                             target=target, model=model_name, attempt=attempt, code=exc.code
                         )
+                        if has_owner_selection and not is_local:
+                            trace_event(
+                                rid, "cloud_error_stop_chain",
+                                target=target, model=model_name, attempt=attempt, code=exc.code
+                            )
+                            raise exc
                         break
 
                 except Exception as exc:

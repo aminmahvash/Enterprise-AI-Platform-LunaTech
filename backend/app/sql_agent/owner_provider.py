@@ -120,13 +120,21 @@ class OwnerProviderFactory:
         from app.sql_agent.owner_models import is_forbidden_model
         mod = profile.get('model') if isinstance(profile, dict) else None
         if is_forbidden_model(mod):
-            raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
-        if not any(dict(profile)==p for p in self.profiles):
-            default_p = next((p for p in self.profiles if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), self.profiles[0] if self.profiles else None)
-            if default_p is not None:
-                profile = default_p
-            else:
-                raise ModelServiceError('PROFILE_CHANGED','پروفایل انتخاب‌شده مجاز نیست.',403)
+            raise ModelServiceError('PROHIBITED_MODEL', '??? ??????? ????? ???.', 403)
+        matched = None
+        if isinstance(profile, dict):
+            for p in self.profiles:
+                if dict(profile) == p:
+                    matched = p; break
+                if profile.get('id') and (p.get('id') == profile.get('id') or p.get('connection_id') == profile.get('id')):
+                    matched = p; break
+                if profile.get('connection_id') and (p.get('id') == profile.get('connection_id') or p.get('connection_id') == profile.get('connection_id')):
+                    matched = p; break
+                if p.get('provider') == profile.get('provider') and p.get('model') == profile.get('model'):
+                    matched = p; break
+        if matched is None:
+            raise ModelServiceError('PROFILE_CHANGED', f'??????? ??????‌??? ???? ????: {mod}', 403)
+        profile = matched
         if dict(profile)==self.profile:return self
         child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
             catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
@@ -189,10 +197,10 @@ class OwnerProviderFactory:
     def select_profile(self,provider,model):
         from app.sql_agent.owner_models import is_forbidden_model
         if is_forbidden_model(model):
-            raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
-        matches=[p for p in self.profiles if p['provider']==provider and p['model']==model]
+            raise ModelServiceError('PROHIBITED_MODEL', '??? ??????? ????? ???.', 403)
+        matches=[p for p in self.profiles if (provider is None or p['provider']==provider) and (p['model']==model or p.get('id')==model or p.get('connection_id')==model)]
         if not matches:
-            raise ModelServiceError('PROFILE_UNAVAILABLE','مدل انتخاب‌شده در پروفایل‌های مجاز این اجرا موجود نیست؛ مدل دیگری جایگزین نشد.')
+            raise ModelServiceError('PROFILE_UNAVAILABLE',f'??? ??????‌??? ({model or provider}) ?? ???????‌??? ???? ??? ???? ????? ????? ??? ????? ??????? ???.', 404)
         if any(p!=matches[0] for p in matches):
             raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
         return dict(matches[0])

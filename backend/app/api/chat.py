@@ -43,17 +43,30 @@ def _connection_profile(payload, principal, settings, container, general_model):
     choices=getattr(container,'owner_profiles',None)
     if owner and choices is not None:
         from app.sql_agent.owner_models import is_forbidden_model
-        if is_forbidden_model(payload.model):
+        target_model = payload.model
+        target_conn = payload.connection_id
+        target_prov = payload.provider_mode
+
+        if target_model and is_forbidden_model(target_model):
             raise HTTPException(status_code=403,detail='[403] مدل انتخابی ممنوع است.')
-        matches=[p for p in choices
-                 if p['provider']==payload.provider_mode and payload.model in (None,p['model'])
-                 and payload.connection_id in (None,p['id'])]
-        if len(matches)==1:
+
+        if not target_model and not target_conn and not target_prov:
+            default_choice = next((p for p in choices if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), choices[0] if choices else None)
+            if default_choice is not None:
+                return dict(default_choice)
+            raise HTTPException(status_code=403,detail='Approved owner profile required')
+
+        matches = []
+        for p in choices:
+            prov_match = (target_prov is None or p.get('provider') == target_prov)
+            conn_match = (target_conn is None or p.get('id') == target_conn)
+            mod_match = (target_model is None or p.get('model') == target_model or p.get('id') == target_model)
+            if prov_match and conn_match and mod_match:
+                matches.append(p)
+
+        if len(matches) >= 1:
             return dict(matches[0])
-        default_choice = next((p for p in choices if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), choices[0] if choices else None)
-        if default_choice is not None:
-            return dict(default_choice)
-        raise HTTPException(status_code=403,detail='Approved owner profile required')
+        raise HTTPException(status_code=400,detail=f'پروفایل انتخابی معتبر نیست: {target_model or target_prov or target_conn}')
     if owner and getattr(container.chat_service,'_owner_snapshot_loader',None) is not None:
         raise HTTPException(status_code=403,detail='Pinned owner profiles unavailable')
     # The ordinary application keeps its original connection/consent policy.
