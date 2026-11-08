@@ -91,6 +91,9 @@ class TurnPlan:
     target_entity:str=''
     interpreted:dict|None=None
     fallback_notice:str=''
+    executed_model:str=''
+    executed_provider:str=''
+    fallback_model:str=''
 
 def plan_turn(question,context,history,session_id,version):
     q=norm(question);ctx=context or {};state=ctx.get('dialogue_v1') or {};last=state.get('last_turn') or {}
