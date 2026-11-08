@@ -151,12 +151,18 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 except (ValueError,TypeError):return denied(400,'Invalid request')
                 if not isinstance(payload,dict):return denied(400,'Invalid request')
                 if not any(payload.get('provider_mode')==p['provider']
-                        and payload.get('model') in (None,p['model'])
+                        and payload.get('model') in (None,p['model'],p.get('id'))
                         and payload.get('connection_id') in (None,p['id']) for p in choices):
                     return denied(400,'Select an existing approved model; unknown profiles are not executed')
                 if any(payload.get(k) for k in ('history','file_ids','all_files','image_b64')):
                     return denied(400,'History, documents and images are outside this local pilot')
-        response = await call_next(request)
+        from app.sql_agent.trace import set_owner_interactive, reset_owner_interactive
+        is_owner = bool(getattr(getattr(request.state, 'authenticated_principal', None), 'auth_source', '') == 'local_owner_session')
+        tok = set_owner_interactive(is_owner)
+        try:
+            response = await call_next(request)
+        finally:
+            reset_owner_interactive(tok)
         response.headers['Cache-Control'] = 'no-store'
         response.headers['Referrer-Policy'] = 'no-referrer'
         response.headers['X-Content-Type-Options'] = 'nosniff'

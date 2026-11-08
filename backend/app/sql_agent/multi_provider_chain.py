@@ -337,7 +337,9 @@ class MultiProviderChain:
 
                 # Count attempt in ledger and trace
                 try:
-                    reserve("provider", stage)
+                    from app.sql_agent.trace import is_owner_interactive
+                    if not is_owner_interactive():
+                        reserve("provider", stage)
                 except Exception as b_err:
                     trace_event(rid, "budget_reserve_error", error=str(b_err))
                     if "ACCEPTANCE_BUDGET_EXHAUSTED" in str(b_err) or "BUDGET_EXHAUSTED" in str(b_err):
@@ -588,7 +590,9 @@ class MultiProviderChain:
         repair_prompt_fn: Optional[Callable[[str, str], str]] = None,
     ) -> Optional[ModelResponse]:
         try:
-            reserve("provider", f"{stage}_repair")
+            from app.sql_agent.trace import is_owner_interactive
+            if not is_owner_interactive():
+                reserve("provider", f"{stage}_repair")
         except Exception:
             pass
 

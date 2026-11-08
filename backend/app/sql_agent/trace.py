@@ -12,6 +12,16 @@ logger = logging.getLogger(__name__)
 _measurement = ContextVar('crm_request_measurement', default=None)
 _owner_sink = None
 _http_trace=ContextVar('owner_http_trace',default=None)
+_owner_session_interactive = ContextVar('owner_session_interactive', default=False)
+
+def set_owner_interactive(active: bool):
+    return _owner_session_interactive.set(bool(active))
+
+def reset_owner_interactive(token):
+    _owner_session_interactive.reset(token)
+
+def is_owner_interactive() -> bool:
+    return bool(_owner_session_interactive.get())
 
 
 def begin_http_trace(request_id):return _http_trace.set({'request_id':request_id})
@@ -81,8 +91,9 @@ def stage_timer(request_id, stage):
 
 
 def external_model_attempt(provider, model):
-    from app.sql_agent.acceptance_budget import reserve
-    reserve('provider','provider_transport')
+    if not is_owner_interactive():
+        from app.sql_agent.acceptance_budget import reserve
+        reserve('provider','provider_transport')
     if _owner_sink is not None:
         check=getattr(_owner_sink,'authorization_check',None)
         if check is not None:
