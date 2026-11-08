@@ -96,7 +96,7 @@ class OpenAIProvider(ModelProvider):
         if self._spec is not None:
             return self._spec.reasoning
         name = self._model.lower()
-        return name.startswith("gpt-5") or name.startswith("o1") or name.startswith("o3")
+        return name.startswith("gpt-5") or name.startswith("o1") or name.startswith("o3") or "gpt-oss" in name
 
     def _is_vision_model(self) -> bool:
         return bool(self._spec and self._spec.vision)
@@ -108,14 +108,17 @@ class OpenAIProvider(ModelProvider):
         return limit
 
     def _payload(self, messages: list[dict[str, str]], completion_limit: int, model: str | None = None) -> dict[str, Any]:
+        chosen = model or self._model
         payload: dict[str, Any] = {
-            "model": model or self._model,
+            "model": chosen,
             "messages": messages,
             "temperature": 0.2,
         }
+        chosen_str = str(chosen).lower()
+        is_groq = ("api.groq.com" in getattr(self, "_base_url", "") or "groq" in getattr(self, "name", "").lower() or "gpt-oss" in chosen_str)
         if self._is_reasoning_model():
-            payload["max_completion_tokens"] = completion_limit
-            payload["reasoning_effort"] = "minimal"
+            payload["max_completion_tokens"] = max(completion_limit, 2048) if is_groq else completion_limit
+            payload["reasoning_effort"] = "low" if is_groq else "minimal"
         else:
             payload["max_tokens"] = completion_limit
         return payload
@@ -236,14 +239,17 @@ class OpenAIProvider(ModelProvider):
         return out
 
     def _payload(self, messages: list[dict[str, str]], completion_limit: int, model: str | None = None) -> dict[str, Any]:
+        chosen = model or self._model
         payload: dict[str, Any] = {
-            "model": model or self._model,
+            "model": chosen,
             "messages": messages,
             "temperature": 0.2,
         }
+        chosen_str = str(chosen).lower()
+        is_groq = ("api.groq.com" in getattr(self, "_base_url", "") or "groq" in getattr(self, "name", "").lower() or "gpt-oss" in chosen_str)
         if self._is_reasoning_model():
-            payload["max_completion_tokens"] = completion_limit
-            payload["reasoning_effort"] = "minimal"
+            payload["max_completion_tokens"] = max(completion_limit, 2048) if is_groq else completion_limit
+            payload["reasoning_effort"] = "low" if is_groq else "minimal"
         else:
             payload["max_tokens"] = completion_limit
         return payload
@@ -265,9 +271,9 @@ class OpenAIProvider(ModelProvider):
         # GPT-OSS on Groq is a reasoning model, but OpenAI's `minimal`
         # value is not its contract. Keep the requested completion ceiling.
         from urllib.parse import urlsplit
-        if json_mode and chosen=='openai/gpt-oss-120b' and urlsplit(url).hostname=='api.groq.com':
+        if chosen=='openai/gpt-oss-120b' or urlsplit(url).hostname=='api.groq.com':
             payload.pop('max_tokens',None)
-            payload['max_completion_tokens']=limit
+            payload['max_completion_tokens']=max(limit, 2048)
             payload['reasoning_effort']='low'
         if json_mode:
             payload['response_format'] = {'type':'json_object'}
@@ -290,7 +296,7 @@ class OpenAIProvider(ModelProvider):
         # Retry only for the specific reasoning-budget exhaustion condition.
         is_reasoning = self._is_reasoning_model()
         from app.sql_agent.trace import owner_sink
-        if not json_mode and is_reasoning and owner_sink() is None and self._is_reasoning_length_without_text(data, content):
+        if not json_mode and is_reasoning and self._is_reasoning_length_without_text(data, content):
             retry_limit = max(limit + 1, self._settings.reasoning_retry_completion_tokens)
             logger.warning(
                 "Reasoning budget exhausted without visible text; retrying once. "
