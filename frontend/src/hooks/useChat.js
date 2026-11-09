@@ -106,6 +106,8 @@ export function useChat() {
     context = { ...context, visibleResultId: context.visibleResultId || visibleResult?.table?.result_id }
     sendingRef.current = true
     setBusy(true)
+    const started = performance.now()
+    const responseMs = () => Math.round(performance.now() - started)
     const targetSessionId = sessionId
     const serverSessionId = serverSessionsRef.current.get(targetSessionId)
     const rememberServerSession = (event) => {
@@ -171,7 +173,7 @@ export function useChat() {
             onChunk: (content) => patchMessage(targetSessionId, pendingId, (m) => applyChunk(m, content)),
             onDone: (event) => {
               doneReceived = true
-              patchMessage(targetSessionId, pendingId, (m) => applyDone(m, event))
+              patchMessage(targetSessionId, pendingId, (m) => ({ ...applyDone(m, event), responseMs: responseMs() }))
             },
             onHeartbeat: (event) => {
               patchMessage(targetSessionId, pendingId, (m) => ({
@@ -215,6 +217,7 @@ export function useChat() {
         retrievedCount: data.retrieved_count || 0,
         progress: data.progress || '',
         elapsedMs: data.elapsed_ms || 0,
+        responseMs: responseMs(),
       }
       updateSessionMessages(targetSessionId, (prev) => prev.map((message) => (
         message.id === pendingId ? botMsg : message
@@ -254,9 +257,6 @@ export function useChat() {
     active.abortController.abort()
     patchMessage(active.sessionId, active.messageId, (m) => applyCancel(m))
     try { await cancelLocalStream(active.requestId) } catch (_) { /* stream cleanup still occurs */ }
-    if (activeStreamRef.current?.requestId === active.requestId) activeStreamRef.current = null
-    sendingRef.current = false
-    setBusy(false)
   }
 
   // "پاک‌کردن گفتگو" starts a genuinely fresh conversation: local messages
@@ -307,5 +307,5 @@ export function useChat() {
     })
   }
 
-  return { messages, ask, stop, busy, clear, newChat, switchChat, renameChat, deleteChat, sessionId, sessions, activeSessionId, authError }
+  return { messages, ask, stop, busy, canStop: Boolean(activeStreamRef.current), clear, newChat, switchChat, renameChat, deleteChat, sessionId, sessions, serverSessions: sessions.filter(s => serverSessionsRef.current.has(s.id)), activeSessionId, authError }
 }

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
+import { cellDisplay, displayAnswer, routeBadge, tableCsv, tableSummary, visibleColumns } from '../utils/demoDisplay.js'
 import { dateFilterLabel } from '../hooks/useChat.js'
 import { renderSafeText } from '../utils/markdown.jsx'
-import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, resultRowSummary, tableColumnLabel, tableCellText, failureCategoryLabel } from '../utils/messageState.js'
+import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel, showResultTable, answerText, tableColumnLabel, failureCategoryLabel } from '../utils/messageState.js'
 
 // Vision path (existing capability, kept): an attached image forces the
 // non-stream /api/chat engine with image_b64; text-only stays on stream.
@@ -11,19 +13,11 @@ import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel,
 // move the viewport on our own.
 const NEAR_BOTTOM_PX = 100
 
-const STARTERS = [
-  'آخرین تیکت‌های ثبت‌شده را نشان بده',
-  'این ماه چند تیکت ثبت شده؟',
-  'بیشترین مبلغ فاکتور امسال برای کدام مشتری بوده؟',
-  'سفارش‌های امسال چندتاست؟',
-  'تعداد فرصت‌های باز چقدر است؟',
-]
-
 function copyText(text, onDone) {
   const t = String(text || '')
   if (!t) return
   if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(t).then(() => onDone?.(), () => onDone?.())
+    navigator.clipboard.writeText(t).then(() => onDone?.(), () => {})
     return
   }
   const ta = document.createElement('textarea')
@@ -35,18 +29,19 @@ function copyText(text, onDone) {
   onDone?.()
 }
 
-function extractErrorMessage(content) {
-  if (!content) return 'خطایی در پردازش درخواست رخ داد.'
-  const match = String(content).match(/Error:\s*([\s\S]+)$/)
-  if (match && match[1]) {
-    return match[1].trim()
-  }
-  return content
+function downloadTable(table) {
+  const url = URL.createObjectURL(new Blob([tableCsv(table)], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'crm-result.csv'
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export default function ChatPanel({
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
-  providerMode, model, onModelChange, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot, starterQuestions,
+  providerMode, model, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot,
+  starterQuestions = [], submitSample, canStop, connection, build,
 }) {
   const [question, setQuestion] = useState('')
   const [copiedId, setCopiedId] = useState(null)
@@ -164,6 +159,12 @@ export default function ChatPanel({
     setImagePreview(null)
   }
 
+  useLayoutEffect(() => {
+    if (!submitSample) return
+    submitSample.current = submit
+    return () => { submitSample.current = null }
+  })
+
   const retry = (msg) => {
     // Retry replays the FROZEN effective input of the failed turn (stored on
     // the message at send time), never the panel's live settings — so a
@@ -189,12 +190,14 @@ export default function ChatPanel({
 
   const handleKeyDown = (e) => {
     // Enter = send, Shift+Enter = newline.
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       submit()
     }
   }
 
+  const waiting = useElapsed(busy)
+  const statusText = connection === 'ready' ? 'متصل' : connection === 'loading' ? 'در حال اتصال' : 'اتصال در دسترس نیست'
   const providerLabel = providerMode === 'gemini' ? 'Gemini · چت آزاد، فقط پیام جاری' : providerMode === 'local' ? 'محلی' : providerMode === 'cloud' ? 'ابری' : ({ custom: 'Custom', openai: 'OpenAI', anthropic: 'Anthropic' }[providerMode] || 'خودکار')
   const modelLabel = !model || model === 'auto' ? 'انتخاب خودکار' : model
   const fileScopeLabel = ownerPilot ? 'منابع مجاز CRM' : selected.length === 0
@@ -205,40 +208,36 @@ export default function ChatPanel({
     <div className="chat-panel">
       <div className="chat-header">
         <div className="chat-title">
-          <h2>گفت‌وگو</h2>
-          <button
-            type="button"
-            className="model-badge-btn"
-            onClick={() => onOpenDetail('model')}
-            title="تغییر Provider و Model درخواستی"
-          >
-            <span className="model-badge">
-              {providerLabel} · {modelLabel}
-            </span>
-          </button>
+          <h1>گفتگو</h1>
+          <div className="demo-runtime" aria-label="وضعیت اتصال، مدل و نسخه">
+            <span className="demo-connection"><i className={connection === 'ready' ? 'online' : ''} />{statusText}</span>
+            <button type="button" className="model-badge-btn" onClick={() => onOpenDetail('model')}
+              title="تغییر مدل درخواستی"><bdi>{modelLabel}</bdi> · {providerLabel}</button>
+            <span>Build <bdi>{build || '—'}</bdi></span>
+          </div>
         </div>
         <div className="chat-header-actions">
           <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('env')} title="اطلاعات محیط و اتصال داده">
-            🖥 محیط
+            <Icon name="info" size={17} /> محیط
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('filters')} title="بازکردن فیلترها">
-            🗓 فیلترها
+            <Icon name="calendar" size={17} /> فیلترها
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('sources')} title="بازکردن منابع">
-            📎 منابع
+            <Icon name="file" size={17} /> منابع
           </button>
           {messages.length > 0 && (
-            <button type="button" className="link-btn" onClick={onClear}>پاک‌کردن گفتگو</button>
+            <button type="button" className="link-btn" disabled={busy} onClick={onClear}>پاک‌کردن گفتگو</button>
           )}
         </div>
       </div>
 
       <div className="chip-row" aria-label="فیلترهای فعال">
         <button type="button" className="chip" onClick={() => onOpenDetail('filters')} title="فیلتر زمان فعال — کلیک برای تغییر">
-          🗓 {dateFilterLabel(dateFilter)}
+          <Icon name="calendar" size={15} /> {dateFilterLabel(dateFilter)}
         </button>
         <span className="chip chip-static" title={selected.map((f) => f.filename).join('، ')}>
-          📁 {fileScopeLabel}
+          <Icon name="file" size={15} /> {fileScopeLabel}
         </span>
         <span className="chip-hint">پیگیری، همین فیلتر را حفظ می‌کند</span>
       </div>
@@ -247,25 +246,16 @@ export default function ChatPanel({
         <div className="chat-body" ref={bodyRef} onScroll={onBodyScroll} tabIndex={0} aria-label="پیام‌ها">
           {messages.length === 0 && (
             <div className="starter">
-              <h3 className="starter-title">از کجا شروع کنم؟</h3>
-              <p className="starter-sub">سؤال‌های واقعی زیر مستقیم به داده‌های CRM وصل‌اند:</p>
+              <span className="demo-starter-icon"><Icon name="brand" size={34} /></span>
+              <div className="demo-eyebrow">دستیار CRM لوناتک</div>
+              <h2 className="starter-title">سلام! امروز چه چیزی را بررسی کنیم؟</h2>
+              <p className="starter-sub">سؤال خود را دربارهٔ پشتیبانی یا فروش بنویسید، یا یکی از نمونه‌ها را انتخاب کنید.</p>
               <div className="starter-grid">
-                {(starterQuestions || STARTERS).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="starter-card"
-                    disabled={busy}
-                    onClick={() => submit(s)}
-                  >
-                    {s}
-                  </button>
+                {starterQuestions.map(question => (
+                  <button key={question} type="button" className="starter-card" disabled={busy}
+                    onClick={() => submit(question)}><span>{question}</span><Icon name="arrow" size={18} /></button>
                 ))}
               </div>
-              <p className="starter-note">
-                فیلتر فعال: <strong>{dateFilterLabel(dateFilter)}</strong> ·
-                فایل انتخابی: <strong>{fileScopeLabel}</strong>
-              </p>
             </div>
           )}
           {messages.map((m, i) => {
@@ -273,6 +263,19 @@ export default function ChatPanel({
             const isLive = status === STATUS.PENDING || status === STATUS.STREAMING
             const isError = status === STATUS.ERROR || m.kind === 'error'
             const badge = providerBadge({ provider: m.provider, model: m.model })
+            const route = routeBadge(m.meta)
+            const answer = m.role === 'assistant' ? displayAnswer(answerText(m)) : { text: answerText(m), technical: [] }
+            const tables = [
+              ...(showResultTable(m) ? [{ table: m.table, meta: m.meta }] : []),
+              ...(m.meta?.status === 'done' && m.meta?.query_executed === true
+                ? (m.meta.related_tables || []).map(table => ({ table, title: table.title })) : []),
+            ]
+            const trace = m.meta?.trace_id || m.requestId?.slice(0, 12)
+            const copy = (value, kind) => copyText(value, () => {
+              const key = kind + ':' + (m.id || i)
+              setCopiedId(key)
+              setTimeout(() => setCopiedId(current => current === key ? null : current), 2000)
+            })
             const filtApp = filterApplication(m)
             const reason = reasonLabel(m.meta?.reason)
             const requested = m.requestSnapshot
@@ -281,31 +284,30 @@ export default function ChatPanel({
             return (
             <div key={m.id || i} className={`message ${m.role}`}>
               {m.role === 'user' && m.filterSnapshot && m.filterSnapshot.key !== 'all' && (
-                <span className="msg-filter">🗓 {m.filterSnapshot.label}</span>
+                <span className="msg-filter"><Icon name="calendar" size={14} /> {m.filterSnapshot.label}</span>
               )}
               {m.role === 'user' && m.image && (
                 <div className="image-attach sent">
                   <img src={m.image} alt="تصویر پیوست‌شدهٔ شما" />
                 </div>
               )}
-              <div className="bubble">
+              {m.role === 'assistant' && <div className="demo-answer-heading">
+                <span><Icon name="brand" size={18} /> دستیار CRM</span>
+                {route && !isLive && <span className="demo-route" dir="auto">{route}</span>}
+              </div>}
+              <div className={'bubble' + (isError ? ' bubble-error' : '')} role={isError ? 'alert' : undefined}>
                 {status === STATUS.PENDING && !m.content
-                  ? <TypingIndicator isLocal={Boolean(m.requestSnapshot?.providerMode === "local" || m.requestSnapshot?.model?.toLowerCase().includes("qwen") || m.meta?.provider === "local")} />
+                  ? <TypingIndicator elapsed={waiting} isLocal={m.requestSnapshot?.providerMode === 'local'} />
                   : isError
-                    ? renderSafeText(extractErrorMessage(m.content || ''))
-                    : renderSafeText(answerText(m))}
+                    ? <><Icon name="alert" /><div><strong>پاسخ این درخواست آماده نشد.</strong>
+                        <p>می‌توانید دوباره تلاش کنید یا کد پیگیری را برای بررسی کپی کنید.</p></div></>
+                    : renderSafeText(answer.text)}
               </div>
               {status === STATUS.INCOMPLETE && <div className="warn-note" role="status">
                 پاسخ ناتمام است؛ برای ادامهٔ همین پاسخ «ادامه بده» بنویسید. ادامه خودکار اجرا نمی‌شود.
               </div>}
-              {showResultTable(m) && <DataTable table={m.table} />}
-              {m.meta?.status === 'done' && m.meta?.query_executed === true && (m.meta?.related_tables || []).map((table, index) => (
-                <div key={`${table.entity}-${index}`}>
-                  <p>{table.title}{table.truncated ? ' — نتیجه محدود شده است' : table.limit_reached ? ' — به سقف رسید؛ کامل‌بودن احراز نشده' : ''}</p>
-                  <DataTable table={table} />
-                </div>
-              ))}
-              {resultRowSummary(m) && <div className="usage">{resultRowSummary(m)}</div>}
+              {tables.map(({ table, title, meta }, index) =>
+                <DataTable key={index} table={table} title={title} meta={meta} />)}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
                 <div className="clarification-options" aria-label="انتخاب نقش نام">
@@ -323,14 +325,9 @@ export default function ChatPanel({
                   ))}
                 </div>
               )}
-              {status === STATUS.STREAMING && (
-                <div className="usage streaming-status">Generating{m.genTokens ? `... ${m.genTokens} tokens` : '...'}</div>
-              )}
-              {m.heartbeat && (status === STATUS.PENDING || status === STATUS.STREAMING) && (
-                <div className="usage heartbeat-status" dir="auto" style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                  در حال پردازش با مدل {m.heartbeat.model} ({m.heartbeat.elapsedSeconds} ثانیه)…
-                </div>
-              )}
+              {status === STATUS.STREAMING && <div className="demo-wait-text" role="status">
+                در حال دریافت پاسخ · {waiting} ثانیه
+              </div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.confirmation_options) && (
                 <div className="clarification-options" aria-label="تأیید معنای مهم">
                   {m.meta.confirmation_options.filter(v => ['بله','نه'].includes(v)).map(value => <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => submit(value)}>{value}</button>)}
@@ -338,11 +335,6 @@ export default function ChatPanel({
               )}
               {status === STATUS.CANCELLED && (
                 <div className="usage">تولید متوقف شد{m.content ? ' — متن ناقص بالا، پاسخ موفق نیست' : ''}</div>
-              )}
-              {m.generation && status === STATUS.DONE && (
-                <div className="usage gen-stats">
-                  Generated {m.generation.tokens ?? '-'} tokens | {m.generation.tokens_per_sec ?? '-'} tok/s | {m.generation.duration_s ?? '-'}s
-                </div>
               )}
               {m.progress && status === STATUS.DONE && (
                 <div className="usage">{m.progress}{m.elapsedMs ? ` | ${(m.elapsedMs / 1000).toFixed(1)}s` : ''}</div>
@@ -374,7 +366,7 @@ export default function ChatPanel({
                   )}
                   {m.filterSnapshot && m.filterSnapshot.key !== 'all' && filtApp.state === 'applied' && (
                     <span className="answer-filter" title="snapshot فیلتر زمان ارسال این پیام (مستقل از تنظیم فعلی پنل)">
-                      🗓 {m.filterSnapshot.label}
+                      <Icon name="calendar" size={14} /> {m.filterSnapshot.label}
                     </span>
                   )}
                   {filtApp.state === 'applied' && (
@@ -382,6 +374,10 @@ export default function ChatPanel({
                       {filtApp.text}
                     </span>
                   )}
+                  {!isError && answer.text && <button type="button" className="demo-action" onClick={() => copy(answer.text, 'answer')}>
+                    <Icon name={copiedId === 'answer:' + (m.id || i) ? 'check' : 'copy'} size={16} />
+                    {copiedId === 'answer:' + (m.id || i) ? 'کپی شد' : 'کپی پاسخ'}
+                  </button>}
                   <details
                     className={`answer-reason ${reason ? (reason.known ? '' : 'unknown') : 'answer-tech-details'}`}
                   >
@@ -390,7 +386,15 @@ export default function ChatPanel({
                       {reason && (
                         <div>{reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code></div>
                       )}
-                      <div><span className="usage" data-testid="trace-id">کد پیگیری: <span dir="ltr">{m.meta?.trace_id || m.requestId?.slice(0, 12) || '—'}</span></span></div>
+                      <div className="demo-trace"><span className="usage" data-testid="trace-id">کد پیگیری: <bdi>{trace || '—'}</bdi></span>
+                        {trace && <button type="button" className="demo-action" onClick={() => copy(trace, 'trace')}>
+                          <Icon name="copy" size={16} /> {copiedId === 'trace:' + (m.id || i) ? 'کپی شد' : 'کپی کد پیگیری'}
+                        </button>}</div>
+                      {answer.technical.length > 0 && <ul>{answer.technical.map(item => <li key={item}><bdi>{item}</bdi></li>)}</ul>}
+                      {m.generation && <div className="usage gen-stats">
+                        Generated {m.generation.tokens ?? '-'} tokens | {m.generation.tokens_per_sec ?? '-'} tok/s | {m.generation.duration_s ?? '-'}s
+                      </div>}
+                      {m.genTokens > 0 && <div className="usage">قطعه‌های دریافت‌شده: {m.genTokens}</div>}
                       <div><span className="usage" data-testid="response-runtime">نسخه: <span dir="ltr">{m.meta?.runtime_build_id || 'احرازنشده'}</span> · پورت: {m.meta?.service_port || 'احرازنشده'}</span></div>
                       {requested && badge.type === 'model' && requested !== badge.text && (
                         <div>
@@ -402,19 +406,12 @@ export default function ChatPanel({
                       {m.usage && (
                         <div className="usage">
                           In: {m.usage.input_tokens ?? '-'} | Out: {m.usage.output_tokens ?? '-'} | Total: {m.usage.total_tokens ?? '-'}
-                          {m.usage.reasoning_tokens != null ? ` | Reasoning: ${m.usage.reasoning_tokens}` : ''}
-                          {m.cost ? ` | ${m.cost}` : ''}
+                          {m.usage.reasoning_tokens != null ? ' | Reasoning: ' + m.usage.reasoning_tokens : ''}
+                          {m.cost ? ' | ' + m.cost : ''}
                         </div>
                       )}
                     </div>
                   </details>
-                </div>
-              )}
-              {m.usage && (
-                <div className="usage">
-                  In: {m.usage.input_tokens ?? '-'} | Out: {m.usage.output_tokens ?? '-'} | Total: {m.usage.total_tokens ?? '-'}
-                  {m.usage.reasoning_tokens != null ? ` | Reasoning: ${m.usage.reasoning_tokens}` : ''}
-                  {m.cost ? ` | ${m.cost}` : ''}
                 </div>
               )}
               {m.retrievedCount > 0 && (
@@ -426,17 +423,17 @@ export default function ChatPanel({
               {isError && (
                 <div className="error-box" role="alert">
                   <div className="error-actions">
-                    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => retry(m)}>
-                      تلاش مجدد
+                    <button type="button" className="btn btn-primary" disabled={busy || !m.requestSnapshot?.question} onClick={() => retry(m)}>
+                      <Icon name="refresh" size={17} /> تلاش مجدد
                     </button>
                     {m.requestId && (
                       <button
                         type="button"
                         className="btn btn-secondary"
-                        onClick={() => copyText(m.requestId, () => { setCopiedId(m.id); setTimeout(() => setCopiedId(null), 2000) })}
+                        onClick={() => copy(m.requestId, 'request')}
                         title="کپی شناسهٔ پیگیری"
                       >
-                        {copiedId === m.id ? 'کپی شد ✓' : 'کپی شناسهٔ پیگیری'}
+                        <Icon name="copy" size={17} /> {copiedId === 'request:' + (m.id || i) ? 'کپی شد' : 'کپی شناسهٔ پیگیری'}
                       </button>
                     )}
                   </div>
@@ -460,10 +457,10 @@ export default function ChatPanel({
                       // record id (or filename for files).
                       const isFile = !s.record_id && (s.filename || s.metadata?.filename)
                       const kind = sourceTypeLabel(isFile ? 'file' : (s.type || (s.record_id ? 'sql' : '')))
-                      const icon = isFile ? '📄' : '🗄'
+                      const icon = isFile ? 'file' : 'table'
                       const ref = isFile
                         ? `${s.filename || s.metadata?.filename || 'فایل'}${s.page ? ` · ص ${s.page}` : ''}`
-                        : `${s.record_id ? `${s.record_id}` : ''}`
+                        : s.record_id && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s.record_id) ? s.record_id : ''
                       return (
                       <button
                         key={j}
@@ -472,7 +469,7 @@ export default function ChatPanel({
                         onClick={() => onSelectSource(s, j)}
                         title="نمایش جزئیات این منبع"
                       >
-                        {icon} {kind.text}{ref ? ` · ${ref}` : ''}
+                        <Icon name={icon} size={16} /> {kind.text}{ref ? ` · ${ref}` : ''}
                       </button>
                       )
                     })}
@@ -490,7 +487,7 @@ export default function ChatPanel({
             onClick={jumpToLatest}
             title="رفتن به آخرین پیام"
           >
-            ↓ رفتن به آخرین پیام{hasNewBelow ? ' · پیام جدید' : ''}
+            <Icon name="down" size={16} /> رفتن به آخرین پیام{hasNewBelow ? ' · پیام جدید' : ''}
           </button>
         )}
       </div>
@@ -504,7 +501,7 @@ export default function ChatPanel({
 
       {modelWarning && (
         <div className="model-warning-inline" role="alert">
-          <span>⚠️ {modelWarning}</span>
+          <span><Icon name="alert" size={17} /> {modelWarning}</span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenDetail('model')}>
             انتخاب مدل دیگر
           </button>
@@ -512,7 +509,7 @@ export default function ChatPanel({
       )}
 
       <div className="chat-input">
-        <button type="button" className="icon-btn attach-btn" onClick={() => imageInputRef.current?.click()} disabled={busy || ownerPilot} title={ownerPilot ? 'تصویر و اسناد خارج از این پایلوت‌اند' : 'پیوست تصویر (مدل بینایی)'}>🖼</button>
+        <button type="button" className="icon-btn attach-btn" onClick={() => imageInputRef.current?.click()} disabled={busy || ownerPilot} title={ownerPilot ? 'تصویر و اسناد خارج از این پایلوت‌اند' : 'پیوست تصویر (مدل بینایی)'} aria-label="پیوست تصویر"><Icon name="image" /></button>
         <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={onPickImage} aria-label="پیوست تصویر" />
         <textarea
           value={question}
@@ -524,16 +521,18 @@ export default function ChatPanel({
           aria-label="متن سؤال"
         />
         {busy ? (
-          <button type="button" className="send-btn" onClick={onStop}>توقف</button>
+          canStop ? <button type="button" className="send-btn" onClick={onStop} aria-label="توقف پاسخ" title="توقف پاسخ">
+            <Icon name="stop" />
+          </button> : <span className="demo-send-wait" role="status" aria-label="در حال دریافت پاسخ"><span /></span>
         ) : (
           <button
             type="button"
             className="send-btn"
             onClick={() => submit()}
             disabled={(!question.trim() && !imageB64) || !!modelWarning}
-            title={modelWarning ? 'ابتدا مدل معتبری انتخاب کنید' : 'ارسال'}
+            title={modelWarning ? 'ابتدا مدل معتبری انتخاب کنید' : 'ارسال'} aria-label="ارسال"
           >
-            ارسال
+            <Icon name="send" size={23} />
           </button>
         )}
       </div>
@@ -542,63 +541,76 @@ export default function ChatPanel({
   )
 }
 
-function TypingIndicator({ isLocal = false }) {
+function useElapsed(busy) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    setSeconds(0)
+    if (!busy) return
+    const start = performance.now()
+    const timer = setInterval(() => setSeconds(Math.floor((performance.now() - start) / 1000)), 250)
+    return () => clearInterval(timer)
+  }, [busy])
+  return seconds
+}
+
+function TypingIndicator({ isLocal, elapsed }) {
   return (
-    <span className="typing-indicator-wrap">
-      <span className="typing-indicator"><span></span><span></span><span></span></span>
-      {isLocal && (
-        <span className="local-processing-hint" style={{ marginRight: '8px', fontSize: '0.85em', color: 'var(--text-muted, #888)' }}>
-          در حال پردازش با مدل محلی، ممکن است چند دقیقه طول بکشد
-        </span>
-      )}
+    <span className="typing-indicator-wrap" role="status">
+      <span className="typing-indicator" aria-hidden="true"><span /><span /><span /></span>
+      <span>{isLocal ? 'مدل محلی در حال پردازش است' : 'در حال آماده‌سازی پاسخ'} · {elapsed} ثانیه</span>
     </span>
   )
 }
 
-function DataTable({ table }) {
-  const allColumns = table?.columns || []
-  const rows = table?.rows || []
-  const isInternal = (c) => {
-    const l = c.toLowerCase()
-    if (l === 'ticketnumber' || l === 'invoicenumber' || l === 'ordernumber' || l === 'quotenumber') return false
-    return l.endsWith('id') || l === 'objecttypecode' || l === 'customeridtype'
-  }
-  const columns = allColumns.length > 1 && allColumns.some(c => !isInternal(c)) ? allColumns.filter(c => !isInternal(c)) : allColumns
-  if (!columns.length) return null
+function DataTable({ table, title, meta }) {
+  const rows = table.rows || []
+  const columns = visibleColumns(table)
+  const internalColumns = (table.columns || []).filter(column => !columns.includes(column))
+  const details = rows.flatMap((row, index) => {
+    const fields = [
+      ...internalColumns.filter(column => row[column] != null).map(column => [column, row[column]]),
+      ...columns.map(column => [column, cellDisplay(table, column, row[column], row).code])
+        .filter(([, code]) => code != null),
+    ]
+    return fields.length ? [{ index, fields }] : []
+  })
   return (
-    <div className="data-table-wrap" tabIndex={0} aria-label="جدول نتایج">
-      <table className="data-table">
-        <thead>
-          <tr>
-            {columns.map((c) => (
-              <th key={c}>{tableColumnLabel(table, c)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {columns.map((c) => (
-                <td key={c}><ResultCell table={table} column={c} value={row[c]} /></td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {(table.display_notes || []).map((note,i) => <p className="detail-note" key={i}>{note}</p>)}
-      {table.footnote && <div className="table-footnote" dir="auto" style={{ marginTop: '6px', fontSize: '13px', color: '#64748b' }}>{table.footnote}</div>}
-    </div>
+    <section className="demo-result">
+      {columns.length > 0 && <>
+        <div className="demo-result-head"><strong><Icon name="table" size={18} /> {title || 'نتیجهٔ پرس‌وجو'}</strong></div>
+        <div className="data-table-wrap" tabIndex={0} aria-label="جدول نتایج">
+          <table className="data-table">
+            <thead><tr>{columns.map(column => <th key={column} scope="col">{tableColumnLabel(table, column)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, index) => (
+              <tr key={index}>{columns.map(column => (
+                <td key={column}><ResultCell cell={cellDisplay(table, column, row[column], row)} /></td>
+              ))}</tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className="demo-result-foot">
+          <span>{tableSummary(table, meta)}</span>
+          <button type="button" className="demo-action" disabled={!rows.length} onClick={() => downloadTable(table)}>
+            <Icon name="download" size={17} /> خروجی CSV
+          </button>
+        </div>
+      </>}
+      {(table.display_notes || []).map((note, index) => <p className="detail-note" key={index}>{note}</p>)}
+      {table.footnote && <p className="table-footnote" dir="auto">{table.footnote}</p>}
+      {details.length > 0 && <details className="tech-details demo-table-details">
+        <summary>جزئیات فنی جدول</summary>
+        <ol>{details.map(({ index, fields }) => <li key={index} value={index + 1}>
+          {fields.map(([column, value]) => <div key={column}>{tableColumnLabel(table, column)} · <bdi>{String(value)}</bdi></div>)}
+        </li>)}</ol>
+      </details>}
+    </section>
   )
 }
 
-function ResultCell({ table, column, value }) {
-  const text = value === null ? 'ثبت نشده' : tableCellText(table, column, value)
-  if (typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-    return <details className="cell-detail" dir="auto"><summary>شناسهٔ داخلی</summary><code>{text}</code></details>
-  }
+function ResultCell({ cell: { text, status, amount } }) {
+  if (status) return <span className={'demo-status-chip ' + status} dir="auto">{text}</span>
   if (text.length > 160) return <details className="cell-detail" dir="auto">
-    <summary>{text.slice(0, 160)}… — متن کامل</summary>
-    <div>{text}</div>
+    <summary>{text.slice(0, 160)}… — متن کامل</summary><div>{text}</div>
   </details>
-  return <span className="cell" dir="auto">{text}</span>
+  return <span className={amount ? 'cell demo-amount' : 'cell'} dir="auto">{text}</span>
 }

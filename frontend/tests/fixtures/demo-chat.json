@@ -1,0 +1,238 @@
+{
+  "list": {
+    "answer": "TEST · فهرست تیکت‌های باز پایلوت",
+    "kind": "prepared_sql",
+    "sources": [
+      {
+        "type": "sql",
+        "record_id": "TEST-110"
+      }
+    ],
+    "table": {
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "StatusCode",
+        "CreatedOn"
+      ],
+      "rows": [
+        {
+          "IncidentId": "00000000-0000-4000-8000-000000000001",
+          "TicketNumber": "TEST-110",
+          "Title": "TEST · خطا در ورود به پنل نمونه",
+          "StatusCode": 1,
+          "CreatedOn": "2026-11-09T06:01:00"
+        },
+        {
+          "IncidentId": "00000000-0000-4000-8000-000000000002",
+          "TicketNumber": "TEST-111",
+          "Title": "TEST · درخواست بررسی نمایش گزارش",
+          "StatusCode": 1,
+          "CreatedOn": "2026-11-09T05:01:00"
+        },
+        {
+          "IncidentId": "00000000-0000-4000-8000-000000000003",
+          "TicketNumber": "TEST-112",
+          "Title": "TEST · پیگیری دسترسی به حساب آزمایشی",
+          "StatusCode": 1,
+          "CreatedOn": "2026-11-09T04:01:00"
+        },
+        {
+          "IncidentId": "00000000-0000-4000-8000-000000000004",
+          "TicketNumber": "TEST-113",
+          "Title": "TEST · بررسی اعلان آزمایشی",
+          "StatusCode": 1,
+          "CreatedOn": "2026-11-09T03:01:00"
+        }
+      ],
+      "column_labels": {
+        "TicketNumber": "شماره تیکت",
+        "Title": "عنوان",
+        "StatusCode": "وضعیت",
+        "CreatedOn": "تاریخ ثبت"
+      },
+      "value_labels": {
+        "StatusCode": {
+          "1": "باز (کد 1)"
+        }
+      },
+      "result_id": "00000000000040008000000000000001"
+    },
+    "meta": {
+      "status": "done",
+      "source_type": "prepared_sql",
+      "response_source": "prepared_sql",
+      "intent": "DATA",
+      "route": "SQL",
+      "query_executed": true,
+      "trace_id": "7e5700000001",
+      "row_count": 4
+    },
+    "retrieved_count": 0,
+    "scores": [],
+    "used_threshold": false,
+    "usage": null,
+    "provider": "system",
+    "model": "catalog",
+    "session_id": "00000000-0000-4000-8000-000000000010",
+    "request_id": "00000000-0000-4000-8000-000000000011",
+    "progress": "",
+    "elapsed_ms": 450
+  },
+  "record": {
+    "answer": "### واقعیت ثبت‌شده\nTEST · تیکت TEST-110 برای بررسی ورود ثبت شده است. زمان ثبت یادداشت ۰۹:۳۱ تهران است.\n### برداشت مشروط\nTEST · اگر خطا پس از تغییر دسترسی شروع شده باشد، ممکن است نقش کاربر نیاز به بررسی داشته باشد.\n### راهنمای حل مشکل / پیشنهاد\nTEST · زمان رخداد و متن پیام خطا را از گزارش‌دهنده بخواهید و نتیجه را در تیکت ثبت کنید.",
+    "kind": "sql_agent",
+    "sources": [
+      {
+        "type": "current_authorized_record",
+        "record_id": "TEST-110",
+        "preview": "TEST · رکورد نمونه"
+      },
+      {
+        "type": "latest_note",
+        "record_id": "TEST-NOTE-01",
+        "preview": "TEST · یادداشت کاملاً ساختگی"
+      }
+    ],
+    "table": {
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "StatusCode",
+        "CreatedOn"
+      ],
+      "rows": [
+        {
+          "IncidentId": "00000000-0000-4000-8000-000000000001",
+          "TicketNumber": "TEST-110",
+          "Title": "TEST · خطا در ورود به پنل نمونه",
+          "StatusCode": 1,
+          "CreatedOn": "2026-11-09T06:01:00"
+        }
+      ],
+      "column_labels": {
+        "TicketNumber": "شماره تیکت",
+        "Title": "عنوان",
+        "StatusCode": "وضعیت",
+        "CreatedOn": "تاریخ ثبت"
+      },
+      "value_labels": {
+        "StatusCode": {
+          "1": "باز (کد 1)"
+        }
+      },
+      "result_id": "00000000000040008000000000000001"
+    },
+    "meta": {
+      "status": "done",
+      "source_type": "record_analysis",
+      "response_source": "llm_grounded_record",
+      "intent": "DATA",
+      "route": "SQL",
+      "query_executed": true,
+      "trace_id": "7e5700000002",
+      "row_count": 1,
+      "analysis_grounded": true,
+      "notes_found": true,
+      "answer_type": "detail",
+      "related_tables": [
+        {
+          "entity": "annotation",
+          "title": "یادداشت مرتبط · TEST",
+          "columns": [
+            "AnnotationId",
+            "Subject",
+            "CreatedOn"
+          ],
+          "column_labels": {
+            "Subject": "عنوان یادداشت",
+            "CreatedOn": "زمان ثبت یادداشت"
+          },
+          "rows": [
+            {
+              "AnnotationId": "00000000-0000-4000-8000-000000000081",
+              "Subject": "TEST · پیگیری بررسی دسترسی",
+              "CreatedOn": "2026-11-09T06:01:00"
+            }
+          ]
+        }
+      ]
+    },
+    "retrieved_count": 0,
+    "scores": [],
+    "used_threshold": false,
+    "usage": {
+      "input_tokens": 256,
+      "output_tokens": 74,
+      "total_tokens": 330
+    },
+    "provider": "local",
+    "model": "qwen2.5:14B",
+    "session_id": "00000000-0000-4000-8000-000000000010",
+    "request_id": "00000000-0000-4000-8000-000000000011",
+    "progress": "",
+    "elapsed_ms": 450
+  },
+  "clarification": {
+    "answer": "TEST · منظورتان از نام نمونه چیست؟ یکی از گزینه‌ها را انتخاب کنید تا دامنهٔ جست‌وجو مشخص شود.",
+    "kind": "clarification",
+    "sources": [],
+    "table": null,
+    "meta": {
+      "status": "clarify",
+      "source_type": "prepared_sql",
+      "response_source": "policy",
+      "intent": "DATA",
+      "route": "CLARIFY",
+      "query_executed": false,
+      "row_count": 0,
+      "reason": "role_ambiguous",
+      "trace_id": "7e5700000003",
+      "clarification_options": [
+        "مشتری",
+        "مالک",
+        "نام رکورد"
+      ]
+    },
+    "retrieved_count": 0,
+    "scores": [],
+    "used_threshold": false,
+    "usage": null,
+    "provider": "system",
+    "model": "context",
+    "session_id": "00000000-0000-4000-8000-000000000010",
+    "request_id": "00000000-0000-4000-8000-000000000011",
+    "progress": "",
+    "elapsed_ms": 450
+  },
+  "error": {
+    "answer": "TEST · خطای ساختگی ارتباط با مدل برای بررسی کارت خطا و تلاش مجدد.",
+    "kind": "prepared_sql",
+    "sources": [],
+    "table": null,
+    "meta": {
+      "status": "generation_failed",
+      "source_type": "prepared_sql",
+      "response_source": "prepared_sql",
+      "intent": "DATA",
+      "route": "SQL",
+      "query_executed": false,
+      "trace_id": "7e5700000004",
+      "row_count": 0,
+      "error_category": "provider_error",
+      "reason": "provider_error"
+    },
+    "retrieved_count": 0,
+    "scores": [],
+    "used_threshold": false,
+    "usage": null,
+    "provider": "local",
+    "model": "qwen2.5:14B",
+    "session_id": "00000000-0000-4000-8000-000000000010",
+    "request_id": "00000000-0000-4000-8000-000000000011",
+    "progress": "",
+    "elapsed_ms": 450
+  }
+}

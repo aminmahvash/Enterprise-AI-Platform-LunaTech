@@ -8,6 +8,11 @@ export async function localPilotInfo() {
   return handle(res)
 }
 
+export async function readUiInfo() {
+  const res = await fetch(API_BASE + '/ui_info', { credentials: 'same-origin', cache: 'no-store' })
+  return handle(res)
+}
+
 export class ApiError extends Error {
   constructor(message, status, requestId, traceId) {
     super(message)

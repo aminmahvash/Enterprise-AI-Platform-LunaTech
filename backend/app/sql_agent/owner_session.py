@@ -263,6 +263,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             'active_profile_id':profile['id'],'consent_given':True}
 
     app.include_router(chat.router,prefix='/api')
+    __import__('app.api.ui_info', fromlist=['install']).install(app, get_routes)
     from app.sql_agent.catalog_admin import install
     install(app,container)
     @app.exception_handler(Exception)
