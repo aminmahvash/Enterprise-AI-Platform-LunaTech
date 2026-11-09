@@ -338,7 +338,7 @@ class MultiProviderChain:
                 # Count attempt in ledger and trace
                 try:
                     from app.sql_agent.trace import is_owner_interactive
-                    if not is_owner_interactive():
+                    if not is_local and not is_owner_interactive(rid):
                         reserve("provider", stage)
                 except Exception as b_err:
                     trace_event(rid, "budget_reserve_error", error=str(b_err))
@@ -591,7 +591,10 @@ class MultiProviderChain:
     ) -> Optional[ModelResponse]:
         try:
             from app.sql_agent.trace import is_owner_interactive
-            if not is_owner_interactive():
+            prov_name = getattr(provider, "name", "")
+            mod_name = getattr(provider, "model", "")
+            prov_is_local = (prov_name == "local" or "qwen" in str(mod_name).lower() or str(prov_name).startswith("local:"))
+            if not prov_is_local and not is_owner_interactive(rid):
                 reserve("provider", f"{stage}_repair")
         except Exception:
             pass

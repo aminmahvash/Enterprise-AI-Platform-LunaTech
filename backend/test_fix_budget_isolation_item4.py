@@ -19,7 +19,7 @@ class TestBudgetIsolationItem4(unittest.TestCase):
         self.assertFalse(is_owner_interactive())
         with patch("app.sql_agent.acceptance_budget.reserve", side_effect=PermissionError("ACCEPTANCE_BUDGET_EXHAUSTED")) as mock_reserve:
             with self.assertRaises(PermissionError):
-                external_model_attempt("local", "qwen2.5:14B")
+                external_model_attempt("gemini", "gemini-1.5-flash")
             mock_reserve.assert_called_once()
 
     def test_default_is_false_and_tamper_resistant(self):

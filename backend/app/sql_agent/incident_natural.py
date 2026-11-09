@@ -107,7 +107,7 @@ def ordinal(question):
     # their detail grammar is unknown. Invalid remainder -> clarify locally.
     index=0 if m[1].startswith('اول') else 1 if m[1].startswith('دوم') else 2
     rest=q[:m.start()]+' '+q[m.end():]
-    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|دوباره|کن|چیه|چیست|چی|هست|مربوط|درباره|درباره‌اش|دربارش|مشخصات|اطلاعات)(?!\w)',' ',rest)
+    rest=re.sub(r'(?<!\w)(?:تیکت|ردیف|مورد|را|رو|چطور|شرح|جزئیات|توضیح|خلاصه|برایم|برام|لطفا|بده|بگو|نشان|نمایش|دوباره|کن|چیه|چیست|چی|هست|است|بود|بوده|مربوط|درباره|درباره‌اش|دربارش|مشخصات|اطلاعات)(?!\w)',' ',rest)
     return index if not rest.strip(' ؟?!.،,') else -1
 
 def result_reference(result,snapshot,turn,*,session_id=None,access_scope=None):

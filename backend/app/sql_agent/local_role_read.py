@@ -155,13 +155,24 @@ def execute_owner_query(owner, scope, service, snapshot, settings):
         answer = f"آخرین تیکت ثبت‌شدهٔ مالک {owner_name}؛ {len(rows)} رکورد نمایش داده شد."
     else:
         answer = f"تیکت‌های مالک {owner_name}: {len(rows)} رکورد نمایش داده شد."
+    import time
+    scope_sql = dict(
+        question=scope.get('question', ''), entity='incident',
+        operation='count' if count else ('latest' if latest else 'list'),
+        bound_owner=dict(id=owner['id'], name=owner_name),
+        limit=limit, sort_by='created_desc', created_at=time.time(),
+        catalog_version=snapshot.catalog_version, semantic_version=snapshot.semantic_version,
+        filters=[f"مالک {owner_name}"] + (['وضعیت باز'] if scope.get('open') else [])
+    )
     return dict(
         answer=answer, kind='prepared_sql', sources=[], provider='system', model='template',
         table=dict(columns=columns, rows=rows, **prepared_display(columns, rows, spec, {c: c for c in columns})),
         meta={**details, 'status': 'done', 'intent': 'DATA', 'llm_calls': 0, 'data_reads': 2,
               'sql_agent_invoked': False, 'answer_type': 'count' if count else ('latest' if latest else 'list'),
               'template_id': 'INCIDENT_OWNER_NAME_SQL', 'response_source': 'prepared_sql',
-              'entity': 'incident', 'role': 'مالک', 'resolved_name': owner_name}
+              'entity': 'incident', 'role': 'مالک', 'resolved_name': owner_name,
+              'context_projection': {c: c for c in columns}, 'sort_by': 'created_desc'},
+        scope=scope_sql
     )
 
 

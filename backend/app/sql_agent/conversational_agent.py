@@ -187,6 +187,7 @@ def _prepare_semantic(question,snapshot,plan,context):
     pending={k:pending[k] for k in ('slot','name','question','created_turn','request') if k in pending}
     subject=state.get('subject') or {}
     if bound:subject=dict(name=sql['bound_customer']['name'],role='customer',entity='incident')
+    elif sql.get('bound_owner'):subject=dict(name=sql['bound_owner']['name'],role='owner',entity='incident')
     subject={k:str(subject[k])[:200] for k in ('name','role','entity') if k in subject}
     summary=dict(has_current=has_current,has_pending=bool(pending),has_list=bool(ref),has_scope=bool(sql),scope=scope,
         semantic_contract=True,language_v2=True,reference_entity=ref.get('entity','') if ref.get('entity') in keys else '',bound_values=False,
@@ -280,7 +281,7 @@ def _resolve_semantic(proposal,request,snapshot,plan,context):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','فهرست قابل مشاهده با مرجع سرور یکسان نیست.')
         index=current.get('index') if ref=='current' else ref-1
         related=state.get('sales_contract') and p['requested_field'] in ('related','sales_documents','notes','emails','calls','responses')
-        if not reference or (not related and p['entity']!=reference.get('entity')) or type(index) is not int or not 0<=index<len(reference.get('row_ids',())) or name:
+        if not reference or (not related and p['entity']!=reference.get('entity')) or type(index) is not int or not 0<=index<len(reference.get('row_ids',())) or (name and name != subject.get('name')):
             raise ModelServiceError('AGENT_REFERENCE_INVALID','شناسه و ترتیب مرجع قابل اثبات نیست.')
         from app.sql_agent.catalog import _freeze
         if related:return replace(plan,route='SEMANTIC',row_reference=_freeze(reference),row_index=index,interpreted=p,target_entity=p['entity'])

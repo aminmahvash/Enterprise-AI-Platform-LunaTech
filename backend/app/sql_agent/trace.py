@@ -7,12 +7,26 @@ import sys
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
+from threading import Lock
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 _measurement = ContextVar('crm_request_measurement', default=None)
 _owner_sink = None
 _http_trace=ContextVar('owner_http_trace',default=None)
 _owner_session_interactive = ContextVar('owner_session_interactive', default=False)
+_owner_active_rids = set()
+_owner_lock = Lock()
+
+def register_owner_request(request_id: str):
+    if request_id and isinstance(request_id, str):
+        with _owner_lock:
+            _owner_active_rids.add(request_id)
+
+def unregister_owner_request(request_id: str):
+    if request_id and isinstance(request_id, str):
+        with _owner_lock:
+            _owner_active_rids.discard(request_id)
 
 def set_owner_interactive(active: bool):
     return _owner_session_interactive.set(bool(active))
@@ -20,8 +34,23 @@ def set_owner_interactive(active: bool):
 def reset_owner_interactive(token):
     _owner_session_interactive.reset(token)
 
-def is_owner_interactive() -> bool:
-    return bool(_owner_session_interactive.get())
+def is_owner_interactive(request_id: Optional[str] = None) -> bool:
+    if bool(_owner_session_interactive.get()):
+        return True
+    rid = request_id
+    if not rid:
+        counts = _measurement.get()
+        if counts and isinstance(counts, dict):
+            rid = counts.get('request_id')
+    if not rid:
+        ht = _http_trace.get()
+        if ht and isinstance(ht, dict):
+            rid = ht.get('request_id')
+    if rid and isinstance(rid, str):
+        with _owner_lock:
+            if rid in _owner_active_rids:
+                return True
+    return False
 
 
 def begin_http_trace(request_id):return _http_trace.set({'request_id':request_id})
@@ -91,7 +120,8 @@ def stage_timer(request_id, stage):
 
 
 def external_model_attempt(provider, model):
-    if not is_owner_interactive():
+    is_local = (provider == 'local' or 'qwen' in str(model).lower())
+    if not is_local and not is_owner_interactive():
         from app.sql_agent.acceptance_budget import reserve
         reserve('provider','provider_transport')
     if _owner_sink is not None:

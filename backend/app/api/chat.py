@@ -392,23 +392,33 @@ def chat(
 
         active_conn = _connection_profile(payload,principal,settings,container,general_model)
 
-        result = container.chat_service.ask(
-            question,
-            file_ids=payload.file_ids,
-            all_files=payload.all_files,
-            max_tokens=payload.max_tokens,
-            session_id=session_id,
-            provider_mode=payload.provider_mode,
-            model_override=payload.model,
-            image_b64=payload.image_b64,
-            request_id=request_id,
-            date_filter=payload.date_filter,
-            history=effective_history,
-            principal=principal,
-            time_filter=payload.time_filter,
-            connection_profile=active_conn,
-            owner_turn_plan=owner_turn_plan,
-        )
+        is_owner = getattr(principal, 'auth_source', '') == 'local_owner_session'
+        if is_owner:
+            from app.sql_agent.trace import register_owner_request, set_owner_interactive
+            register_owner_request(request_id)
+            set_owner_interactive(True)
+        try:
+            result = container.chat_service.ask(
+                question,
+                file_ids=payload.file_ids,
+                all_files=payload.all_files,
+                max_tokens=payload.max_tokens,
+                session_id=session_id,
+                provider_mode=payload.provider_mode,
+                model_override=payload.model,
+                image_b64=payload.image_b64,
+                request_id=request_id,
+                date_filter=payload.date_filter,
+                history=effective_history,
+                principal=principal,
+                time_filter=payload.time_filter,
+                connection_profile=active_conn,
+                owner_turn_plan=owner_turn_plan,
+            )
+        finally:
+            if is_owner:
+                from app.sql_agent.trace import unregister_owner_request
+                unregister_owner_request(request_id)
         logger.info(
             "[CHAT] completed request_id=%s provider=%s model=%s duration=%.3fs",
             request_id, result.provider, result.model, time.perf_counter() - started,
@@ -493,6 +503,11 @@ def chat_stream(
         outcome="allow",
         reason_code="AUTHORIZED",
     )
+    is_owner_stream = getattr(principal, 'auth_source', '') == 'local_owner_session'
+    if is_owner_stream:
+        from app.sql_agent.trace import register_owner_request, set_owner_interactive
+        register_owner_request(request_id)
+        set_owner_interactive(True)
     cancel_event = Event()
     _run_token = object()
     _, slot_lease, outcome = _register_run(request_id, cancel_event, _run_token, principal=principal)
@@ -559,6 +574,10 @@ def chat_stream(
         def produce():
             it = None
             try:
+                if is_owner_stream:
+                    from app.sql_agent.trace import register_owner_request, set_owner_interactive
+                    register_owner_request(request_id)
+                    set_owner_interactive(True)
                 trace_event(request_id, 'dispatch_entered', transport='sse')
                 active_conn = _connection_profile(payload,principal,settings,container,general_model)
 
@@ -707,6 +726,9 @@ def chat_stream(
             yield _sse({"type": "error", "message": _detail(502, "خطای داخلی سرور.", request_id),
                         "code": "stream_failed", "request_id": request_id, "component": component})
         finally:
+            if is_owner_stream:
+                from app.sql_agent.trace import unregister_owner_request
+                unregister_owner_request(request_id)
             # Cleanup settles only this run's own entry (owner-token check);
             # the slot lease is released exactly once here unless a sweep
             # already settled it (silent in that case, never a warning).

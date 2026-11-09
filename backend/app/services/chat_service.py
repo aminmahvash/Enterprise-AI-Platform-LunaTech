@@ -2289,6 +2289,10 @@ class ChatService:
 
     def _free_cloud_answer(self,question,session_id,request_id,principal,model,cancel_event,
                            file_ids=None,all_files=False,image_b64=None):
+        if getattr(principal, 'auth_source', '') == 'local_owner_session':
+            from app.sql_agent.trace import register_owner_request, set_owner_interactive
+            register_owner_request(request_id)
+            set_owner_interactive(True)
         from app.providers.base import ModelServiceError
         from app.services.cloud_chat import answer
         if file_ids or all_files or image_b64:
@@ -3491,6 +3495,10 @@ class ChatService:
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
+        if getattr(principal, 'auth_source', '') == 'local_owner_session':
+            from app.sql_agent.trace import register_owner_request, set_owner_interactive
+            register_owner_request(rid)
+            set_owner_interactive(True)
         from app.core.text_normalization import normalize_question_spelling
         ingress_policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
         corrected=question if getattr(ingress_policy,'catalog_llm',False) else normalize_question_spelling(question)
@@ -4276,10 +4284,13 @@ class ChatService:
                     kind='prepared_sql_unavailable',sources=[],provider='system',model='',
                     meta={'status':'execution_failed','source_type':'prepared_sql','query_executed':False,'request_id':rid})
             if owned is not None:
+                scope_info = owned.pop('scope', None)
                 result=ChatResult(session_id=session_id,**owned)
                 if scope:
                     result.meta.setdefault('entity','incident')
                     result._semantic_snapshot=snapshot
+                if scope_info is not None:
+                    result._dialogue_sql = scope_info
                 result._policy_history_pending=True
                 context_before.pop('semantic_pending',None)
                 if result.meta.get('candidates') and scope:
@@ -10803,6 +10814,10 @@ class ChatService:
                 raise ProviderCancelled()
             def run_owner():
                 try:
+                    if getattr(principal, 'auth_source', '') == 'local_owner_session':
+                        from app.sql_agent.trace import register_owner_request, set_owner_interactive
+                        register_owner_request(rid)
+                        set_owner_interactive(True)
                     outcome['result']=self._personal_sql_answer(question,session_id,rid,principal,history,
                         provider_mode,model_override,stop_event,date_filter,time_filter,max_tokens=max_tokens,
                         turn_version=turn_version,connection_profile=connection_profile,owner_turn_plan=owner_turn_plan,emit_chunk=emit)
