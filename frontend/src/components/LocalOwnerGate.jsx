@@ -61,11 +61,14 @@ export default function LocalOwnerGate({ children }) {
     } catch { setState({ owner_session: true, authenticated: false, logout_failed: true }) }
   }
   return <>
-    {state.owner_session && <aside className="warn-note" role="note">
-      پایلوت محلی تک‌مالک: پیام عمومی جاری و حداکثر سه پرسش‌وپاسخ عمومی اخیر و پیوسته برای پاسخ‌گویی به Groq ارسال می‌شوند؛ پاسخ‌ها و داده‌های CRM ضمیمه نمی‌شوند.
-      انتخاب مدل بخش SQL مستقل است؛ مسیر عمومی از Groq پیش‌فرض استفاده می‌کند. اطلاعات حساس وارد پیام عمومی نکنید؛ این توضیح تضمین پاک‌سازی خودکار نیست.
+    {state.fixture_mode ? <div className="owner-session-notice" role="note">
+      پیش‌نمایش TEST · دادهٔ ساختگی و اجرای محلی
+    </div> : state.owner_session && <details className="owner-session-notice">
+      <summary>نشست مالک · نحوهٔ پردازش پیام عمومی</summary>
+      <p>پایلوت محلی تک‌مالک: پیام عمومی جاری و حداکثر سه پرسش‌وپاسخ عمومی اخیر و پیوسته برای پاسخ‌گویی به Groq ارسال می‌شوند؛ پاسخ‌ها و داده‌های CRM ضمیمه نمی‌شوند.
+      انتخاب مدل بخش SQL مستقل است؛ مسیر عمومی از Groq پیش‌فرض استفاده می‌کند. اطلاعات حساس وارد پیام عمومی نکنید؛ این توضیح تضمین پاک‌سازی خودکار نیست.</p>
       <button type="button" onClick={logout}>خروج از نشست محلی</button>
-    </aside>}
+    </details>}
     {children}
   </>
 }

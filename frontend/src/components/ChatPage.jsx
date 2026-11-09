@@ -1,40 +1,60 @@
 import { useEffect, useRef, useState } from 'react'
 import AppSidebar from './AppSidebar.jsx'
+import Icon from './Icon.jsx'
 import ChatPanel from './ChatPanel.jsx'
 import FilterPanel from './FilterPanel.jsx'
 import ModelPanel from './ModelPanel.jsx'
 import OwnerModelPanel from './OwnerModelPanel.jsx'
 import FilesPanel from './FilesPanel.jsx'
-import KbPanel from './KbPanel.jsx'
 import SourceDetail from './SourceDetail.jsx'
 import CatalogAdminPanel from './CatalogAdminPanel.jsx'
 import { useFiles } from '../hooks/useFiles.js'
 import { useChat } from '../hooks/useChat.js'
 import { selectionKey } from '../utils/selection.js'
 import { FILE_STATUS } from '../types'
-import { listModels, localPilotInfo } from '../services/api'
+import { listModels, localPilotInfo, readUiInfo } from '../services/api'
 import { readModelSelection, saveModelSelection, modelSelectionWarning } from '../utils/modelSelection.js'
 
 const DETAIL_TABS = [
   { id: 'filters', label: 'فیلترها' },
   { id: 'sources', label: 'منابع' },
   { id: 'files', label: 'فایل‌ها' },
-  { id: 'kb', label: 'پایگاه دانش' },
-  { id: 'model', label: 'مدل' },
   { id: 'env', label: 'اطلاعات محیط' },
   { id: 'catalog', label: 'کاتالوگ ادمین' },
 ]
 
 export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   const [pilotInfo, setPilotInfo] = useState(null)
+  const [sampleGroups, setSampleGroups] = useState([])
+  const [openSection, setOpenSection] = useState(null)
+  const [uiInfo, setUiInfo] = useState(null)
+  const submitSample = useRef(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/config/sample_questions.json', { cache: 'no-cache', signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(groups => setSampleGroups(Array.isArray(groups) ? groups.filter(group =>
+        typeof group?.label === 'string' && Array.isArray(group.questions)
+        && group.questions.every(question => typeof question === 'string' && question.trim())) : []))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
   const {
     files, selected, selectedIds, toggleSelected, selectAll, clearSelection,
     upload, uploads, dismissUpload, remove, loading, loadError, authError: filesAuthError,
   } = useFiles()
   const {
-    messages, ask, stop, busy, clear, newChat, switchChat, deleteChat,
-    sessions, activeSessionId, authError: chatAuthError,
+    messages, ask, stop, busy, canStop, clear, newChat, switchChat, deleteChat,
+    serverSessions, activeSessionId, authError: chatAuthError,
   } = useChat()
+  useEffect(() => {
+    if (busy || !pilotInfo?.owner_session) return
+    let alive = true
+    readUiInfo().then(info => { if (alive) setUiInfo(info) }).catch(() => { if (alive) setUiInfo(null) })
+    return () => { alive = false }
+  }, [busy, pilotInfo])
+
   const handleNewChat = () => {
     setProviderMode('local')
     setModel('qwen2.5:14B')
@@ -141,6 +161,11 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   }
 
   const openDetail = (tab) => {
+    if (tab === 'model') {
+      if (sidebarCollapsed) onToggleSidebar()
+      setOpenSection('model')
+      return
+    }
     setDetailTab(tab)
     setDetailOpen(true)
   }
@@ -160,12 +185,25 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         catalogAdmin={pilotInfo?.catalog_admin === true}
         collapsed={sidebarCollapsed}
         onToggleCollapse={onToggleSidebar}
-        sessions={sessions}
+        sessions={serverSessions}
+        openSection={openSection}
+        onSectionChange={setOpenSection}
+        groups={sampleGroups}
+        messages={messages}
+        info={uiInfo}
+        busy={busy}
+        onSample={question => submitSample.current?.(question)}
+        modelLabel={model}
+        modelPanel={pilotInfo?.owner_session
+          ? <OwnerModelPanel choices={pilotInfo.model_choices} provider={providerMode} model={model}
+              notice={pilotInfo.model_notice} onChange={activateConnection} />
+          : <ModelPanel providerMode={providerMode} onProviderModeChange={changeProvider}
+              model={model} onModelChange={changeModel} models={availableModels} modelsStatus={modelsStatus}
+              onConnectionSaved={refreshModels} onActivateConnection={activateConnection} />}
         activeSessionId={activeSessionId}
         onNewChat={handleNewChat}
         onSwitchChat={switchChat}
         onDeleteChat={deleteChat}
-        detailTab={detailTab}
         onOpenDetail={openDetail}
       />
 
@@ -190,12 +228,16 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
             ) : (
               <p>این عملیات با مجوز یا سیاست فعلی قابل انجام نیست؛ ورود مجدد به‌تنهایی مجوز ایجاد نمی‌کند. جزئیات خطای سرور را به مدیر سامانه ارائه کنید.</p>
             )}
-            <small>HTTP {authError.status} · {authError.message}</small>
+            <details><summary>جزئیات فنی</summary><small>HTTP {authError.status} · {authError.message}</small></details>
           </div>
         )}
         <ChatPanel
           ownerPilot={!!pilotInfo?.owner_session}
-          starterQuestions={pilotInfo?.owner_session ? pilotInfo.examples : undefined}
+          starterQuestions={sampleGroups.flatMap(group => group.questions)}
+          submitSample={submitSample}
+          canStop={canStop}
+          connection={authError ? 'unavailable' : modelsStatus}
+          build={pilotInfo?.build_id}
           selected={selected}
           allFileCount={readyCount}
           busy={busy}
@@ -205,7 +247,6 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           onClear={clear}
           providerMode={providerMode}
           model={model}
-          onModelChange={changeModel}
           modelWarning={modelWarning}
           dateFilter={dateFilter}
           onOpenDetail={openDetail}
@@ -231,7 +272,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
               {t.label}
             </button>
           ))}
-          <button type="button" className="link-btn detail-close" onClick={() => setDetailOpen(false)}>بستن ✕</button>
+          <button type="button" className="link-btn detail-close" aria-label="بستن جزئیات" onClick={() => setDetailOpen(false)}><Icon name="close" size={18} /></button>
         </div>
         <div className="detail-body">
           {detailTab === 'catalog' && pilotInfo?.catalog_admin === true && <CatalogAdminPanel />}
@@ -241,22 +282,6 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
               dateFilter={dateFilter}
               onChange={changeDateFilter}
               fileCount={selected.filter((f) => f.kind === 'text').length}
-            />
-          )}
-          {detailTab === 'model' && pilotInfo?.owner_session && (
-            <OwnerModelPanel choices={pilotInfo.model_choices} provider={providerMode} model={model}
-              notice={pilotInfo.model_notice} onChange={activateConnection} />
-          )}
-          {detailTab === 'model' && !pilotInfo?.owner_session && (
-            <ModelPanel
-              providerMode={providerMode}
-              onProviderModeChange={changeProvider}
-              model={model}
-              onModelChange={changeModel}
-              models={availableModels}
-              modelsStatus={modelsStatus}
-              onConnectionSaved={refreshModels}
-              onActivateConnection={activateConnection}
             />
           )}
           {detailTab === 'env' && (
@@ -337,7 +362,6 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
               loadError={loadError}
             />
           )}
-          {detailTab === 'kb' && <KbPanel />}
           {detailTab === 'sources' && (
             selectedSource ? (
               <SourceDetail
