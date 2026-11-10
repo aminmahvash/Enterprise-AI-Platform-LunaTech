@@ -57,6 +57,51 @@ class GeneralChat(fixture.old.support.OfflineFixture,unittest.TestCase):
             self.assertEqual(events[-1]['status'],r['meta']['status'])
         return r,events
 
+    def test_open_incident_list_uses_owner_cap_and_reports_total(self):
+        import sqlite3
+        from sqlglot import parse_one
+        from app.core.config import OWNER_SQL_MAX_ROWS
+        from app.sql_agent.executor import ExecutionResult
+        from app.sql_agent.owner_tools import semantic_read
+
+        snapshot = self.policy.catalog_snapshot
+        settings = self.agent._settings.model_copy(update={'sql_agent_max_rows': OWNER_SQL_MAX_ROWS})
+        fields = snapshot.sources['incident']['columns']
+        plan = dict(entity='incident', status='open', name=None, role='none',
+                    priority='preserve', reference='none', date_period='none', sort='none',
+                    operation='list', limit=None)
+
+        for open_count, requested in ((12, None), (50, None), (57, None), (12, 3)):
+            with self.subTest(open_count=open_count, requested=requested), sqlite3.connect(':memory:') as db:
+                db.execute("ATTACH DATABASE ':memory:' AS dbo")
+                db.execute('CREATE TABLE dbo.Incident (' + ','.join(f'[{col}]' for col in fields) + ')')
+                db.executemany(
+                    'INSERT INTO dbo.Incident (IncidentId, TicketNumber, StateCode, CreatedOn) VALUES (?,?,?,?)',
+                    [(i, f'T-{i}', 0 if i <= open_count else 1, i) for i in range(1, open_count + 3)],
+                )
+
+                def execute(sql, params=None):
+                    self.assertEqual(tuple(params), (0,))
+                    tree = parse_one(sql, read='tsql')
+                    cursor = db.execute(tree.sql(dialect='sqlite'), params)
+                    columns = [col[0] for col in cursor.description]
+                    rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                    return ExecutionResult(True, columns, rows, False, '', 1)
+
+                self.executor.execute.side_effect = execute
+                listed, _ = semantic_read(dict(plan, limit=requested), {}, snapshot, settings, self.executor, 'offline-list')
+                counted, _ = semantic_read(dict(plan, operation='count'), {}, snapshot, settings, self.executor, 'offline-count')
+                rows = listed['table']['rows']
+                shown = min(open_count, requested or OWNER_SQL_MAX_ROWS)
+                self.assertEqual(counted['table']['rows'], [{'total_count': open_count}])
+                self.assertEqual([row['TicketNumber'] for row in rows],
+                                 [f'T-{i}' for i in range(open_count, open_count - shown, -1)])
+                self.assertTrue(all('_full_count' not in row for row in rows))
+                note = (f'{shown} مورد از {open_count}' if shown < open_count
+                        else f'همهٔ {open_count} مورد نمایش داده شد.')
+                self.assertEqual(listed['table']['footnote'], note)
+                self.assertIn(note, listed['answer'])
+
     def test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports(self):
         cases=('داینامیکس را توضیح بده','Microsoft Dynamics 365 چیست؟','Incident در Dynamics چه کاربردی دارد؟',
             'فرق سرنخ و فرصت فروش چیست؟','چطور معمولاً یک تیکت را در CRM پیگیری می‌کنند؟',

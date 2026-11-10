@@ -156,7 +156,10 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     if raw_bounds is not None:
         if request.entity not in ('incident','opportunity','lead') or spec.get('column_metadata',{}).get('CreatedOn',{}).get('data_type')!='datetime':raise CatalogConfigError('قرارداد تاریخ منبع معتبر نیست.')
         where.extend(('[CreatedOn] >= ?','[CreatedOn] < ?'));params.extend(raw_bounds)
-    count=request.operation in ('count','sum');limit=min(request.limit or 10, settings.sql_agent_max_rows)
+    count = request.operation in ('count', 'sum')
+    incident_list = request.entity == 'incident' and not count
+    default_limit = settings.sql_agent_max_rows if incident_list else 10
+    limit = min(request.limit or default_limit, settings.sql_agent_max_rows)
     columns=['total_count'] if count else list(dict.fromkeys(c for c in (spec['id_column'],
         spec.get('semantic',{}).get('name_column'),spec.get('semantic',{}).get('title_column'),
         'EstimatedValue','TotalAmount','StateCode','StatusCode','CreatedOn') if c in spec['columns']))
@@ -237,13 +240,19 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
                     meta={**meta, 'status':'done', 'entity':request.entity, 'answer_type':'list',
                           'response_source':'prepared_sql', 'request_id':rid, 'empty_result':True, 'total_count':0})
     if not count:
-        limit_desc = f' (نمایش {len(rows)} از {full_count})' if full_count is not None else (f' (نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else '')
+        if incident_list and full_count is not None:
+            footnote = (f'{len(rows)} مورد از {full_count}' if len(rows) < full_count
+                        else f'همهٔ {full_count} مورد نمایش داده شد.')
+            limit_desc = ' ' + footnote
+        else:
+            limit_desc = f' (نمایش {len(rows)} از {full_count})' if full_count is not None else (f' (نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else '')
+            footnote = limit_desc.strip() or f'(نمایش {len(rows)} رکورد)'
         ans_text = ('فهرست مشتریان حقوقی در دامنهٔ مجاز' if request.entity == 'account' else 'فهرست رکوردهای منطبق') + limit_desc + '؛ مرجع از دادهٔ مجاز احراز شد.'
     else:
         ans_text = 'تعداد رکوردهای منطبق: ' + str(rows[0]['total_count'])
     table_dict = dict(columns=columns,rows=rows,**prepared_display(columns,rows,spec,{c:c for c in columns}))
     if not count:
-        table_dict['footnote'] = f'(نمایش {len(rows)} از {full_count})' if full_count is not None else (f'(نمایش {len(rows)} مورد اول)' if meta.get('limit_reached') or len(rows) >= limit else f'(نمایش {len(rows)} رکورد)')
+        table_dict['footnote'] = footnote
     return dict(answer=ans_text,
         kind='prepared_sql',sources=[],provider='system',model='catalog',
         table=table_dict,
@@ -372,7 +381,8 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             order_col = 'EstimatedValue'
         elif 'CreatedOn' in spec['columns']:
             order_col = 'CreatedOn'
-    req=SemanticRequest(entity=entity,operation=p['operation'],predicates=tuple(predicates),limit=None if count else p['limit'] or 10,
+    requested_limit = p['limit'] if entity == 'incident' else p['limit'] or 10
+    req=SemanticRequest(entity=entity,operation=p['operation'],predicates=tuple(predicates),limit=None if count else requested_limit,
         order_column=order_col,sort_by=sort_val if not count and sort_val != 'none' else '')
     data=sales_read(req,snapshot,settings,executor,rid,cancel_event,raw_bounds=bounds,semantic_request=True)
     if data is None:return None,None

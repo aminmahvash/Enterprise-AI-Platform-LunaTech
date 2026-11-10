@@ -246,7 +246,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     # An explicitly owned verified client can outlive an HTTP app restart.
     # Its physical connection, authorization deadline and durable quota remain.
     if not owns_client and preflight_client is None:raise ValueError('VERIFIED_CLIENT_OWNER_REQUIRED')
-    from app.core.config import get_settings
+    from app.core.config import OWNER_SQL_MAX_ROWS, get_settings
     from app.core.auth import Principal
     from app.sql_agent.catalog import get_active_sources, PersonalSqlGrant, with_approved_contracts
     from app.sql.client import SqlAgentReadOnlyClient
@@ -302,7 +302,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         catalog_admin: bool = False
     principal=LocalOwner(*pair.split(':',1),'local_owner_session',grant,catalog_admin=catalog_admin_enabled(config))
     settings.sql_agent_cloud_schema_approved=True
-    settings.sql_agent_max_rows=min(settings.sql_agent_max_rows,50)
+    settings.sql_agent_max_rows=min(settings.sql_agent_max_rows, OWNER_SQL_MAX_ROWS)
     settings.sql_agent_log_path=str(config_path().parent/'metrics.jsonl')
     from app.services.model_registry import ModelRegistry
     from app.services.cloud_connection import CloudConnectionStore

@@ -15,6 +15,7 @@ import math
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # backend/
 PROJECT_ROOT = BASE_DIR.parent
+OWNER_SQL_MAX_ROWS = 50
 
 
 class Settings(BaseSettings):
