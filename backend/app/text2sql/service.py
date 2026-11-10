@@ -39,6 +39,7 @@ MESSAGES = {
     "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
+    "provider_temporary": "ارتباط با مدل موقتاً ناموفق بود. همین سؤال را دوباره بپرسید.",
     "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
@@ -104,8 +105,12 @@ def _planning_prompt(installation, question, current):
             "Interpret the Persian question using the installation source index. Select only the necessary "
             "source keys. Resolve ambiguity explicitly. A company referenced by this/its is current, a "
             "company specified in the question is named, a population is global. Keep current company "
-            "scope unless the user clearly requests a population. For company numbers/phones use "
-            "company_phones. Do not guess an unknown field, status, relation, currency or date basis."
+            "scope unless the user clearly requests a population. If there is no company reference, "
+            "select global; a count or list does not require a time period. A main phone is Account.Telephone1 "
+            "and uses query, not company_phones. Use company_phones only for the full phone and fax request. "
+            "For a question about tickets select incident, and for invoices select invoice. "
+            "Return reason null for questions answerable by the active index. Do not guess an unknown "
+            "field, status, relation, currency or date basis."
         ),
         "schema": {"sources": ["active key"], "scope": "global|named|current",
                    "company_name": "verbatim user phrase or null", "purpose": "query|company_phones",
@@ -130,6 +135,11 @@ def _generation_prompt(installation, question, plan, repair):
             "and leave sql empty. Raw dates may be returned as stored. Do not convert dates. "
             "For named/current scope choose an anchor with a reviewed company mapping and leave "
             "its company restriction to the server. Do not include the company name as a filter. "
+            "For open tickets filter Incident.StateCode using the approved open code in the catalog. "
+            "An open-ticket list must include TicketNumber. A main phone query projects Account.Telephone1. "
+            "For a customer ticket ranking group Incident by CustomerId and CustomerIdType, exclude null "
+            "CustomerId and unapproved customer types, and order by COUNT_BIG descending. Return CustomerId, "
+            "CustomerIdType and TicketCount. A list of invoices includes InvoiceNumber. "
             "For company_phones use Account as anchor and LEFT JOIN Contact, including all approved "
             "phone fields from both sources and Account.Fax. Give every output a distinct ASCII alias."
         ),
@@ -180,6 +190,14 @@ class Service:
             if stage == "plan":
                 raise StopTurn("provider") from None
             raise InvalidQuery("model_json") from None
+        except ModelServiceError as exc:
+            safe_code = exc.code if exc.code in {
+                "GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_INCOMPLETE",
+                "GEMINI_INVALID_JSON", "GEMINI_REQUEST_REJECTED", "GEMINI_EMPTY", "GEMINI_QUOTA",
+            } else "provider_error"
+            trace["provider_error"] = safe_code
+            temporary = safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"}
+            raise StopTurn("provider_temporary" if temporary else "provider") from None
         except Exception:
             raise StopTurn("provider") from None
         finally:

@@ -4,7 +4,7 @@ import json
 
 from app.providers.base import ModelServiceError
 from app.sql_agent.acceptance_budget import reserve, runtime_ledger_active
-from app.sql_agent.trace import additional_dispatch_meter
+from app.sql_agent.trace import additional_dispatch_meter, measured_request
 from app.text2sql.catalog import bind_owner_installation, load_installation
 from app.text2sql.ledger import BudgetError, open_wire_ledger
 from app.text2sql.reader import ReadError, Result
@@ -79,9 +79,9 @@ class OwnerModel:
             def generate(self, payload, stage, request_id):
                 meter = DispatchMeter(ledger, stage, request_id)
                 try:
-                    with additional_dispatch_meter(meter):
+                    with measured_request(request_id), additional_dispatch_meter(meter):
                         return delegate.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                 json_mode=True, max_tokens=1600, timeout_seconds=45)
+                                                 json_mode=True, max_tokens=4096, timeout_seconds=45)
                 except Exception:
                     if meter.error:
                         raise meter.error from None

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from app.sql_agent.catalog import ActiveSourcesSnapshot, require_pilot_data_access
+from app.sql_agent.catalog import ActiveSourcesSnapshot, CatalogConfigError, require_pilot_data_access
 
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,79}\Z")
 BLOCKED = {"annotation", "annotationbase", "documentbody", "description", "notetext"}
@@ -29,7 +29,8 @@ class Installation:
 
     def index(self):
         return {
-            "active": {key: spec["meaning"] for key, spec in self.sources.items()},
+            "active": {key: {"meaning": spec["meaning"], "codes": spec.get("codes", {})}
+                       for key, spec in self.sources.items()},
             "pending": [name for name in self.excluded.get("sources", {})
                         if name.rsplit(".", 1)[-1].lower() not in BLOCKED],
         }
@@ -144,6 +145,17 @@ def bind_owner_installation(installation, snapshot, grant):
             continue
         sources[name] = {**spec, "columns": columns,
                          "codes": {k: v for k, v in spec.get("codes", {}).items() if k in columns}}
+
+    incident = sources.get("incident", {})
+    if "StateCode" in incident.get("columns", ()):
+        from app.sql_agent.pilot_contracts import incident_open_code
+
+        try:
+            open_code = incident_open_code(snapshot)
+        except CatalogConfigError:
+            pass
+        else:
+            incident["codes"]["StateCode"] = {str(open_code): "باز"}
 
     edges = tuple(edge for edge in installation.relationships
                   if _edge_identity(edge) in approved_edges
