@@ -465,6 +465,25 @@ class WireTests(unittest.TestCase):
             engine._check_owner("هر مالک چند تیکت باز دارد؟")
         self.assertEqual(error.exception.code, "reference_scope_unavailable")
 
+    def test_jalali_bounds_and_unconfirmed_storage_are_independent(self):
+        from app.text2sql.engine import Engine, compile_engine, question_bounds
+        from app.text2sql.service import StopTurn
+
+        question = "در آبان ۱۴۰۵ چند تیکت ثبت شده؟"
+        bounds = question_bounds(question)
+        self.assertEqual(bounds, ("2026-10-22T20:30:00", "2026-11-21T20:30:00"))
+        draft, snapshot, owner = approved_catalog()
+        catalog = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        engine = Engine(catalog, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        with self.assertRaises(StopTurn):
+            engine._date_fields(question)
+        sql = "SELECT COUNT_BIG(i.IncidentId) AS N FROM dbo.Incident i WHERE i.CreatedOn >= @period_start AND i.CreatedOn < @period_end"
+        params = dict(zip(("period_start", "period_end"), bounds))
+        query = compile_engine(sql, params, catalog, ["incident"], None, "query")
+        engine._verify_intent(question, query, {"sources": ["incident"], "kind": "count", "bounds": bounds})
+        with self.assertRaises(InvalidQuery):
+            engine._verify_intent(question, query, {"sources": ["incident"], "kind": "count", "bounds": bounds[::-1]})
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

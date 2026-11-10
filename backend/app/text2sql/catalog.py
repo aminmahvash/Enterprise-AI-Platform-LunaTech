@@ -179,6 +179,8 @@ def bind_owner_installation(installation, snapshot, grant):
         if (spec["schema"], spec["table"]) != (approved.get("schema"), approved.get("physical_name")):
             continue
         columns = {k: v for k, v in spec["columns"].items() if k in approved["columns"]}
+        if "CreatedOn" in columns and approved.get("crm_semantics", {}).get("timezone") == "UTC":
+            columns["CreatedOn"] = {**columns["CreatedOn"], "timezone": "UTC"}
         if spec["key"] not in columns or name == "account" and "Name" not in columns:
             continue
         sources[name] = {**spec, "columns": columns,

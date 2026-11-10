@@ -95,6 +95,26 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
     return query
 
 
+def question_bounds(question):
+    from app.services.timefilter import _JALALI_MONTH_RE, _month_norm, jalali_month_range
+    from app.sql_agent.temporal_contract import calculate_temporal_bounds, utc_bounds
+
+    text = normalize_text(question)
+    if re.search(r"\b(?:این ماه|ماه جاری)\b", text):
+        return tuple(bound.isoformat(timespec="seconds") for bound in calculate_temporal_bounds("this_month"))
+    month = _JALALI_MONTH_RE.search(_month_norm(text))
+    if not month:
+        return ()
+    period = jalali_month_range(text)
+    if period is None:
+        explicit = re.search(r"\b1[34]\d{2}\b", text)
+        if explicit:
+            period = jalali_month_range(f"در {month.group(0)} {explicit.group(0)}")
+    if not period or not period.start or not period.end or period.start >= period.end:
+        return ()
+    return tuple(bound.isoformat(timespec="seconds") for bound in utc_bounds(period))
+
+
 class Engine(Service):
     """One model proposal per request, with the existing Reader and admission."""
 
@@ -108,11 +128,26 @@ class Engine(Service):
         if len(self._question_parts(question)) == 1:
             super()._check_question(question)
             self._check_owner(question)
+            self._date_fields(question)
 
     def _check_owner(self, question):
         text = normalize_text(question)
         if OWNER_GROUP.search(text) and "OwnerId" not in self.installation.sources.get("incident", {}).get("columns", {}):
             raise StopTurn("reference_scope_unavailable")
+
+    def _date_fields(self, question):
+        from app.services.timefilter import _JALALI_MONTH_RE, _month_norm
+
+        bounds = question_bounds(question)
+        if not bounds:
+            if RELATIVE.search(question) or _JALALI_MONTH_RE.search(_month_norm(question)):
+                raise StopTurn("date_basis")
+            return (), ()
+        sources = tuple(key for key, spec in self.installation.sources.items()
+                        if spec["columns"].get("CreatedOn", {}).get("timezone") == "UTC")
+        if not sources:
+            raise StopTurn("date_basis")
+        return bounds, sources
 
     @staticmethod
     def _question_parts(question):
@@ -162,6 +197,20 @@ class Engine(Service):
             payload["task"] += (" Return one object with only the queries array containing exactly two "
                                 "objects in part order. Each has tables, sql, params, answer_kind and label. "
                                 "Apply constraints and the company name only to the part requesting them.")
+        periods = []
+        for part in parts:
+            try:
+                bounds, sources = self._date_fields(part)
+            except StopTurn:
+                periods.append(None)
+                continue
+            periods.append({"sources": sources, "column": "CreatedOn", "period_start": bounds[0],
+                            "period_end": bounds[1]} if bounds else None)
+        if any(periods):
+            payload["periods"] = periods
+            payload["task"] += (" Use the supplied UTC period for its part only. For that part query an approved "
+                                "source directly and use CreatedOn >= @period_start AND CreatedOn < @period_end. "
+                                "Omit period_start and period_end from output params; the server binds them.")
         if repair is not None:
             payload["repair"] = repair
             payload["task"] += " Repair only these same tables and use no params.company; the identity is already bound."
@@ -203,8 +252,7 @@ class Engine(Service):
 
     def _parse_plan(self, question, current, context, proposal):
         text = normalize_text(question)
-        if RELATIVE.search(question):
-            raise StopTurn("date_basis")
+        bounds, date_sources = self._date_fields(question)
         self._check_owner(question)
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         if (not isinstance(names, list) or not all(isinstance(key, str) for key in names)
@@ -213,6 +261,8 @@ class Engine(Service):
             raise StopTurn("validation")
         if not names or sql is None:
             raise StopTurn("reference_scope_unavailable")
+        if bounds and (len(names) != 1 or names[0] not in date_sources):
+            raise StopTurn("date_basis")
         name = params.get("company")
         if "company" in params and (not isinstance(name, str) or not 2 <= len(name) <= 100
                                    or normalize_company(name) not in normalize_company(question)):
@@ -230,7 +280,7 @@ class Engine(Service):
                 raise StopTurn("phone_contract")
             purpose = "company_phones"
         return dict(sources=names, scope=scope, company_name=name, purpose=purpose,
-                    sql=sql, params={key: val for key, val in params.items() if key != "company"}, kind=kind)
+                    sql=sql, params={key: val for key, val in params.items() if key != "company"}, kind=kind, bounds=bounds)
 
     def _generate_and_read(self, model, principal, question, plan, company, trace):
         names = plan["sources"]
@@ -240,7 +290,12 @@ class Engine(Service):
         sql, params = plan["sql"], plan["params"]
         for attempt in range(2):
             try:
-                query = compile_engine(sql, params, self.installation, names, company, plan["purpose"],
+                values = params
+                if plan.get("bounds"):
+                    if not isinstance(params, dict) or {"period_start", "period_end"} & params.keys():
+                        raise InvalidQuery("date_parameter")
+                    values = {**params, **dict(zip(("period_start", "period_end"), plan["bounds"]))}
+                query = compile_engine(sql, values, self.installation, names, company, plan["purpose"],
                                        ordered_list=plan["kind"] == "list")
                 self._verify_intent(question, query, plan)
                 _record_sql(trace, "query" if not attempt else "repair_query", query)
@@ -292,10 +347,17 @@ class Engine(Service):
             raise StopTurn("definition")
 
     def _verify_intent(self, question, query, plan):
-        from app.sql_agent.semantic_request import Predicate, SemanticRequest, validate_semantics
+        from app.sql_agent.semantic_request import Predicate, SemanticRequest, validate_date_range, validate_semantics
         from app.sql_agent.validator import SqlValidationError
 
         tree = parse_one(query.sql, read="tsql")
+        if plan.get("bounds"):
+            if len(list(tree.find_all(exp.Table))) != 1 or tree.args.get("with_") or tree.args.get("joins"):
+                raise InvalidQuery("date_scope")
+            try:
+                validate_date_range(tree, "CreatedOn", *plan["bounds"], parameters=query.params)
+            except SqlValidationError:
+                raise InvalidQuery("date_parameter") from None
         if plan["kind"] == "count":
             measures = [part.unalias() for part in tree.expressions]
             if len(measures) != 1 or not isinstance(measures[0], exp.Count) or tree.args.get("group"):
