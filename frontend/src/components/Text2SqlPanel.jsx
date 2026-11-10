@@ -1,6 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { askText2Sql } from '../services/api'
 
+function SqlPayload({ result, busy, choose }) {
+  return <>
+            {result.choices?.length > 0 && choose && (
+              <div className="text2sql-choices" aria-label="شرکت‌های منطبق">
+                {result.choices.map(option => (
+                  <button className="btn btn-secondary" type="button" key={option.id} disabled={busy}
+                    onClick={() => choose(option)}>{option.label}</button>
+                ))}
+              </div>
+            )}
+            {(result.display_table || result.table) && (
+              <div className="text2sql-table">
+                <table>
+                  <thead><tr>{(result.display_table || result.table).columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
+                  <tbody>{(result.display_table || result.table).rows.map((row, i) => <tr key={i}>{row.map((cell, j) => (
+                    <td key={j}><bdi>{cell == null ? '—' : String(cell)}</bdi></td>
+                  ))}</tr>)}</tbody>
+                </table>
+              </div>
+            )}
+            {result.sql && (
+              <details>
+                <summary>نمایش SQL پارامتری</summary>
+                <pre dir="ltr">{result.sql}</pre>
+              </details>
+            )}
+  </>
+}
+
 export default function Text2SqlPanel({ active, sampleRef, examples, fixture, providerMode, model }) {
   const [question, setQuestion] = useState('')
   const [entries, setEntries] = useState([])
@@ -75,30 +104,16 @@ export default function Text2SqlPanel({ active, sampleRef, examples, fixture, pr
           <article className="text2sql-result" key={result.request_id || index}>
             {prompt && <h2>{prompt}</h2>}
             <p role={result.status === 'error' ? 'alert' : undefined}>{result.answer}</p>
-            {result.choices?.length > 0 && index === entries.length - 1 && (
-              <div className="text2sql-choices" aria-label="شرکت‌های منطبق">
-                {result.choices.map(option => (
-                  <button className="btn btn-secondary" type="button" key={option.id} disabled={busy}
-                    onClick={() => send({ choice: option.id, label: option.label })}>{option.label}</button>
-                ))}
-              </div>
-            )}
-            {(result.display_table || result.table) && (
-              <div className="text2sql-table">
-                <table>
-                  <thead><tr>{(result.display_table || result.table).columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
-                  <tbody>{(result.display_table || result.table).rows.map((row, i) => <tr key={i}>{row.map((cell, j) => (
-                    <td key={j}><bdi>{cell == null ? '—' : String(cell)}</bdi></td>
-                  ))}</tr>)}</tbody>
-                </table>
-              </div>
-            )}
-            {result.sql && (
-              <details>
-                <summary>نمایش SQL پارامتری</summary>
-                <pre dir="ltr">{result.sql}</pre>
-              </details>
-            )}
+            {result.queries?.map((part, partIndex) => (
+              <section key={partIndex}>
+                <h3>{part.label}</h3>
+                <p>{part.answer}</p>
+                <SqlPayload result={part} busy={busy}
+                  choose={index === entries.length - 1 ? option => send({ choice: option.id, label: option.label }) : null} />
+              </section>
+            ))}
+            <SqlPayload result={result} busy={busy}
+              choose={index === entries.length - 1 ? option => send({ choice: option.id, label: option.label }) : null} />
             {result.executed_model && <p>مدل اجراشده <bdi>{result.executed_model}</bdi></p>}
             {result.request_id && <small dir="ltr">{result.request_id} · {result.elapsed_ms ?? '—'} ms</small>}
           </article>

@@ -83,6 +83,7 @@ class FakeProviderFactory:
         self.sql = "SELECT COUNT_BIG(*) AS AccountCount FROM dbo.Account"
         self.repaired_sql = None
         self.failures = []
+        self.response = None
 
     def create_from_profile(self, profile):
         factory = self
@@ -96,7 +97,7 @@ class FakeProviderFactory:
                 factory.calls.append((profile["id"], doc, kwargs))
                 sql = factory.repaired_sql if "repair" in doc and factory.repaired_sql else factory.sql
                 result = dict(tables=["account"], sql=sql, params={}, answer_kind="value")
-                return ModelResponse(json.dumps(result), {"input_tokens": 12}, profile["provider"], profile["model"])
+                return ModelResponse(json.dumps(factory.response or result), {"input_tokens": 12}, profile["provider"], profile["model"])
 
         return Delegate()
 
@@ -430,6 +431,22 @@ class WireTests(unittest.TestCase):
                 compile_engine(sql, {"cap": cap, "state": 0}, *args)
         with self.assertRaises(InvalidQuery):
             compile_engine(sql + " -- comment", {"cap": 5, "state": 0}, *args, ordered_list=True)
+
+    def test_two_parts_share_one_model_call_and_fail_independently(self):
+        async def scenario():
+            self.fake.response = {"queries": [
+                dict(tables=["account"], sql=self.fake.sql, params={}, answer_kind="count", label="شرکت‌ها"),
+                dict(tables=[], sql=None, params={}, answer_kind="count", label="فرصت‌ها"),
+            ]}
+            app = self.app()
+            async with self.client(app) as client:
+                await self.enter_owner(app, client)
+                payload = {**ASK, "question": "چند شرکت داریم و چند فرصت باز داریم؟"}
+                reply = (await client.post("/api/text2sql", json=payload)).json()
+                self.assertEqual([part["code"] for part in reply["queries"]],
+                                 ["done", "reference_scope_unavailable"])
+                self.assertEqual((len(self.fake.calls), len(self.reader.sent)), (1, 1))
+        asyncio.run(scenario())
 
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()

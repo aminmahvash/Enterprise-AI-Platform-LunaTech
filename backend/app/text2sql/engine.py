@@ -6,6 +6,7 @@ from sqlglot import exp, parse_one
 
 from app.core.text_normalization import normalize_text
 from app.providers.json_output import first_object
+from app.text2sql.ledger import BudgetError
 from app.text2sql.reader import ReadError, normalize_company
 from app.text2sql.service import (GLOBAL, PHONE, PRIMARY_PHONE, REFERENCE, RELATIVE, Service,
                                   StopTurn, _record_sql)
@@ -100,8 +101,37 @@ class Engine(Service):
         self.entity_codes = {str(value): key for key, value in (entity_codes or {}).items()
                              if key in ("account", "contact")}
 
-    def _turn(self, principal, question, session_id, choice, trace, selection):
-        reply = super()._turn(principal, question, session_id, choice, trace, selection)
+    def _check_question(self, question):
+        if len(self._question_parts(question)) == 1:
+            super()._check_question(question)
+
+    @staticmethod
+    def _question_parts(question):
+        separators = list(re.finditer(r"[؟?؛;]\s*|\s+و\s+", question))
+        cues = re.compile(r"\b(?:چند|چندتاست|تعداد|جمع|فهرست|بیشترین|کمترین|نشان|نمایش|بده|کیست|کدام)\b")
+        for mark in separators:
+            parts = (question[:mark.start()].strip(), question[mark.end():].strip())
+            if all(cues.search(normalize_text(part)) for part in parts):
+                return parts
+        return (question,)
+
+    def _complete_turn(self, model, principal, question, plan, session, chosen, trace):
+        if "parts" in plan:
+            replies = []
+            original = session.current_id
+            for label, part, item in plan["parts"]:
+                session.current_id = original
+                try:
+                    if isinstance(item, StopTurn):
+                        raise item
+                    reply = self._complete_turn(model, principal, part, item, session, None, trace)
+                except (StopTurn, ReadError, BudgetError) as exc:
+                    code = str(exc) if isinstance(exc, BudgetError) else exc.code
+                    reply = self._reply(trace, code, trace["session_id"])
+                replies.append({"label": label, **reply})
+            return self._reply(trace, "done", trace["session_id"], queries=replies,
+                               answer="نتیجهٔ هر بخش جداگانه آمده است.")
+        reply = super()._complete_turn(model, principal, question, plan, session, chosen, trace)
         if self.labels is not None and reply.get("table"):
             from app.text2sql.display_labels import display_table
             from app.text2sql.reader import Result
@@ -117,6 +147,12 @@ class Engine(Service):
         payload = {"task": SYSTEM_TASK, **context, "question": question,
                    "has_current_company": bool(current),
                    "format": {"tables": [], "sql": None, "params": {}, "answer_kind": "list"}}
+        parts = self._question_parts(question)
+        if repair is None and len(parts) == 2:
+            payload["parts"] = list(parts)
+            payload["task"] += (" Return one object with only the queries array containing exactly two "
+                                "objects in part order. Each has tables, sql, params, answer_kind and label. "
+                                "Apply constraints and the company name only to the part requesting them.")
         if repair is not None:
             payload["repair"] = repair
             payload["task"] += " Repair only these same tables and use no params.company; the identity is already bound."
@@ -124,19 +160,44 @@ class Engine(Service):
             value = self._model(model, payload, "engine", trace)
         except InvalidQuery:
             raise StopTurn("validation") from None
-        if not isinstance(value, dict) or set(value) != FIELDS:
+        fields = FIELDS if repair is not None or len(parts) == 1 else {"queries"}
+        if not isinstance(value, dict) or set(value) != fields:
             raise StopTurn("validation")
         return value
 
     def _plan(self, model, question, current, trace):
+        context = self.installation.engine_context(question)
+        proposal = self._proposal(model, question, context, current, trace)
+        if "queries" not in proposal:
+            return self._parse_plan(question, current, context, proposal)
+        values = proposal["queries"]
+        if not isinstance(values, list) or len(values) != 2:
+            raise StopTurn("validation")
+        parts = []
+        for question_part, value in zip(self._question_parts(question), values):
+            try:
+                super()._check_question(question_part)
+                if (not isinstance(value, dict) or set(value) != FIELDS | {"label"}
+                        or not isinstance(value["label"], str) or not value["label"].strip()
+                        or len(value["label"]) > 100):
+                    raise StopTurn("validation")
+                item = self._parse_plan(question_part, current, context, value)
+            except StopTurn as exc:
+                item = exc
+            # Use the owner's own sub-question as the safe display label.
+            label = value.get("label", "") if isinstance(value, dict) else ""
+            from app.providers.json_output import safe_model_excerpt
+            parts.append((safe_model_excerpt(label) if isinstance(label, str) and 0 < len(label) <= 100
+                          else question_part, question_part, item))
+        return {"parts": parts}
+
+    def _parse_plan(self, question, current, context, proposal):
         text = normalize_text(question)
         if RELATIVE.search(question):
             raise StopTurn("date_basis")
         if re.search(r"\bمالک(?:\s*ها(?:ی)?)?\b", text) and not any(
                 "OwnerId" in spec["columns"] for spec in self.installation.sources.values()):
             raise StopTurn("reference_scope_unavailable")
-        context = self.installation.engine_context(question)
-        proposal = self._proposal(model, question, context, current, trace)
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         if (not isinstance(names, list) or not all(isinstance(key, str) for key in names)
                 or len(set(names)) != len(names) or not set(names) <= context["columns"].keys()

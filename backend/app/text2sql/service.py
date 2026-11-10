@@ -395,14 +395,21 @@ class Service:
             session.pending, session.question, session.plan = {}, "", {}
         else:
             session.pending, session.question, session.plan = {}, "", {}
-            if policy_reason(question):
-                raise StopTurn("policy")
-            if missing_reference(question, self.installation.sources, self.installation.relationships):
-                raise StopTurn("reference_scope_unavailable")
-            if (not self.installation.company_phones_enabled
-                    and re.search(r"\bشماره(?:\s*ها(?:ی)?)?\s+کامل\s+شرکت\b", normalize_text(question))):
-                raise StopTurn("phone_contract")
+            self._check_question(question)
             plan = self._plan(model, question, session.current_id, trace)
+        return self._complete_turn(model, principal, question, plan, session, chosen, trace)
+
+    def _check_question(self, question):
+        if policy_reason(question):
+            raise StopTurn("policy")
+        if missing_reference(question, self.installation.sources, self.installation.relationships):
+            raise StopTurn("reference_scope_unavailable")
+        if (not self.installation.company_phones_enabled
+                and re.search(r"\bشماره(?:\s*ها(?:ی)?)?\s+کامل\s+شرکت\b", normalize_text(question))):
+            raise StopTurn("phone_contract")
+
+    def _complete_turn(self, model, principal, question, plan, session, chosen, trace):
+        session_id = trace["session_id"]
         if plan["scope"] == "named" and not chosen:
             session.current_id = None
         company, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
