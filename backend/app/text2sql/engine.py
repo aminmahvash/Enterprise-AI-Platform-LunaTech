@@ -9,7 +9,7 @@ from app.providers.json_output import first_object
 from app.text2sql.reader import ReadError, normalize_company
 from app.text2sql.service import (GLOBAL, PHONE, PRIMARY_PHONE, REFERENCE, RELATIVE, Service,
                                   StopTurn, _record_sql)
-from app.text2sql.validation import InvalidQuery, compile_query
+from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
 
 FIELDS = {"tables", "sql", "params", "answer_kind"}
 KINDS = {"count", "list", "aggregate", "value"}
@@ -31,7 +31,7 @@ SYSTEM_TASK = (
     "it uniquely and adds the account predicate. Do not use any company bind in SQL, even in a repair. "
     "For a named-company ticket or invoice, select from the record table directly; do not join the account "
     "table merely to find its name or ID. Otherwise omit params.company. "
-    "Use TOP for lists, COUNT_BIG for counts, and GROUP BY for grouped statistics. "
+    "Use TOP with a numeric literal for lists, COUNT_BIG for counts, and GROUP BY for grouped statistics. "
     "For a primary phone use only the approved main phone column without TOP, JOIN or WHERE; "
     "the server adds the unique company ID. For an open ticket list include the ticket number. "
     "When ranking customers, group by the approved customer identifier and customer type, and output both "
@@ -43,9 +43,23 @@ SYSTEM_TASK = (
 )
 
 
-def compile_engine(sql, params, installation, names, company, purpose):
+TOP_BIND = re.compile(r"^\s*SELECT\s+(?:DISTINCT\s+)?TOP\s*(?:\(\s*@([A-Za-z][A-Za-z0-9_]*)\s*\)|\s+@([A-Za-z][A-Za-z0-9_]*))(?=\s)", re.I)
+
+
+def compile_engine(sql, params, installation, names, company, purpose, *, ordered_list=False):
     if not isinstance(sql, str) or not isinstance(params, dict):
         raise InvalidQuery("model_json")
+    params = dict(params)
+    top = TOP_BIND.match(sql)
+    if top:
+        name = top.group(1) or top.group(2)
+        count = params.get(name)
+        if type(count) is not int or not 1 <= count <= MAX_ROWS:
+            raise InvalidQuery("row_limit")
+        prefix = sql[:top.end()].split("@", 1)[0].rstrip(" (")
+        sql = f"{prefix} ({count})" + sql[top.end():]
+        if name not in BIND.findall(sql):
+            del params[name]
     markers = {}
 
     def marker(match):
@@ -57,8 +71,24 @@ def compile_engine(sql, params, installation, names, company, purpose):
     canonical = BIND.sub(marker, sql)
     if markers.keys() != params.keys():
         raise InvalidQuery("parameter")
-    return compile_query(canonical, {dest: params[src] for src, dest in markers.items()},
-                         installation, names, company_id=company, purpose=purpose)
+    values = {dest: params[src] for src, dest in markers.items()}
+    query = compile_query(canonical, values, installation, names, company_id=company, purpose=purpose)
+    if ordered_list and purpose == "query":
+        tree = parse_one(query.sql, read="tsql")
+        origin = tree.args.get("from_")
+        source = origin.this if origin else None
+        if (isinstance(source, exp.Table) and not any(tree.args.get(key) for key in
+                ("order", "distinct", "group", "having", "with_"))
+                and not any(part.find(exp.AggFunc) for part in tree.expressions)):
+            spec = next((installation.sources[name] for name in names
+                         if installation.sources[name]["table"].casefold() == source.name.casefold()), None)
+            if spec and "CreatedOn" in spec["columns"]:
+                alias = exp.to_identifier(source.alias_or_name, quoted=True).sql(dialect="tsql")
+                key = exp.to_identifier(spec["key"], quoted=True).sql(dialect="tsql")
+                order = f" ORDER BY {alias}.[CreatedOn] DESC, {alias}.{key} DESC"
+                query = compile_query(canonical + order, values, installation, names,
+                                      company_id=company, purpose=purpose)
+    return query
 
 
 class Engine(Service):
@@ -141,7 +171,8 @@ class Engine(Service):
         sql, params = plan["sql"], plan["params"]
         for attempt in range(2):
             try:
-                query = compile_engine(sql, params, self.installation, names, company, plan["purpose"])
+                query = compile_engine(sql, params, self.installation, names, company, plan["purpose"],
+                                       ordered_list=plan["kind"] == "list")
                 self._verify_intent(question, query, plan)
                 _record_sql(trace, "query" if not attempt else "repair_query", query)
                 result = self.reader.execute(query, trace["request_id"])

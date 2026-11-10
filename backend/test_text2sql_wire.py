@@ -415,6 +415,22 @@ class WireTests(unittest.TestCase):
         self.assertEqual(reader.execute.call_args.args[0].params, (ident,))
         self.assertNotIn(ident, reader.execute.call_args.args[0].sql)
 
+    def test_engine_bounded_top_and_default_order(self):
+        from app.text2sql.engine import compile_engine
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        sql = "SELECT TOP (@cap) i.TicketNumber FROM dbo.Incident i WHERE i.StateCode = @state"
+        args = (bound, ["incident"], None, "query")
+        query = compile_engine(sql, {"cap": 5, "state": 0}, *args, ordered_list=True)
+        self.assertEqual(query.params, (0,))
+        self.assertIn("TOP 5", query.sql)
+        self.assertIn("[i].[CreatedOn] DESC, [i].[IncidentId] DESC", query.sql)
+        for cap in (0, 201, True, "5"):
+            with self.assertRaises(InvalidQuery):
+                compile_engine(sql, {"cap": cap, "state": 0}, *args)
+        with self.assertRaises(InvalidQuery):
+            compile_engine(sql + " -- comment", {"cap": 5, "state": 0}, *args, ordered_list=True)
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
