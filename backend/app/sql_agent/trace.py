@@ -15,6 +15,7 @@ _measurement = ContextVar('crm_request_measurement', default=None)
 _owner_sink = None
 _http_trace=ContextVar('owner_http_trace',default=None)
 _owner_session_interactive = ContextVar('owner_session_interactive', default=False)
+_additional_dispatch_meter = ContextVar('additional_owner_dispatch_meter', default=None)
 _owner_active_rids = set()
 _owner_lock = Lock()
 
@@ -119,7 +120,19 @@ def stage_timer(request_id, stage):
         event(request_id,'stage_completed',stage=stage,elapsed_ms=round((time.perf_counter()-started)*1000,3))
 
 
+@contextmanager
+def additional_dispatch_meter(meter):
+    token = _additional_dispatch_meter.set(meter)
+    try:
+        yield
+    finally:
+        _additional_dispatch_meter.reset(token)
+
+
 def external_model_attempt(provider, model):
+    meter = _additional_dispatch_meter.get()
+    if meter is not None:
+        meter("provider")
     is_local = (provider == 'local' or 'qwen' in str(model).lower())
     if not is_local and not is_owner_interactive():
         from app.sql_agent.acceptance_budget import reserve
@@ -138,6 +151,9 @@ def external_model_attempt(provider, model):
 
 
 def before_native_send():
+    meter = _additional_dispatch_meter.get()
+    if meter is not None:
+        meter("sql")
     if _owner_sink is not None:_owner_sink.before_sql()
 
 

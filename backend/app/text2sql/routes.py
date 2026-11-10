@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from app.core.auth import get_authorized_principal
 
 ORIGIN = "http://127.0.0.1:18006"
+PATH = "/api/text2sql"
 
 
 class TurnInput(BaseModel):
@@ -18,6 +19,8 @@ class TurnInput(BaseModel):
     question: str | None = Field(default=None, min_length=1, max_length=600)
     session_id: UUID | None = None
     choice: UUID | None = None
+    provider_mode: str | None = Field(default=None, max_length=30)
+    model: str | None = Field(default=None, max_length=128)
 
     @model_validator(mode="after")
     def validate_turn(self):
@@ -28,10 +31,13 @@ class TurnInput(BaseModel):
         return self
 
 
-def install(app, settings, service):
-    @app.post("/api/text2sql")
+def install(app, settings, service, *, owner_session=False):
+    @app.post(PATH)
     def turn(body: TurnInput, request: Request, principal=Depends(get_authorized_principal)):
-        if (request.client is None or request.client.host != "127.0.0.1"
+        if owner_session and (getattr(request.state, "authenticated_principal", None) != principal
+                              or principal.auth_source != "local_owner_session"):
+            raise HTTPException(403, "نشست مالک برای این درخواست تأیید نشده است.")
+        if not owner_session and (request.client is None or request.client.host != "127.0.0.1"
                 or request.headers.get("host") != "127.0.0.1:18006"
                 or request.headers.get("origin") != ORIGIN
                 or any(name in request.headers for name in ("forwarded", "x-forwarded-for", "x-forwarded-host"))):
@@ -39,4 +45,5 @@ def install(app, settings, service):
         if not settings.text2sql_enabled or not body.enabled:
             raise HTTPException(404, "حالت SQL آزاد خاموش است.")
         return service.turn(principal, body.question, str(body.session_id) if body.session_id else None,
-                            str(body.choice) if body.choice else None)
+                            str(body.choice) if body.choice else None,
+                            selection=(body.provider_mode, body.model) if owner_session else None)

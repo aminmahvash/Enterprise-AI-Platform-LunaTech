@@ -9,6 +9,7 @@ from threading import Lock
 from time import monotonic, perf_counter
 from uuid import UUID, uuid4
 
+from app.providers.base import ModelServiceError
 from app.sql_agent.catalog import PersonalSqlGrant
 from app.sql_agent.readonly_policy import policy_reason
 from app.text2sql.ledger import BudgetError
@@ -35,6 +36,8 @@ MESSAGES = {
     "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
+    "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
+    "budget_conflict": "دفتر پذیرش دمو فعال است. حالت SQL آزاد برای حفظ بودجهٔ دمو اجرا نشد.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
     "session": "نشست حالت SQL آزاد منقضی شده است. گفتگوی تازه را آغاز کنید.",
@@ -136,12 +139,14 @@ def _generation_prompt(installation, question, plan, repair):
 
 
 class Service:
-    def __init__(self, installation, model, reader, ledger, audit_path, *, authorization_check=None):
+    def __init__(self, installation, model, reader, ledger, audit_path, *, authorization_check=None,
+                 select_model=None):
         if (installation.environment == "live") != reader.live:
             raise ValueError("Catalog and Reader environment differ")
         if reader.live and authorization_check is None:
             raise ValueError("The existing live authorization check is required")
         self.authorization_check = authorization_check
+        self.select_model = select_model
         self.installation, self.model, self.reader = installation, model, reader
         self.ledger, self.audit_path = ledger, audit_path
         self.sessions = {}
@@ -154,12 +159,15 @@ class Service:
             raise StopTurn("permission")
         self.ledger.usage()
 
-    def _model(self, payload, stage, trace):
+    def _model(self, model, payload, stage, trace):
         trace["model_calls"] += 1
         started = perf_counter()
         usage = None
         try:
-            response = self.model.generate(payload, stage, trace["request_id"])
+            response = model.generate(payload, stage, trace["request_id"])
+            if self.select_model is not None:
+                trace["executed_model"] = response.model
+                trace["executed_provider"] = response.provider
             usage = _usage(response)
             if len(response.content) > 12000:
                 raise ValueError()
@@ -175,8 +183,8 @@ class Service:
         finally:
             trace["steps"].append({"stage": stage, "ms": _ms(started), "tokens": usage})
 
-    def _plan(self, question, current, trace):
-        plan = self._model(_planning_prompt(self.installation, question, bool(current)), "plan", trace)
+    def _plan(self, model, question, current, trace):
+        plan = self._model(model, _planning_prompt(self.installation, question, bool(current)), "plan", trace)
         if not isinstance(plan, dict) or set(plan) != {"sources", "scope", "company_name", "purpose", "reason"}:
             raise StopTurn("provider")
         if plan["reason"] is not None:
@@ -249,12 +257,12 @@ class Service:
             return None, candidates
         return candidates[0][0], None
 
-    def _generate_and_read(self, principal, question, plan, company, trace):
+    def _generate_and_read(self, model, principal, question, plan, company, trace):
         repair = None
         for attempt in range(2):
             stage = "generate" if attempt == 0 else "repair"
             try:
-                payload = self._model(_generation_prompt(self.installation, question, plan, repair), stage, trace)
+                payload = self._model(model, _generation_prompt(self.installation, question, plan, repair), stage, trace)
                 if not isinstance(payload, dict) or set(payload) != {"sql", "parameters", "reason"}:
                     raise InvalidQuery("model_json")
                 reason = payload["reason"]
@@ -297,7 +305,7 @@ class Service:
                 trace["steps"][-1]["rejection"] = repair
         raise StopTurn("execution")
 
-    def turn(self, principal, question, session_id, choice):
+    def turn(self, principal, question, session_id, choice, *, selection=None):
         trace = {"request_id": str(uuid4()), "environment": self.installation.environment,
                  "model_calls": 0, "steps": [], "sql_attempts": []}
         started = perf_counter()
@@ -305,7 +313,7 @@ class Service:
             return self._reply(trace, "busy", session_id)
         try:
             try:
-                reply = self._turn(principal, question, session_id, choice, trace)
+                reply = self._turn(principal, question, session_id, choice, trace, selection)
             except (StopTurn, ReadError) as exc:
                 reply = self._reply(trace, exc.code, trace.get("session_id", session_id))
             except BudgetError as exc:
@@ -320,12 +328,16 @@ class Service:
         finally:
             self.lock.release()
 
-    def _turn(self, principal, question, session_id, choice, trace):
+    def _turn(self, principal, question, session_id, choice, trace, selection):
         # Only include a reviewed installation whose full active projection
         # is covered by this grant. Avoid exposing metadata of other scopes.
         self._permit(principal, tuple(self.installation.sources))
         if not self.installation.sources:
             raise StopTurn("unavailable")
+        try:
+            model = self.select_model(selection) if self.select_model is not None else self.model
+        except (ModelServiceError, PermissionError):
+            raise StopTurn("model_selection") from None
         now = monotonic()
         self.sessions = {key: value for key, value in self.sessions.items() if now - value.touched < 1800}
         owner = (principal.organization_id, principal.user_id, principal.auth_source)
@@ -354,7 +366,7 @@ class Service:
             session.pending, session.question, session.plan = {}, "", {}
             if policy_reason(question):
                 raise StopTurn("policy")
-            plan = self._plan(question, session.current_id, trace)
+            plan = self._plan(model, question, session.current_id, trace)
         if plan["scope"] == "named" and not chosen:
             session.current_id = None
         company, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
@@ -363,7 +375,7 @@ class Service:
             session.question, session.plan = question, plan
             return self._reply(trace, "company_choose", session_id, choices=[
                 {"id": token, "label": candidate[1]} for token, candidate in zip(session.pending, candidates)])
-        query, result = self._generate_and_read(principal, question, plan, company, trace)
+        query, result = self._generate_and_read(model, principal, question, plan, company, trace)
         session.current_id = company
         count = len(result.rows)
         if not count:
@@ -379,7 +391,7 @@ class Service:
         state = "done" if code == "done" else "clarification" if code in CLARIFICATIONS else "error"
         return {"request_id": trace["request_id"], "session_id": session_id, "status": state,
                 "code": code, "answer": MESSAGES.get(code, ""), "environment": self.installation.environment,
-                **fields}
+                **{key: trace[key] for key in ("executed_model", "executed_provider") if trace.get(key)}, **fields}
 
 
 def _record_sql(trace, stage, query):
