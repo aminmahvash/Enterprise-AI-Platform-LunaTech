@@ -16,6 +16,9 @@ def activate_runtime(port,root):
  if configured and pathlib.Path(configured).resolve()!=pathlib.Path(active['budget_path']).resolve():raise PermissionError('ACCEPTANCE_BUDGET_PATH_CHANGED')
  _active_path=active['budget_path']
 
+def runtime_ledger_active():
+ return _active_path is not None
+
 def lock_file(handle,acquire):
  if os.name=='nt':
   import msvcrt

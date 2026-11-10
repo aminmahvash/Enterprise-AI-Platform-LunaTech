@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 LIMITS = {"sql": 20_000, "provider": 10_000}
+WIRE_MISSION = "text2sql-wire-20261110"
 
 
 class BudgetError(RuntimeError):
@@ -56,3 +57,26 @@ class Ledger:
                 conn.execute("INSERT INTO attempt(kind,stage,request_id) VALUES (?,?,?)", (kind, stage, request_id))
         except sqlite3.Error:
             raise BudgetError("budget_unavailable") from None
+
+
+def open_wire_ledger(folder):
+    """Create the independent mission once. A missing issued ledger fails closed."""
+    from app.sql_agent.owner_enrollment import protect_folder, private_acl
+
+    if folder.exists():
+        private_acl(folder)
+    else:
+        protect_folder(folder)
+    ledger = Ledger(folder / "budget.sqlite3")
+    issued = folder / "issued"
+    try:
+        if not ledger.path.exists():
+            with issued.open("x", encoding="ascii") as stream:
+                stream.write(WIRE_MISSION)
+            ledger.provision()
+        if issued.read_text(encoding="ascii") != WIRE_MISSION:
+            raise BudgetError("budget_unavailable")
+    except OSError:
+        raise BudgetError("budget_unavailable") from None
+    ledger.usage()
+    return ledger

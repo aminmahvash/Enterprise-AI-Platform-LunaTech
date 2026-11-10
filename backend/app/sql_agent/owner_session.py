@@ -69,7 +69,7 @@ class OwnerSessions:
             self._sessions.clear()
 
 
-def create_session_app(settings, principal, container, profile, *, expires_at, port=18001, host='127.0.0.1', dist=None, clock=None, continuous=False):
+def create_session_app(settings, principal, container, profile, *, expires_at, port=18001, host='127.0.0.1', dist=None, clock=None, continuous=False, configure_text2sql=None):
     """Dedicated entrypoint, never installed in the normal production app."""
     if host != '127.0.0.1' or type(port) is not int or not 18001 <= port <= 18010:
         raise ValueError('LOOPBACK_BIND_REQUIRED')
@@ -100,6 +100,11 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         app.state.owner_control_key=secrets.token_urlsafe(32)
     get_routes = {'/api/local-pilot','/api/files','/api/chat/models','/api/llm/connection/profiles'}
     post_routes = {'/api/chat','/api/chat/stream','/api/local-owner/logout'}
+    text2sql_path = None
+    if configure_text2sql is not None and configure_text2sql(app):
+        from app.text2sql.routes import PATH
+        text2sql_path = PATH
+        post_routes.add(text2sql_path)
     get_routes.update({'/api/catalog/entities','/api/catalog/state','/api/catalog/coverage','/api/catalog/metadata/entities'})
     post_routes.update({'/api/catalog/check-data','/api/catalog/extract','/api/catalog/review','/api/catalog/publish',
         '/api/catalog/metadata/extract','/api/catalog/metadata/semantics'})
@@ -141,12 +146,13 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                     and path.startswith('/api/catalog/') and path!='/api/catalog/check-data'):
                 return denied(403,'Catalog is pinned to the approved owner scope; explicit scope review is required' if continuous else
                     'Catalog is pinned for this enrollment; review and re-enroll after expiry')
-            if request.method=='POST' and path in ('/api/chat','/api/chat/stream'):
+            if request.method=='POST' and path in ('/api/chat','/api/chat/stream',text2sql_path):
                 try: declared=int(request.headers.get('content-length','0'))
                 except ValueError:return denied(400,'Invalid request length')
                 if declared > 65536:return denied(413,'Request too large')
                 body = await request.body()
                 if len(body)>65536:return denied(413,'Request too large')
+            if request.method=='POST' and path in ('/api/chat','/api/chat/stream'):
                 try: payload=json.loads(body)
                 except (ValueError,TypeError):return denied(400,'Invalid request')
                 if not isinstance(payload,dict):return denied(400,'Invalid request')
@@ -247,6 +253,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
                 'model_choices':public_models(choices),
+                **({'capabilities': {'text2sql': True}} if text2sql_path is not None else {}),
                 'model_notice':getattr(container,'owner_model_notice',''),
                 'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',
                     'فهرست اشخاص فعال','آخرین یادداشتش چیست؟','تعداد کل فرصتهای فروش','جدول‌ها را توضیح بده']

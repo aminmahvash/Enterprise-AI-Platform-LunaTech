@@ -349,7 +349,22 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     # grant/client retain the original fixed deadline even after relaunch.
     session_expiry=expiry if continuous else datetime.now(timezone.utc)+timedelta(hours=4)
     container.owner_access_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None
-    app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,dist=ROOT/'frontend/dist-owner-pilot',continuous=continuous)
+    session_options = {}
+    if port == 18004 and getattr(settings, 'text2sql_enabled', False):
+        def configure_text2sql(app):
+            from app.text2sql.ledger import WIRE_MISSION
+            from app.text2sql.live import install_live
+
+            state_folder = config_path().parent
+            budget_folder = state_folder.with_name(f"{state_folder.name}-{WIRE_MISSION}")
+            return install_live(app, settings, port=port, principal=principal, snapshot=snapshot,
+                                sql=sql, provider_policy=provider_policy,
+                                authorization_check=container.owner_access_check,
+                                budget_folder=budget_folder)
+
+        session_options["configure_text2sql"] = configure_text2sql
+    app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,
+                           dist=ROOT/'frontend/dist-owner-pilot',continuous=continuous,**session_options)
     app.state.owner_build=build;app.state.owner_trace=diagnostics
     app.state.owner_provider=dict(provider=profile['provider'],model=profile['model'])
     app.state.owner_metrics=container.local_metrics

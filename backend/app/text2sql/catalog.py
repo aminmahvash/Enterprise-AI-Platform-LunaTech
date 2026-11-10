@@ -30,7 +30,8 @@ class Installation:
     def index(self):
         return {
             "active": {key: spec["meaning"] for key, spec in self.sources.items()},
-            "pending": list(self.excluded.get("sources", {})),
+            "pending": [name for name in self.excluded.get("sources", {})
+                        if name.rsplit(".", 1)[-1].lower() not in BLOCKED],
         }
 
     def snapshot(self, names):
