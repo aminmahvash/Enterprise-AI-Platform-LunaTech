@@ -448,6 +448,23 @@ class WireTests(unittest.TestCase):
                 self.assertEqual((len(self.fake.calls), len(self.reader.sent)), (1, 1))
         asyncio.run(scenario())
 
+    def test_owner_projection_requires_the_registered_columns(self):
+        from app.text2sql.engine import Engine
+        from app.text2sql.service import StopTurn
+
+        draft, snapshot, owner = approved_catalog()
+        allowed = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        self.assertIn("OwnerId", allowed.sources["incident"]["columns"])
+        self.assertIn("OwnerIdName", allowed.sources["incident"]["columns"])
+        sources = {key: dict(value) for key, value in snapshot.sources.items()}
+        sources["incident"]["columns"] = tuple(name for name in sources["incident"]["columns"]
+                                              if name not in {"OwnerId", "OwnerIdName"})
+        denied = bind_owner_installation(draft, replace(snapshot, sources=sources), owner.sql_grant)
+        engine = Engine(denied, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        with self.assertRaises(StopTurn) as error:
+            engine._check_owner("هر مالک چند تیکت باز دارد؟")
+        self.assertEqual(error.exception.code, "reference_scope_unavailable")
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

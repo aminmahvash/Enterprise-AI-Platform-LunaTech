@@ -116,6 +116,14 @@
           "type": "int",
           "meaning": "نوع مشتری؛ ۱ شرکت، ۲ شخص"
         },
+        "OwnerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مالک ثبت‌شدهٔ تیکت"
+        },
+        "OwnerIdName": {
+          "type": "nvarchar",
+          "meaning": "نام نمایشی مالک تیکت در نمای تأییدشده"
+        },
         "StateCode": {
           "type": "int",
           "meaning": "وضعیت تیکت"

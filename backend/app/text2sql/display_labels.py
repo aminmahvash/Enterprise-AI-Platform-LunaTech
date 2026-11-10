@@ -78,7 +78,7 @@ def display_table(query, result, catalog, principal, reader, trace, types):
                 params = {f"p{i}": value for i, value in enumerate(chunk, 1)}
                 marks = ", ".join(f":{name}" for name in params)
                 fields_sql = ", ".join(f"[{name}]" for name in fields)
-                statement = (f"SELECT TOP ({MAX_ROWS}) {fields_sql} FROM [{spec['schema']}].[{spec['table']}] "
+                statement = (f"SELECT DISTINCT TOP ({MAX_ROWS}) {fields_sql} FROM [{spec['schema']}].[{spec['table']}] "
                              f"WHERE [{spec['key']}] IN ({marks})")
                 lookup = compile_query(statement, params, catalog, (key,))
                 _record_sql(trace, "display_label", lookup)

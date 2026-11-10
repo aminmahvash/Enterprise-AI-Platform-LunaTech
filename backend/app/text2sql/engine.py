@@ -17,6 +17,7 @@ KINDS = {"count", "list", "aggregate", "value"}
 BIND = re.compile(r"(?<![@\w])@([A-Za-z][A-Za-z0-9_]*)\b")
 CUSTOMER_RANK = re.compile(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشترین\b.*\bتیکت\b")
 INVOICE_MAX = re.compile(r"\bبیشترین\b.*\bمبلغ\s+فاکتور\b")
+OWNER_GROUP = re.compile(r"\bهر\s+مالک\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
 NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور\s*های\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
 SYSTEM_TASK = (
@@ -38,6 +39,8 @@ SYSTEM_TASK = (
     "When ranking customers, group by the approved customer identifier and customer type, and output both "
     "with the count. For a ranking of all customers use an IN predicate with a named bind "
     "for each of the two approved customer types shown in metadata. Exclude null customer IDs. "
+    "For tickets grouped per owner, use aggregate and group by the approved owner identifier only. "
+    "Return that identifier with COUNT_BIG; the server resolves the display name. "
     "For the customer of a highest invoice return its customer identifier, customer type, amount and currency. "
     "Use only listed physical columns and join keys. Do not change status meaning. "
     "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
@@ -104,6 +107,12 @@ class Engine(Service):
     def _check_question(self, question):
         if len(self._question_parts(question)) == 1:
             super()._check_question(question)
+            self._check_owner(question)
+
+    def _check_owner(self, question):
+        text = normalize_text(question)
+        if OWNER_GROUP.search(text) and "OwnerId" not in self.installation.sources.get("incident", {}).get("columns", {}):
+            raise StopTurn("reference_scope_unavailable")
 
     @staticmethod
     def _question_parts(question):
@@ -177,6 +186,7 @@ class Engine(Service):
         for question_part, value in zip(self._question_parts(question), values):
             try:
                 super()._check_question(question_part)
+                self._check_owner(question_part)
                 if (not isinstance(value, dict) or set(value) != FIELDS | {"label"}
                         or not isinstance(value["label"], str) or not value["label"].strip()
                         or len(value["label"]) > 100):
@@ -195,9 +205,7 @@ class Engine(Service):
         text = normalize_text(question)
         if RELATIVE.search(question):
             raise StopTurn("date_basis")
-        if re.search(r"\bمالک(?:\s*ها(?:ی)?)?\b", text) and not any(
-                "OwnerId" in spec["columns"] for spec in self.installation.sources.values()):
-            raise StopTurn("reference_scope_unavailable")
+        self._check_owner(question)
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         if (not isinstance(names, list) or not all(isinstance(key, str) for key in names)
                 or len(set(names)) != len(names) or not set(names) <= context["columns"].keys()
@@ -294,13 +302,26 @@ class Engine(Service):
                 raise InvalidQuery("count_shape")
         text = normalize_text(question)
         ranking = CUSTOMER_RANK.search(text)
+        owner_group = OWNER_GROUP.search(text)
         opened = OPEN_TICKET.search(text)
-        if not ranking and not opened:
+        if not ranking and not opened and not owner_group:
             return
         names = plan["sources"]
         catalog = self.installation.sources.get("incident", {})
         if "incident" not in names or tree.args.get("joins") or tree.args.get("with_"):
             raise InvalidQuery("incident_scope")
+        if owner_group:
+            group = tree.args.get("group")
+            groups = group.expressions if group else ()
+            projections = [part.unalias() for part in tree.expressions]
+            if (len(groups) != 1 or not isinstance(groups[0], exp.Column)
+                    or groups[0].name.casefold() != "ownerid"
+                    or sum(isinstance(part, exp.Count) for part in projections) != 1
+                    or not any(isinstance(part, exp.Column) and part.name.casefold() == "ownerid"
+                               for part in projections)):
+                raise InvalidQuery("owner_group")
+            if not opened:
+                return
         if ranking:
             group = tree.args.get("group")
             columns = {col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)} if group else set()
@@ -314,7 +335,7 @@ class Engine(Service):
             open_codes = tuple(int(code) for code, label in codes.items() if label == "باز")
             if len(open_codes) != 1:
                 raise InvalidQuery("open_state")
-            count = bool(re.search(r"\b(?:چند|تعداد)\b", text))
+            count = not owner_group and bool(re.search(r"\b(?:چند|تعداد)\b", text))
             if count and plan["kind"] != "count":
                 raise InvalidQuery("count_shape")
             predicate = Predicate("StateCode", "in", open_codes)
