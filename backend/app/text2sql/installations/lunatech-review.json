@@ -1,0 +1,77 @@
+{
+  "installation": "lunatech-18006-review",
+  "database": "LunaGroup_MSCRM",
+  "environment": "live",
+  "sources": {},
+  "relationships": [],
+  "excluded": {
+    "sources": {
+      "dbo.Account": "مجوز و metadata همین مأموریت تأییدنشده",
+      "dbo.Contact": "مجوز و metadata همین مأموریت تأییدنشده",
+      "dbo.Incident": "مجوز و metadata همین مأموریت تأییدنشده",
+      "dbo.InvoiceBase": "مجوز و metadata همین مأموریت تأییدنشده",
+      "dbo.OpportunityBase": "مجوز و metadata همین مأموریت تأییدنشده",
+      "dbo.Annotation": "خارج از دامنه",
+      "dbo.AnnotationBase": "خارج از دامنه"
+    },
+    "columns": {
+      "dbo.Incident.Description": "متن آزاد شرح تیکت",
+      "dbo.Incident.Title": "عنوان آزادِ تأییدنشده",
+      "dbo.AnnotationBase.NoteText": "متن آزاد یادداشت",
+      "dbo.AnnotationBase.Subject": "عنوان آزاد یادداشت",
+      "dbo.AnnotationBase.DocumentBody": "بدنهٔ فایل"
+    }
+  },
+  "discovery_candidates": {
+    "dbo.Account": [
+      "AccountId",
+      "Name",
+      "StateCode",
+      "Telephone1",
+      "Telephone2",
+      "Telephone3",
+      "Fax"
+    ],
+    "dbo.Contact": [
+      "ContactId",
+      "FullName",
+      "ParentCustomerId",
+      "ParentCustomerIdType",
+      "Telephone1",
+      "Telephone2",
+      "Telephone3",
+      "MobilePhone"
+    ],
+    "dbo.Incident": [
+      "IncidentId",
+      "TicketNumber",
+      "CustomerId",
+      "CustomerIdType",
+      "StateCode",
+      "CreatedOn"
+    ],
+    "dbo.InvoiceBase": [
+      "InvoiceId",
+      "InvoiceNumber",
+      "CustomerId",
+      "CustomerIdType",
+      "TotalAmount",
+      "TransactionCurrencyId"
+    ],
+    "dbo.OpportunityBase": [
+      "OpportunityId",
+      "Name",
+      "StatusCode",
+      "EstimatedValue",
+      "TransactionCurrencyId"
+    ]
+  },
+  "unconfirmed": [
+    "Reader and owner grant on 18006",
+    "column availability",
+    "live business codes",
+    "polymorphic joins",
+    "invoice/opportunity currencies and reference calculations",
+    "Incident.CreatedOn timezone"
+  ]
+}

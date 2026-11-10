@@ -482,7 +482,7 @@ class SqlClient:
         return "INFORMATION_SCHEMA"
 
 
-def verify_execution_connection(conn, settings: Settings) -> None:
+def verify_execution_connection(conn, settings: Settings, *, approved_sources=None) -> None:
     """Verify the approved SQL principal and effective read-only permissions."""
     from app.sql_agent.catalog import load_catalog
     if type(settings.sql_agent_timeout) is not int or settings.sql_agent_timeout <= 0:
@@ -504,7 +504,9 @@ def verify_execution_connection(conn, settings: Settings) -> None:
         cursor.execute('SELECT COUNT(*) FROM sys.database_role_members WHERE member_principal_id=USER_ID()')
         if cursor.fetchone()[0] != 0:
             raise PermissionError('Unexpected SQL database role.')
-        for spec in load_catalog()['tables'].values():
+        catalog = load_catalog() if approved_sources is None else None
+        sources = catalog['tables'] if catalog is not None else approved_sources
+        for spec in sources.values():
             name = spec['schema'] + '.' + spec['physical_name']
             columns = {col.casefold() for col in spec['columns']}
             cursor.execute("SELECT permission_name, subentity_name FROM sys.fn_my_permissions(?, 'OBJECT')", (name,))
@@ -512,8 +514,13 @@ def verify_execution_connection(conn, settings: Settings) -> None:
             for permission, column in cursor.fetchall():
                 if permission == 'SELECT' and column and column.casefold() in columns:
                     seen.add(column.casefold())
+                elif permission == 'SELECT' and catalog is None:
+                    # Native SELECT can cover a whole object. The prototype
+                    # still projects only its separately approved columns.
+                    if not column:
+                        seen.update(columns)
                 elif (permission=='SELECT' and (
-                        (load_catalog().get('owner_decisions',{}).get('sales_read_v1')
+                        (catalog.get('owner_decisions',{}).get('sales_read_v1')
                          and spec['physical_name'] in ('QuoteBase','QuoteDetailBase','SalesOrderBase','SalesOrderDetailBase','InvoiceBase','InvoiceDetailBase','ProductBase','TransactionCurrencyBase','OpportunityProductBase'))
                         or (spec['physical_name']=='OpportunityBase' and column and column.casefold()=='statecode')
                         or spec['physical_name'] in ('Incident', 'ActivityPointerBase')
@@ -572,6 +579,9 @@ class SqlAgentReadOnlyClient(SqlClient):
         """Owner entrypoint wraps native cursors before permission SQL too."""
         return connection
 
+    def _verify_execution_connection(self, connection):
+        verify_execution_connection(connection, self._settings)
+
     def _connect(self):
         import pyodbc
         value = self._settings.sql_agent_readonly_dsn
@@ -588,7 +598,7 @@ class SqlAgentReadOnlyClient(SqlClient):
             stage = 'permission_verification'
             from app.sql_agent.sql_budget import sql_category
             with sql_category('preflight'):
-                verify_execution_connection(conn, self._settings)
+                self._verify_execution_connection(conn)
             return conn
         except Exception as exc:
             sql_failure(stage, exc)

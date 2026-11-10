@@ -1,0 +1,384 @@
+"""Two model steps, a single corrective attempt, and server-owned dialogue."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from threading import Lock
+from time import monotonic, perf_counter
+from uuid import UUID, uuid4
+
+from app.sql_agent.catalog import PersonalSqlGrant
+from app.sql_agent.readonly_policy import policy_reason
+from app.text2sql.ledger import BudgetError
+from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError, company_query, normalize_company
+from app.text2sql.validation import InvalidQuery, MAX_ROWS, compile_query
+
+MESSAGES = {
+    "ambiguity": "لطفاً مشخص کنید کدام شرکت، دوره یا معیار را در نظر دارید.",
+    "definition": "معنی فیلد، کد یا معیار محاسبه برای این نصب تأیید نشده است.",
+    "source": "منبع، ستون یا رابطهٔ لازم در کاتالوگ این نصب فعال نیست.",
+    "date_basis": "مبنای زمانی این فیلد تأیید نشده است. بازهٔ زمانی بر اساس مقدار ذخیره‌شده را مشخص کنید.",
+    "phone_contract": "فهرست کامل تلفن و فکس شرکت و تلفن‌های مخاطبان یا رابطهٔ لازم تأیید نشده است.",
+    "company_missing": "شرکتی مطابق نام واردشده در محدودهٔ مجاز پیدا نشد.",
+    "company_name": "لطفاً نام دقیق‌تری برای شرکت وارد کنید.",
+    "company_context": "ابتدا نام شرکت را مشخص کنید یا از گزینه‌های همین گفتگو انتخاب کنید.",
+    "company_many": "شرکت‌های بیشتری منطبق‌اند. لطفاً نام دقیق‌تری وارد کنید.",
+    "company_choose": "چند شرکت منطبق‌اند. یک گزینه را انتخاب کنید.",
+    "company_unavailable": "هویت شرکت این گفتگو دیگر در محدودهٔ Reader تأیید نمی‌شود.",
+    "permission": "مجوز خواندن دادهٔ درخواستی در این نصب تأیید نشده است.",
+    "connection": "اتصال Reader به پایگاه داده برقرار یا تأیید نشد.",
+    "timeout": "خواندن SQL در مهلت تعیین‌شده تمام نشد.",
+    "execution": "اجرای SQL پس از تلاش مجاز به نتیجه نرسید.",
+    "company_lookup_error": "جست‌وجوی نام یا بررسی دوبارهٔ هویت شرکت انجام نشد.",
+    "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
+    "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
+    "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
+    "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
+    "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
+    "session": "نشست حالت SQL آزاد منقضی شده است. گفتگوی تازه را آغاز کنید.",
+    "busy": "یک درخواست SQL آزاد در حال پردازش است.",
+    "policy": "این حالت فقط پرس‌وجوی دادهٔ مجاز را پشتیبانی می‌کند.",
+    "unavailable": "اتصال و محدودهٔ مجاز برای حالت SQL آزاد تنظیم نشده است.",
+}
+REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
+CLARIFICATIONS = REFUSALS | {"company_missing", "company_name", "company_context",
+                           "company_many", "company_choose", "company_unavailable"}
+REFERENCE = re.compile(r"(?:این|آن|همین|همان|اون)\s*(?:شرکت|مشتری)|"
+                       r"(?:شماره|مخاطب|فاکتور|تیکت)(?:‌?ها)?(?:یش|ش)(?:\W|$)")
+GLOBAL = re.compile(r"(?:همه[ٔ‌ی\s]+|تمام\s+|کل\s+)(?:شرکت|مشتری|تیکت|فرصت|فاکتور|مخاطب)|"
+                    r"(?:بدون\s+محدودیت\s+شرکت|در\s+کل)")
+PHONE = re.compile(r"(?:شماره(?:‌?ها)?(?:ی|ش)?|تلفن(?:‌?ها)?|فکس)(?:\s|\W)+"
+                   r"(?:این\s+|اون\s+|آن\s+)?شرکت|شماره(?:‌?ها)?ش\b")
+RELATIVE = re.compile(r"امروز|دیروز|پریروز|(?:این|گذشته|قبل|جاری)\s*(?:هفته|ماه|سال)|"
+                      r"(?:هفته|ماه|سال|روز)\s*(?:قبل|گذشته|جاری|اخیر|شمسی|جلالی)|تهران|شمسی|جلالی|"
+                      r"(?:1[34]|۱[۳۴]|١[٣٤])\d{2}[/.-]\d{1,2}[/.-]\d{1,2}")
+
+
+@dataclass
+class Session:
+    owner: tuple
+    touched: float
+    current_id: str | None = None
+    pending: dict = field(default_factory=dict)
+    question: str = ""
+    plan: dict = field(default_factory=dict)
+
+
+class StopTurn(Exception):
+    def __init__(self, code):
+        self.code = code
+
+
+def _usage(response):
+    raw = response.usage or {}
+    return {key: raw[key] for key in ("input_tokens", "output_tokens", "total_tokens")
+            if type(raw.get(key)) is int and raw[key] >= 0} or None
+
+
+def _approved(installation, principal, names):
+    if installation.environment == "fixture":
+        return principal.auth_source == "synthetic_identity"
+    grant = getattr(principal, "sql_grant", None)
+    if (not isinstance(grant, PersonalSqlGrant) or grant.database != installation.database
+            or grant.catalog_version != installation.name or grant.expires_at.tzinfo is None
+            or grant.expires_at <= datetime.now(timezone.utc)):
+        return False
+    approved = dict(grant.sources)
+    for key in names:
+        spec = installation.sources[key]
+        if not set(spec["columns"]) <= set(approved.get(f"{spec['schema']}.{spec['table']}", ())):
+            return False
+    return True
+
+
+def _planning_prompt(installation, question, current):
+    return {
+        "task": (
+            "Interpret the Persian question using the installation source index. Select only the necessary "
+            "source keys. Resolve ambiguity explicitly. A company referenced by this/its is current, a "
+            "company specified in the question is named, a population is global. Keep current company "
+            "scope unless the user clearly requests a population. For company numbers/phones use "
+            "company_phones. Do not guess an unknown field, status, relation, currency or date basis."
+        ),
+        "schema": {"sources": ["active key"], "scope": "global|named|current",
+                   "company_name": "verbatim user phrase or null", "purpose": "query|company_phones",
+                   "reason": "null|ambiguity|definition|source|date_basis|phone_contract"},
+        "index": installation.index(), "question": question, "has_current_company": current,
+    }
+
+
+def _generation_prompt(installation, question, plan, repair):
+    return {
+        "task": (
+            "Generate one fresh T-SQL SELECT or nonrecursive WITH SELECT for the question. Use "
+            "only physical sources, columns, and joins shown. Return JSON with exactly sql, "
+            "parameters, reason. Use unique named bind markers :p1, :p2, etc for all values, "
+            "including statuses, except an exact relationship discriminator may be a SQL integer. "
+            "No literals in SELECT, SELECT *, comments, semicolons, system functions, subqueries, "
+            "hints, OFFSET, or derived tables. Alias aggregate or computed projections. Only INNER "
+            "JOIN or LEFT JOIN along an approved edge, with its discriminator in ON. Never compare "
+            "or sum mixed currencies as one amount. If meaning or date basis is missing, set reason "
+            "and leave sql empty. Raw dates may be returned as stored. Do not convert dates. "
+            "For named/current scope choose an anchor with a reviewed company mapping and leave "
+            "its company restriction to the server. Do not include the company name as a filter. "
+            "For company_phones use Account as anchor and LEFT JOIN Contact, including all approved "
+            "phone fields from both sources and Account.Fax. Give every output a distinct ASCII alias."
+        ),
+        "schema": {"sql": "T-SQL or empty", "parameters": {"p1": "value"},
+                   "reason": "null|ambiguity|definition|source|date_basis|phone_contract"},
+        "catalog": installation.prompt_card(plan["sources"]), "question": question,
+        "scope": plan["scope"], "purpose": plan["purpose"], "previous_failure": repair,
+    }
+
+
+class Service:
+    def __init__(self, installation, model, reader, ledger, audit_path, *, authorization_check=None):
+        if (installation.environment == "live") != reader.live:
+            raise ValueError("Catalog and Reader environment differ")
+        if reader.live and authorization_check is None:
+            raise ValueError("The existing live authorization check is required")
+        self.authorization_check = authorization_check
+        self.installation, self.model, self.reader = installation, model, reader
+        self.ledger, self.audit_path = ledger, audit_path
+        self.sessions = {}
+        self.lock = Lock()
+
+    def _permit(self, principal, names):
+        if not _approved(self.installation, principal, names):
+            raise StopTurn("permission")
+        if self.authorization_check is not None and self.authorization_check(principal) is not True:
+            raise StopTurn("permission")
+        self.ledger.usage()
+
+    def _model(self, payload, stage, trace):
+        trace["model_calls"] += 1
+        started = perf_counter()
+        usage = None
+        try:
+            response = self.model.generate(payload, stage, trace["request_id"])
+            usage = _usage(response)
+            if len(response.content) > 12000:
+                raise ValueError()
+            return json.loads(response.content)
+        except BudgetError:
+            raise
+        except (ValueError, TypeError, AttributeError):
+            if stage == "plan":
+                raise StopTurn("provider") from None
+            raise InvalidQuery("model_json") from None
+        except Exception:
+            raise StopTurn("provider") from None
+        finally:
+            trace["steps"].append({"stage": stage, "ms": _ms(started), "tokens": usage})
+
+    def _plan(self, question, current, trace):
+        plan = self._model(_planning_prompt(self.installation, question, bool(current)), "plan", trace)
+        if not isinstance(plan, dict) or set(plan) != {"sources", "scope", "company_name", "purpose", "reason"}:
+            raise StopTurn("provider")
+        if plan["reason"] is not None:
+            raise StopTurn(plan["reason"] if isinstance(plan["reason"], str)
+                           and plan["reason"] in REFUSALS else "provider")
+        sources, scope, name, purpose = (plan[k] for k in ("sources", "scope", "company_name", "purpose"))
+        if (not isinstance(sources, list) or not 1 <= len(sources) <= 5
+                or not all(isinstance(key, str) and key in self.installation.sources for key in sources)
+                or len(set(sources)) != len(sources)):
+            raise StopTurn("source")
+        if scope not in ("global", "named", "current") or purpose not in ("query", "company_phones"):
+            raise StopTurn("provider")
+        if (REFERENCE.search(question) and scope != "current"
+                or current and scope == "global" and not GLOBAL.search(question)):
+            raise StopTurn("company_context")
+        if scope == "named":
+            if (not isinstance(name, str) or not 2 <= len(name) <= 100
+                    or normalize_company(name) not in normalize_company(question)):
+                raise StopTurn("company_name")
+        elif name is not None:
+            raise StopTurn("provider")
+        if purpose == "company_phones" or PHONE.search(question):
+            if scope == "global":
+                raise StopTurn("company_name")
+            if not self.installation.company_phones_enabled:
+                raise StopTurn("phone_contract")
+            sources = ["account", "contact"]
+            purpose = "company_phones"
+        if RELATIVE.search(question):
+            raise StopTurn("date_basis")
+        return dict(sources=sources, scope=scope, company_name=name, purpose=purpose)
+
+    def _account(self, session, principal, plan, request_id, trace, *, chosen=None):
+        scope = plan["scope"]
+        if scope == "global":
+            return None, None
+        if "account" not in self.installation.sources:
+            raise StopTurn("source")
+        self._permit(principal, (*plan["sources"], "account"))
+        existing = chosen or (session.current_id if scope == "current" else None)
+        if scope == "current" and not existing:
+            raise StopTurn("company_context")
+        started = perf_counter()
+        stage = "company_recheck" if existing else "company_lookup"
+        try:
+            query, limit = company_query(self.installation, company_id=existing, name=plan["company_name"])
+            _record_sql(trace, stage, query)
+            result = self.reader.execute(query, request_id, stage=stage, timeout=LOOKUP_TIMEOUT, limit=limit)
+        except ReadError as exc:
+            if exc.code == "execution":
+                raise ReadError("company_lookup_error") from None
+            raise
+        finally:
+            trace["steps"].append({"stage": stage, "ms": _ms(started)})
+        if not result.rows:
+            session.current_id = None
+            raise StopTurn("company_unavailable" if existing else "company_missing")
+        if existing and (len(result.rows) != 1 or str(result.rows[0][0]).casefold() != existing.casefold()):
+            session.current_id = None
+            raise StopTurn("company_unavailable")
+        if result.capped:
+            session.current_id = None
+            raise StopTurn("company_many")
+        try:
+            candidates = [(str(UUID(str(row[0]))), str(row[1])) for row in result.rows]
+        except (ValueError, TypeError, IndexError):
+            raise StopTurn("company_unavailable") from None
+        if len(candidates) > 1:
+            session.current_id = None
+            return None, candidates
+        return candidates[0][0], None
+
+    def _generate_and_read(self, principal, question, plan, company, trace):
+        repair = None
+        for attempt in range(2):
+            stage = "generate" if attempt == 0 else "repair"
+            try:
+                payload = self._model(_generation_prompt(self.installation, question, plan, repair), stage, trace)
+                if not isinstance(payload, dict) or set(payload) != {"sql", "parameters", "reason"}:
+                    raise InvalidQuery("model_json")
+                reason = payload["reason"]
+                if reason is not None:
+                    if not isinstance(reason, str) or reason not in REFUSALS:
+                        raise InvalidQuery("model_json")
+                    raise StopTurn(reason)
+                started = perf_counter()
+                try:
+                    query = compile_query(payload["sql"], payload["parameters"], self.installation,
+                                          plan["sources"], company_id=company, purpose=plan["purpose"])
+                finally:
+                    trace["steps"].append({"stage": "validate", "ms": _ms(started)})
+                self._permit(principal, plan["sources"])
+                _record_sql(trace, "query", query)
+                started = perf_counter()
+                try:
+                    result = self.reader.execute(query, trace["request_id"])
+                finally:
+                    trace["steps"].append({"stage": "query", "ms": _ms(started)})
+                self._permit(principal, plan["sources"])
+                return query, result
+            except InvalidQuery as exc:
+                repair = exc.code
+                trace["steps"][-1]["rejection"] = repair
+                if attempt:
+                    raise StopTurn("validation") from None
+            except ReadError as exc:
+                if exc.code != "execution" or attempt:
+                    raise
+                repair = "query_compilation"
+                trace["steps"][-1]["rejection"] = repair
+        raise StopTurn("execution")
+
+    def turn(self, principal, question, session_id, choice):
+        trace = {"request_id": str(uuid4()), "environment": self.installation.environment,
+                 "model_calls": 0, "steps": [], "sql_attempts": []}
+        started = perf_counter()
+        if not self.lock.acquire(blocking=False):
+            return self._reply(trace, "busy", session_id)
+        try:
+            try:
+                reply = self._turn(principal, question, session_id, choice, trace)
+            except (StopTurn, ReadError) as exc:
+                reply = self._reply(trace, exc.code, trace.get("session_id", session_id))
+            except BudgetError as exc:
+                reply = self._reply(trace, str(exc), trace.get("session_id", session_id))
+            trace.update(status=reply["status"], code=reply["code"], elapsed_ms=_ms(started), utc=datetime.now(timezone.utc).isoformat())
+            if reply.get("table") is not None:
+                trace["returned_rows"] = len(reply["table"]["rows"])
+            with self.audit_path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(trace, ensure_ascii=False) + "\n")
+            reply["elapsed_ms"] = trace["elapsed_ms"]
+            return reply
+        finally:
+            self.lock.release()
+
+    def _turn(self, principal, question, session_id, choice, trace):
+        # Only include a reviewed installation whose full active projection
+        # is covered by this grant. Avoid exposing metadata of other scopes.
+        self._permit(principal, tuple(self.installation.sources))
+        if not self.installation.sources:
+            raise StopTurn("unavailable")
+        now = monotonic()
+        self.sessions = {key: value for key, value in self.sessions.items() if now - value.touched < 1800}
+        owner = (principal.organization_id, principal.user_id, principal.auth_source)
+        if session_id:
+            session = self.sessions.get(session_id)
+            if not session or session.owner != owner:
+                raise StopTurn("session")
+        elif choice:
+            raise StopTurn("session")
+        else:
+            if len(self.sessions) >= 128:
+                oldest = min(self.sessions, key=lambda key: self.sessions[key].touched)
+                del self.sessions[oldest]
+            session_id = str(uuid4())
+            session = self.sessions[session_id] = Session(owner, now)
+        session.touched = now
+        trace["session_id"] = session_id
+        chosen = None
+        if choice:
+            chosen = session.pending.get(choice)
+            if not chosen:
+                raise StopTurn("company_context")
+            question, plan = session.question, session.plan
+            session.pending, session.question, session.plan = {}, "", {}
+        else:
+            session.pending, session.question, session.plan = {}, "", {}
+            if policy_reason(question):
+                raise StopTurn("policy")
+            plan = self._plan(question, session.current_id, trace)
+        if plan["scope"] == "named" and not chosen:
+            session.current_id = None
+        company, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
+        if candidates is not None:
+            session.pending = {str(uuid4()): account_id for account_id, _ in candidates}
+            session.question, session.plan = question, plan
+            return self._reply(trace, "company_choose", session_id, choices=[
+                {"id": token, "label": candidate[1]} for token, candidate in zip(session.pending, candidates)])
+        query, result = self._generate_and_read(principal, question, plan, company, trace)
+        session.current_id = company
+        count = len(result.rows)
+        if not count:
+            answer = "پرس‌وجوی اجراشده ردیفی برنگرداند."
+        elif result.capped or count == MAX_ROWS:
+            answer = "جدول به سقف ۲۰۰ ردیف نمایش رسیده است. ممکن است ردیف‌های دیگری وجود داشته باشد."
+        else:
+            answer = f"پرس‌وجو {count} ردیف برگرداند. مقادیر محاسبه‌شده در جدول آمده‌اند."
+        return self._reply(trace, "done", session_id, table={"columns": result.columns, "rows": result.rows},
+                           sql=query.sql, answer=answer)
+
+    def _reply(self, trace, code, session_id, **fields):
+        state = "done" if code == "done" else "clarification" if code in CLARIFICATIONS else "error"
+        return {"request_id": trace["request_id"], "session_id": session_id, "status": state,
+                "code": code, "answer": MESSAGES.get(code, ""), "environment": self.installation.environment,
+                **fields}
+
+
+def _record_sql(trace, stage, query):
+    trace["sql_attempts"].append({
+        "stage": stage, "sql": query.sql,
+        "parameters": [{"name": name, "type": type(value).__name__}
+                       for name, value in zip(query.names, query.params)],
+    })
+
+
+def _ms(start):
+    return round((perf_counter() - start) * 1000, 2)

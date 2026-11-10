@@ -188,7 +188,7 @@ def _resolve_join_edges(
     return edges
 
 
-def _validate_schema(tree: exp.Expression, snapshot: _catalog.ActiveSourcesSnapshot) -> None:
+def _validate_schema(tree: exp.Expression, snapshot: _catalog.ActiveSourcesSnapshot, *, allow_left=False) -> None:
     """Resolve columns per SQL scope; prove mandatory catalog relationship edges."""
     scopes = traverse_scope(tree)
     if not scopes or any(not isinstance(s.expression, exp.Select) for s in scopes):
@@ -317,8 +317,11 @@ def _validate_schema(tree: exp.Expression, snapshot: _catalog.ActiveSourcesSnaps
         where = select.args.get("where")
         facts = conjuncts(where.this if where else None)
         for join in select.args.get("joins") or []:
-            if join.side or join.kind not in ("", "INNER") or join.args.get("on") is None:
-                raise SqlValidationError("فقط INNER JOIN با ON قابل بررسی مجاز است.", rule_code='JOIN_FORM_UNSUPPORTED')
+            side_allowed = not join.side or (allow_left and join.side == "LEFT" and not join.kind)
+            if not side_allowed or join.kind not in ("", "INNER") or join.args.get("on") is None:
+                message = ("JOIN با ON قابل بررسی لازم است." if allow_left
+                           else "فقط INNER JOIN با ON قابل بررسی مجاز است.")
+                raise SqlValidationError(message, rule_code='JOIN_FORM_UNSUPPORTED')
             facts += conjuncts(join.args["on"])
 
         def edge(eq):
@@ -458,6 +461,7 @@ def _validate_and_bound(
     max_rows: int = DEFAULT_MAX_ROWS,
     max_length: int = DEFAULT_MAX_LENGTH,
     snapshot: _catalog.ActiveSourcesSnapshot | None = None,
+    *, allow_left=False,
 ) -> str:
     """Validate a generated SQL statement and return the (possibly amended) SQL.
 
@@ -532,7 +536,8 @@ def _validate_and_bound(
         raise SqlValidationError("SQL شامل زیرعبارت غیرمجاز (DML/DDL) است.")
 
     try:
-        _validate_schema(tree, snapshot if snapshot is not None else _catalog.get_active_sources())
+        active = snapshot if snapshot is not None else _catalog.get_active_sources()
+        _validate_schema(tree, active, allow_left=allow_left)
     except (_catalog.CatalogConfigError, SqlValidationError):
         raise
     except Exception:
@@ -565,7 +570,7 @@ def validate_and_bound(
     sql: str,
     max_rows: int = DEFAULT_MAX_ROWS,
     max_length: int = DEFAULT_MAX_LENGTH,
-    *, snapshot: _catalog.ActiveSourcesSnapshot | None = None,
+    *, snapshot: _catalog.ActiveSourcesSnapshot | None = None, allow_left=False,
 ) -> str:
     """Validate SQL and log the pass/rejection outcome without user data.
 
@@ -575,7 +580,8 @@ def validate_and_bound(
     """
     logger.info("[SQL_AGENT_VALIDATOR] started sql_len=%d", len(sql or ""))
     try:
-        bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length, snapshot=snapshot)
+        bounded = _validate_and_bound(sql, max_rows=max_rows, max_length=max_length,
+                                      snapshot=snapshot, allow_left=allow_left)
     except SqlValidationError as exc:
         # Stable class name only: messages embed table/column identifiers,
         # which must not reach ordinary logs (see function docstring).
