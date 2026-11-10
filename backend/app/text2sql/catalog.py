@@ -60,7 +60,11 @@ class Installation:
     def engine_context(self, question, names=None):
         from app.core.text_normalization import normalize_text, quote_aware_detection
 
-        words = set(re.findall(r"[^\W\d_]+", normalize_text(quote_aware_detection(question))))
+        def tokens(text):
+            words = re.findall(r"[^\W\d_]+", normalize_text(text))
+            return {re.sub(r"(?<=\w{3})(?:های|ها)$", "", word) for word in words}
+
+        words = tokens(quote_aware_detection(question))
         index = {}
         scores = {}
         for key, spec in self.sources.items():
@@ -68,8 +72,7 @@ class Installation:
             index[key] = f"{physical}: {spec['meaning']}"
             labels = [key, spec["table"], spec["meaning"], *spec.get("synonyms", ())]
             labels.extend(column["meaning"] for column in spec["columns"].values())
-            tokens = set(re.findall(r"[^\W\d_]+", normalize_text(" ".join(labels))))
-            scores[key] = len(words & tokens)
+            scores[key] = len(words & tokens(" ".join(labels)))
         if names is None:
             names = sorted(scores, key=lambda key: -scores[key])[:4]
         columns = {}

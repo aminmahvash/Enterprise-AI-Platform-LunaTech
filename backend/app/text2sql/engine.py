@@ -21,10 +21,20 @@ SYSTEM_TASK = (
     "tables contains only logical keys listed under columns. sql is one fresh T-SQL SELECT, "
     "or null if the requested meaning is unsupported. params is a JSON object. "
     "Use @name in SQL for each value, with key name (without @) in params. "
+    "A predicate must look like WHERE [ApprovedColumn] = @state, with the reviewed code in params.state. "
+    "Never put a status number or string directly in SQL, even when it is known. Only TOP and approved "
+    "JOIN discriminators may use literal numbers. Give every computed column an ASCII alias. "
     "For named-company questions put the verbatim company name in params.company, "
     "and never reference @company or filter by the company name in SQL. The server resolves "
-    "it uniquely and adds the account predicate. Otherwise omit params.company. "
+    "it uniquely and adds the account predicate. Do not use any company bind in SQL, even in a repair. "
+    "For a named-company ticket or invoice, select from the record table directly; do not join the account "
+    "table merely to find its name or ID. Otherwise omit params.company. "
     "Use TOP for lists, COUNT_BIG for counts, and GROUP BY for grouped statistics. "
+    "For a primary phone use only the approved main phone column without TOP, JOIN or WHERE; "
+    "the server adds the unique company ID. For an open ticket list include the ticket number. "
+    "When ranking customers, group by the approved customer identifier and customer type, and output both "
+    "with the count. Do not restrict to one customer type unless explicitly requested. "
+    "For the customer of a highest invoice return its customer identifier, customer type, amount and currency. "
     "Use only listed physical columns and join keys. Do not change status meaning. "
     "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
 )
@@ -58,7 +68,10 @@ class Engine(Service):
         if repair is not None:
             payload["repair"] = repair
             payload["task"] += " Repair only these same tables and use no params.company; the identity is already bound."
-        value = self._model(model, payload, "engine", trace)
+        try:
+            value = self._model(model, payload, "engine", trace)
+        except InvalidQuery:
+            raise StopTurn("validation") from None
         if not isinstance(value, dict) or set(value) != FIELDS:
             raise StopTurn("validation")
         return value
@@ -119,9 +132,12 @@ class Engine(Service):
                 repair = {"error": str(exc), "sql": clean_text(sql[:4000]) if isinstance(sql, str) else ""}
                 updated = self._proposal(model, question, self.installation.engine_context(question, names),
                                          company, trace, repair=repair)
-                if (not isinstance(updated["tables"], list) or updated["tables"] != names
+                if (not isinstance(updated["tables"], list) or not updated["tables"] or not all(isinstance(name, str) for name in updated["tables"])
+                        or len(set(updated["tables"])) != len(updated["tables"])
+                        or not set(updated["tables"]) <= set(names)
                         or updated["answer_kind"] != plan["kind"] or updated["sql"] is None):
                     raise StopTurn("validation")
+                names = updated["tables"]
                 sql, params = updated["sql"], updated["params"]
                 continue
             break
@@ -146,6 +162,11 @@ class Engine(Service):
             if len(measures) != 1 or not isinstance(measures[0], exp.Count) or tree.args.get("group"):
                 raise InvalidQuery("count_shape")
         text = normalize_text(question)
+        if re.search(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشترین\b.*\bتیکت\b", text):
+            group = tree.args.get("group")
+            columns = {col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)} if group else set()
+            if columns != {"customerid", "customeridtype"} or tree.args.get("joins"):
+                raise InvalidQuery("customer_type_scope")
         if not OPEN_TICKET.search(text):
             return
         names = plan["sources"]

@@ -367,7 +367,7 @@ class WireTests(unittest.TestCase):
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
-        context = bound.engine_context("فهرست فاکتورهای شرکت")
+        context = bound.engine_context("فاکتورهای نمونه")
         self.assertEqual(set(context["index"]), set(bound.sources))
         self.assertEqual(len(context["columns"]), 4)
         self.assertIn("InvoiceNumber", context["columns"]["invoice"])
