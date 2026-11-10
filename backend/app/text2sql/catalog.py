@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from app.sql_agent.catalog import ActiveSourcesSnapshot
+from app.sql_agent.catalog import ActiveSourcesSnapshot, require_pilot_data_access
 
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,79}\Z")
 BLOCKED = {"annotation", "annotationbase", "documentbody", "description", "notetext"}
@@ -85,7 +85,13 @@ def load_installation(path: Path, *, environment: str) -> Installation:
         if not spec["meaning"] or not columns or spec["key"] not in columns:
             raise ValueError("Missing source meaning or key")
         for name, column in columns.items():
-            ident(name)
+            masked_description = (environment == "live" and key == "account" and spec["schema"] == "dbo"
+                                  and spec["table"] == "Account" and name == "Description"
+                                  and column.get("display_only") == "mask_secrets")
+            if not masked_description:
+                ident(name)
+                if "display_only" in column:
+                    raise ValueError("Unsupported masked projection")
             if not column["meaning"] or not column["type"]:
                 raise ValueError("Missing approved column meaning or type")
             if column.get("timezone") not in (None, "unconfirmed", "UTC", "Asia/Tehran", "date_only"):
@@ -113,3 +119,44 @@ def load_installation(path: Path, *, environment: str) -> Installation:
         raise ValueError("Company lookup requires approved account identity columns")
     return Installation(data["installation"], data["database"], environment, sources,
                         tuple(data["relationships"]), data["excluded"])
+
+
+def _edge_identity(edge):
+    poly = edge.get("polymorphic") or {}
+    return (edge.get("name"), edge["from"], edge["from_column"], edge["to"], edge["to_column"],
+            poly.get("from_type_column"), str(poly.get("to_type_value")))
+
+
+def bind_owner_installation(installation, snapshot, grant):
+    """Narrow the reviewed projection to the existing immutable owner grant."""
+    if installation.environment != "live":
+        raise ValueError("Owner runtime requires a live catalog")
+    require_pilot_data_access(replace(snapshot, access_grant=grant))
+    approved_edges = {_edge_identity(edge) for edge in snapshot.relationships}
+    sources = {}
+    for name, spec in installation.sources.items():
+        approved = snapshot.sources.get(name, {})
+        if (spec["schema"], spec["table"]) != (approved.get("schema"), approved.get("physical_name")):
+            continue
+        columns = {k: v for k, v in spec["columns"].items() if k in approved["columns"]}
+        if spec["key"] not in columns or name == "account" and "Name" not in columns:
+            continue
+        sources[name] = {**spec, "columns": columns,
+                         "codes": {k: v for k, v in spec.get("codes", {}).items() if k in columns}}
+
+    edges = tuple(edge for edge in installation.relationships
+                  if _edge_identity(edge) in approved_edges
+                  and edge["from_column"] in sources.get(edge["from"], {}).get("columns", {})
+                  and edge["to_column"] in sources.get(edge["to"], {}).get("columns", {})
+                  and (not edge.get("polymorphic") or edge["polymorphic"]["from_type_column"]
+                       in sources[edge["from"]]["columns"]))
+    for name, spec in sources.items():
+        scope = spec.get("company")
+        if not scope or name == "account":
+            continue
+        if not any(edge["from"] == name and edge["to"] == "account"
+                   and edge["from_column"] == scope["id"]
+                   and edge.get("polymorphic", {}).get("from_type_column") == scope.get("type")
+                   and edge.get("polymorphic", {}).get("to_type_value") == scope.get("value") for edge in edges):
+            spec.pop("company")
+    return replace(installation, name=snapshot.catalog_version, sources=sources, relationships=edges)

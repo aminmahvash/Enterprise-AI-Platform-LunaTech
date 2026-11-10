@@ -57,6 +57,7 @@ class Query:
     sql: str
     params: tuple
     names: tuple
+    masked_positions: tuple = ()
 
 
 def _present(value):
@@ -172,6 +173,30 @@ def _check_phones(tree, installation):
         raise InvalidQuery("phone_contract")
 
 
+def _masked_positions(tree, installation, sources):
+    protected = [col for col in tree.find_all(exp.Column) if col.name.lower() == "description"]
+    if not protected:
+        return ()
+    account = installation.sources.get("account", {})
+    description = account.get("columns", {}).get("Description", {})
+    table = tree.args["from_"].this
+    if ("account" not in sources or description.get("display_only") != "mask_secrets"
+            or not isinstance(table, exp.Table) or table.name.lower() != "account"
+            or any(tree.args.get(k) for k in ("with_", "joins", "distinct", "group", "having"))):
+        raise InvalidQuery("masked_projection")
+    positions = []
+    for column in protected:
+        expression = column.parent if isinstance(column.parent, exp.Alias) else column
+        position = next((i for i, item in enumerate(tree.expressions) if item is expression), None)
+        if position is None or column.table and column.table.lower() != table.alias_or_name.lower():
+            raise InvalidQuery("masked_projection")
+        order = tree.args.get("order")
+        if order and any(c.name.lower() == expression.alias_or_name.lower() for c in order.find_all(exp.Column)):
+            raise InvalidQuery("masked_projection")
+        positions.append(position)
+    return tuple(positions)
+
+
 def compile_query(sql, values, installation, sources, *, company_id=None, purpose="query"):
     if (not isinstance(sql, str) or not sql.strip() or len(sql) > MAX_LENGTH
             or ";" in sql or BANNED.search(sql)):
@@ -186,6 +211,7 @@ def compile_query(sql, values, installation, sources, *, company_id=None, purpos
     tree = parsed[0]
     edges = installation.edges(sources)
     _validate_nodes(tree, edges)
+    masked_positions = _masked_positions(tree, installation, sources)
     markers = {node.name for node in tree.find_all(exp.Placeholder)}
     if not isinstance(values, dict) or markers != values.keys():
         raise InvalidQuery("parameter")
@@ -208,4 +234,4 @@ def compile_query(sql, values, installation, sources, *, company_id=None, purpos
     names = tuple(MARKER.findall(bounded))
     if set(names) != values.keys():
         raise InvalidQuery("parameter")
-    return Query(MARKER.sub("?", bounded), tuple(values[name] for name in names), names)
+    return Query(MARKER.sub("?", bounded), tuple(values[name] for name in names), names, masked_positions)
