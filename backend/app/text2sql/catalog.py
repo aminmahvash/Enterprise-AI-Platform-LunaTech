@@ -57,6 +57,41 @@ class Installation:
             ),
         }
 
+    def engine_context(self, question, names=None):
+        from app.core.text_normalization import normalize_text, quote_aware_detection
+
+        words = set(re.findall(r"[^\W\d_]+", normalize_text(quote_aware_detection(question))))
+        index = {}
+        scores = {}
+        for key, spec in self.sources.items():
+            physical = f"{spec['schema']}.{spec['table']}"
+            index[key] = f"{physical}: {spec['meaning']}"
+            labels = [key, spec["table"], spec["meaning"], *spec.get("synonyms", ())]
+            labels.extend(column["meaning"] for column in spec["columns"].values())
+            tokens = set(re.findall(r"[^\W\d_]+", normalize_text(" ".join(labels))))
+            scores[key] = len(words & tokens)
+        if names is None:
+            names = sorted(scores, key=lambda key: -scores[key])[:4]
+        columns = {}
+        for key in names:
+            spec = self.sources[key]
+            fields = []
+            for name, column in spec["columns"].items():
+                codes = spec.get("codes", {}).get(name, {})
+                values = ", ".join(f"{value}={label}" for value, label in codes.items())
+                suffix = f"; {values}" if values else ""
+                fields.append(f"{name} [{column['type']}: {column['meaning']}{suffix}]")
+            columns[key] = f"{spec['schema']}.{spec['table']}({', '.join(fields)})"
+        return {
+            "index": index,
+            "columns": columns,
+            "joins": [
+                {field: edge[field] for field in
+                 ("from", "from_column", "to", "to_column", "polymorphic") if field in edge}
+                for edge in self.edges(names)
+            ],
+        }
+
     @property
     def company_phones_enabled(self):
         account = self.sources.get("account", {}).get("columns", {})

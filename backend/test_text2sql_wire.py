@@ -311,6 +311,19 @@ class WireTests(unittest.TestCase):
         self.assertEqual(query.names, ("company_id",))
         self.assertIn("WHERE a.AccountId = ?", query.sql)
 
+    def test_engine_context_is_bounded_by_the_executable_catalog(self):
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        context = bound.engine_context("فهرست فاکتورهای شرکت")
+        self.assertEqual(set(context["index"]), set(bound.sources))
+        self.assertEqual(len(context["columns"]), 4)
+        self.assertIn("InvoiceNumber", context["columns"]["invoice"])
+        self.assertNotIn("Description", str(context))
+        self.assertNotIn("Annotation", str(context))
+        for key, columns in context["columns"].items():
+            for name in bound.sources[key]["columns"]:
+                self.assertIn(name + " [", columns)
+
     def test_installation_intersection_keeps_only_existing_grant_and_edges(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
