@@ -1,0 +1,274 @@
+"""Offline contract for the existing owner session and both Text-to-SQL gates."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+import httpx
+
+from app.core.auth import Principal
+from app.core.config import Settings
+from app.providers.base import ModelResponse
+from app.sql_agent.catalog import ActiveSourcesSnapshot, PersonalSqlGrant
+from app.sql_agent.owner_provider import OwnerProviderFactory
+from app.sql_agent.owner_session import create_session_app
+from app.sql_agent.trace import before_native_send, external_model_attempt
+from app.text2sql.catalog import bind_owner_installation, load_installation
+from app.text2sql.ledger import BudgetError, Ledger, open_wire_ledger
+from app.text2sql.live import CATALOG, install_live
+from app.text2sql.validation import InvalidQuery, compile_query
+
+ORIGIN = "http://127.0.0.1:18004"
+GROQ = dict(id="primary", model="openai/gpt-oss-120b", provider="custom", base_url="https://api.groq.com/openai/v1")
+GEMINI = dict(id="gemini", model="gemini-3.5-flash-lite", provider="gemini",
+              base_url="https://generativelanguage.googleapis.com")
+ASK = dict(enabled=True, provider_mode="gemini", model=GEMINI["model"], question="تعداد شرکت‌ها")
+
+
+@dataclass(frozen=True)
+class Owner(Principal):
+    sql_grant: object = None
+
+
+def approved_catalog(*, description=False):
+    draft = load_installation(CATALOG, environment="live")
+    physical = {}
+    for name, spec in draft.sources.items():
+        columns = list(spec["columns"])
+        if name == "account":
+            columns = [c for c in columns if c not in ("IndustryCode", "WebSiteURL", "CustomerTypeCode")]
+            if not description:
+                columns.remove("Description")
+        physical[name] = dict(schema=spec["schema"], physical_name=spec["table"], columns=columns,
+                              metadata_status="verified_visible_metadata")
+    rels = [dict(edge) for edge in draft.relationships]
+    for edge in rels:
+        if edge["name"] == "incident_customer_account":
+            edge["polymorphic"] = dict(edge["polymorphic"], to_type_value="1")
+    snapshot = ActiveSourcesSnapshot(physical, tuple(rels), "bound-owner-v1")
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=20)
+    grant = PersonalSqlGrant(draft.database, snapshot.catalog_version,
+        tuple((f"{s['schema']}.{s['physical_name']}", tuple(s["columns"])) for s in physical.values()), expiry)
+    return draft, snapshot, Owner("fixture", "offline", "local_owner_session", grant)
+
+
+class FakeReader:
+    def __init__(self):
+        self.sent = []
+        self.ready = True
+
+    def data_ready(self):
+        return self.ready
+
+    def exec_readonly(self, sql, params, *, max_rows, timeout):
+        before_native_send()
+        self.sent.append((sql, params, max_rows, timeout))
+        if "Description" in sql:
+            return dict(columns=["Note"], rows=[{"Note": "متن مجاز password=ExampleTestSecret"}], truncated=False)
+        return dict(columns=["AccountCount"], rows=[{"AccountCount": 9}], truncated=False)
+
+
+class FakeProviderFactory:
+    def __init__(self):
+        self.calls = []
+        self.sql = "SELECT COUNT_BIG(*) AS AccountCount FROM dbo.Account"
+
+    def create_from_profile(self, profile):
+        factory = self
+
+        class Delegate:
+            def generate(self, prompt, **kwargs):
+                external_model_attempt(profile["provider"], profile["model"])
+                doc = json.loads(prompt)
+                factory.calls.append((profile["id"], doc, kwargs))
+                if "index" in doc:
+                    result = dict(sources=["account"], scope="global", company_name=None, purpose="query", reason=None)
+                else:
+                    result = dict(sql=factory.sql, parameters={}, reason=None)
+                return ModelResponse(json.dumps(result), {"input_tokens": 12}, profile["provider"], profile["model"])
+
+        return Delegate()
+
+
+class WireTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.budget_folder = Path(temp.name) / "mission"
+        self.fake = FakeProviderFactory()
+        self.reader = FakeReader()
+        self.authorize = Mock(return_value=True)
+        self.enter = patch("app.sql_agent.owner_enrollment.protect_folder", side_effect=lambda p: p.mkdir())
+        self.private = patch("app.sql_agent.owner_enrollment.private_acl")
+        self.enter.start()
+        self.private.start()
+        self.addCleanup(self.enter.stop)
+        self.addCleanup(self.private.stop)
+        self.shared = patch("app.sql_agent.acceptance_budget._active_path", None)
+        self.shared.start()
+        self.addCleanup(self.shared.stop)
+
+    def app(self, *, enabled=True, description=False, catalog_llm=True):
+        _, snapshot, principal = approved_catalog(description=description)
+        settings = Settings(_env_file=None, text2sql_enabled=enabled)
+        policy = OwnerProviderFactory(settings, GROQ, factory=self.fake, profiles=(GEMINI,),
+                                      catalog_llm=catalog_llm, authorization_check=self.authorize)
+        container = SimpleNamespace(owner_profiles=[GROQ, GEMINI], owner_access_check=self.authorize)
+        def configure(app):
+            return install_live(app, settings, port=18004, principal=principal, snapshot=snapshot,
+                                sql=self.reader, provider_policy=policy, authorization_check=self.authorize,
+                                budget_folder=self.budget_folder)
+
+        return create_session_app(settings, principal, container, GROQ, port=18004,
+                                  expires_at=principal.sql_grant.expires_at, configure_text2sql=configure)
+
+    def client(self, app):
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 12345))
+        return httpx.AsyncClient(base_url=ORIGIN, transport=transport, headers={"origin": ORIGIN})
+
+    async def enter_owner(self, app, client):
+        token = app.state.owner_sessions.issue_bootstrap()
+        response = await client.post("/api/local-owner/bootstrap", json={"bootstrap": token})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["authenticated"])
+
+    def test_flag_off_preserves_frozen_owner_surface(self):
+        async def scenario():
+            app = self.app(enabled=False)
+            self.assertNotIn("/api/text2sql", {route.path for route in app.routes})
+            async with self.client(app) as client:
+                self.assertEqual((await client.post("/api/text2sql", json=ASK)).status_code, 401)
+                await self.enter_owner(app, client)
+                info = (await client.get("/api/local-pilot")).json()
+                self.assertTrue(info["owner_session"])
+                self.assertNotIn("capabilities", info)
+                self.assertEqual(info["model"], GROQ["model"])
+                self.assertEqual((await client.get("/api/chat/models")).status_code, 200)
+                result = await client.post("/api/text2sql", json=ASK)
+                self.assertEqual((result.status_code, result.json()["detail"]), (403, "Outside the local owner pilot"))
+            self.assertFalse(self.budget_folder.exists())
+            self.assertEqual(self.fake.calls, [])
+            self.assertEqual(self.reader.sent, [])
+
+        asyncio.run(scenario())
+
+    def test_enabled_owner_route_dispatches_selected_model_and_counts_only_this_route(self):
+        async def scenario():
+            app = self.app()
+            async with self.client(app) as client:
+                no_session = await client.post("/api/text2sql", json=ASK)
+                self.assertEqual(no_session.status_code, 401)
+                await self.enter_owner(app, client)
+                self.assertEqual((await client.get("/api/local-pilot")).json()["capabilities"], {"text2sql": True})
+                bad_origin = await client.post("/api/text2sql", json=ASK, headers={"origin": "http://invalid"})
+                self.assertEqual(bad_origin.status_code, 403)
+                bad_forward = await client.post("/api/text2sql", json=ASK, headers={"x-forwarded-host": "127.0.0.1"})
+                self.assertEqual(bad_forward.status_code, 403)
+                client_off = await client.post("/api/text2sql", json={**ASK, "enabled": False})
+                self.assertEqual(client_off.status_code, 404)
+                bad_model = await client.post("/api/text2sql", json={**ASK, "model": "unknown"})
+                self.assertEqual(bad_model.json()["code"], "model_selection")
+                self.assertEqual(self.fake.calls, [])
+                self.assertEqual(self.reader.sent, [])
+                result = (await client.post("/api/text2sql", json=ASK)).json()
+                self.assertEqual(result["code"], "done", result)
+                self.assertEqual(result["table"]["rows"], [[9]])
+                self.assertEqual(result["executed_model"], GEMINI["model"])
+                self.assertEqual(result["executed_provider"], "gemini")
+                self.assertEqual([call[0] for call in self.fake.calls], ["gemini", "gemini"])
+                self.assertEqual(self.reader.sent, [("SELECT COUNT_BIG(*) AS AccountCount FROM [dbo].Account", (), 200, 15)])
+                self.assertNotIn("Annotation", str(self.fake.calls))
+                external_model_attempt("local", "qwen-fixture")
+                before_native_send()
+                ledger = Ledger(self.budget_folder / "budget.sqlite3")
+                self.assertEqual(ledger.usage(), {"sql": 1, "provider": 2})
+                self.assertEqual(open_wire_ledger(self.budget_folder).usage(), ledger.usage())
+                await client.post("/api/local-owner/logout", json={})
+                self.assertEqual((await client.post("/api/text2sql", json=ASK)).status_code, 401)
+
+        asyncio.run(scenario())
+
+    def test_budget_conflict_policy_and_revoke_reject_before_dispatch(self):
+        async def scenario():
+            for reason in ("budget_conflict", "model_selection", "revoked"):
+                with self.subTest(reason=reason):
+                    app = self.app(catalog_llm=reason != "model_selection")
+                    async with self.client(app) as client:
+                        await self.enter_owner(app, client)
+                        if reason == "revoked":
+                            self.authorize.side_effect = PermissionError("OWNER_ACCESS_REVOKED")
+                            self.assertEqual((await client.post("/api/text2sql", json=ASK)).status_code, 403)
+                            self.authorize.side_effect = None
+                        else:
+                            active = "an-active-legacy-marker" if reason == "budget_conflict" else None
+                            with patch("app.sql_agent.acceptance_budget._active_path", active):
+                                reply = (await client.post("/api/text2sql", json=ASK)).json()
+                            self.assertEqual(reply["code"], reason, reply)
+                    self.assertEqual(self.fake.calls, [])
+                    self.assertEqual(self.reader.sent, [])
+                    self.assertEqual(Ledger(self.budget_folder / "budget.sqlite3").usage(), {"sql": 0, "provider": 0})
+
+        asyncio.run(scenario())
+
+    def test_installation_intersection_keeps_only_existing_grant_and_edges(self):
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        self.assertEqual(set(bound.sources), {"account", "contact", "incident", "opportunity", "invoice", "lead"})
+        self.assertEqual(bound.name, owner.sql_grant.catalog_version)
+        self.assertNotIn("Description", bound.sources["account"]["columns"])
+        self.assertNotIn("StateCode", bound.sources["opportunity"]["columns"])
+        self.assertFalse(bound.company_phones_enabled)
+        self.assertTrue(bound.sources["incident"]["company"])
+        narrowed = replace(snapshot, relationships=tuple(e for e in snapshot.relationships if e["from"] != "incident"))
+        bound = bind_owner_installation(draft, narrowed, owner.sql_grant)
+        self.assertNotIn("company", bound.sources["incident"])
+        fixture = load_installation(CATALOG.with_name("fixture.json"), environment="fixture")
+        with self.assertRaises(ValueError):
+            bind_owner_installation(fixture, snapshot, owner.sql_grant)
+
+    def test_masked_account_description_is_display_only(self):
+        async def scenario():
+            draft, snapshot, owner = approved_catalog(description=True)
+            bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+            for sql, params in [
+                ("SELECT COUNT(a.Description) AS N FROM dbo.Account a", {}),
+                ("SELECT a.Description AS Note FROM dbo.Account a ORDER BY Note", {}),
+                ("SELECT a.Description FROM dbo.Account a WHERE a.Description = :p1", {"p1": "value"}),
+                ("WITH c AS (SELECT a.Description AS Note FROM dbo.Account a) SELECT c.Note FROM c", {}),
+                ("SELECT DISTINCT a.Description FROM dbo.Account a", {}),
+            ]:
+                with self.subTest(sql=sql), self.assertRaises(InvalidQuery):
+                    compile_query(sql, params, bound, ["account"])
+            self.fake.sql = "SELECT a.Description AS Note FROM dbo.Account a"
+            app = self.app(description=True)
+            async with self.client(app) as client:
+                await self.enter_owner(app, client)
+                result = (await client.post("/api/text2sql", json=ASK)).json()
+                self.assertEqual(result["code"], "done", result)
+                masked = result["table"]["rows"][0][0]
+                self.assertIn("متن مجاز", masked)
+                self.assertNotIn("ExampleTestSecret", masked)
+                self.assertNotIn("ExampleTestSecret", str(self.fake.calls))
+                log = (self.budget_folder / "turns.jsonl").read_text(encoding="utf-8")
+                self.assertNotIn("ExampleTestSecret", log)
+
+        asyncio.run(scenario())
+
+    def test_wire_ledger_cannot_recreate_an_issued_file(self):
+        ledger = open_wire_ledger(self.budget_folder)
+        ledger.reserve("sql", "test", "r")
+        self.assertEqual(open_wire_ledger(self.budget_folder).usage()["sql"], 1)
+        ledger.path.unlink()
+        with self.assertRaisesRegex(BudgetError, "budget_unavailable"):
+            open_wire_ledger(self.budget_folder)
+
+
+if __name__ == "__main__":
+    unittest.main()
