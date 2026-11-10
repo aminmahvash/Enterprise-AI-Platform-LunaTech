@@ -9,6 +9,8 @@ REASONS = frozenset({
     "company_context", "company_choose", "company_missing", "company_name", "company_many",
     "customer_not_found", "customer_ambiguous", "customer_unresolved", "missing_company_name",
 })
+RETRYABLE = frozenset({"gemini_timeout", "gemini_unavailable", "gemini_quota",
+                       "gemini_service_error", "provider_temporary"})
 COMPANY_REFERENCE = re.compile(r"\b(?:این|همین|همان|آن|اون)\s+(?:شرکت|مشتری)\b")
 NAME_WORDS = re.compile(r"[^\W\d_]+(?:[\s\u200c\u200d]+[^\W\d_]+)*", re.UNICODE)
 NEW_QUESTION = re.compile(
@@ -44,6 +46,9 @@ def replace_company(question, name, previous_name=None):
 
 def consume(pending, turn, message):
     if pending and pending["turn"] + 1 == turn:
+        retry_message = pending.get("retry_message")
+        if retry_message and normalize_text(retry_message) != normalize_text(message):
+            return None
         name = reply_name(message, pending["options"])
         if name:
             return replace_company(pending["question"], name)

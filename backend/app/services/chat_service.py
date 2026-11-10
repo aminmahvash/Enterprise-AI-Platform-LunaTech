@@ -3776,10 +3776,15 @@ class ChatService:
             if plan and self._cancel_requested(cancel_event):
                 result=self._cancelled_result(session_id,rid)
             if track_company:
-                from app.sql_agent.pending_company import REASONS
+                from app.sql_agent.pending_company import REASONS, RETRYABLE
 
                 meta = result.meta or {}
-                if meta.get('status') == 'clarify' and meta.get('reason') in REASONS:
+                if (company_continuation and meta.get('reason') in RETRYABLE
+                        and not pending_company.get('retry_message')):
+                    context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+                    context['pending_question'] = dict(pending_company, turn=turn_version, retry_message=asked_question)
+                    self._sessions.commit_context(session_id, context, turn_version)
+                elif meta.get('status') == 'clarify' and meta.get('reason') in REASONS:
                     options = meta.get('clarification_options') or [
                         item['name'] for item in meta.get('candidates', ()) if item.get('name')]
                     if options:

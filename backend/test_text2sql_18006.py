@@ -279,6 +279,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("نام دوم", consume(pending, 5, "گزینه ۲"))
         self.assertIsNone(consume(pending, 6, "شرکت نمونه بتا"))
         self.assertIsNone(consume(pending, 5, "تیکت باز چند تاست؟"))
+        retry = dict(pending, turn=5, retry_message="شرکت نمونه بتا")
+        self.assertIsNotNone(consume(retry, 6, "شرکت نمونه بتا"))
+        self.assertIsNone(consume(retry, 6, "شرکت دیگر"))
 
     def test_no_broadening_after_context(self):
         session = self.turn("مخاطب‌های شرکت آلفا")["session_id"]
