@@ -549,6 +549,21 @@ class WireTests(unittest.TestCase):
         engine._verify_intent(q, query, plan)
         self.assertIsNone(engine._open_customer_plan(q + " با اولویت بالا", ("incident",)))
 
+    def test_count_group_has_stable_descending_count_and_ascending_keys(self):
+        from app.text2sql.engine import compile_engine
+        draft, snapshot, owner = approved_catalog()
+        installation = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        source = ("SELECT i.CustomerId, i.CustomerIdType, COUNT_BIG(*) AS N FROM dbo.Incident i "
+                  "WHERE i.StateCode = @state GROUP BY i.CustomerId, i.CustomerIdType")
+        args = ({"state": 0}, installation, ["incident"], None, "query")
+        for suffix in ("", " ORDER BY N DESC"):
+            with self.subTest(suffix=suffix):
+                query = compile_engine(source + suffix, *args)
+                self.assertIn("ORDER BY COUNT_BIG(*) DESC, i.CustomerId ASC, i.CustomerIdType ASC", query.sql)
+                self.assertEqual(query.params, (0,))
+        explicit = compile_engine(source + " ORDER BY N DESC, i.CustomerId ASC, i.CustomerIdType ASC", *args)
+        self.assertIn("ORDER BY N DESC, i.CustomerId ASC, i.CustomerIdType ASC", explicit.sql)
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

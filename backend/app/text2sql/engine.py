@@ -58,6 +58,31 @@ SYSTEM_TASK = (
 TOP_BIND = re.compile(r"^\s*SELECT\s+(?:DISTINCT\s+)?TOP\s*(?:\(\s*@([A-Za-z][A-Za-z0-9_]*)\s*\)|\s+@([A-Za-z][A-Za-z0-9_]*))(?=\s)", re.I)
 
 
+def _stable_group_order(tree):
+    group = tree.args.get("group")
+    if not group or not group.expressions:
+        return False
+    counts = [(part, part.unalias()) for part in tree.expressions if isinstance(part.unalias(), exp.Count)]
+    if not counts:
+        return False
+    projected, measure = counts[0]
+    order = tree.args.get("order")
+    ordered = order.expressions if order else ()
+    if ordered:
+        first = ordered[0]
+        leaders = {measure.sql(normalize=True)}
+        if projected.alias:
+            leaders.add(exp.column(projected.alias).sql(normalize=True))
+        trailing = {part.this.sql(normalize=True) for part in ordered[1:] if not part.args.get("desc")}
+        keys = {part.sql(normalize=True) for part in group.expressions}
+        if first.args.get("desc") and first.this.sql(normalize=True) in leaders and keys <= trailing:
+            return False
+    expressions = [exp.Ordered(this=measure.copy(), desc=True, nulls_first=False)]
+    expressions.extend(exp.Ordered(this=key.copy(), desc=False, nulls_first=True) for key in group.expressions)
+    tree.set("order", exp.Order(expressions=expressions))
+    return True
+
+
 def compile_engine(sql, params, installation, names, company, purpose, *, ordered_list=False):
     if not isinstance(sql, str) or not isinstance(params, dict):
         raise InvalidQuery("model_json")
@@ -114,6 +139,10 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
                 raise InvalidQuery("company_scope")
     values = {dest: params[src] for src, dest in markers.items()}
     query = compile_query(canonical, values, installation, names, company_id=company, purpose=purpose)
+    grouped = parse_one(canonical, read="tsql")
+    if purpose == "query" and _stable_group_order(grouped):
+        return compile_query(grouped.sql(dialect="tsql"), values, installation, names,
+                             company_id=company, purpose=purpose)
     if ordered_list and purpose == "query":
         tree = parse_one(query.sql, read="tsql")
         origin = tree.args.get("from_")
