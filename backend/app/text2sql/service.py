@@ -116,6 +116,8 @@ def _generation_prompt(installation, question, plan, repair):
             "only physical sources, columns, and joins shown. Return JSON with exactly sql, "
             "parameters, reason. Use unique named bind markers :p1, :p2, etc for all values, "
             "including statuses, except an exact relationship discriminator may be a SQL integer. "
+            "Fields marked display_only may be projected directly from Account with no aggregation, "
+            "grouping, CTE, JOIN, filtering or ordering by that field or its alias. "
             "No literals in SELECT, SELECT *, comments, semicolons, system functions, subqueries, "
             "hints, OFFSET, or derived tables. Alias aggregate or computed projections. Only INNER "
             "JOIN or LEFT JOIN along an approved edge, with its discriminator in ON. Never compare "
@@ -274,6 +276,14 @@ class Service:
                 finally:
                     trace["steps"].append({"stage": "query", "ms": _ms(started)})
                 self._permit(principal, plan["sources"])
+                if query.masked_positions:
+                    from app.services.incident_sql import mask_secrets
+                    from app.sql_agent.record_analysis import clean_text
+
+                    for row in result.rows:
+                        for position in query.masked_positions:
+                            if row[position] is not None:
+                                row[position] = clean_text(mask_secrets(row[position]))
                 return query, result
             except InvalidQuery as exc:
                 repair = exc.code

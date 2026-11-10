@@ -1,77 +1,359 @@
 {
-  "installation": "lunatech-18006-review",
+  "installation": "lunatech-18004-text2sql-wire-20261110",
   "database": "LunaGroup_MSCRM",
   "environment": "live",
-  "sources": {},
-  "relationships": [],
-  "excluded": {
-    "sources": {
-      "dbo.Account": "مجوز و metadata همین مأموریت تأییدنشده",
-      "dbo.Contact": "مجوز و metadata همین مأموریت تأییدنشده",
-      "dbo.Incident": "مجوز و metadata همین مأموریت تأییدنشده",
-      "dbo.InvoiceBase": "مجوز و metadata همین مأموریت تأییدنشده",
-      "dbo.OpportunityBase": "مجوز و metadata همین مأموریت تأییدنشده",
-      "dbo.Annotation": "خارج از دامنه",
-      "dbo.AnnotationBase": "خارج از دامنه"
+  "sources": {
+    "account": {
+      "schema": "dbo",
+      "table": "Account",
+      "object_kind": "view",
+      "key": "AccountId",
+      "meaning": "شرکت، مشتری حقوقی، نام، وضعیت، تلفن و اطلاعات نمایشی",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "AccountId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ شرکت"
+        },
+        "Name": {
+          "type": "nvarchar",
+          "meaning": "نام شرکت"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت شرکت"
+        },
+        "Telephone1": {
+          "type": "nvarchar",
+          "meaning": "تلفن اصلی شرکت"
+        },
+        "Description": {
+          "type": "nvarchar",
+          "meaning": "شرح شرکت؛ فقط نمایش با ماسک اسرار",
+          "display_only": "mask_secrets"
+        },
+        "IndustryCode": {
+          "type": "int",
+          "meaning": "کد صنعت؛ نگاشت برچسب تأییدنشده"
+        },
+        "WebSiteURL": {
+          "type": "nvarchar",
+          "meaning": "نشانی وب شرکت"
+        },
+        "Address1_City": {
+          "type": "nvarchar",
+          "meaning": "شهر نشانی اول"
+        },
+        "CustomerTypeCode": {
+          "type": "int",
+          "meaning": "کد نوع مشتری؛ نگاشت برچسب تأییدنشده"
+        }
+      },
+      "company": {
+        "id": "AccountId",
+        "evidence": "Existing Account primary identity."
+      },
+      "codes": {
+        "StateCode": {
+          "0": "فعال",
+          "1": "غیرفعال"
+        }
+      }
     },
-    "columns": {
-      "dbo.Incident.Description": "متن آزاد شرح تیکت",
-      "dbo.Incident.Title": "عنوان آزادِ تأییدنشده",
-      "dbo.AnnotationBase.NoteText": "متن آزاد یادداشت",
-      "dbo.AnnotationBase.Subject": "عنوان آزاد یادداشت",
-      "dbo.AnnotationBase.DocumentBody": "بدنهٔ فایل"
+    "contact": {
+      "schema": "dbo",
+      "table": "Contact",
+      "object_kind": "view",
+      "key": "ContactId",
+      "meaning": "شخص و مخاطب؛ رابطهٔ مستقیم با شرکت در این projection ثبت نشده",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "ContactId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مخاطب"
+        },
+        "FullName": {
+          "type": "nvarchar",
+          "meaning": "نام مخاطب"
+        },
+        "Telephone1": {
+          "type": "nvarchar",
+          "meaning": "تلفن اصلی مخاطب"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت مخاطب"
+        }
+      },
+      "codes": {
+        "StateCode": {
+          "0": "فعال",
+          "1": "غیرفعال"
+        }
+      }
+    },
+    "incident": {
+      "schema": "dbo",
+      "table": "Incident",
+      "object_kind": "view",
+      "key": "IncidentId",
+      "meaning": "تیکت پشتیبانی، وضعیت و شمارش تیکت شرکت",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "IncidentId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ تیکت"
+        },
+        "TicketNumber": {
+          "type": "nvarchar",
+          "meaning": "شمارهٔ تیکت"
+        },
+        "CustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مشتری"
+        },
+        "CustomerIdType": {
+          "type": "int",
+          "meaning": "نوع مشتری؛ ۱ شرکت، ۲ شخص"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت تیکت"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "زمان ثبت خام",
+          "timezone": "unconfirmed"
+        }
+      },
+      "company": {
+        "id": "CustomerId",
+        "type": "CustomerIdType",
+        "value": 1,
+        "evidence": "Existing incident_customer_account contract."
+      },
+      "codes": {
+        "StateCode": {
+          "0": "باز",
+          "1": "حل‌شده",
+          "2": "لغوشده"
+        }
+      }
+    },
+    "opportunity": {
+      "schema": "dbo",
+      "table": "OpportunityBase",
+      "object_kind": "table",
+      "key": "OpportunityId",
+      "meaning": "فرصت فروش؛ وضعیت تفصیلی و مبلغ تخمینی. StateCode و مبنای ارز در محدودهٔ فعلی تأیید نشده‌اند",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "OpportunityId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فرصت"
+        },
+        "Name": {
+          "type": "nvarchar",
+          "meaning": "نام فرصت"
+        },
+        "StatusCode": {
+          "type": "int",
+          "meaning": "کد وضعیت تفصیلی؛ معادل StateCode نیست"
+        },
+        "EstimatedValue": {
+          "type": "decimal",
+          "meaning": "مبلغ تخمینی؛ مبنای ارز در این projection تأییدنشده"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "زمان ثبت خام",
+          "timezone": "unconfirmed"
+        },
+        "ActualCloseDate": {
+          "type": "datetime",
+          "meaning": "زمان بسته‌شدن خام",
+          "timezone": "unconfirmed"
+        }
+      }
+    },
+    "invoice": {
+      "schema": "dbo",
+      "table": "InvoiceBase",
+      "object_kind": "table",
+      "key": "InvoiceId",
+      "meaning": "فاکتور، شماره و مبلغ هدر؛ ارزها را با هم مقایسه یا جمع نکن",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "InvoiceId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فاکتور"
+        },
+        "InvoiceNumber": {
+          "type": "nvarchar",
+          "meaning": "شمارهٔ فاکتور"
+        },
+        "CustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مشتری"
+        },
+        "CustomerIdType": {
+          "type": "int",
+          "meaning": "نوع مشتری؛ ۱ شرکت، ۲ شخص"
+        },
+        "OpportunityId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فرصت مرتبط"
+        },
+        "TransactionCurrencyId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ ارز ثبت‌شده؛ شناسهٔ ریال در این projection تأییدنشده"
+        },
+        "TotalAmount": {
+          "type": "decimal",
+          "meaning": "مبلغ کل هدر در ارز سند"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "زمان ثبت خام",
+          "timezone": "unconfirmed"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "کد وضعیت کلی"
+        }
+      },
+      "company": {
+        "id": "CustomerId",
+        "type": "CustomerIdType",
+        "value": 1,
+        "evidence": "Existing invoice_customer_accounts contract."
+      }
+    },
+    "lead": {
+      "schema": "dbo",
+      "table": "LeadBase",
+      "object_kind": "table",
+      "key": "LeadId",
+      "meaning": "سرنخ فروش، نام شرکت، وضعیت و فرصت حاصل از واجد شرایط شدن",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "LeadId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ سرنخ"
+        },
+        "FirstName": {
+          "type": "nvarchar",
+          "meaning": "نام شخص سرنخ"
+        },
+        "LastName": {
+          "type": "nvarchar",
+          "meaning": "نام خانوادگی شخص سرنخ"
+        },
+        "CompanyName": {
+          "type": "nvarchar",
+          "meaning": "نام شرکت ثبت‌شدهٔ سرنخ؛ شناسهٔ رابطه نیست"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "کد وضعیت کلی"
+        },
+        "StatusCode": {
+          "type": "int",
+          "meaning": "کد وضعیت تفصیلی"
+        },
+        "QualifyingOpportunityId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فرصت حاصل از واجد شرایط شدن"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "زمان ثبت خام",
+          "timezone": "unconfirmed"
+        }
+      }
     }
   },
-  "discovery_candidates": {
-    "dbo.Account": [
-      "AccountId",
-      "Name",
-      "StateCode",
-      "Telephone1",
-      "Telephone2",
-      "Telephone3",
-      "Fax"
-    ],
-    "dbo.Contact": [
-      "ContactId",
-      "FullName",
-      "ParentCustomerId",
-      "ParentCustomerIdType",
-      "Telephone1",
-      "Telephone2",
-      "Telephone3",
-      "MobilePhone"
-    ],
-    "dbo.Incident": [
-      "IncidentId",
-      "TicketNumber",
-      "CustomerId",
-      "CustomerIdType",
-      "StateCode",
-      "CreatedOn"
-    ],
-    "dbo.InvoiceBase": [
-      "InvoiceId",
-      "InvoiceNumber",
-      "CustomerId",
-      "CustomerIdType",
-      "TotalAmount",
-      "TransactionCurrencyId"
-    ],
-    "dbo.OpportunityBase": [
-      "OpportunityId",
-      "Name",
-      "StatusCode",
-      "EstimatedValue",
-      "TransactionCurrencyId"
-    ]
+  "relationships": [
+    {
+      "name": "incident_customer_account",
+      "from": "incident",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "evidence": "Matching existing 18004 owner relationship is required.",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "invoice_customer_accounts",
+      "from": "invoice",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "evidence": "Matching existing 18004 owner relationship is required.",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "invoice_customer_contacts",
+      "from": "invoice",
+      "from_column": "CustomerId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "evidence": "Matching existing 18004 owner relationship is required.",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "lead_qualifying_opportunity",
+      "from": "lead",
+      "from_column": "QualifyingOpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "pilot_enabled": true,
+      "evidence": "Matching existing 18004 owner relationship is required."
+    },
+    {
+      "name": "opportunity_invoices",
+      "from": "invoice",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "pilot_enabled": true,
+      "evidence": "Matching existing 18004 owner relationship is required."
+    }
+  ],
+  "excluded": {
+    "sources": {
+      "Annotation": "خارج از دامنه",
+      "AnnotationBase": "خارج از دامنه"
+    },
+    "columns": {
+      "dbo.Incident.Description": "متن آزاد تیکت",
+      "dbo.Incident.Title": "متن آزاد تأییدنشده",
+      "dbo.InvoiceBase.Description": "متن آزاد فاکتور",
+      "dbo.LeadBase.Subject": "متن آزاد تأییدنشده",
+      "dbo.AnnotationBase.DocumentBody": "خارج از دامنه",
+      "dbo.OpportunityBase.StateCode": "در projection ثبت مالک نیست",
+      "dbo.Account.Fax": "در projection ثبت مالک نیست",
+      "dbo.Account.Telephone2": "در projection ثبت مالک نیست",
+      "dbo.Account.Telephone3": "در projection ثبت مالک نیست",
+      "dbo.Contact.ParentCustomerIdType": "در projection ثبت مالک نیست"
+    }
   },
   "unconfirmed": [
-    "Reader and owner grant on 18006",
-    "column availability",
-    "live business codes",
-    "polymorphic joins",
-    "invoice/opportunity currencies and reference calculations",
-    "Incident.CreatedOn timezone"
+    "The extra Account columns explicitly requested by the owner are inactive at runtime unless present in the existing grant.",
+    "Date storage basis",
+    "IRR identifier and comparable amount basis for opportunity and invoice",
+    "Full phone/fax and Account-to-Contact contract"
   ]
 }
