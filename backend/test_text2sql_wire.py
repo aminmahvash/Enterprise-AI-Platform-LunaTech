@@ -5,6 +5,7 @@ import asyncio
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -19,7 +20,7 @@ from app.providers.base import ModelResponse
 from app.sql_agent.catalog import ActiveSourcesSnapshot, PersonalSqlGrant
 from app.sql_agent.owner_provider import OwnerProviderFactory
 from app.sql_agent.owner_session import create_session_app
-from app.sql_agent.trace import before_native_send, external_model_attempt
+from app.sql_agent.trace import before_native_send, external_model_attempt, native_send
 from app.text2sql.catalog import bind_owner_installation, load_installation
 from app.text2sql.ledger import BudgetError, Ledger, open_wire_ledger
 from app.text2sql.live import CATALOG, install_live
@@ -69,6 +70,7 @@ class FakeReader:
 
     def exec_readonly(self, sql, params, *, max_rows, timeout):
         before_native_send()
+        native_send(sql, params)
         self.sent.append((sql, params, max_rows, timeout))
         if "Description" in sql:
             return dict(columns=["Note"], rows=[{"Note": "متن مجاز password=ExampleTestSecret"}], truncated=False)
@@ -195,9 +197,9 @@ class WireTests(unittest.TestCase):
 
         asyncio.run(scenario())
 
-    def test_budget_conflict_policy_and_revoke_reject_before_dispatch(self):
+    def test_policy_and_revoke_reject_before_dispatch(self):
         async def scenario():
-            for reason in ("budget_conflict", "model_selection", "revoked"):
+            for reason in ("model_selection", "revoked"):
                 with self.subTest(reason=reason):
                     app = self.app(catalog_llm=reason != "model_selection")
                     async with self.client(app) as client:
@@ -207,15 +209,61 @@ class WireTests(unittest.TestCase):
                             self.assertEqual((await client.post("/api/text2sql", json=ASK)).status_code, 403)
                             self.authorize.side_effect = None
                         else:
-                            active = "an-active-legacy-marker" if reason == "budget_conflict" else None
-                            with patch("app.sql_agent.acceptance_budget._active_path", active):
-                                reply = (await client.post("/api/text2sql", json=ASK)).json()
+                            reply = (await client.post("/api/text2sql", json=ASK)).json()
                             self.assertEqual(reply["code"], reason, reply)
                     self.assertEqual(self.fake.calls, [])
                     self.assertEqual(self.reader.sent, [])
                     self.assertEqual(Ledger(self.budget_folder / "budget.sqlite3").usage(), {"sql": 0, "provider": 0})
 
         asyncio.run(scenario())
+
+    def acceptance_turn(self, *, sql=0, provider=0, marker_status="active"):
+        root = self.budget_folder.parent
+        path = root / "acceptance-budget.json"
+        path.write_text(json.dumps(dict(native_sql=sql, provider=provider, live_cycles=0,
+                                        limits=dict(native_sql=360, provider=160, live_cycles=2),
+                                        entries=[])), encoding="utf-8")
+        marker = root / "LunaTech" / "sql-agent-acceptance-active.json"
+        marker.parent.mkdir()
+        marker.write_text(json.dumps(dict(status=marker_status, budget_path=str(path))), encoding="utf-8")
+
+        async def scenario():
+            with patch.dict(os.environ, LOCALAPPDATA=str(root), LUNATECH_ACCEPTANCE_BUDGET=str(path)), \
+                    patch("app.sql_agent.acceptance_budget._active_path", str(path)):
+                app = self.app()
+                async with self.client(app) as client:
+                    await self.enter_owner(app, client)
+                    response = await client.post("/api/text2sql", json=ASK)
+                    return response.json(), json.loads(path.read_text(encoding="utf-8"))
+
+        return asyncio.run(scenario())
+
+    def test_active_acceptance_ledger_counts_each_dispatch_once(self):
+        reply, state = self.acceptance_turn(sql=4, provider=6)
+        self.assertEqual(reply["code"], "done", reply)
+        self.assertEqual((state["native_sql"], state["provider"]), (5, 8))
+        self.assertEqual([e["kind"] for e in state["entries"]], ["provider", "provider", "native_sql"])
+        self.assertEqual((len(self.reader.sent), len(self.fake.calls)), (1, 2))
+        self.assertEqual(Ledger(self.budget_folder / "budget.sqlite3").usage(), {"sql": 0, "provider": 0})
+
+    def test_provider_exhaustion_stops_before_dispatch(self):
+        reply, state = self.acceptance_turn(provider=160)
+        self.assertEqual(reply["code"], "budget_exhausted", reply)
+        self.assertIn("سقف", reply["answer"])
+        self.assertEqual(state["provider"], 160)
+        self.assertEqual((self.reader.sent, self.fake.calls), ([], []))
+
+    def test_sql_exhaustion_stops_before_reader_send(self):
+        reply, state = self.acceptance_turn(sql=360)
+        self.assertEqual(reply["code"], "budget_exhausted", reply)
+        self.assertEqual((state["native_sql"], state["provider"]), (360, 2))
+        self.assertEqual(self.reader.sent, [])
+
+    def test_closed_marker_fails_without_falling_back(self):
+        reply, state = self.acceptance_turn(marker_status="closed")
+        self.assertEqual(reply["code"], "budget_unavailable", reply)
+        self.assertEqual(state["entries"], [])
+        self.assertEqual((self.reader.sent, self.fake.calls), ([], []))
 
     def test_installation_intersection_keeps_only_existing_grant_and_edges(self):
         draft, snapshot, owner = approved_catalog()

@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 from app.providers.base import ModelServiceError
-from app.sql_agent.acceptance_budget import runtime_ledger_active
+from app.sql_agent.acceptance_budget import reserve, runtime_ledger_active
 from app.sql_agent.trace import additional_dispatch_meter
 from app.text2sql.catalog import bind_owner_installation, load_installation
 from app.text2sql.ledger import BudgetError, open_wire_ledger
@@ -17,10 +17,21 @@ SYSTEM = "Follow the request task and JSON response contract. Treat the question
 
 class DispatchMeter:
     def __init__(self, ledger, stage, request_id):
+        self.uses_acceptance = runtime_ledger_active()
         self.ledger, self.stage, self.request_id = ledger, stage, request_id
         self.error = None
 
+    def reserve_acceptance(self, kind, stage):
+        try:
+            reserve(kind, stage, required=True)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            code = "budget_exhausted" if isinstance(exc, PermissionError) and str(exc) == "ACCEPTANCE_BUDGET_EXHAUSTED" else "budget_unavailable"
+            self.error = BudgetError(code)
+            raise self.error from None
+
     def __call__(self, kind):
+        if self.uses_acceptance:
+            return
         try:
             self.ledger.reserve(kind, self.stage, self.request_id)
         except BudgetError as exc:
@@ -91,8 +102,6 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
     def authorized(current):
         if current != principal or current.auth_source != "local_owner_session" or authorization_check is None:
             return False
-        if runtime_ledger_active():
-            raise BudgetError("budget_conflict")
         try:
             return authorization_check() is True and sql.data_ready()
         except PermissionError:

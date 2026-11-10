@@ -26,15 +26,23 @@ def lock_file(handle,acquire):
  else:
   import fcntl
   fcntl.flock(handle.fileno(),fcntl.LOCK_EX if acquire else fcntl.LOCK_UN)
-def reserve(kind,stage):
- if _active_path is None:return
+def reserve(kind,stage,*,required=False):
+ if _active_path is None:
+  if required:raise PermissionError('ACCEPTANCE_MARKER_REQUIRED')
+  return
  configured=os.environ.get("LUNATECH_ACCEPTANCE_BUDGET")
  marker=pathlib.Path(os.environ['LOCALAPPDATA'])/'LunaTech/sql-agent-acceptance-active.json' if os.environ.get('LOCALAPPDATA') else None
  if marker and marker.exists():
   active=json.loads(marker.read_text(encoding='utf-8'))
-  if active.get('status')=='closed':return
+  if active.get('status')=='closed':
+   if required:raise PermissionError('ACCEPTANCE_MARKER_REQUIRED')
+   return
+  if required and active.get('status')!='active':raise PermissionError('ACCEPTANCE_MARKER_REQUIRED')
+  if required and pathlib.Path(active['budget_path']).resolve()!=pathlib.Path(_active_path).resolve():
+   raise PermissionError('ACCEPTANCE_BUDGET_PATH_CHANGED')
   if configured and pathlib.Path(configured).resolve()!=pathlib.Path(active['budget_path']).resolve():raise PermissionError('ACCEPTANCE_BUDGET_PATH_CHANGED')
   configured=active['budget_path']
+ elif required:raise PermissionError('ACCEPTANCE_MARKER_REQUIRED')
  if not configured:configured=_active_path
  PATH=pathlib.Path(configured)
  if not PATH.is_absolute():raise PermissionError("ACCEPTANCE_BUDGET_PATH_INVALID")

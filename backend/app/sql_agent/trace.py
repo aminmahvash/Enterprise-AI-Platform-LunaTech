@@ -134,7 +134,9 @@ def external_model_attempt(provider, model):
     if meter is not None:
         meter("provider")
     is_local = (provider == 'local' or 'qwen' in str(model).lower())
-    if not is_local and not is_owner_interactive():
+    if meter is not None and meter.uses_acceptance:
+        meter.reserve_acceptance("provider", "provider_transport")
+    elif not is_local and not is_owner_interactive():
         from app.sql_agent.acceptance_budget import reserve
         reserve('provider','provider_transport')
     if _owner_sink is not None:
@@ -165,7 +167,11 @@ def native_send(sql,params):
     except Exception:
         _cat = 'product'
     _stage = 'preflight_probe' if _cat in ('preflight', 'metadata') else 'native_send'
-    reserve('native_sql', _stage)
+    meter = _additional_dispatch_meter.get()
+    if meter is not None and meter.uses_acceptance:
+        meter.reserve_acceptance("native_sql", "native_send")
+    else:
+        reserve('native_sql', _stage)
     counts=_measurement.get();rid=counts['request_id'] if counts else None
     if counts is not None:counts['native_sql_attempts']=counts.get('native_sql_attempts',0)+1
     values=list(params[0]) if len(params)==1 and isinstance(params[0],(list,tuple)) else list(params)
