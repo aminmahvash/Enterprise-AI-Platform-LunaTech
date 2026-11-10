@@ -223,6 +223,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         )}
         {sqlAvailable && (
           <Text2SqlPanel active={sqlActive} sampleRef={submitSqlSample} fixture={pilotInfo.mock_mode}
+            providerMode={providerMode} model={model}
             examples={pilotInfo.mock_mode ? [
               'شماره‌های شرکت نمونه آلفا', 'مخاطب‌های شرکت نمونه',
               'فاکتورهای شرکت نمونه آلفا', 'مشتری فعال را نشان بده', 'بیشترین تیکت را کدام شرکت دارد؟',

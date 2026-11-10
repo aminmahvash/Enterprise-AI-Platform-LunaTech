@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { askText2Sql } from '../services/api'
 
-export default function Text2SqlPanel({ active, sampleRef, examples, fixture }) {
+export default function Text2SqlPanel({ active, sampleRef, examples, fixture, providerMode, model }) {
   const [question, setQuestion] = useState('')
   const [entries, setEntries] = useState([])
   const [busy, setBusy] = useState(false)
@@ -16,7 +16,8 @@ export default function Text2SqlPanel({ active, sampleRef, examples, fixture }) 
     if (text) setQuestion('')
     const prompt = text?.trim() || label
     try {
-      const result = await askText2Sql({ question: text?.trim(), choice, sessionId: session.current })
+      const result = await askText2Sql({ question: text?.trim(), choice, sessionId: session.current,
+        ...(fixture ? {} : { providerMode, model }) })
       session.current = result.code === 'session' ? null : result.session_id || session.current
       setEntries(previous => [...previous, { prompt, result }])
     } catch (error) {
@@ -98,6 +99,7 @@ export default function Text2SqlPanel({ active, sampleRef, examples, fixture }) 
                 <pre dir="ltr">{result.sql}</pre>
               </details>
             )}
+            {result.executed_model && <p>مدل اجراشده <bdi>{result.executed_model}</bdi></p>}
             {result.request_id && <small dir="ltr">{result.request_id} · {result.elapsed_ms ?? '—'} ms</small>}
           </article>
         ))}
