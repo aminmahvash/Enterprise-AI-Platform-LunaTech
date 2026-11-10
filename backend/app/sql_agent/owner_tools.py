@@ -289,7 +289,12 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 values=tuple(policy_for(snapshot)['open_values']);observed=resolve(spec,{'open'})
                 if set(values)!=set(observed):raise CatalogConfigError('قرارداد باز با metadata همین منبع متفاوت است.')
                 alias=dict(column='StateCode',values=values)
-            elif entity=='opportunity' and 'StateCode' in spec.get('columns', ()):
+            elif entity=='opportunity':
+                if 'StateCode' not in spec.get('columns', ()):
+                    from app.sql_agent.concept_scope import MISSING_REFERENCE
+                    return dict(answer=MISSING_REFERENCE, kind='clarification', sources=[], provider='system',
+                                model='catalog', meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                                          query_executed=False, request_id=rid)), None
                 alias=dict(column='StateCode',values=(0,))
             if not alias:raise CatalogConfigError('نگاشت باز تأیید نشده است.')
             col=alias['column'];values=tuple(alias['values'])

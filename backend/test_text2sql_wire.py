@@ -265,6 +265,40 @@ class WireTests(unittest.TestCase):
         self.assertEqual(state["entries"], [])
         self.assertEqual((self.reader.sent, self.fake.calls), ([], []))
 
+    def test_missing_business_references_are_rejected_without_substitutes(self):
+        async def scenario():
+            app = self.app()
+            async with self.client(app) as client:
+                await self.enter_owner(app, client)
+                for question, code in (
+                    ("چند فرصت باز داریم؟", "reference_scope_unavailable"),
+                    ("بزرگ‌ترین فرصت باز کدومه؟", "reference_scope_unavailable"),
+                    ("بیشترین مبلغ فاکتور ریالی", "reference_scope_unavailable"),
+                    ("مخاطب‌های یک شرکت", "reference_scope_unavailable"),
+                    ("شماره‌های کامل شرکت", "phone_contract"),
+                ):
+                    with self.subTest(question=question):
+                        result = (await client.post("/api/text2sql", json={**ASK, "question": question})).json()
+                        self.assertEqual(result["code"], code, result)
+                        self.assertNotIn("table", result)
+                self.assertEqual((self.fake.calls, self.reader.sent), ([], []))
+
+        asyncio.run(scenario())
+
+    def test_ordinary_open_opportunity_never_uses_statuscode(self):
+        from app.sql_agent.owner_tools import semantic_read
+
+        _, snapshot, _ = approved_catalog()
+        self.assertIn("StatusCode", snapshot.sources["opportunity"]["columns"])
+        self.assertNotIn("StateCode", snapshot.sources["opportunity"]["columns"])
+        for operation in ("count", "list"):
+            executor = Mock()
+            plan = dict(entity="opportunity", role="none", status="open", operation=operation)
+            reply, _ = semantic_read(plan, {}, snapshot, Settings(_env_file=None), executor, "offline")
+            self.assertEqual(reply["meta"]["reason"], "reference_scope_unavailable")
+            self.assertFalse(reply["meta"]["query_executed"])
+            executor.execute.assert_not_called()
+
     def test_installation_intersection_keeps_only_existing_grant_and_edges(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

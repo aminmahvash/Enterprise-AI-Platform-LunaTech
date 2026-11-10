@@ -10,7 +10,9 @@ from time import monotonic, perf_counter
 from uuid import UUID, uuid4
 
 from app.providers.base import ModelServiceError
+from app.core.text_normalization import normalize_text
 from app.sql_agent.catalog import PersonalSqlGrant
+from app.sql_agent.concept_scope import MISSING_REFERENCE, missing_reference
 from app.sql_agent.readonly_policy import policy_reason
 from app.text2sql.ledger import BudgetError
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError, company_query, normalize_company
@@ -20,6 +22,7 @@ MESSAGES = {
     "ambiguity": "لطفاً مشخص کنید کدام شرکت، دوره یا معیار را در نظر دارید.",
     "definition": "معنی فیلد، کد یا معیار محاسبه برای این نصب تأیید نشده است.",
     "source": "منبع، ستون یا رابطهٔ لازم در کاتالوگ این نصب فعال نیست.",
+    "reference_scope_unavailable": MISSING_REFERENCE,
     "date_basis": "مبنای زمانی این فیلد تأیید نشده است. بازهٔ زمانی بر اساس مقدار ذخیره‌شده را مشخص کنید.",
     "phone_contract": "فهرست کامل تلفن و فکس شرکت و تلفن‌های مخاطبان یا رابطهٔ لازم تأیید نشده است.",
     "company_missing": "شرکتی مطابق نام واردشده در محدودهٔ مجاز پیدا نشد.",
@@ -37,7 +40,6 @@ MESSAGES = {
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
     "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
-    "budget_conflict": "دفتر پذیرش دمو فعال است. حالت SQL آزاد برای حفظ بودجهٔ دمو اجرا نشد.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
     "session": "نشست حالت SQL آزاد منقضی شده است. گفتگوی تازه را آغاز کنید.",
@@ -46,7 +48,7 @@ MESSAGES = {
     "unavailable": "اتصال و محدودهٔ مجاز برای حالت SQL آزاد تنظیم نشده است.",
 }
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
-CLARIFICATIONS = REFUSALS | {"company_missing", "company_name", "company_context",
+CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "company_missing", "company_name", "company_context",
                            "company_many", "company_choose", "company_unavailable"}
 REFERENCE = re.compile(r"(?:این|آن|همین|همان|اون)\s*(?:شرکت|مشتری)|"
                        r"(?:شماره|مخاطب|فاکتور|تیکت)(?:‌?ها)?(?:یش|ش)(?:\W|$)")
@@ -366,6 +368,11 @@ class Service:
             session.pending, session.question, session.plan = {}, "", {}
             if policy_reason(question):
                 raise StopTurn("policy")
+            if missing_reference(question, self.installation.sources, self.installation.relationships):
+                raise StopTurn("reference_scope_unavailable")
+            if (not self.installation.company_phones_enabled
+                    and re.search(r"\bشماره(?:\s*ها(?:ی)?)?\s+کامل\s+شرکت\b", normalize_text(question))):
+                raise StopTurn("phone_contract")
             plan = self._plan(model, question, session.current_id, trace)
         if plan["scope"] == "named" and not chosen:
             session.current_id = None

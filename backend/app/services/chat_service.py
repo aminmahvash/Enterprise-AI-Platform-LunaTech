@@ -3546,6 +3546,13 @@ class ChatService:
                     snapshot,blocked=self._sql_agent_sources(session_id,rid,access_grant=grant)
                     if blocked is not None:return blocked
                     coordinator_snapshot = snapshot
+                    from app.sql_agent.concept_scope import MISSING_REFERENCE, missing_reference
+                    if missing_reference(question, snapshot.sources, snapshot.relationships):
+                        return self._defer_policy_history(ChatResult(
+                            answer=MISSING_REFERENCE, kind='clarification', sources=[], session_id=session_id,
+                            provider='system', model='catalog',
+                            meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                      query_executed=False, request_id=rid)))
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         pending=context.get('semantic_pending') or {}
