@@ -77,8 +77,16 @@ class FixtureReader:
             tree = sqlglot.parse_one(query.sql, read="tsql")
             tree = tree.transform(lambda node: exp.Literal.string(node.this) if isinstance(node, exp.National) else node)
             sql = tree.sql(dialect="sqlite")
+            params = query.params
+            if query.names and set(query.names) == {"company_pattern"}:
+                # SQL Server LIKE and SQLite GLOB both support these bracket classes.
+                import re
+
+                sql = sql.replace(" LIKE ?", " GLOB ?")
+                params = tuple(re.sub(r"\[[^\]]+\]|%", lambda m: "*" if m[0] == "%" else m[0],
+                                      value.replace("*", "[*]").replace("?", "[?]")) for value in params)
             with closing(connection(self.installation)) as conn:
-                cursor = conn.execute(sql, query.params)
+                cursor = conn.execute(sql, params)
                 columns = [item[0] for item in cursor.description]
                 rows = cursor.fetchmany(limit + 1)
             return Result(columns, [list(row) for row in rows[:limit]], len(rows) > limit)

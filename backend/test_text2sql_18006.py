@@ -147,12 +147,49 @@ class ValidationTests(unittest.TestCase):
                 self.compile(sql, {"p1": "filter"} if ":p1" in sql else {}, company_id=ALPHA, purpose="company_phones")
 
     def test_company_search_normalization_and_wildcards(self):
+        from app.sql_agent.company_resolution import rank_company_candidates
+
         query, _ = company_query(self.catalog, name="شركت‌  نمونه بتا")
         reader = FixtureReader(self.catalog)
-        self.assertEqual(reader.execute(query, "test").rows, [[BETA, "شرکت نمونه بتا"]])
+        self.assertEqual(rank_company_candidates("نمونه بتا", reader.execute(query, "test").rows),
+                         [(BETA, "شرکت نمونه بتا")])
         query, _ = company_query(self.catalog, name="%_")
         self.assertEqual(reader.execute(query, "test").rows, [])
-        self.assertEqual(query.params, ("%~%~_%",))
+        self.assertEqual(query.params, ("%[_]%", "%[%]%"))
+
+    def test_company_matching_preserves_tier_and_ambiguity(self):
+        from app.sql_agent.company_resolution import rank_company_candidates
+
+        rows = [(1, "شرکت‌ نیکا"), (2, "نیکان"), (3, "نیکان شرق"), (4, "شرکت نیکان غرب")]
+        self.assertEqual(rank_company_candidates("شركت‌ نيكان", rows), [rows[1]])
+        self.assertEqual(rank_company_candidates("نیکان", rows[2:]), rows[2:])
+        self.assertEqual(rank_company_candidates("نیکانق", rows), [rows[1]])
+        self.assertEqual(rank_company_candidates("نیکون", rows), [rows[1]])
+        self.assertEqual(rank_company_candidates("ناشناس", rows), [])
+
+    def test_prepared_account_lookup_uses_shared_reader_candidate_contract(self):
+        from types import SimpleNamespace
+        from app.sql_agent.executor import CatalogIncidentSqlService
+        from app.sql_agent.validator import validate_and_bound
+
+        prepared = object.__new__(CatalogIncidentSqlService)
+        prepared._snapshot = self.catalog.snapshot(("account",))
+        prepared._settings = SimpleNamespace(sql_agent_max_rows=200)
+        prepared._mapping = lambda _: ("account", "[dbo].[Account]", {})
+        fixture = FixtureReader(self.catalog)
+
+        def execute(sql, params, entity, limit):
+            from app.text2sql.validation import Query
+
+            self.assertEqual(entity, "account")
+            bounded = validate_and_bound(sql, snapshot=prepared._snapshot, max_rows=limit)
+            self.assertNotIn("نمونه", bounded)
+            reply = fixture.execute(Query(bounded, params, ("company_pattern",) * len(params)), "test")
+            return [dict(zip(reply.columns, row)) for row in reply.rows], {"truncated": reply.capped}
+
+        prepared._execute = execute
+        self.assertEqual(prepared._lookup_account_name("شرکت نمونه بتق")[0], (BETA, "شرکت نمونه بتا"))
+        self.assertEqual(prepared._lookup_account_name("نمونه")[1]["resolution"], "customer_ambiguous")
 
     def test_inventory_does_not_approve_sources(self):
         with TemporaryDirectory() as folder:

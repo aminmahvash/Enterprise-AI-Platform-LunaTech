@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from app.providers.base import ModelServiceError
 from app.core.text_normalization import normalize_text
 from app.sql_agent.catalog import PersonalSqlGrant
+from app.sql_agent.company_resolution import CHOICE_LIMIT, rank_company_candidates
 from app.sql_agent.concept_scope import MISSING_REFERENCE, missing_reference
 from app.sql_agent.readonly_policy import policy_reason
 from app.text2sql.ledger import BudgetError
@@ -251,7 +252,7 @@ class Service:
     def _account(self, session, principal, plan, request_id, trace, *, chosen=None):
         scope = plan["scope"]
         if scope == "global":
-            return None, None
+            return None, None, None
         if "account" not in self.installation.sources:
             raise StopTurn("source")
         self._permit(principal, (*plan["sources"], "account"))
@@ -270,23 +271,25 @@ class Service:
             raise
         finally:
             trace["steps"].append({"stage": stage, "ms": _ms(started)})
-        if not result.rows:
+        if result.capped or not existing and len(result.rows) >= limit:
+            session.current_id = None
+            raise StopTurn("company_many")
+        rows = result.rows if existing else rank_company_candidates(plan["company_name"], result.rows)
+        if not rows:
             session.current_id = None
             raise StopTurn("company_unavailable" if existing else "company_missing")
         if existing and (len(result.rows) != 1 or str(result.rows[0][0]).casefold() != existing.casefold()):
             session.current_id = None
             raise StopTurn("company_unavailable")
-        if result.capped:
-            session.current_id = None
-            raise StopTurn("company_many")
         try:
-            candidates = [(str(UUID(str(row[0]))), str(row[1])) for row in result.rows]
+            candidates = [(str(UUID(str(row[0]))), str(row[1])) for row in rows]
         except (ValueError, TypeError, IndexError):
             raise StopTurn("company_unavailable") from None
         if len(candidates) > 1:
             session.current_id = None
-            return None, candidates
-        return candidates[0][0], None
+            return None, None, candidates[:CHOICE_LIMIT]
+        identity, label = candidates[0]
+        return identity, label, None
 
     def _generate_and_read(self, model, principal, question, plan, company, trace):
         repair = None
@@ -412,7 +415,7 @@ class Service:
         session_id = trace["session_id"]
         if plan["scope"] == "named" and not chosen:
             session.current_id = None
-        company, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
+        company, company_name, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
         if candidates is not None:
             session.pending = {str(uuid4()): account_id for account_id, _ in candidates}
             session.question, session.plan = question, plan
@@ -427,6 +430,8 @@ class Service:
             answer = "جدول به سقف ۲۰۰ ردیف نمایش رسیده است. ممکن است ردیف‌های دیگری وجود داشته باشد."
         else:
             answer = f"پرس‌وجو {count} ردیف برگرداند. مقادیر محاسبه‌شده در جدول آمده‌اند."
+        if company_name:
+            answer = f"برای {company_name}: {answer}"
         return self._reply(trace, "done", session_id, table={"columns": result.columns, "rows": result.rows},
                            sql=query.sql, answer=answer)
 

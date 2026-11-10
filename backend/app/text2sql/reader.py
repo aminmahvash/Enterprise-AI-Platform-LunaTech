@@ -9,6 +9,7 @@ from time import monotonic
 from uuid import UUID
 
 from app.sql.client import SqlAgentReadOnlyClient, verify_execution_connection, verify_owner_readonly_surface
+from app.sql_agent.company_resolution import CANDIDATE_LIMIT, company_candidates_sql, normalize_company
 from app.text2sql.catalog import ident
 from app.text2sql.ledger import BudgetError, LIMITS
 from app.text2sql.validation import MAX_ROWS, Query
@@ -17,7 +18,6 @@ from app.text2sql.validation import MAX_ROWS, Query
 # to 30s per SELECT; use the stricter value for preflight and user queries.
 QUERY_TIMEOUT = 15
 LOOKUP_TIMEOUT = 5
-CANDIDATE_CAP = 8
 
 
 class ReadError(RuntimeError):
@@ -187,27 +187,16 @@ def _value(value):
     raise ReadError("reader_error")
 
 
-def normalize_company(value):
-    return re.sub(r"[\s\u200c\u200d]+", "", value.translate(str.maketrans("يك", "یک"))).casefold()
-
-
 def company_query(installation, *, name=None, company_id=None):
     source = installation.sources.get("account")
-    if not source:
+    if not source or not {"AccountId", "Name"} <= set(source["columns"]):
         raise ReadError("permission")
     table = f"[{ident(source['schema'])}].[{ident(source['table'])}]"
     if company_id is not None:
         sql = f"SELECT TOP 2 [AccountId], [Name] FROM {table} WHERE [AccountId] = ?"
         return Query(sql, (company_id,), ("company_id",)), 2
-    token = normalize_company(name or "")
-    if not 2 <= len(token) <= 100:
+    lookup = company_candidates_sql(table, name or "")
+    if lookup is None:
         raise ReadError("company_name")
-    # Fixed, reviewed SQL. LIKE metacharacters supplied by a user are literal.
-    escaped = token.replace("~", "~~").replace("%", "~%").replace("_", "~_").replace("[", "~[")
-    clean = "[Name]"
-    for original, replacement in (("ي", "ی"), ("ك", "ک"), (" ", ""), ("\u00a0", ""),
-                                  ("\u200c", ""), ("\u200d", ""), ("\t", ""), ("\r", ""), ("\n", "")):
-        clean = f"REPLACE({clean}, N'{original}', N'{replacement}')"
-    sql = (f"SELECT TOP {CANDIDATE_CAP + 1} [AccountId], [Name] FROM {table} "
-           f"WHERE LOWER({clean}) LIKE ? ESCAPE N'~' ORDER BY [Name], [AccountId]")
-    return Query(sql, (f"%{escaped}%",), ("company_pattern",)), CANDIDATE_CAP
+    sql, patterns = lookup
+    return Query(sql, patterns, tuple("company_pattern" for _ in patterns)), CANDIDATE_LIMIT

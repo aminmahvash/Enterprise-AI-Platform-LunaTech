@@ -162,6 +162,19 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
 
 def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,index=None):
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
+    company_name = None
+
+    def account_match():
+        match, details = service._lookup_account_name(p['name'])
+        if match:
+            return match, None
+        options = [item['name'] for item in details.get('candidates', [])]
+        answer = ('کدام شرکت را در نظر دارید؟ ' + '، '.join(options) if options
+                  else 'لطفاً نام کامل شرکت موردنظر را مشخص کنید.')
+        result = limitation(rid, entity, answer)
+        result['meta'].update(reason=details['resolution'], clarification_options=options)
+        return None, result
+
     if entity == 'lead' and (p.get('requested_field') in ('unpursued', 'unfollowed') or p.get('mode') == 'unpursued' or p.get('operation') == 'unpursued_leads'):
         sql = (
             'SELECT COUNT_BIG([LeadId]) AS [total_count] FROM dbo.LeadBase L '
@@ -198,10 +211,18 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     if p['requested_field'] in ('related','sales_documents'):
         return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
     if entity=='account' and p['name'] and p['role']=='customer' and p['requested_field'] in ('default','description'):
-        identifier=resolve_name(service,p)
+        if settings.text2sql_enabled:
+            match, clarification = account_match()
+            if clarification:
+                return clarification, None
+            identifier, company_name = match
+        else:
+            identifier=resolve_name(service,p)
         if identifier is None:return limitation(rid,entity,'مشتری یکتای مجاز پیدا نشد؛ نام دقیق یا شناسه لازم است.'),None
         spec=snapshot.sources[entity];fields=list(spec['columns']);rows,meta=read(service,entity,fields,'[AccountId] = ?',[identifier],2)
-        return envelope(service,entity,rows,fields,meta,'اطلاعات ثبت‌شدهٔ همان مشتری حقوقی، با تطبیق دقیق نام.','list'),None
+        summary = (f'برای {company_name}: اطلاعات ثبت‌شدهٔ حساب.' if company_name
+                   else 'اطلاعات ثبت‌شدهٔ همان مشتری حقوقی، با تطبیق دقیق نام.')
+        return envelope(service,entity,rows,fields,meta,summary,'list'),None
     if entity in ('product','transactioncurrency','systemuser','contact'):
         if p['name'] or p['status']!='preserve' or p['priority']!='preserve' or p.get('date_start') or p['date_period']!='none':
             return limitation(rid,entity,'این ترکیب فیلتر در ابزار مرجع فعلی پشتیبانی نمی‌شود؛ شرطی حذف نشد.','unsupported'),None
@@ -220,7 +241,13 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     spec=snapshot.sources[entity];where=[];params=[]
     if p['name']:
         if p['role'] not in ('customer','owner'):return limitation(rid,entity,'نقش نام باید مشتری یا مالک باشد.'),None
-        identifier=resolve_name(service,p)
+        if p['role']=='customer' and settings.text2sql_enabled:
+            match, clarification = account_match()
+            if clarification:
+                return clarification, None
+            identifier, company_name = match
+        else:
+            identifier=resolve_name(service,p)
         if identifier is None:
             name_val = p.get('name') or ''
             role_lbl = 'مشتری' if p.get('role') == 'customer' else 'مالک'
@@ -263,7 +290,7 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         rows,meta=read(service,entity,fields,' AND '.join(where),params,limit,'[CreatedOn] DESC,['+spec['id_column']+'] DESC')
         if not rows:
             doc_lbl = ALL_HEADERS.get(entity, (entity,))[0]
-            cust_name = p.get('name') or ''
+            cust_name = company_name or p.get('name') or ''
             if cust_name:
                 ans = f'برای {cust_name} {doc_lbl}ی ثبت نشده.'
             else:
@@ -271,6 +298,7 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
             return envelope(service, entity, [], fields, meta, ans), None
         data=envelope(service,entity,rows,fields,meta,'فهرست '+ALL_HEADERS[entity][0]+' منطبق؛ حداکثر '+str(limit)+' رکورد، با ترتیب زمان ایجاد و شناسه.')
     else:return limitation(rid,entity,'عملیات این سند پشتیبانی نشده است.','unsupported'),None
+    if company_name:data['answer']=f"برای {company_name}: {data['answer']}"
     if p.get('date_start'):data['answer']+='\nبازه روی زمان خام CreatedOn است: شروع شامل و پایان خارج؛ تبدیل timezone اعمال نشده است.'
     scope=dict(entity=entity,operation=operation,document_request=dict(p),created_at=time.time(),
                catalog_version=snapshot.catalog_version,semantic_version=snapshot.semantic_version,limit=limit)

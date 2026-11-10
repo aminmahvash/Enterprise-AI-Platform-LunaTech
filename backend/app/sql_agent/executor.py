@@ -341,6 +341,33 @@ class CatalogIncidentSqlService(IncidentSqlService):
         return rows, {**meta,**details,'context_customer':canonical,
                       'context_customer_id':cid,'context_customer_type':ctype}
 
+    def _lookup_account_name(self, name):
+        from app.sql_agent.catalog import CatalogConfigError
+        from app.sql_agent.company_resolution import CANDIDATE_LIMIT, CHOICE_LIMIT, company_candidates_sql, rank_company_candidates
+        from app.services.incident_sql import normalize_canonical_guid
+
+        account = self._snapshot.sources.get('account', {})
+        if not {'AccountId', 'Name'} <= set(account.get('columns', ())):
+            raise CatalogConfigError('ستون‌های لازم برای شناسایی شرکت مجاز نیستند.')
+        _, source, _ = self._mapping('account')
+        limit = min(CANDIDATE_LIMIT, self._settings.sql_agent_max_rows)
+        lookup = company_candidates_sql(source, str(name or ''), limit)
+        if lookup is None:
+            return None, {'resolution': 'customer_not_found'}
+        rows, meta = self._execute(*lookup, 'account', limit)
+        if len(rows) >= limit or meta.get('truncated'):
+            return None, {'resolution': 'customer_ambiguous', 'has_more': True}
+        matches = rank_company_candidates(str(name), [(row['AccountId'], row['Name']) for row in rows])
+        if len(matches) != 1:
+            return None, {'resolution': 'customer_ambiguous' if matches else 'customer_not_found',
+                          'candidates': [{'name': label} for _, label in matches[:CHOICE_LIMIT]],
+                          'has_more': len(matches) > CHOICE_LIMIT}
+        key, label = matches[0]
+        cid = normalize_canonical_guid(key)
+        if not cid:
+            raise CatalogConfigError('شناسهٔ مشتری معتبر نیست.')
+        return (cid, label), {'resolution': 'unique', 'lookup_count': 1}
+
     def _resolve_customer_reference(self, name, *, require_created=False, account_only=False):
         """Share the existing exact, two-kind resolver; no display-name fallback."""
         from app.sql_agent.catalog import CatalogConfigError
@@ -368,6 +395,9 @@ class CatalogIncidentSqlService(IncidentSqlService):
         required = ('customer_id','customer_type','incident_id') + (('created',) if require_created else ())
         if any(c not in columns for c in required):
             raise CatalogConfigError('ستون‌های لازم برای فیلتر دقیق مشتری فعال نیستند.')
+        if account_only and getattr(self._settings, 'text2sql_enabled', False):
+            match, details = self._lookup_account_name(name)
+            return ((match[0], int(resolved_edges[0][3]['to_type_value']), match[1]) if match else None), details
         matches = []
         import re
         norm_name = str(name or '').translate(str.maketrans('يىك\\', 'ییکپ')).replace('‌', ' ').strip()
