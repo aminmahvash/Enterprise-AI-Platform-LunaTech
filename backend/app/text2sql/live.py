@@ -54,8 +54,12 @@ class OwnerReader:
         except (RuntimeError, PermissionError) as exc:
             if meter.error:
                 raise meter.error from None
-            denied = isinstance(exc, PermissionError) or getattr(exc, "error_category", None) == "permission_denied"
-            raise ReadError("permission" if denied else "reader_error") from None
+            category = getattr(exc, "error_category", None)
+            if isinstance(exc, PermissionError) or category == "permission_denied":
+                raise ReadError("permission") from None
+            if category in {"query_error", "sql_error"}:
+                raise ReadError("execution") from None
+            raise ReadError("reader_error") from None
         columns = result["columns"]
         return Result(columns, [[row[column] for column in columns] for row in result["rows"]], result["truncated"])
 

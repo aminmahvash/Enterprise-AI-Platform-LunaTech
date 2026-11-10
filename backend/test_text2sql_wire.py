@@ -81,6 +81,7 @@ class FakeProviderFactory:
     def __init__(self):
         self.calls = []
         self.sql = "SELECT COUNT_BIG(*) AS AccountCount FROM dbo.Account"
+        self.repaired_sql = None
 
     def create_from_profile(self, profile):
         factory = self
@@ -90,7 +91,8 @@ class FakeProviderFactory:
                 external_model_attempt(profile["provider"], profile["model"])
                 doc = json.loads(prompt)
                 factory.calls.append((profile["id"], doc, kwargs))
-                result = dict(tables=["account"], sql=factory.sql, params={}, answer_kind="value")
+                sql = factory.repaired_sql if "repair" in doc and factory.repaired_sql else factory.sql
+                result = dict(tables=["account"], sql=sql, params={}, answer_kind="value")
                 return ModelResponse(json.dumps(result), {"input_tokens": 12}, profile["provider"], profile["model"])
 
         return Delegate()
@@ -319,6 +321,30 @@ class WireTests(unittest.TestCase):
         with self.assertRaises(InvalidQuery):
             compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.Name = @target",
                            {}, bound, ["account"], None, "query")
+
+    def test_engine_repairs_once_using_the_same_approved_columns(self):
+        async def scenario():
+            app = self.app()
+            async with self.client(app) as client:
+                await self.enter_owner(app, client)
+                self.fake.sql = "SELECT a.Nonexistent FROM dbo.Account a"
+                self.fake.repaired_sql = "SELECT COUNT_BIG(*) AS AccountCount FROM dbo.Account"
+                reply = (await client.post("/api/text2sql", json=ASK)).json()
+                self.assertEqual(reply["code"], "done", reply)
+                self.assertEqual(len(self.fake.calls), 2)
+                repair = self.fake.calls[-1][1]
+                self.assertEqual(set(repair["columns"]), {"account"})
+                self.assertIn("Nonexistent", repair["repair"]["sql"])
+                self.assertEqual(len(self.reader.sent), 1)
+                self.fake.repaired_sql = None
+                self.fake.calls.clear()
+                self.reader.sent.clear()
+                reply = (await client.post("/api/text2sql", json=ASK)).json()
+                self.assertEqual(reply["code"], "validation", reply)
+                self.assertEqual(len(self.fake.calls), 2)
+                self.assertEqual(self.reader.sent, [])
+
+        asyncio.run(scenario())
 
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()

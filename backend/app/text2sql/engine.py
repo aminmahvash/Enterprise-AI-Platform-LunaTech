@@ -6,7 +6,7 @@ import re
 from sqlglot import exp, parse_one
 
 from app.core.text_normalization import normalize_text
-from app.text2sql.reader import normalize_company
+from app.text2sql.reader import ReadError, normalize_company
 from app.text2sql.service import (GLOBAL, PHONE, PRIMARY_PHONE, REFERENCE, RELATIVE, Service,
                                   StopTurn, _record_sql)
 from app.text2sql.validation import InvalidQuery, compile_query
@@ -15,7 +15,7 @@ FIELDS = {"tables", "sql", "params", "answer_kind"}
 KINDS = {"count", "list", "aggregate", "value"}
 BIND = re.compile(r"(?<![@\w])@([A-Za-z][A-Za-z0-9_]*)\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
-NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور(?:\s*ها(?:ی)?)?\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
+NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور\s*های\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
 SYSTEM_TASK = (
     "Return exactly one JSON object with keys tables, sql, params, answer_kind. "
     "tables contains only logical keys listed under columns. sql is one fresh T-SQL SELECT, "
@@ -65,10 +65,13 @@ def compile_engine(sql, params, installation, names, company, purpose):
 class Engine(Service):
     """One model proposal per request, with the existing Reader and admission."""
 
-    def _proposal(self, model, question, context, current, trace):
+    def _proposal(self, model, question, context, current, trace, *, repair=None):
         payload = {"task": SYSTEM_TASK, **context, "question": question,
                    "has_current_company": bool(current),
                    "format": {"tables": [], "sql": None, "params": {}, "answer_kind": "list"}}
+        if repair is not None:
+            payload["repair"] = repair
+            payload["task"] += " Repair only these same tables and use no params.company; the identity is already bound."
         value = self._model(model, payload, "engine", trace)
         if not isinstance(value, dict) or set(value) != FIELDS:
             raise StopTurn("validation")
@@ -112,13 +115,30 @@ class Engine(Service):
     def _generate_and_read(self, model, principal, question, plan, company, trace):
         names = plan["sources"]
         self._permit(principal, names)
-        try:
-            query = compile_engine(plan["sql"], plan["params"], self.installation, names, company, plan["purpose"])
-            self._verify_intent(question, query, plan)
-        except InvalidQuery:
-            raise StopTurn("validation") from None
-        _record_sql(trace, "query", query)
-        result = self.reader.execute(query, trace["request_id"])
+        sql, params = plan["sql"], plan["params"]
+        for attempt in range(2):
+            try:
+                query = compile_engine(sql, params, self.installation, names, company, plan["purpose"])
+                self._verify_intent(question, query, plan)
+                _record_sql(trace, "query" if not attempt else "repair_query", query)
+                result = self.reader.execute(query, trace["request_id"])
+            except (InvalidQuery, ReadError) as exc:
+                if isinstance(exc, ReadError) and exc.code != "execution":
+                    raise
+                trace.setdefault("query_rejections", []).append(exc.code)
+                if attempt:
+                    raise StopTurn("validation") from None
+                from app.sql_agent.record_analysis import clean_text
+
+                repair = {"error": str(exc), "sql": clean_text(sql[:4000]) if isinstance(sql, str) else ""}
+                updated = self._proposal(model, question, self.installation.engine_context(question, names),
+                                         company, trace, repair=repair)
+                if (not isinstance(updated["tables"], list) or updated["tables"] != names
+                        or updated["answer_kind"] != plan["kind"] or updated["sql"] is None):
+                    raise StopTurn("validation")
+                sql, params = updated["sql"], updated["params"]
+                continue
+            break
         self._permit(principal, names)
         if query.masked_positions:
             from app.services.incident_sql import mask_secrets
