@@ -1,0 +1,261 @@
+{
+  "installation": "lunatech-18006-fixture-v1",
+  "database": "text2sql_fixture",
+  "environment": "fixture",
+  "sources": {
+    "account": {
+      "schema": "dbo",
+      "table": "Account",
+      "key": "AccountId",
+      "meaning": "شرکت، مشتری حقوقی، نام، فعال بودن، تلفن و فکس",
+      "company": {
+        "id": "AccountId",
+        "evidence": "fixture: Account primary key"
+      },
+      "codes": {
+        "StateCode": {
+          "0": "فعال",
+          "1": "غیرفعال"
+        }
+      },
+      "columns": {
+        "AccountId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ شرکت"
+        },
+        "Name": {
+          "type": "nvarchar",
+          "meaning": "نام شرکت"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت شرکت"
+        },
+        "Telephone1": {
+          "type": "nvarchar",
+          "meaning": "تلفن اصلی شرکت"
+        },
+        "Telephone2": {
+          "type": "nvarchar",
+          "meaning": "تلفن دوم شرکت"
+        },
+        "Telephone3": {
+          "type": "nvarchar",
+          "meaning": "تلفن سوم شرکت"
+        },
+        "Fax": {
+          "type": "nvarchar",
+          "meaning": "فکس شرکت"
+        }
+      }
+    },
+    "contact": {
+      "schema": "dbo",
+      "table": "Contact",
+      "key": "ContactId",
+      "meaning": "اشخاص، مخاطب و تلفن‌های مخاطب شرکت",
+      "company": {
+        "id": "ParentCustomerId",
+        "type": "ParentCustomerIdType",
+        "value": 1,
+        "evidence": "fixture: parent GUID and type 1"
+      },
+      "columns": {
+        "ContactId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مخاطب"
+        },
+        "FullName": {
+          "type": "nvarchar",
+          "meaning": "نام کامل مخاطب"
+        },
+        "ParentCustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مشتری والد"
+        },
+        "ParentCustomerIdType": {
+          "type": "int",
+          "meaning": "نوع والد، ۱ شرکت در نمونه"
+        },
+        "Telephone1": {
+          "type": "nvarchar",
+          "meaning": "تلفن اصلی مخاطب"
+        },
+        "Telephone2": {
+          "type": "nvarchar",
+          "meaning": "تلفن دوم مخاطب"
+        },
+        "Telephone3": {
+          "type": "nvarchar",
+          "meaning": "تلفن سوم مخاطب"
+        },
+        "MobilePhone": {
+          "type": "nvarchar",
+          "meaning": "موبایل مخاطب"
+        }
+      }
+    },
+    "incident": {
+      "schema": "dbo",
+      "table": "Incident",
+      "key": "IncidentId",
+      "meaning": "تیکت، کیس، درخواست پشتیبانی و تعداد تیکت مشتری",
+      "company": {
+        "id": "CustomerId",
+        "type": "CustomerIdType",
+        "value": 1,
+        "evidence": "fixture: customer GUID and type 1"
+      },
+      "codes": {
+        "StateCode": {
+          "0": "باز",
+          "1": "حل‌شده",
+          "2": "لغوشده"
+        }
+      },
+      "columns": {
+        "IncidentId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ تیکت"
+        },
+        "TicketNumber": {
+          "type": "nvarchar",
+          "meaning": "شمارهٔ تیکت"
+        },
+        "CustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مشتری تیکت"
+        },
+        "CustomerIdType": {
+          "type": "int",
+          "meaning": "نوع مشتری، ۱ شرکت در نمونه"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت کلی تیکت"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "زمان ذخیره‌شدهٔ ایجاد؛ مبنای منطقه زمانی تأییدنشده",
+          "timezone": "unconfirmed"
+        }
+      }
+    },
+    "invoice": {
+      "schema": "dbo",
+      "table": "InvoiceBase",
+      "key": "InvoiceId",
+      "meaning": "فاکتور و مبلغ کل هدر در ارز سند؛ نمونه فقط ارز ریال دارد",
+      "company": {
+        "id": "CustomerId",
+        "type": "CustomerIdType",
+        "value": 1,
+        "evidence": "fixture: invoice customer GUID and type 1"
+      },
+      "columns": {
+        "InvoiceId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فاکتور"
+        },
+        "InvoiceNumber": {
+          "type": "nvarchar",
+          "meaning": "شمارهٔ فاکتور"
+        },
+        "CustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ مشتری فاکتور"
+        },
+        "CustomerIdType": {
+          "type": "int",
+          "meaning": "نوع مشتری، ۱ شرکت در نمونه"
+        },
+        "TotalAmount": {
+          "type": "decimal",
+          "meaning": "مبلغ کل هدر فاکتور به ریال در این نمونه"
+        }
+      }
+    },
+    "opportunity": {
+      "schema": "dbo",
+      "table": "OpportunityBase",
+      "key": "OpportunityId",
+      "meaning": "فرصت فروش، فرصت باز و ارزش تخمینی؛ فقط در ارز ریال نمونه",
+      "codes": {
+        "StatusCode": {
+          "1": "در حال پیگیری، باز",
+          "2": "در انتظار، باز",
+          "3": "بسته"
+        }
+      },
+      "columns": {
+        "OpportunityId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسهٔ فرصت"
+        },
+        "Name": {
+          "type": "nvarchar",
+          "meaning": "نام فرصت"
+        },
+        "StatusCode": {
+          "type": "int",
+          "meaning": "وضعیت تفصیلی فرصت"
+        },
+        "EstimatedValue": {
+          "type": "decimal",
+          "meaning": "ارزش تخمینی فرصت به ریال در این نمونه"
+        }
+      }
+    }
+  },
+  "relationships": [
+    {
+      "from": "contact",
+      "to": "account",
+      "from_column": "ParentCustomerId",
+      "to_column": "AccountId",
+      "polymorphic": {
+        "from_type_column": "ParentCustomerIdType",
+        "to_type_value": 1
+      },
+      "pilot_enabled": true,
+      "evidence": "fixture: linked synthetic keys and type column"
+    },
+    {
+      "from": "incident",
+      "to": "account",
+      "from_column": "CustomerId",
+      "to_column": "AccountId",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      },
+      "pilot_enabled": true,
+      "evidence": "fixture: linked synthetic keys and type column"
+    },
+    {
+      "from": "invoice",
+      "to": "account",
+      "from_column": "CustomerId",
+      "to_column": "AccountId",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      },
+      "pilot_enabled": true,
+      "evidence": "fixture: linked synthetic keys and type column"
+    }
+  ],
+  "excluded": {
+    "sources": {
+      "Annotation": "خارج از دامنه",
+      "AnnotationBase": "خارج از دامنه"
+    },
+    "columns": {
+      "dbo.Incident.Description": "متن آزاد شرح تیکت",
+      "dbo.Incident.Title": "عنوان آزادِ تأییدنشده",
+      "dbo.AnnotationBase.NoteText": "متن یادداشت",
+      "dbo.AnnotationBase.Subject": "عنوان یادداشت",
+      "dbo.AnnotationBase.DocumentBody": "بدنهٔ فایل"
+    }
+  }
+}

@@ -227,6 +227,8 @@ class Settings(BaseSettings):
     # -- Text-to-SQL agent (multi-intent SQL-Agent with bounded repair loop) --
     # Enable/disable the whole module without touching the router logic.
     sql_agent_enabled: bool = True
+    # Separate opt-in for the isolated 18006 prototype.
+    text2sql_enabled: bool = False
     # Provider/model selection is delegated to HybridRouter (provider_mode is
     # forwarded from the caller); these settings only bound token/attempt
     # budgets so CPU inference stays predictable.

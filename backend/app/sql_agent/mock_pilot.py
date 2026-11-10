@@ -86,15 +86,16 @@ class SyntheticExecutor:
                 return ExecutionResult(False,[],[],False,'خطای مصنوعی اجرای SQL',0)
 
 
-def create_mock_app():
+def create_mock_app(*, port=18000, runtime_dir=None, text2sql_enabled=False, configure=None):
     from app.core import config
-    temporary = tempfile.TemporaryDirectory(prefix='lunatech-sql-mock-')
+    temporary = tempfile.TemporaryDirectory(prefix='lunatech-sql-mock-', dir=runtime_dir)
     # Explicitly exclude .env and normal environment settings. This override
     # exists only in the dedicated --mock process, before importing handlers.
     settings = config.Settings(_env_file=None,_env_prefix='LUNATECH_SYNTHETIC_ONLY_',
         app_name='LunaTech — SYNTHETIC SQL PILOT',pilot_mode=True,pilot_dev_stub_auth=False,
         sql_host='disabled.invalid',sql_database='LunaGroup_MSCRM',sql_username='',sql_password='',
         sql_agent_readonly_dsn='',default_provider='local',ollama_model='sql-pilot-mock',
+        text2sql_enabled=text2sql_enabled,
         pilot_allowed_models='sql-pilot-mock',pilot_allowed_providers='local',sql_agent_max_rows=20,
         upload_dir=temporary.name,data_dir=temporary.name,vector_store_path=temporary.name,
         rag_sync_state_path=str(Path(temporary.name)/'sync.json'),
@@ -169,15 +170,16 @@ def create_mock_app():
     @app.middleware('http')
     async def boundary(request:Request,call_next):
         if (request.client is None or request.client.host not in ('127.0.0.1','::1')
-                or request.headers.get('host')!='127.0.0.1:18000'
+                or request.headers.get('host')!=f'127.0.0.1:{port}'
                 or any(h in request.headers for h in ('forwarded','x-forwarded-for','x-forwarded-host'))
-                or (request.method not in ('GET','HEAD') and request.headers.get('origin')!='http://127.0.0.1:18000')):
+                or (request.method not in ('GET','HEAD') and request.headers.get('origin')!=f'http://127.0.0.1:{port}')):
             return JSONResponse(status_code=403,content={'detail':'Direct local mock panel only'})
         return await call_next(request)
     @app.get('/api/local-pilot')
     def info():
         return {'mock_mode':True,'data':'synthetic','identity':'MOCK_OPERATOR','model':'synthetic',
                 'expires_at':expires.isoformat(),'real_database_connected':False,
+                **({'text2sql_enabled': True} if settings.text2sql_enabled else {}),
                 'examples':list(SyntheticProvider.QUERIES)}
     @app.get('/api/files')
     def files(principal=Depends(get_authorized_principal)):
@@ -194,5 +196,7 @@ def create_mock_app():
     dist=Path(__file__).resolve().parents[3]/'frontend/dist'
     if not (dist/'index.html').is_file():
         raise ValueError('Build frontend before starting the mock panel')
+    if configure is not None:
+        configure(app, settings)
     app.mount('/',StaticFiles(directory=dist,html=True),name='synthetic_panel')
     return app

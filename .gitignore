@@ -30,3 +30,4 @@ Thumbs.db
 opencode.json
 # Dedicated reproducible local-owner panel build; existing dist is preserved.
 /frontend/dist-owner-pilot/
+/.runtime-18006/

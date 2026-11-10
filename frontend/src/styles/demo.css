@@ -143,6 +143,33 @@
   background: var(--bg); border: 0; border-radius: 0; box-shadow: none; padding: 0;
 }
 .chat-panel { --demo-inset: clamp(14px, 3vw, 52px); }
+.text2sql-toggle {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .7rem 1.25rem;
+  font-weight: 600;
+}
+.text2sql-panel[hidden] { display: none; }
+.text2sql-panel .chat-title p { margin: .35rem 0; }
+.text2sql-result {
+  border: 1px solid var(--border, #d9dde6);
+  border-radius: .8rem;
+  margin-block: .7rem;
+  padding: .9rem;
+}
+.text2sql-result h2 { font-size: 1rem; margin: 0; }
+.text2sql-result details { margin-block: .6rem; }
+.text2sql-result pre { overflow-x: auto; padding: .65rem; white-space: pre-wrap; }
+.text2sql-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.text2sql-table { overflow-x: auto; }
+.text2sql-table table { border-collapse: collapse; width: 100%; }
+.text2sql-table :is(th, td) {
+  border: 1px solid var(--border, #d9dde6);
+  padding: .45rem .55rem;
+  text-align: start;
+  white-space: nowrap;
+}
 .chat-header {
   margin: 0; padding: 10px var(--demo-inset); min-height: 58px; flex: 0 0 auto;
   background: #fff; border-bottom: 1px solid var(--border);

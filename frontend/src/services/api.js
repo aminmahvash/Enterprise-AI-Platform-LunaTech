@@ -8,6 +8,15 @@ export async function localPilotInfo() {
   return handle(res)
 }
 
+export async function askText2Sql({ question, choice, sessionId }) {
+  const res = await fetch('/api/text2sql', {
+    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: true, question, choice, session_id: sessionId }),
+  })
+  return handle(res)
+}
+
 export async function readUiInfo() {
   const res = await fetch(API_BASE + '/ui_info', { credentials: 'same-origin', cache: 'no-store' })
   return handle(res)
