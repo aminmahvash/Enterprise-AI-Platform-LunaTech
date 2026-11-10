@@ -59,6 +59,25 @@ class Selected(OwnerLLM):
   self.assertEqual(self.policy.metrics()['provider_calls'],1+len(selected))
 
 class Transport(unittest.TestCase):
+ def test_strict_owner_dispatch_preserves_explicit_profile_and_error(self):
+  from app.core.config import Settings
+  from app.services.current_message_intent import GENERAL_SYSTEM_PROMPT
+  from app.sql_agent.owner_provider import OwnerProviderFactory
+  primary=dict(provider='gemini',model='test-primary',base_url='https://generativelanguage.googleapis.com')
+  alternate=dict(provider='custom',model='test-alternate',base_url='https://api.groq.com')
+  factory=Mock()
+  factory.create_from_profile.return_value.generate.side_effect=ModelServiceError('GEMINI_TIMEOUT','temporary',503)
+  policy=OwnerProviderFactory(Settings(_env_file=None),primary,factory=factory,profiles=[alternate],
+      catalog_llm=True,selected_model_only=True)
+  self.assertIsNone(policy.chain)
+  self.assertIsNone(policy.for_profile(alternate).chain)
+  with patch.object(policy,'_approved_language_destination',return_value=True):
+   public=policy.create_general('سلام')
+  with self.assertRaisesRegex(ModelServiceError,'temporary'):
+   public.generate('سلام',system=GENERAL_SYSTEM_PROMPT)
+  factory.create_from_profile.assert_called_once_with(primary)
+  factory.create_from_profile.return_value.generate.assert_called_once()
+
  def test_local_timeout_schema_finish_and_actual_attempt_are_preserved(self):
   from app.core.config import Settings
   from app.providers.ollama import OllamaProvider

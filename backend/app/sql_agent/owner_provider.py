@@ -10,7 +10,7 @@ from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
 
 class OwnerProviderFactory:
-    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False, chain=None, chain_config=None):
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False, chain=None, chain_config=None, selected_model_only=False):
         if factory is None:
             from app.providers.factory import ProviderFactory
             factory=ProviderFactory(settings)
@@ -32,7 +32,10 @@ class OwnerProviderFactory:
         self.catalog_llm=catalog_llm is True
         self._lock=Lock()
         self._counts={'calls':0,'blocked':0}
-        if chain is not None:
+        self.selected_model_only = selected_model_only
+        if selected_model_only:
+            self.chain = None
+        elif chain is not None:
             self.chain = chain
         else:
             self._init_chain(chain_config)
@@ -138,7 +141,8 @@ class OwnerProviderFactory:
         if dict(profile)==self.profile:return self
         child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
             catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
-            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm,chain=None)
+            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm,
+            selected_model_only=self.selected_model_only)
         child._counts=self._counts;child._lock=self._lock
         return child
 
@@ -352,6 +356,8 @@ class OwnerProviderFactory:
                 try:
                     return self._call_delegate(active_del, prompt, **kwargs)
                 except ModelServiceError as exc:
+                    if policy.selected_model_only:
+                        raise
                     if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
                         raise
                     transient = (exc.code in ('GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','MODEL_TIMEOUT')

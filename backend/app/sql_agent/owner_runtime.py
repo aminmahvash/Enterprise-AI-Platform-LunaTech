@@ -335,7 +335,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     default_profile=profiles[0] if profiles else profile
     provider_policy=OwnerProviderFactory(settings,default_profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles,conversational=True,
         authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None,
-        catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1')
+        catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1',selected_model_only=port==18004)
     service._sql_agent_service=SqlAgent(settings,router=router,executor=SqlExecutor(settings,client=sql),profile_factory=provider_policy)
     container=SimpleNamespace(chat_service=service,model_registry=SimpleNamespace(list=lambda:public_models(profiles)),
         owner_profiles=profiles,owner_model_notice=model_notice,

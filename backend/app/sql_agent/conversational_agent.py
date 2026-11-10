@@ -479,6 +479,8 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                             json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
                     break
                 except ModelServiceError as exc:
+                    if getattr(policy, 'selected_model_only', False):
+                        raise
                     if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
                         raise
                     transient=(
