@@ -510,6 +510,21 @@ class WireTests(unittest.TestCase):
         question = "بیشترین مبلغ فاکتور چقدر بوده و برای کدام مشتری است؟"
         self.assertEqual(Engine._question_parts(question), (question,))
 
+    def test_company_total_cannot_silently_filter_to_open_tickets(self):
+        from app.text2sql.engine import Engine, compile_engine
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        engine = Engine(bound, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        ident = "00000000-0000-0000-0000-000000000001"
+        args = (bound, ["incident"], ident, "query")
+        plan = {"sources": ["incident"], "kind": "count", "scope": "named"}
+        sql = "SELECT COUNT_BIG(i.IncidentId) AS N FROM dbo.Incident i"
+        question = "شرکت نمونه چند تیکت زده؟"
+        engine._verify_intent(question, compile_engine(sql, {}, *args), plan)
+        with self.assertRaises(InvalidQuery):
+            engine._verify_intent(question, compile_engine(sql + " WHERE i.StateCode = @state",
+                                                           {"state": 0}, *args), plan)
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

@@ -19,6 +19,7 @@ CUSTOMER_RANK = re.compile(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشتر�
 INVOICE_MAX = re.compile(r"\bبیشترین\s+(?:مبلغ\s+)?فاکتور\b")
 INVOICE_SUM = re.compile(r"\bجمع\s+مبلغ\s+فاکتور")
 CUSTOMER_GROUP = re.compile(r"\bهر\s+مشتری\b")
+COMPANY_TOTAL = re.compile(r"\bچند\s+تیکت\s+(?:ثبت\s+کرده|زده)\b")
 OPEN_NAMED = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\s+\S.+?\s+(?:چند|چندتاست)\b")
 OWNER_GROUP = re.compile(r"\bهر\s+مالک\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
@@ -45,6 +46,9 @@ SYSTEM_TASK = (
     "for each of the two approved customer types shown in metadata. Exclude null customer IDs. "
     "For tickets grouped per owner, use aggregate and group by the approved owner identifier only. "
     "Return that identifier with COUNT_BIG; the server resolves the display name. "
+    "For tickets per customer, output CustomerId, CustomerIdType and COUNT_BIG, GROUP BY those two ID fields. "
+    "Apply open-state filtering only to a part that explicitly asks for open tickets. "
+    "An all-time company ticket count with no status specified must not use any status filter. "
     "For the customer of a highest invoice return its customer identifier, customer type, amount and currency. "
     "Use only listed physical columns and join keys. Do not change status meaning. "
     "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
@@ -245,6 +249,17 @@ class Engine(Service):
         if any(limit is not None for limit in limits):
             payload["ranking_limits"] = limits
             payload["task"] += " For a customer ranking use TOP exactly as supplied in ranking_limits."
+        if any(CUSTOMER_RANK.search(normalize_text(part)) or CUSTOMER_GROUP.search(normalize_text(part))
+               for part in parts):
+            codes = self.installation.sources.get("incident", {}).get("codes", {}).get("CustomerIdType", {})
+            if len(codes) == 2:
+                payload["customer_group_contract"] = {
+                    "columns": ["CustomerId", "CustomerIdType"], "approved_types": [int(code) for code in codes],
+                    "where": "CustomerId IS NOT NULL AND CustomerIdType IN (@type_a, @type_b)",
+                    "aggregate": "COUNT_BIG(*) AS TicketCount",
+                }
+                payload["task"] += (" Preserve the exact spelling CustomerIdType and use the customer_group_contract "
+                                    "WHERE rather than HAVING. Add the required StateCode only for an open-ticket part.")
         periods = []
         for part in parts:
             try:
@@ -424,6 +439,13 @@ class Engine(Service):
             if len(measures) != 1 or not isinstance(measures[0], exp.Count) or tree.args.get("group"):
                 raise InvalidQuery("count_shape")
         text = normalize_text(question)
+        if COMPANY_TOTAL.search(text) and not OPEN_TICKET.search(text):
+            where = tree.args.get("where")
+            columns = {column.name.casefold() for column in where.find_all(exp.Column)} if where else set()
+            if (plan.get("scope") != "named" or plan["kind"] != "count"
+                    or "incident" not in plan["sources"] or tree.args.get("joins") or tree.args.get("with_")
+                    or columns != {"customerid", "customeridtype"}):
+                raise InvalidQuery("company_total_scope")
         ranking = CUSTOMER_RANK.search(text)
         owner_group = OWNER_GROUP.search(text)
         customer_group = CUSTOMER_GROUP.search(text)
