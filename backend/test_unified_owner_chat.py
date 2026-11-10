@@ -35,7 +35,7 @@ class UnifiedOwnerChat(unittest.TestCase):
                 self.assertEqual(slots["name"], expected)
         pending = {"turn": 1, "question": variants[-1][0], "options": []}
         resumed = consume(pending, 2, "شرکت نمونه نو")
-        self.assertTrue(invoice_total_slots(resumed, self.snapshot)["name"].endswith("نمونه نو"))
+        self.assertEqual(invoice_total_slots(resumed, self.snapshot)["name"], "شرکت نمونه نو")
         self.assertIsNone(invoice_total_slots("جمع مبلغ فاکتورهای باز نمونه نو", self.snapshot))
 
     def test_fallback_requires_exact_intent_refusal_and_no_read(self):

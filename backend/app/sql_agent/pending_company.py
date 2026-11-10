@@ -2,7 +2,7 @@
 import re
 
 from app.core.text_normalization import normalize_text
-from app.sql_agent.company_resolution import normalize_company
+from app.sql_agent.company_resolution import PREFIX, normalize_company
 
 
 REASONS = frozenset({
@@ -37,8 +37,9 @@ def replace_company(question, name, previous_name=None):
         rewritten, count = re.subn(re.escape(previous_name), lambda _: name, question, count=1)
         if count:
             return rewritten
-    rewritten, count = COMPANY_REFERENCE.subn(lambda _: "شرکت " + name, question, count=1)
-    return rewritten if count else question.rstrip(" ؟?") + " برای شرکت " + name
+    named_company = name if PREFIX.match(name) else "شرکت " + name
+    rewritten, count = COMPANY_REFERENCE.subn(lambda _: named_company, question, count=1)
+    return rewritten if count else question.rstrip(" ؟?") + " برای " + named_company
 
 
 def consume(pending, turn, message):
