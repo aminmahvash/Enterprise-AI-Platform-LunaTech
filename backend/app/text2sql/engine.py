@@ -326,10 +326,39 @@ class Engine(Service):
             raise StopTurn("validation")
         return keys
 
+    def _open_customer_plan(self, text, permitted):
+        words = re.sub(r"[؟?!.،,]", "", text).split()
+        # A typed group query may omit spelling/word-order variants, never a
+        # requested date, identity, limit, priority or other extra qualifier.
+        vocabulary = {"تیکت", "تیکتهای", "تیکتها", "های", "ها", "باز", "هر", "مشتری", "برای",
+                      "با", "اسم", "نام", "تعداد", "شمارش", "چند", "تاست", "دارد",
+                      "را", "نشان", "بده", "نمایش", "کن", "به", "تفکیک"}
+        if (not CUSTOMER_GROUP.search(text) or not OPEN_TICKET.search(text)
+                or not set(words) <= vocabulary or "incident" not in permitted):
+            return None
+        spec = self.installation.sources["incident"]
+        if not {"CustomerId", "CustomerIdType", "StateCode"} <= spec["columns"].keys():
+            return None
+        codes = spec.get("codes", {})
+        types = sorted(int(code) for code in codes.get("CustomerIdType", {}))
+        states = [int(code) for code, label in codes.get("StateCode", {}).items() if label == "باز"]
+        if len(types) != 2 or len(states) != 1:
+            return None
+        source = f"[{spec['schema']}].[{spec['table']}]"
+        return dict(sources=["incident"], scope="global", company_name=None, purpose="query",
+                    sql=(f"SELECT [CustomerId], [CustomerIdType], COUNT_BIG(*) AS [TicketCount] FROM {source} "
+                         "WHERE [CustomerId] IS NOT NULL AND [CustomerIdType] IN (@type_a, @type_b) "
+                         "AND [StateCode] = @open_state GROUP BY [CustomerId], [CustomerIdType]"),
+                    params=dict(type_a=types[0], type_b=types[1], open_state=states[0]),
+                    kind="aggregate", bounds=())
+
     def _parse_plan(self, question, current, context, proposal):
         text = normalize_text(question)
         bounds, date_sources = self._date_fields(question)
         self._check_owner(question)
+        group = self._open_customer_plan(text, context["columns"]) if not bounds else None
+        if group is not None:
+            return group
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         names = self._source_keys(names, context["columns"])
         if not isinstance(kind, str) or kind not in KINDS or not isinstance(params, dict):

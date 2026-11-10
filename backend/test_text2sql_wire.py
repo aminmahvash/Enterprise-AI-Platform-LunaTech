@@ -525,6 +525,23 @@ class WireTests(unittest.TestCase):
             engine._verify_intent(question, compile_engine(sql + " WHERE i.StateCode = @state",
                                                            {"state": 0}, *args), plan)
 
+    def test_stable_open_customer_group_compiles_only_typed_approved_columns(self):
+        from app.text2sql.engine import Engine, compile_engine
+        draft, snapshot, owner = approved_catalog()
+        snapshot = replace(snapshot, entity_codes={"account": 1, "contact": 2})
+        installation = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        installation.sources["incident"]["codes"]["StateCode"] = {"0": "باز"}
+        engine = Engine(installation, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        q = "تیکت های باز هر مشتری با اسم"
+        plan = engine._open_customer_plan(q, ("incident",))
+        query = compile_engine(plan["sql"], plan["params"], installation, plan["sources"], None, "query")
+        self.assertEqual(query.params, (1, 2, 0))
+        self.assertIn("COUNT_BIG(*)", query.sql)
+        self.assertNotIn("TicketNumber", query.sql)
+        self.assertNotIn("StatusCode", query.sql)
+        engine._verify_intent(q, query, plan)
+        self.assertIsNone(engine._open_customer_plan(q + " با اولویت بالا", ("incident",)))
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
