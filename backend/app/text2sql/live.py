@@ -105,7 +105,7 @@ class OwnerModel:
 
 
 def install_live(app, settings, *, port, principal, snapshot, sql, provider_policy,
-                 authorization_check, budget_folder):
+                 authorization_check, budget_folder, chat_service=None):
     """Install after the normal owner checks; all dispatch uses their delegates."""
     if port != 18004 or not settings.text2sql_enabled:
         return False
@@ -126,4 +126,6 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
                       authorization_check=authorized, select_model=model.select,
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes)
     install(app, settings, service, owner_session=True)
+    if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
+        chat_service._unified_sql = service
     return True

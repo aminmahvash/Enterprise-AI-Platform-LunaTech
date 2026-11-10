@@ -3501,6 +3501,10 @@ class ChatService:
             set_owner_interactive(True)
         asked_question = question
         company_continuation = False
+        unified = getattr(self, '_unified_sql', None) if (
+            getattr(self._settings, 'unified_chat_enabled', False)
+            and getattr(self._settings, 'text2sql_enabled', False)
+            and getattr(principal, 'auth_source', '') == 'local_owner_session') else None
         track_company = (getattr(self._settings, 'text2sql_enabled', False)
                          and getattr(principal, 'auth_source', '') == 'local_owner_session')
         if track_company:
@@ -3546,6 +3550,7 @@ class ChatService:
             # fixtures can still exercise the tools without a real provider.
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
+            prepared_gap = False
             pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
             if agent_failure is None and plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
                 from app.sql_agent.readonly_policy import policy_reason
@@ -3565,9 +3570,18 @@ class ChatService:
                             answer=MISSING_REFERENCE, kind='clarification', sources=[], session_id=session_id,
                             provider='system', model='catalog',
                             meta=dict(status='unsupported', reason='reference_scope_unavailable',
-                                      query_executed=False, request_id=rid)))
+                                      query_executed=False, request_id=rid,
+                                      **({'execution_path': 'prepared'} if unified is not None else {}))))
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+                        invoice_slots = None
+                        if unified is not None:
+                            from app.sql_agent.unified_chat import invoice_total_slots, prepared_intent_gap
+
+                            prepared_gap = prepared_intent_gap(question, snapshot)
+                            subject = context.get('dialogue_v1', {}).get('subject') or {}
+                            invoice_slots = invoice_total_slots(
+                                question, snapshot, subject.get('name') if subject.get('role') == 'customer' else None)
                         pending=context.get('semantic_pending') or {}
                         continued=_semantic_continuation(question,pending,snapshot,turn_version)
                         if continued:
@@ -3586,7 +3600,9 @@ class ChatService:
                             (getattr(plan, 'sql', None) and plan.sql.get('show_full'))
                             or (prev_sql.get('operation') in ('list', 'count') and is_full_list_request(question))
                         )
-                        if is_show_all and prev_sql:
+                        if prepared_gap:
+                            approved = True
+                        elif is_show_all and prev_sql:
                             p = dict(prev_sql.get('interpreted') or {})
                             if not p:
                                 state_pred = next((pred for pred in prev_sql.get('predicates', []) if pred.get('column') == 'StateCode'), None)
@@ -3635,7 +3651,10 @@ class ChatService:
                                 if request.document()['state'].get('semantic_contract'):
                                     event(rid,'semantic_slots',stage='conversation_agent',reference_kind='ordinal' if type(approved['reference']) is int else approved['reference'] or 'none',
                                         role=approved['role'],topic_action=approved['topic_action'],requested_field=approved['requested_field'],clarification=approved['clarification'],date_period=approved['date_period'])
-                                plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
+                                if invoice_slots is not None:
+                                    plan=replace(plan, route='SEMANTIC', interpreted=invoice_slots, target_entity='invoice')
+                                else:
+                                    plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                                 if approved.get('_fallback_notice'):
                                     plan = replace(plan, fallback_notice=approved['_fallback_notice'])
                                 if approved.get('_model'):
@@ -3643,7 +3662,7 @@ class ChatService:
                                 if approved.get('_provider'):
                                     plan = replace(plan, executed_provider=approved['_provider'])
                                 approved=True
-                        coordinated=not bool(inactive)
+                        coordinated=not inactive and not prepared_gap
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
                             approved=False
@@ -3688,10 +3707,35 @@ class ChatService:
                             kind='clarification',sources=[],session_id=session_id,provider='system',model='',
                             meta=dict(status='clarify' if pending_failure else 'generation_failed',error_category='clarification' if pending_failure else failure_category,source_type='conversation_agent',reason=code.lower(),code=code,
                                 query_executed=False,request_id=rid))
-            result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
-                provider_mode,model_override,cancel_event,date_filter,time_filter,
-                max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
-                request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
+            if prepared_gap and not agent_failure:
+                from app.sql_agent.unified_chat import UNSUPPORTED
+
+                result = ChatResult(answer='مسیر آماده برای این نوع گزارش ابزار ندارد.', kind='clarification',
+                                    sources=[], session_id=session_id, provider='system', model='catalog',
+                                    meta=dict(status='unsupported', reason=UNSUPPORTED, query_executed=False))
+            else:
+                result = agent_failure or self._personal_sql_answer_impl(question,session_id,rid,principal,history,
+                    provider_mode,model_override,cancel_event,date_filter,time_filter,
+                    max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
+                    request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
+            if unified is not None:
+                from app.sql_agent.unified_chat import can_dispatch, engine_response, ordinary_table
+
+                result.meta = {**(result.meta or {}), 'execution_path': 'prepared'}
+                if (can_dispatch(result.meta, question) and not self._cancel_requested(cancel_event)
+                        and self._sessions.current_version(session_id) == turn_version):
+                    profile = policy.profile
+                    reply = unified.turn(principal, question, None, None,
+                                         selection=(profile['provider'], profile['model']), request_id=rid)
+                    answer, status, options = engine_response(reply)
+                    result = ChatResult(answer=answer, kind='sql_agent' if status == 'done' else 'clarification',
+                        sources=[], session_id=session_id, table=ordinary_table(reply),
+                        provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
+                        meta=dict(status=status, reason=reply['code'], route='SQL_AGENT', intent='DATA',
+                                  execution_path='text2sql', response_source='text2sql', source_type='sql_agent',
+                                  query_executed=bool(reply.get('sql')), row_count=len((reply.get('table') or {}).get('rows', ())),
+                                  executed_model=reply.get('executed_model'), request_id=rid, clarification_options=options))
+                    result._policy_history_pending = True
             from app.sql_agent.failure_category import result_category
             category=result_category(result.meta or {})
             if category:result.meta['error_category']=category
@@ -3903,6 +3947,12 @@ class ChatService:
                 result.meta['clarification_options'] = ['آخرین ردیف همین فهرست', f'جدیدترین {entity_label}']
             return self._defer_policy_history(result)
         sales_contract=bool(snapshot.owner_decisions.get('sales_read_v1'))
+        if (getattr(self, '_unified_sql', None) is not None and p['entity'] == 'invoice'
+                and p['operation'] == 'sum' and p['role'] == 'customer' and not p['name']):
+            from app.sql_agent.unified_chat import invoice_total_slots
+
+            if invoice_total_slots(question, snapshot) is not None:
+                return self._defer_policy_history(response('نام کامل کدام شرکت را در نظر دارید؟','clarify','missing_company_name'))
         if p['requested_field'] not in ('default','description') and not (sales_contract and p['requested_field'] in ('related','sales_documents','amount','notes','emails','calls','responses','unpursued','subject_rank')) and not (p['entity']=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status')) and not (p['entity']=='account' and p['role']=='customer' and p['name'] and p['requested_field']=='phone'):
             return self._defer_policy_history(response('خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.','unsupported','field_not_supported'))
         try:

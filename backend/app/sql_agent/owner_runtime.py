@@ -360,7 +360,7 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
             return install_live(app, settings, port=port, principal=principal, snapshot=snapshot,
                                 sql=sql, provider_policy=provider_policy,
                                 authorization_check=container.owner_access_check,
-                                budget_folder=budget_folder)
+                                budget_folder=budget_folder, chat_service=service)
 
         session_options["configure_text2sql"] = configure_text2sql
     app=create_session_app(settings,principal,container,profile,expires_at=session_expiry,port=port,

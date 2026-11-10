@@ -253,7 +253,9 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'scope':'Previously approved owner-only SQL sources and columns; not Dynamics per-user ACL',
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
                 'model_choices':public_models(choices),
-                **({'capabilities': {'text2sql': True}} if text2sql_path is not None else {}),
+                **({'capabilities': {'text2sql': True,
+                     **({'unified_chat': True} if getattr(getattr(container, 'chat_service', None), '_unified_sql', None) is not None else {})}}
+                   if text2sql_path is not None else {}),
                 'model_notice':getattr(container,'owner_model_notice',''),
                 'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',
                     'فهرست اشخاص فعال','آخرین یادداشتش چیست؟','تعداد کل فرصتهای فروش','جدول‌ها را توضیح بده']

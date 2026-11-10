@@ -341,8 +341,8 @@ class Service:
                 trace["steps"][-1]["rejection"] = repair
         raise StopTurn("execution")
 
-    def turn(self, principal, question, session_id, choice, *, selection=None):
-        trace = {"request_id": str(uuid4()), "environment": self.installation.environment,
+    def turn(self, principal, question, session_id, choice, *, selection=None, request_id=None):
+        trace = {"request_id": request_id or str(uuid4()), "environment": self.installation.environment,
                  "model_calls": 0, "steps": [], "sql_attempts": []}
         started = perf_counter()
         if not self.lock.acquire(blocking=False):

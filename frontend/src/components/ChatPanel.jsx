@@ -310,9 +310,9 @@ export default function ChatPanel({
                 <DataTable key={index} table={table} title={title} meta={meta} />)}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
-                <div className="clarification-options" aria-label="انتخاب نقش نام">
-                  {m.meta.clarification_options.filter(v => ['مشتری','مالک','نام رکورد'].includes(v)).map(value => (
-                    <button key={value} type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                <div className="clarification-options" aria-label="گزینه‌های روشن‌سازی">
+                  {m.meta.clarification_options.filter(v => m.meta?.execution_path || ['مشتری','مالک','نام رکورد'].includes(v)).map((value, index) => (
+                    <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
                       onClick={() => submit(value)}>{value}</button>
                   ))}
                 </div>
@@ -383,6 +383,11 @@ export default function ChatPanel({
                   >
                     <summary>جزئیات فنی پاسخ</summary>
                     <div className="tech-details-body">
+                      {m.meta?.execution_path && (
+                        <div>مسیر اجرا: {m.meta.execution_path === 'text2sql' ? 'SQL آزاد' : 'آماده'}
+                          {m.meta.executed_model && <> · مدل: <bdi>{m.meta.executed_model}</bdi></>}
+                        </div>
+                      )}
                       {reason && (
                         <div>{reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code></div>
                       )}

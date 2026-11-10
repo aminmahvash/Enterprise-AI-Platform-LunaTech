@@ -280,7 +280,10 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
     elif operation=='sum':
         rows,meta=service._execute('SELECT [TransactionCurrencyId],SUM([TotalAmount]) AS [total_amount],COUNT_BIG(['+spec['id_column']+']) AS [document_count] FROM '+source+predicate+' GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]',params,entity,20)
         meta['limit_reached']=len(rows)>=20
-        currencies=labels(service,'transactioncurrency',[r.get('TransactionCurrencyId') for r in rows],['TransactionCurrencyId','ISOCurrencyCode','CurrencyName','CurrencyPrecision'])
+        currency_fields = ['TransactionCurrencyId','ISOCurrencyCode','CurrencyName','CurrencyPrecision']
+        currencies=(labels(service,'transactioncurrency',[r.get('TransactionCurrencyId') for r in rows],currency_fields)
+                    if not getattr(settings, 'unified_chat_enabled', False) or set(currency_fields) <= set(
+                        snapshot.sources.get('transactioncurrency', {}).get('columns', ())) else [])
         extra=[dict(title='ارزهای ثبت‌شده',entity='transactioncurrency',columns=list(currencies[0]),rows=currencies)] if currencies else []
         names={str(r['TransactionCurrencyId']):r.get('ISOCurrencyCode') or r.get('CurrencyName') for r in currencies}
         summary='؛ '.join(str(r['total_amount'])+' '+str(names.get(str(r.get('TransactionCurrencyId')),'ارز نامشخص'))+' برای '+str(r['document_count'])+' سند' for r in rows) or 'سند منطبق وجود ندارد.'
