@@ -184,6 +184,14 @@ def bind_owner_installation(installation, snapshot, grant):
         sources[name] = {**spec, "columns": columns,
                          "codes": {k: v for k, v in spec.get("codes", {}).items() if k in columns}}
 
+    for spec in sources.values():
+        if "CustomerIdType" in spec["columns"]:
+            values = snapshot.entity_codes or {}
+            codes = {str(values[key]): label for key, label in (("account", "شرکت"), ("contact", "مخاطب"))
+                     if type(values.get(key)) is int}
+            if len(codes) == 2:
+                spec["codes"]["CustomerIdType"] = codes
+
     incident = sources.get("incident", {})
     if "StateCode" in incident.get("columns", ()):
         from app.sql_agent.pilot_contracts import incident_open_code

@@ -14,6 +14,8 @@ from app.text2sql.validation import InvalidQuery, compile_query
 FIELDS = {"tables", "sql", "params", "answer_kind"}
 KINDS = {"count", "list", "aggregate", "value"}
 BIND = re.compile(r"(?<![@\w])@([A-Za-z][A-Za-z0-9_]*)\b")
+CUSTOMER_RANK = re.compile(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشترین\b.*\bتیکت\b")
+INVOICE_MAX = re.compile(r"\bبیشترین\b.*\bمبلغ\s+فاکتور\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
 NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور\s*های\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
 SYSTEM_TASK = (
@@ -33,7 +35,8 @@ SYSTEM_TASK = (
     "For a primary phone use only the approved main phone column without TOP, JOIN or WHERE; "
     "the server adds the unique company ID. For an open ticket list include the ticket number. "
     "When ranking customers, group by the approved customer identifier and customer type, and output both "
-    "with the count. Do not restrict to one customer type unless explicitly requested. "
+    "with the count. For a ranking of all customers use an IN predicate with a named bind "
+    "for each of the two approved customer types shown in metadata. Exclude null customer IDs. "
     "For the customer of a highest invoice return its customer identifier, customer type, amount and currency. "
     "Use only listed physical columns and join keys. Do not change status meaning. "
     "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
@@ -114,6 +117,8 @@ class Engine(Service):
     def _generate_and_read(self, model, principal, question, plan, company, trace):
         names = plan["sources"]
         self._permit(principal, names)
+        if INVOICE_MAX.search(normalize_text(question)):
+            self._check_invoice_currency(principal, trace)
         sql, params = plan["sql"], plan["params"]
         for attempt in range(2):
             try:
@@ -152,6 +157,21 @@ class Engine(Service):
                         row[position] = clean_text(mask_secrets(row[position]))
         return query, result
 
+    def _check_invoice_currency(self, principal, trace):
+        name = "invoice"
+        spec = self.installation.sources.get(name, {})
+        columns = spec.get("columns", {})
+        if not {"TotalAmount", "TransactionCurrencyId"} <= columns.keys():
+            raise StopTurn("reference_scope_unavailable")
+        self._permit(principal, (name,))
+        sql = (f"SELECT TOP (2) [TransactionCurrencyId] FROM [{spec['schema']}].[{spec['table']}] "
+               "WHERE [TotalAmount] IS NOT NULL GROUP BY [TransactionCurrencyId]")
+        query = compile_query(sql, {}, self.installation, (name,))
+        _record_sql(trace, "currency_check", query)
+        result = self.reader.execute(query, trace["request_id"], stage="currency_check", limit=2)
+        if len(result.rows) != 1 or result.rows[0][0] is None or result.capped:
+            raise StopTurn("definition")
+
     def _verify_intent(self, question, query, plan):
         from app.sql_agent.semantic_request import Predicate, SemanticRequest, validate_semantics
         from app.sql_agent.validator import SqlValidationError
@@ -162,31 +182,39 @@ class Engine(Service):
             if len(measures) != 1 or not isinstance(measures[0], exp.Count) or tree.args.get("group"):
                 raise InvalidQuery("count_shape")
         text = normalize_text(question)
-        if re.search(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشترین\b.*\bتیکت\b", text):
-            group = tree.args.get("group")
-            columns = {col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)} if group else set()
-            if columns != {"customerid", "customeridtype"} or tree.args.get("joins"):
-                raise InvalidQuery("customer_type_scope")
-        if not OPEN_TICKET.search(text):
+        ranking = CUSTOMER_RANK.search(text)
+        opened = OPEN_TICKET.search(text)
+        if not ranking and not opened:
             return
         names = plan["sources"]
         catalog = self.installation.sources.get("incident", {})
-        codes = catalog.get("codes", {}).get("StateCode", {})
-        open_codes = tuple(int(code) for code, label in codes.items() if label == "باز")
-        if "incident" not in names or len(open_codes) != 1 or tree.args.get("joins") or tree.args.get("with_"):
-            raise InvalidQuery("open_state")
-        count = bool(re.search(r"\b(?:چند|تعداد)\b", text))
-        if count and plan["kind"] != "count":
-            raise InvalidQuery("count_shape")
+        if "incident" not in names or tree.args.get("joins") or tree.args.get("with_"):
+            raise InvalidQuery("incident_scope")
+        if ranking:
+            group = tree.args.get("group")
+            columns = {col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)} if group else set()
+            codes = tuple(int(code) for code in catalog.get("codes", {}).get("CustomerIdType", {}))
+            if columns != {"customerid", "customeridtype"} or len(codes) != 2:
+                raise InvalidQuery("customer_type_scope")
+            predicate = Predicate("CustomerIdType", "in", codes)
+            count = False
+        else:
+            codes = catalog.get("codes", {}).get("StateCode", {})
+            open_codes = tuple(int(code) for code, label in codes.items() if label == "باز")
+            if len(open_codes) != 1:
+                raise InvalidQuery("open_state")
+            count = bool(re.search(r"\b(?:چند|تعداد)\b", text))
+            if count and plan["kind"] != "count":
+                raise InvalidQuery("count_shape")
+            predicate = Predicate("StateCode", "in", open_codes)
         values = iter(query.params)
         def bound(node):
             if isinstance(node, exp.Placeholder):
                 value = next(values)
                 return exp.Literal.number(value) if type(value) is int else exp.Literal.string(str(value))
             return node
-        request = SemanticRequest("incident", "count" if count else "list",
-                                  (Predicate("StateCode", "in", open_codes),))
+        request = SemanticRequest("incident", "count" if count else "list", (predicate,))
         try:
             validate_semantics(tree.transform(bound).sql(dialect="tsql"), request, self.installation.snapshot(names))
         except SqlValidationError:
-            raise InvalidQuery("open_state") from None
+            raise InvalidQuery("customer_type_scope" if ranking else "open_state") from None

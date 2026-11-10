@@ -364,6 +364,40 @@ class WireTests(unittest.TestCase):
         self.assertEqual(len(value), 2000)
         self.assertNotIn("fixture-secret", value)
 
+    def test_ranking_rejects_a_single_customer_type(self):
+        from app.text2sql.engine import Engine, compile_engine
+        draft, snapshot, owner = approved_catalog()
+        snapshot = replace(snapshot, entity_codes={"account": 1, "contact": 2})
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        engine = Engine(bound, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        base = ("SELECT i.CustomerId, i.CustomerIdType, COUNT_BIG(i.IncidentId) AS N FROM dbo.Incident i "
+                "WHERE {where} GROUP BY i.CustomerId, i.CustomerIdType")
+        plan = {"sources": ["incident"], "kind": "list"}
+        question = "مشتری‌هایی که بیشترین تیکت را دارند"
+        query = compile_engine(base.format(where="i.CustomerIdType = @a"), {"a": 1},
+                               bound, ["incident"], None, "query")
+        with self.assertRaises(InvalidQuery):
+            engine._verify_intent(question, query, plan)
+        query = compile_engine(base.format(where="i.CustomerIdType IN (@a, @b)"), {"a": 1, "b": 2},
+                               bound, ["incident"], None, "query")
+        engine._verify_intent(question, query, plan)
+
+    def test_highest_invoice_requires_one_known_currency(self):
+        from app.text2sql.engine import Engine
+        from app.text2sql.reader import Result
+        from app.text2sql.service import StopTurn
+
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        reader = Mock(live=True)
+        reader.execute.return_value = Result(["TransactionCurrencyId"], [["x"], ["y"]], False)
+        engine = Engine(bound, None, reader, Mock(), None, authorization_check=self.authorize)
+        trace = {"sql_attempts": [], "request_id": "offline"}
+        with self.assertRaises(StopTurn) as exc:
+            engine._check_invoice_currency(owner, trace)
+        self.assertEqual(exc.exception.code, "definition")
+        reader.execute.assert_called_once()
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
