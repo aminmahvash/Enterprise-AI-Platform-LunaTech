@@ -299,6 +299,18 @@ class WireTests(unittest.TestCase):
             self.assertFalse(reply["meta"]["query_executed"])
             executor.execute.assert_not_called()
 
+    def test_primary_phone_only_uses_server_company_identity(self):
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        kwargs = dict(company_id="00000000-0000-0000-0000-000000000001", purpose="primary_phone")
+        with self.assertRaises(InvalidQuery):
+            compile_query("SELECT a.Telephone1 FROM dbo.Account a WHERE a.Name = :p1",
+                          {"p1": "synthetic short name"}, bound, ["account"], **kwargs)
+        query = compile_query("SELECT a.Telephone1 AS Phone FROM dbo.Account a",
+                              {}, bound, ["account"], **kwargs)
+        self.assertEqual(query.names, ("company_id",))
+        self.assertIn("WHERE a.AccountId = ?", query.sql)
+
     def test_installation_intersection_keeps_only_existing_grant_and_edges(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

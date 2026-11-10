@@ -57,6 +57,7 @@ GLOBAL = re.compile(r"(?:همه[ٔ‌ی\s]+|تمام\s+|کل\s+)(?:شرکت|مش
                     r"(?:بدون\s+محدودیت\s+شرکت|در\s+کل)")
 PHONE = re.compile(r"(?:شماره(?:‌?ها)?(?:ی|ش)?|تلفن(?:‌?ها)?|فکس)(?:\s|\W)+"
                    r"(?:این\s+|اون\s+|آن\s+)?شرکت|شماره(?:‌?ها)?ش\b")
+PRIMARY_PHONE = re.compile(r"\bتلفن\s+(?:اصلی|اول)\b")
 RELATIVE = re.compile(r"امروز|دیروز|پریروز|(?:این|گذشته|قبل|جاری)\s*(?:هفته|ماه|سال)|"
                       r"(?:هفته|ماه|سال|روز)\s*(?:قبل|گذشته|جاری|اخیر|شمسی|جلالی)|تهران|شمسی|جلالی|"
                       r"(?:1[34]|۱[۳۴]|١[٣٤])\d{2}[/.-]\d{1,2}[/.-]\d{1,2}")
@@ -136,7 +137,8 @@ def _generation_prompt(installation, question, plan, repair):
             "For named/current scope choose an anchor with a reviewed company mapping and leave "
             "its company restriction to the server. Do not include the company name as a filter. "
             "For open tickets filter Incident.StateCode using the approved open code in the catalog. "
-            "An open-ticket list must include TicketNumber. A main phone query projects Account.Telephone1. "
+            "An open-ticket list must include TicketNumber. For primary_phone project only Account.Telephone1 "
+            "and omit WHERE and JOIN; the server supplies the authorized AccountId. "
             "For a customer ticket ranking group Incident by CustomerId and CustomerIdType, exclude null "
             "CustomerId and unapproved customer types, and order by COUNT_BIG descending. Return CustomerId, "
             "CustomerIdType and TicketCount. A list of invoices includes InvoiceNumber. "
@@ -226,7 +228,11 @@ class Service:
                 raise StopTurn("company_name")
         elif name is not None:
             raise StopTurn("provider")
-        if purpose == "company_phones" or PHONE.search(question):
+        if PRIMARY_PHONE.search(normalize_text(question)):
+            if scope == "global" or "Telephone1" not in self.installation.sources.get("account", {}).get("columns", {}):
+                raise StopTurn("source")
+            sources, purpose = ["account"], "primary_phone"
+        elif purpose == "company_phones" or PHONE.search(question):
             if scope == "global":
                 raise StopTurn("company_name")
             if not self.installation.company_phones_enabled:

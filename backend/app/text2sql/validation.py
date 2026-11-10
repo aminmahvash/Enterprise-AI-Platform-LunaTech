@@ -224,6 +224,18 @@ def compile_query(sql, values, installation, sources, *, company_id=None, purpos
     values = dict(values)
     if purpose == "company_phones":
         _check_phones(tree, installation)
+    if purpose == "primary_phone":
+        origin = tree.args.get("from_")
+        source = origin.this if origin else None
+        projections = tree.expressions
+        field = projections[0].unalias() if len(projections) == 1 else None
+        account = installation.sources.get("account", {})
+        if (company_id is None or not isinstance(source, exp.Table)
+                or source.name.lower() != account.get("table", "").lower()
+                or not isinstance(field, exp.Column) or field.name.lower() != "telephone1"
+                or any(tree.args.get(clause) for clause in
+                       ("where", "joins", "with_", "group", "having", "distinct", "limit"))):
+            raise InvalidQuery("primary_phone_scope")
     if company_id is not None:
         values.update(_bind_company(tree, installation, sources, company_id))
     try:
