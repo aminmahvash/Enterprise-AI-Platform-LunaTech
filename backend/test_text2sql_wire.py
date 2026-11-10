@@ -484,6 +484,32 @@ class WireTests(unittest.TestCase):
         with self.assertRaises(InvalidQuery):
             engine._verify_intent(question, query, {"sources": ["incident"], "kind": "count", "bounds": bounds[::-1]})
 
+    def test_reserved_company_bind_is_restricted_to_the_resolved_id(self):
+        from app.text2sql.engine import compile_engine
+        draft, snapshot, owner = approved_catalog()
+        catalog = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        ident = "00000000-0000-0000-0000-000000000001"
+        args = (catalog, ["account"], ident, "query")
+        query = compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.AccountId = @account_id", {}, *args)
+        self.assertEqual(query.params, (ident, ident))
+        with self.assertRaises(InvalidQuery):
+            compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.Name = @account_id", {}, *args)
+        with self.assertRaises(InvalidQuery):
+            compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.AccountId = @account_id",
+                           {"account_id": ident}, *args)
+
+    def test_ranking_uses_the_requested_limit_or_the_existing_ceiling(self):
+        from app.text2sql.engine import ranking_limit
+        from app.text2sql.validation import MAX_ROWS
+        self.assertEqual(ranking_limit("۵ مشتری با بیشترین تیکت با اسم"), 5)
+        self.assertEqual(ranking_limit("مشتری‌هایی که بیشترین تیکت را دارند"), MAX_ROWS)
+        self.assertIsNone(ranking_limit("تیکت‌های باز را نشان بده"))
+
+    def test_highest_invoice_with_customer_is_one_question(self):
+        from app.text2sql.engine import Engine
+        question = "بیشترین مبلغ فاکتور چقدر بوده و برای کدام مشتری است؟"
+        self.assertEqual(Engine._question_parts(question), (question,))
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

@@ -16,7 +16,10 @@ FIELDS = {"tables", "sql", "params", "answer_kind"}
 KINDS = {"count", "list", "aggregate", "value"}
 BIND = re.compile(r"(?<![@\w])@([A-Za-z][A-Za-z0-9_]*)\b")
 CUSTOMER_RANK = re.compile(r"\bمشتری(?:\s*ها(?:یی?)?)?\b.*\bبیشترین\b.*\bتیکت\b")
-INVOICE_MAX = re.compile(r"\bبیشترین\b.*\bمبلغ\s+فاکتور\b")
+INVOICE_MAX = re.compile(r"\bبیشترین\s+(?:مبلغ\s+)?فاکتور\b")
+INVOICE_SUM = re.compile(r"\bجمع\s+مبلغ\s+فاکتور")
+CUSTOMER_GROUP = re.compile(r"\bهر\s+مشتری\b")
+OPEN_NAMED = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\s+\S.+?\s+(?:چند|چندتاست)\b")
 OWNER_GROUP = re.compile(r"\bهر\s+مالک\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
 NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور\s*های\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
@@ -30,7 +33,8 @@ SYSTEM_TASK = (
     "JOIN discriminators may use literal numbers. Give every computed column an ASCII alias. "
     "For named-company questions put the verbatim company name in params.company, "
     "and never reference @company or filter by the company name in SQL. The server resolves "
-    "it uniquely and adds the account predicate. Do not use any company bind in SQL, even in a repair. "
+    "it uniquely and adds the account predicate. Prefer omitting company binds in SQL; if an ID predicate "
+    "is necessary use only @account_id and omit its value from params. Never use a company name predicate. "
     "For a named-company ticket or invoice, select from the record table directly; do not join the account "
     "table merely to find its name or ID. Otherwise omit params.company. "
     "Use TOP with a numeric literal for lists, COUNT_BIG for counts, and GROUP BY for grouped statistics. "
@@ -64,6 +68,11 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
         sql = f"{prefix} ({count})" + sql[top.end():]
         if name not in BIND.findall(sql):
             del params[name]
+    reserved = set(BIND.findall(sql)) & {"account_id", "company_id"}
+    if reserved:
+        if company is None or reserved & params.keys():
+            raise InvalidQuery("company_scope")
+        params.update(dict.fromkeys(reserved, company))
     markers = {}
 
     def marker(match):
@@ -75,6 +84,30 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
     canonical = BIND.sub(marker, sql)
     if markers.keys() != params.keys():
         raise InvalidQuery("parameter")
+    if reserved:
+        from sqlglot.errors import ParseError
+        try:
+            tree = parse_one(canonical, read="tsql")
+        except ParseError:
+            raise InvalidQuery("parse") from None
+        origin = tree.args.get("from_") if isinstance(tree, exp.Select) else None
+        source = origin.this if origin else None
+        anchor = next((installation.sources[name] for name in names
+                       if isinstance(source, exp.Table)
+                       and installation.sources[name]["table"].casefold() == source.name.casefold()), {})
+        binding = anchor.get("company", {})
+        targets = {markers[name] for name in reserved}
+        for node in tree.find_all(exp.Placeholder):
+            if node.name not in targets:
+                continue
+            parent = node.parent
+            other = parent.expression if isinstance(parent, exp.EQ) and parent.this is node else (
+                parent.this if isinstance(parent, exp.EQ) else None)
+            clause = node.find_ancestor(exp.Where)
+            if (not isinstance(other, exp.Column) or other.name.casefold() != binding.get("id", "").casefold()
+                    or other.table.casefold() not in ("", source.alias_or_name.casefold())
+                    or clause is None or clause.parent is not tree):
+                raise InvalidQuery("company_scope")
     values = {dest: params[src] for src, dest in markers.items()}
     query = compile_query(canonical, values, installation, names, company_id=company, purpose=purpose)
     if ordered_list and purpose == "query":
@@ -93,6 +126,14 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
                 query = compile_query(canonical + order, values, installation, names,
                                       company_id=company, purpose=purpose)
     return query
+
+
+def ranking_limit(question):
+    text = normalize_text(question)
+    if not CUSTOMER_RANK.search(text):
+        return None
+    requested = re.search(r"\b(\d+)\s+مشتری\b", text)
+    return min(int(requested.group(1)), MAX_ROWS) if requested else MAX_ROWS
 
 
 def question_bounds(question):
@@ -155,6 +196,9 @@ class Engine(Service):
         cues = re.compile(r"\b(?:چند|چندتاست|تعداد|جمع|فهرست|بیشترین|کمترین|نشان|نمایش|بده|کیست|کدام)\b")
         for mark in separators:
             parts = (question[:mark.start()].strip(), question[mark.end():].strip())
+            second = normalize_text(parts[1])
+            if re.match(r"^برای\s+کدام\s+", second):
+                continue
             if all(cues.search(normalize_text(part)) for part in parts):
                 return parts
         return (question,)
@@ -197,6 +241,10 @@ class Engine(Service):
             payload["task"] += (" Return one object with only the queries array containing exactly two "
                                 "objects in part order. Each has tables, sql, params, answer_kind and label. "
                                 "Apply constraints and the company name only to the part requesting them.")
+        limits = [ranking_limit(part) for part in parts]
+        if any(limit is not None for limit in limits):
+            payload["ranking_limits"] = limits
+            payload["task"] += " For a customer ranking use TOP exactly as supplied in ranking_limits."
         periods = []
         for part in parts:
             try:
@@ -250,14 +298,26 @@ class Engine(Service):
                           else question_part, question_part, item))
         return {"parts": parts}
 
+    def _source_keys(self, values, permitted):
+        if not isinstance(values, list) or not all(isinstance(name, str) for name in values):
+            raise StopTurn("validation")
+        physical = {}
+        for name in permitted:
+            spec = self.installation.sources[name]
+            physical[name.casefold()] = name
+            physical[f"{spec['schema']}.{spec['table']}".casefold()] = name
+        keys = [physical.get(name.replace("[", "").replace("]", "").casefold()) for name in values]
+        if None in keys or len(set(keys)) != len(keys):
+            raise StopTurn("validation")
+        return keys
+
     def _parse_plan(self, question, current, context, proposal):
         text = normalize_text(question)
         bounds, date_sources = self._date_fields(question)
         self._check_owner(question)
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
-        if (not isinstance(names, list) or not all(isinstance(key, str) for key in names)
-                or len(set(names)) != len(names) or not set(names) <= context["columns"].keys()
-                or not isinstance(kind, str) or kind not in KINDS or not isinstance(params, dict)):
+        names = self._source_keys(names, context["columns"])
+        if not isinstance(kind, str) or kind not in KINDS or not isinstance(params, dict):
             raise StopTurn("validation")
         if not names or sql is None:
             raise StopTurn("reference_scope_unavailable")
@@ -268,7 +328,7 @@ class Engine(Service):
                                    or normalize_company(name) not in normalize_company(question)):
             raise StopTurn("company_name")
         scope = "named" if name else "current" if REFERENCE.search(question) else "global"
-        if scope == "global" and (current and not GLOBAL.search(question) or NAMED_REQUEST.search(text)):
+        if scope == "global" and (current and not GLOBAL.search(question) or NAMED_REQUEST.search(text) or OPEN_NAMED.search(text)):
             raise StopTurn("company_context")
         purpose = "query"
         if PRIMARY_PHONE.search(text):
@@ -285,8 +345,9 @@ class Engine(Service):
     def _generate_and_read(self, model, principal, question, plan, company, trace):
         names = plan["sources"]
         self._permit(principal, names)
-        if INVOICE_MAX.search(normalize_text(question)):
-            self._check_invoice_currency(principal, trace)
+        text = normalize_text(question)
+        if INVOICE_MAX.search(text) or INVOICE_SUM.search(text):
+            self._check_invoice_currency(principal, trace, company if INVOICE_SUM.search(text) else None)
         sql, params = plan["sql"], plan["params"]
         for attempt in range(2):
             try:
@@ -311,13 +372,13 @@ class Engine(Service):
                 repair = {"error": str(exc), "sql": clean_text(sql[:4000]) if isinstance(sql, str) else ""}
                 updated = self._proposal(model, question, self.installation.engine_context(question, names),
                                          company, trace, repair=repair)
-                if (not isinstance(updated["tables"], list) or not updated["tables"] or not all(isinstance(name, str) for name in updated["tables"])
-                        or len(set(updated["tables"])) != len(updated["tables"])
-                        or not set(updated["tables"]) <= set(names)
-                        or updated["answer_kind"] != plan["kind"] or updated["sql"] is None):
+                revised = self._source_keys(updated["tables"], names)
+                if not revised or updated["answer_kind"] != plan["kind"] or updated["sql"] is None:
                     raise StopTurn("validation")
-                names = updated["tables"]
+                names = revised
                 sql, params = updated["sql"], updated["params"]
+                if isinstance(params, dict) and company and params.get("company") == plan.get("company_name"):
+                    params = {key: value for key, value in params.items() if key != "company"}
                 continue
             break
         self._permit(principal, names)
@@ -331,7 +392,7 @@ class Engine(Service):
                         row[position] = clean_text(mask_secrets(row[position]))
         return query, result
 
-    def _check_invoice_currency(self, principal, trace):
+    def _check_invoice_currency(self, principal, trace, company=None):
         name = "invoice"
         spec = self.installation.sources.get(name, {})
         columns = spec.get("columns", {})
@@ -340,7 +401,7 @@ class Engine(Service):
         self._permit(principal, (name,))
         sql = (f"SELECT TOP (2) [TransactionCurrencyId] FROM [{spec['schema']}].[{spec['table']}] "
                "WHERE [TotalAmount] IS NOT NULL GROUP BY [TransactionCurrencyId]")
-        query = compile_query(sql, {}, self.installation, (name,))
+        query = compile_query(sql, {}, self.installation, (name,), company_id=company)
         _record_sql(trace, "currency_check", query)
         result = self.reader.execute(query, trace["request_id"], stage="currency_check", limit=2)
         if len(result.rows) != 1 or result.rows[0][0] is None or result.capped:
@@ -365,8 +426,9 @@ class Engine(Service):
         text = normalize_text(question)
         ranking = CUSTOMER_RANK.search(text)
         owner_group = OWNER_GROUP.search(text)
+        customer_group = CUSTOMER_GROUP.search(text)
         opened = OPEN_TICKET.search(text)
-        if not ranking and not opened and not owner_group:
+        if not ranking and not opened and not owner_group and not customer_group:
             return
         names = plan["sources"]
         catalog = self.installation.sources.get("incident", {})
@@ -384,31 +446,41 @@ class Engine(Service):
                 raise InvalidQuery("owner_group")
             if not opened:
                 return
-        if ranking:
+        predicates = []
+        if ranking or customer_group:
             group = tree.args.get("group")
             columns = {col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)} if group else set()
             codes = tuple(int(code) for code in catalog.get("codes", {}).get("CustomerIdType", {}))
             if columns != {"customerid", "customeridtype"} or len(codes) != 2:
                 raise InvalidQuery("customer_type_scope")
-            predicate = Predicate("CustomerIdType", "in", codes)
-            count = False
-        else:
+            projected = {col.name.casefold() for part in tree.expressions if isinstance((col := part.unalias()), exp.Column)}
+            if not {"customerid", "customeridtype"} <= projected or not any(
+                    isinstance(part.unalias(), exp.Count) for part in tree.expressions):
+                raise InvalidQuery("customer_group")
+            limit = tree.args.get("limit")
+            expected = ranking_limit(question)
+            if expected is not None and (not limit or not isinstance(limit.expression, exp.Literal)
+                                         or limit.expression.this != str(expected)):
+                raise InvalidQuery("ranking_limit")
+            predicates.append(Predicate("CustomerIdType", "in", codes))
+        count = False
+        if opened:
             codes = catalog.get("codes", {}).get("StateCode", {})
             open_codes = tuple(int(code) for code, label in codes.items() if label == "باز")
             if len(open_codes) != 1:
                 raise InvalidQuery("open_state")
-            count = not owner_group and bool(re.search(r"\b(?:چند|تعداد)\b", text))
+            count = not owner_group and not customer_group and bool(re.search(r"\b(?:چند|تعداد)\b", text))
             if count and plan["kind"] != "count":
                 raise InvalidQuery("count_shape")
-            predicate = Predicate("StateCode", "in", open_codes)
+            predicates.append(Predicate("StateCode", "in", open_codes))
         values = iter(query.params)
         def bound(node):
             if isinstance(node, exp.Placeholder):
                 value = next(values)
                 return exp.Literal.number(value) if type(value) is int else exp.Literal.string(str(value))
             return node
-        request = SemanticRequest("incident", "count" if count else "list", (predicate,))
+        request = SemanticRequest("incident", "count" if count else "list", tuple(predicates))
         try:
             validate_semantics(tree.transform(bound).sql(dialect="tsql"), request, self.installation.snapshot(names))
         except SqlValidationError:
-            raise InvalidQuery("customer_type_scope" if ranking else "open_state") from None
+            raise InvalidQuery("customer_type_scope" if ranking or customer_group else "open_state") from None
