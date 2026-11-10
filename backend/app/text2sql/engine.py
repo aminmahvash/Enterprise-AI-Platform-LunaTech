@@ -384,13 +384,30 @@ class Engine(Service):
                     params=dict(type_a=types[0], type_b=types[1], open_state=states[0]),
                     kind="aggregate", bounds=())
 
+    def _company_total_plan(self, text, permitted):
+        match = COMPANY_TOTAL.search(text)
+        if not match or text[match.end():].strip(" ؟?!.،,") or "incident" not in permitted:
+            return None
+        name = re.sub(r"^(?:شرکت|مشتری)\s+", "", text[:match.start()].strip())
+        if (not 2 <= len(name) <= 100 or re.search(
+                r"\b(?:باز|بسته|فعال|همه|هر|چند|بیشترین|کمترین|از|تا|در|و|یا|اولویت|فقط)\b", name)):
+            return None
+        spec = self.installation.sources["incident"]
+        if not spec.get("company"):
+            return None
+        return dict(sources=["incident"], scope="named", company_name=name, purpose="query",
+                    sql=f"SELECT COUNT_BIG(*) AS [TicketCount] FROM [{spec['schema']}].[{spec['table']}]",
+                    params={}, kind="count", bounds=())
+
     def _parse_plan(self, question, current, context, proposal):
         text = normalize_text(question)
         bounds, date_sources = self._date_fields(question)
         self._check_owner(question)
-        group = self._open_customer_plan(text, context["columns"]) if not bounds else None
-        if group is not None:
-            return group
+        if not bounds:
+            typed = (self._open_customer_plan(text, context["columns"])
+                     or self._company_total_plan(text, context["columns"]))
+            if typed is not None:
+                return typed
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         names = self._source_keys(names, context["columns"])
         if not isinstance(kind, str) or kind not in KINDS or not isinstance(params, dict):

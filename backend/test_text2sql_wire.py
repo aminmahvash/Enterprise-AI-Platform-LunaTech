@@ -568,6 +568,27 @@ class WireTests(unittest.TestCase):
         explicit = compile_engine(source + " ORDER BY N DESC, i.CustomerId ASC, i.CustomerIdType ASC", *args)
         self.assertIn("ORDER BY N DESC, i.CustomerId ASC, i.CustomerIdType ASC", explicit.sql)
 
+    def test_typed_company_total_preserves_guard_and_gemini_zero_temperature(self):
+        from app.providers.gemini import GeminiProvider
+        from app.text2sql.engine import Engine, compile_engine
+        draft, snapshot, owner = approved_catalog()
+        installation = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        engine = Engine(installation, None, SimpleNamespace(live=True), None, None, authorization_check=self.authorize)
+        question = "شرکت نمونه چند تیکت زده؟"
+        plan = engine._company_total_plan(question, ("incident",))
+        self.assertEqual(plan["company_name"], "نمونه")
+        ident = "00000000-0000-0000-0000-000000000001"
+        query = compile_engine(plan["sql"], plan["params"], installation, plan["sources"], ident, "query")
+        self.assertNotIn("StateCode", query.sql)
+        engine._verify_intent(question, query, plan)
+        self.assertIsNone(engine._company_total_plan("شرکت نمونه چند تیکت باز زده؟", ("incident",)))
+        self.assertIsNone(engine._company_total_plan("شرکت نمونه از دیروز چند تیکت زده؟", ("incident",)))
+        gemini = GeminiProvider(Settings(_env_file=None), model="gemini-fixture", api_key="offline-fixture")
+        reply = {"candidates": [{"content": {"parts": [{"text": "{}"}]}, "finishReason": "STOP"}]}
+        with patch.object(gemini, "_request", return_value=reply) as send:
+            gemini.generate("offline fixture", system="unit test", json_mode=True)
+        self.assertEqual(send.call_args.kwargs["payload"]["generationConfig"]["temperature"], 0.0)
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
