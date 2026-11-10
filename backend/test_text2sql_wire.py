@@ -16,7 +16,7 @@ import httpx
 
 from app.core.auth import Principal
 from app.core.config import Settings
-from app.providers.base import ModelResponse
+from app.providers.base import ModelResponse, ModelServiceError
 from app.sql_agent.catalog import ActiveSourcesSnapshot, PersonalSqlGrant
 from app.sql_agent.owner_provider import OwnerProviderFactory
 from app.sql_agent.owner_session import create_session_app
@@ -82,6 +82,7 @@ class FakeProviderFactory:
         self.calls = []
         self.sql = "SELECT COUNT_BIG(*) AS AccountCount FROM dbo.Account"
         self.repaired_sql = None
+        self.failures = []
 
     def create_from_profile(self, profile):
         factory = self
@@ -89,6 +90,8 @@ class FakeProviderFactory:
         class Delegate:
             def generate(self, prompt, **kwargs):
                 external_model_attempt(profile["provider"], profile["model"])
+                if factory.failures:
+                    raise ModelServiceError(factory.failures.pop(0), "synthetic transient")
                 doc = json.loads(prompt)
                 factory.calls.append((profile["id"], doc, kwargs))
                 sql = factory.repaired_sql if "repair" in doc and factory.repaired_sql else factory.sql
@@ -345,6 +348,21 @@ class WireTests(unittest.TestCase):
                 self.assertEqual(self.reader.sent, [])
 
         asyncio.run(scenario())
+
+    def test_gemini_retry_is_metered_per_dispatch_without_fallback(self):
+        self.fake.failures = ["GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT"]
+        with patch("app.text2sql.live.sleep") as sleep:
+            reply, state = self.acceptance_turn()
+        self.assertEqual(reply["code"], "done", reply)
+        self.assertEqual([call.args for call in sleep.call_args_list], [(2,), (5,)])
+        self.assertEqual((state["native_sql"], state["provider"]), (1, 3))
+        self.assertEqual([call[0] for call in self.fake.calls], ["gemini"])
+
+    def test_private_excerpt_is_bounded_and_masks_secret_values(self):
+        from app.providers.json_output import safe_model_excerpt
+        value = safe_model_excerpt('{"password":"fixture-secret"}' + 'x' * 3000)
+        self.assertEqual(len(value), 2000)
+        self.assertNotIn("fixture-secret", value)
 
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()

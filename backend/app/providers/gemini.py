@@ -198,6 +198,11 @@ class GeminiProvider(ModelProvider):
         if kwargs.get('json_mode'):
             try: parsed = json.loads(content)
             except (ValueError,TypeError): parsed = None
+            if not isinstance(parsed,dict):
+                from app.providers.json_output import first_object, wrapped_json_allowed
+                if wrapped_json_allowed():
+                    try: parsed = first_object(content)
+                    except ValueError: pass
             if not isinstance(parsed,dict): raise ModelServiceError('GEMINI_INVALID_JSON','خروجی ساخت‌یافتهٔ Gemini معتبر نیست.',502)
         metadata = data.get('usageMetadata') or {}
         if not isinstance(metadata,dict): metadata = {}

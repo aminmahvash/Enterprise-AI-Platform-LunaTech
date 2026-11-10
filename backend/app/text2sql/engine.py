@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import json
 import re
 
 from sqlglot import exp, parse_one
 
 from app.core.text_normalization import normalize_text
+from app.providers.json_output import first_object
 from app.text2sql.reader import ReadError, normalize_company
 from app.text2sql.service import (GLOBAL, PHONE, PRIMARY_PHONE, REFERENCE, RELATIVE, Service,
                                   StopTurn, _record_sql)
@@ -28,20 +28,6 @@ SYSTEM_TASK = (
     "Use only listed physical columns and join keys. Do not change status meaning. "
     "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
 )
-
-
-def first_object(content):
-    if not isinstance(content, str) or len(content) > 12000:
-        raise ValueError("model_json")
-    decoder = json.JSONDecoder()
-    for match in re.finditer(r"\{", content):
-        try:
-            value, _ = decoder.raw_decode(content, match.start())
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    raise ValueError("model_json")
 
 
 def compile_engine(sql, params, installation, names, company, purpose):

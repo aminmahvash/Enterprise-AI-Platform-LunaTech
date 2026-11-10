@@ -39,7 +39,7 @@ MESSAGES = {
     "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
-    "provider_temporary": "ارتباط با مدل موقتاً ناموفق بود. همین سؤال را دوباره بپرسید.",
+    "provider_temporary": "Gemini موقتاً پاسخ نداد، دوباره بپرسید.",
     "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
@@ -186,8 +186,9 @@ class Service:
             if len(response.content) > 12000:
                 raise ValueError()
             if stage == "engine":
-                from app.text2sql.engine import first_object
+                from app.providers.json_output import first_object, safe_model_excerpt
 
+                trace.setdefault("model_output", []).append(safe_model_excerpt(response.content))
                 return first_object(response.content)
             return json.loads(response.content)
         except BudgetError:
@@ -202,7 +203,7 @@ class Service:
                 "GEMINI_INVALID_JSON", "GEMINI_REQUEST_REJECTED", "GEMINI_EMPTY", "GEMINI_QUOTA",
             } else "provider_error"
             trace["provider_error"] = safe_code
-            temporary = safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"}
+            temporary = safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_QUOTA"}
             raise StopTurn("provider_temporary" if temporary else "provider") from None
         except Exception:
             raise StopTurn("provider") from None

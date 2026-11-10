@@ -1,8 +1,10 @@
 """Mount the prototype on the existing, pinned 18004 owner runtime."""
 from pathlib import Path
 import json
+from time import sleep
 
 from app.providers.base import ModelServiceError
+from app.providers.json_output import allow_wrapped_json
 from app.sql_agent.acceptance_budget import reserve, runtime_ledger_active
 from app.sql_agent.trace import additional_dispatch_meter, measured_request
 from app.text2sql.catalog import bind_owner_installation, load_installation
@@ -81,15 +83,22 @@ class OwnerModel:
 
         class Selected:
             def generate(self, payload, stage, request_id):
-                meter = DispatchMeter(ledger, stage, request_id)
-                try:
-                    with measured_request(request_id), additional_dispatch_meter(meter):
-                        return delegate.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                 json_mode=True, max_tokens=4096, timeout_seconds=45)
-                except Exception:
-                    if meter.error:
-                        raise meter.error from None
-                    raise
+                for delay in (0, 2, 5):
+                    if delay:
+                        sleep(delay)
+                    meter = DispatchMeter(ledger, stage, request_id)
+                    try:
+                        with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
+                            return delegate.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
+                                                     json_mode=True, max_tokens=4096, timeout_seconds=45)
+                    except Exception as exc:
+                        if meter.error:
+                            raise meter.error from None
+                        transient = (provider == "gemini" and isinstance(exc, ModelServiceError)
+                                     and exc.code in {"GEMINI_SERVICE_ERROR", "GEMINI_QUOTA",
+                                                      "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"})
+                        if not transient or delay == 5:
+                            raise
 
         return Selected()
 
