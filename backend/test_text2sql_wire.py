@@ -516,6 +516,10 @@ class WireTests(unittest.TestCase):
         from app.text2sql.engine import Engine
         question = "بیشترین مبلغ فاکتور چقدر بوده و برای کدام مشتری است؟"
         self.assertEqual(Engine._question_parts(question), (question,))
+        from app.text2sql.engine import SYSTEM_TASK
+        self.assertIn("attributes of the same selected record", SYSTEM_TASK)
+        self.assertIn("return one query", SYSTEM_TASK)
+        self.assertIn("separate result sets", SYSTEM_TASK)
 
     def test_company_total_cannot_silently_filter_to_open_tickets(self):
         from app.text2sql.engine import Engine, compile_engine

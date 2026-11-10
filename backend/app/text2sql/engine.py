@@ -51,7 +51,10 @@ SYSTEM_TASK = (
     "An all-time company ticket count with no status specified must not use any status filter. "
     "For the customer of a highest invoice return its customer identifier, customer type, amount and currency. "
     "Use only listed physical columns and join keys. Do not change status meaning. "
-    "Do not compare different currencies as one amount. answer_kind is count, list, aggregate or value."
+    "Do not compare different currencies as one amount. "
+    "If multiple requested facts are attributes of the same selected record, return one query "
+    "projecting those attributes together. Split only independent requests with separate result sets. "
+    "answer_kind is count, list, aggregate or value."
 )
 
 
