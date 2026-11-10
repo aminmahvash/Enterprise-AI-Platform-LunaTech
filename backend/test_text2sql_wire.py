@@ -90,10 +90,7 @@ class FakeProviderFactory:
                 external_model_attempt(profile["provider"], profile["model"])
                 doc = json.loads(prompt)
                 factory.calls.append((profile["id"], doc, kwargs))
-                if "index" in doc:
-                    result = dict(sources=["account"], scope="global", company_name=None, purpose="query", reason=None)
-                else:
-                    result = dict(sql=factory.sql, parameters={}, reason=None)
+                result = dict(tables=["account"], sql=factory.sql, params={}, answer_kind="value")
                 return ModelResponse(json.dumps(result), {"input_tokens": 12}, profile["provider"], profile["model"])
 
         return Delegate()
@@ -184,13 +181,13 @@ class WireTests(unittest.TestCase):
                 self.assertEqual(result["table"]["rows"], [[9]])
                 self.assertEqual(result["executed_model"], GEMINI["model"])
                 self.assertEqual(result["executed_provider"], "gemini")
-                self.assertEqual([call[0] for call in self.fake.calls], ["gemini", "gemini"])
+                self.assertEqual([call[0] for call in self.fake.calls], ["gemini"])
                 self.assertEqual(self.reader.sent, [("SELECT COUNT_BIG(*) AS AccountCount FROM [dbo].Account", (), 200, 15)])
                 self.assertNotIn("Annotation", str(self.fake.calls))
                 external_model_attempt("local", "qwen-fixture")
                 before_native_send()
                 ledger = Ledger(self.budget_folder / "budget.sqlite3")
-                self.assertEqual(ledger.usage(), {"sql": 1, "provider": 2})
+                self.assertEqual(ledger.usage(), {"sql": 1, "provider": 1})
                 self.assertEqual(open_wire_ledger(self.budget_folder).usage(), ledger.usage())
                 await client.post("/api/local-owner/logout", json={})
                 self.assertEqual((await client.post("/api/text2sql", json=ASK)).status_code, 401)
@@ -241,9 +238,9 @@ class WireTests(unittest.TestCase):
     def test_active_acceptance_ledger_counts_each_dispatch_once(self):
         reply, state = self.acceptance_turn(sql=4, provider=6)
         self.assertEqual(reply["code"], "done", reply)
-        self.assertEqual((state["native_sql"], state["provider"]), (5, 8))
-        self.assertEqual([e["kind"] for e in state["entries"]], ["provider", "provider", "native_sql"])
-        self.assertEqual((len(self.reader.sent), len(self.fake.calls)), (1, 2))
+        self.assertEqual((state["native_sql"], state["provider"]), (5, 7))
+        self.assertEqual([e["kind"] for e in state["entries"]], ["provider", "native_sql"])
+        self.assertEqual((len(self.reader.sent), len(self.fake.calls)), (1, 1))
         self.assertEqual(Ledger(self.budget_folder / "budget.sqlite3").usage(), {"sql": 0, "provider": 0})
 
     def test_provider_exhaustion_stops_before_dispatch(self):
@@ -256,7 +253,7 @@ class WireTests(unittest.TestCase):
     def test_sql_exhaustion_stops_before_reader_send(self):
         reply, state = self.acceptance_turn(sql=360)
         self.assertEqual(reply["code"], "budget_exhausted", reply)
-        self.assertEqual((state["native_sql"], state["provider"]), (360, 2))
+        self.assertEqual((state["native_sql"], state["provider"]), (360, 1))
         self.assertEqual(self.reader.sent, [])
 
     def test_closed_marker_fails_without_falling_back(self):
@@ -310,6 +307,18 @@ class WireTests(unittest.TestCase):
                               {}, bound, ["account"], **kwargs)
         self.assertEqual(query.names, ("company_id",))
         self.assertIn("WHERE a.AccountId = ?", query.sql)
+
+    def test_engine_parses_fenced_json_and_uses_only_named_binds(self):
+        from app.text2sql.engine import compile_engine, first_object
+        self.assertEqual(first_object('prefix {bad} ' + json.dumps({"sql": "SELECT"})), {"sql": "SELECT"})
+        draft, snapshot, owner = approved_catalog()
+        bound = bind_owner_installation(draft, snapshot, owner.sql_grant)
+        query = compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.Name = @target",
+                               {"target": "synthetic"}, bound, ["account"], None, "query")
+        self.assertEqual(query.params, ("synthetic",))
+        with self.assertRaises(InvalidQuery):
+            compile_engine("SELECT a.Name FROM dbo.Account a WHERE a.Name = @target",
+                           {}, bound, ["account"], None, "query")
 
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()

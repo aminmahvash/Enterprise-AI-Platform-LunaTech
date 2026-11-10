@@ -185,6 +185,10 @@ class Service:
             usage = _usage(response)
             if len(response.content) > 12000:
                 raise ValueError()
+            if stage == "engine":
+                from app.text2sql.engine import first_object
+
+                return first_object(response.content)
             return json.loads(response.content)
         except BudgetError:
             raise
