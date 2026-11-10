@@ -398,6 +398,23 @@ class WireTests(unittest.TestCase):
         self.assertEqual(exc.exception.code, "definition")
         reader.execute.assert_called_once()
 
+    def test_display_labels_use_granted_columns_and_bound_guids(self):
+        from app.text2sql.display_labels import display_catalog, display_table
+        from app.text2sql.reader import Result
+        from app.text2sql.validation import Query
+
+        draft, snapshot, owner = approved_catalog()
+        catalog = display_catalog(bind_owner_installation(draft, snapshot, owner.sql_grant), snapshot)
+        reader = Mock()
+        ident = "00000000-0000-0000-0000-000000000001"
+        reader.execute.return_value = Result(["AccountId", "Name"], [[ident, "نام آزمایشی"]], False)
+        query = Query("SELECT CustomerId AS id, CustomerIdType FROM dbo.Incident", (), ())
+        data = Result(["id", "CustomerIdType"], [[ident, 1], [ident, 8]], False)
+        result = display_table(query, data, catalog, owner, reader, {"request_id": "offline", "sql_attempts": []}, {"1": "account"})
+        self.assertEqual(result["rows"], [["نام آزمایشی", 1], ["نام در دسترس نیست", 8]])
+        self.assertEqual(reader.execute.call_args.args[0].params, (ident,))
+        self.assertNotIn(ident, reader.execute.call_args.args[0].sql)
+
     def test_engine_context_is_bounded_by_the_executable_catalog(self):
         draft, snapshot, owner = approved_catalog()
         bound = bind_owner_installation(draft, snapshot, owner.sql_grant)

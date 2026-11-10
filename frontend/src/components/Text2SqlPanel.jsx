@@ -83,11 +83,11 @@ export default function Text2SqlPanel({ active, sampleRef, examples, fixture, pr
                 ))}
               </div>
             )}
-            {result.table && (
+            {(result.display_table || result.table) && (
               <div className="text2sql-table">
                 <table>
-                  <thead><tr>{result.table.columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
-                  <tbody>{result.table.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => (
+                  <thead><tr>{(result.display_table || result.table).columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
+                  <tbody>{(result.display_table || result.table).rows.map((row, i) => <tr key={i}>{row.map((cell, j) => (
                     <td key={j}><bdi>{cell == null ? '—' : String(cell)}</bdi></td>
                   ))}</tr>)}</tbody>
                 </table>

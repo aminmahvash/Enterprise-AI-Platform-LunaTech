@@ -64,6 +64,25 @@ def compile_engine(sql, params, installation, names, company, purpose):
 class Engine(Service):
     """One model proposal per request, with the existing Reader and admission."""
 
+    def __init__(self, *args, labels=None, entity_codes=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.labels = labels
+        self.entity_codes = {str(value): key for key, value in (entity_codes or {}).items()
+                             if key in ("account", "contact")}
+
+    def _turn(self, principal, question, session_id, choice, trace, selection):
+        reply = super()._turn(principal, question, session_id, choice, trace, selection)
+        if self.labels is not None and reply.get("table"):
+            from app.text2sql.display_labels import display_table
+            from app.text2sql.reader import Result
+            from app.text2sql.validation import Query
+
+            table = reply["table"]
+            reply["display_table"] = display_table(Query(reply["sql"], (), ()),
+                Result(table["columns"], table["rows"], False), self.labels, principal,
+                self.reader, trace, self.entity_codes)
+        return reply
+
     def _proposal(self, model, question, context, current, trace, *, repair=None):
         payload = {"task": SYSTEM_TASK, **context, "question": question,
                    "has_current_company": bool(current),
