@@ -259,6 +259,27 @@ class ServiceTests(unittest.TestCase):
             self.assertEqual(reader.call_count, 1)
             self.assertEqual(reader.call_args.kwargs["stage"], "company_recheck")
 
+    def test_named_followup_replays_pending_question_once(self):
+        first = self.turn("فاکتورهای این شرکت")
+        self.assertEqual(first["code"], "company_context")
+        resumed = self.turn("شرکت نمونه بتا", first["session_id"])
+        self.assertEqual(resumed["table"]["rows"], [["FIX-INV-2", 4500]])
+        self.assertIn("شرکت نمونه بتا", resumed["answer"])
+        first = self.turn("فاکتورهای این شرکت")
+        second = self.turn("مشتری فعال را نشان بده", first["session_id"])
+        self.assertEqual(second["code"], "done")
+        state = self.service.sessions[first["session_id"]]
+        self.assertEqual(state.question, "")
+
+    def test_main_chat_pending_only_accepts_next_name_or_option(self):
+        from app.sql_agent.pending_company import consume
+
+        pending = dict(turn=4, question="جمع فاکتورهای این شرکت چنده؟", options=["نام اول", "نام دوم"])
+        self.assertIn("جمع فاکتورهای", consume(pending, 5, "شرکت نمونه بتا"))
+        self.assertIn("نام دوم", consume(pending, 5, "گزینه ۲"))
+        self.assertIsNone(consume(pending, 6, "شرکت نمونه بتا"))
+        self.assertIsNone(consume(pending, 5, "تیکت باز چند تاست؟"))
+
     def test_no_broadening_after_context(self):
         session = self.turn("مخاطب‌های شرکت آلفا")["session_id"]
         self.assertEqual(self.turn("بیشترین مبلغ فاکتور", session)["code"], "company_context")

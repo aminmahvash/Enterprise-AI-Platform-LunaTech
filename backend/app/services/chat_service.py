@@ -3499,6 +3499,19 @@ class ChatService:
             from app.sql_agent.trace import register_owner_request, set_owner_interactive
             register_owner_request(rid)
             set_owner_interactive(True)
+        asked_question = question
+        company_continuation = False
+        track_company = (getattr(self._settings, 'text2sql_enabled', False)
+                         and getattr(principal, 'auth_source', '') == 'local_owner_session')
+        if track_company:
+            from app.sql_agent.pending_company import consume
+
+            context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+            pending_company = context.pop('pending_question', None)
+            if pending_company and self._sessions.commit_context(session_id, context, turn_version):
+                continued_question = consume(pending_company, turn_version, question)
+                if continued_question:
+                    question, company_continuation = continued_question, True
         from app.core.text_normalization import normalize_question_spelling
         ingress_policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
         corrected=question if getattr(ingress_policy,'catalog_llm',False) else normalize_question_spelling(question)
@@ -3718,13 +3731,26 @@ class ChatService:
                 result._record_fingerprints=record_fingerprints(result.table)
             if plan and self._cancel_requested(cancel_event):
                 result=self._cancelled_result(session_id,rid)
+            if track_company:
+                from app.sql_agent.pending_company import REASONS
+
+                meta = result.meta or {}
+                if meta.get('status') == 'clarify' and meta.get('reason') in REASONS:
+                    options = meta.get('clarification_options') or [
+                        item['name'] for item in meta.get('candidates', ()) if item.get('name')]
+                    if options:
+                        meta['clarification_options'] = options[:5]
+                    context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+                    context['pending_question'] = dict(turn=turn_version, question=question, options=options[:5])
+                    self._sessions.commit_context(session_id, context, turn_version)
             if getattr(result, '_policy_history_pending', False):
                 result._policy_history_pending = False
                 stamp=None
                 if plan and (result.meta or {}).get('source_type')=='general_chat':
                     stamp=dict(status=result.meta['status'],source_type='general_chat',
                         general_authorized_v1=dict(turn=turn_version,request_id=rid))
-                result = self._persist_policy_history(question, result,history_meta=stamp)
+                result = self._persist_policy_history(asked_question if company_continuation else question,
+                                                      result,history_meta=stamp)
             if plan:
                 if getattr(plan, 'fallback_notice', None) and getattr(result, 'answer', None):
                     if plan.fallback_notice not in result.answer:

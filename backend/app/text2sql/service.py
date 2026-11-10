@@ -14,6 +14,7 @@ from app.core.text_normalization import normalize_text
 from app.sql_agent.catalog import PersonalSqlGrant
 from app.sql_agent.company_resolution import CHOICE_LIMIT, rank_company_candidates
 from app.sql_agent.concept_scope import MISSING_REFERENCE, missing_reference
+from app.sql_agent.pending_company import REASONS, replace_company, reply_name
 from app.sql_agent.readonly_policy import policy_reason
 from app.text2sql.ledger import BudgetError
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError, company_query, normalize_company
@@ -70,6 +71,7 @@ class Session:
     touched: float
     current_id: str | None = None
     pending: dict = field(default_factory=dict)
+    options: tuple = ()
     question: str = ""
     plan: dict = field(default_factory=dict)
 
@@ -396,11 +398,32 @@ class Service:
                 raise StopTurn("company_context")
             question, plan = session.question, session.plan
             session.pending, session.question, session.plan = {}, "", {}
+            session.options = ()
         else:
+            pending = session.question
+            pending_plan = session.plan
+            name = reply_name(question, session.options) if pending else None
             session.pending, session.question, session.plan = {}, "", {}
+            session.options = ()
+            if name:
+                original_name = pending_plan.get("company_name")
+                question = replace_company(pending, name, original_name)
             self._check_question(question)
-            plan = self._plan(model, question, session.current_id, trace)
-        return self._complete_turn(model, principal, question, plan, session, chosen, trace)
+            try:
+                if name and pending_plan.get("scope") in ("named", "current"):
+                    plan = {**pending_plan, "scope": "named", "company_name": name}
+                else:
+                    plan = self._plan(model, question, session.current_id, trace)
+            except StopTurn as exc:
+                if exc.code in REASONS:
+                    session.question = question
+                raise
+        try:
+            return self._complete_turn(model, principal, question, plan, session, chosen, trace)
+        except (StopTurn, ReadError) as exc:
+            if exc.code in REASONS:
+                session.question, session.plan = question, plan
+            raise
 
     def _check_question(self, question):
         if policy_reason(question):
@@ -418,6 +441,7 @@ class Service:
         company, company_name, candidates = self._account(session, principal, plan, trace["request_id"], trace, chosen=chosen)
         if candidates is not None:
             session.pending = {str(uuid4()): account_id for account_id, _ in candidates}
+            session.options = tuple(label for _, label in candidates)
             session.question, session.plan = question, plan
             return self._reply(trace, "company_choose", session_id, choices=[
                 {"id": token, "label": candidate[1]} for token, candidate in zip(session.pending, candidates)])
