@@ -50,6 +50,7 @@ class DataRequest(StrictModel):
     operation: Literal["list", "count", "aggregate", "value"]
     intent: Short
     names: Annotated[list[NameHint], Field(max_length=2)]
+    entity_text: Short = ""
     state: Short
     period: Short
     date_field: Literal["created", "closed"]
@@ -115,6 +116,9 @@ INSTRUCTION = (
     "request matches that pilot's scope and parameter list; otherwise use free_sql. Preserve all qualifiers "
     "in the standalone question and use free_sql when extra dimensions, filters or ordering exceed a pilot intent. "
     "For an actual name provide the exact original text as literal and the probable corrected spelling as corrected; "
+    "Copy every specific or non-status, non-time name modifying a ticket or invoice into entity_text and names, "
+    "including when it was previously resolved, when the user repeats it, and when counting. Never omit it "
+    "because the conversation already selected an entity. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
     "with no name or state unless specified. An available catalog source must not be refused just because "

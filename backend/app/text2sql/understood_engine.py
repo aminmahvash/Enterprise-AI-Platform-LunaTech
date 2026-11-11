@@ -6,12 +6,14 @@ from pydantic import ValidationError
 from sqlglot import exp, parse_one
 from sqlglot.errors import SqlglotError
 
+from app.core.text_normalization import normalize_text
 from app.sql_agent.concept_scope import missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_names import NamedRequest, candidates
+from app.text2sql.entity_scope import guarded_names, uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.understanding import (
@@ -176,7 +178,15 @@ class UnderstoodEngine(BoundEngine):
         replies = []
         for request in plan.requests:
             try:
-                reply = self._data(model, principal, plan, request, question, session, trace, is_current,
+                raw = question if len(plan.requests) == 1 else request.question
+                if len(plan.requests) > 1 and not grounded(raw, question):
+                    # A rewritten clause must not make a name in the original
+                    # disappear before a broad multi-part query.
+                    declared = {word for item in plan.requests for hint in item.names
+                                for word in normalize_text(hint.literal).split()}
+                    if set(uncovered_entity(question, request).split()) - declared:
+                        raise StopTurn("ambiguity")
+                reply = self._data(model, principal, plan, request, raw, session, trace, is_current,
                                    chosen=chosen if len(plan.requests) == 1 else None)
             except (StopTurn, InvalidQuery, ReadError) as exc:
                 if len(plan.requests) == 1:
@@ -273,6 +283,7 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("reference_scope_unavailable")
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
             raise StopTurn("closed_date_unavailable")
+        request = request.model_copy(update={"names": guarded_names(question, request)})
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -422,6 +433,8 @@ class UnderstoodEngine(BoundEngine):
         if plan.action in ("owner", "record"):
             return self._selected_row(plan, principal, prior, session, trace)
         if plan.action == "next":
+            if uncovered_entity(question, prior.request):
+                raise StopTurn("ambiguity")
             if prior.request.operation != "list" or prior.total is None or prior.scope is None:
                 raise StopTurn("previous_scope")
             offset = prior.offset + len(prior.display["rows"])
@@ -442,7 +455,8 @@ class UnderstoodEngine(BoundEngine):
         refinement = plan.refinement
         modification = prior.request.model_copy(update={"source": source, "operation": plan.action,
             "names": refinement.names, "state": refinement.state, "period": refinement.period,
-            "date_field": refinement.date_field, "limit": refinement.limit})
+            "date_field": refinement.date_field, "limit": refinement.limit, "entity_text": ""})
+        modification = modification.model_copy(update={"names": guarded_names(question, modification)})
         identities, clarification = self._resolve(plan, modification, question, session, principal, trace,
                                                    is_current, chosen)
         if clarification:
