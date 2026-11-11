@@ -7,8 +7,10 @@ MISSING_REFERENCE = "ستون یا رابطهٔ مرجع این مفهوم در 
 
 # Match structural language without modifying any record value.
 CONCEPTS = (
-    (r"\bفرصت(?:\s*ها(?:ی)?)?(?:\s+فروش)?\s+باز\b",
+    (r"\bفرصت(?:\s*ها(?:ی)?)?(?:\s+فروش)?\s+(?:باز|برنده|برده|باخته|از دست رفته|بسته)\b",
      {"opportunity": {"StateCode"}}, None),
+    (r"\bسرنخ(?:\s*ها(?:ی)?)?\s+(?:جدید|باز|بسته|فعال)\b",
+     {"lead": {"StateCode"}}, None),
     (r"(?=.*\bفاکتور(?:\s*ها(?:ی)?)?\b)(?=.*\bریال(?:ی)?\b)",
      {"invoice": {"TransactionCurrencyId", "TotalAmount"},
       "transactioncurrency": {"TransactionCurrencyId", "ISOCurrencyCode"}},

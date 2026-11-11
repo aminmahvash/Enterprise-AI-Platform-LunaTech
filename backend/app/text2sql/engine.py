@@ -329,6 +329,14 @@ class Engine(Service):
         return value
 
     def _plan(self, model, question, current, trace):
+        from app.sql_agent.unified_chat import analytics_request, compound_metrics
+
+        metrics = compound_metrics(question)
+        if metrics:
+            return self._compound_plan(metrics)
+        analytics = analytics_request(question, MAX_ROWS)
+        if analytics:
+            return self._analytics_plan(*analytics)
         context = self.installation.engine_context(question)
         proposal = self._proposal(model, question, context, current, trace)
         if "queries" not in proposal:
@@ -354,6 +362,81 @@ class Engine(Service):
             parts.append((safe_model_excerpt(label) if isinstance(label, str) and 0 < len(label) <= 100
                           else question_part, question_part, item))
         return {"parts": parts}
+
+    def _compound_plan(self, metrics):
+        parts = []
+        for label, entity, operation, company in metrics:
+            spec = self.installation.sources.get(entity, {})
+            columns = spec.get("columns", {})
+            if not spec.get("company") or (operation == "sum" and not {"TotalAmount", "TransactionCurrencyId"} <= columns.keys()):
+                parts.append((label, label, StopTurn("reference_scope_unavailable")))
+                continue
+            table = f"[{spec['schema']}].[{spec['table']}]"
+            sql = (f"SELECT COUNT_BIG(*) AS [TotalCount] FROM {table}" if operation == "count" else
+                   f"SELECT [TransactionCurrencyId], SUM([TotalAmount]) AS [TotalAmount] FROM {table} "
+                   "GROUP BY [TransactionCurrencyId]")
+            parts.append((label, label, dict(sources=[entity], scope="named", company_name=company,
+                         purpose="query", sql=sql, params={}, kind="count" if operation == "count" else "aggregate",
+                         bounds=())))
+        return {"parts": parts}
+
+    def _analytics_plan(self, operation, company, limit):
+        if operation == "invoice_without_incident":
+            names = ("account", "invoice", "incident")
+            sources = self.installation.sources
+            edges = {edge["from"]: edge for edge in self.installation.edges(names)
+                     if edge["to"] == "account" and edge["from_column"] == "CustomerId"
+                     and edge["to_column"] == "AccountId"}
+            if not set(names) <= sources.keys() or not {"invoice", "incident"} <= edges.keys():
+                raise StopTurn("reference_scope_unavailable")
+            tables = {key: f"[{sources[key]['schema']}].[{sources[key]['table']}]" for key in names}
+            types = {key: edges[key].get("polymorphic", {}) for key in ("invoice", "incident")}
+            if any(item.get("from_type_column") != "CustomerIdType" or
+                   type(item.get("to_type_value")) is not int for item in types.values()):
+                raise StopTurn("reference_scope_unavailable")
+            invoice_type, incident_type = (types[key]["to_type_value"] for key in ("invoice", "incident"))
+            sql = (f"SELECT DISTINCT TOP ({limit}) a.[Name], a.[AccountId] FROM {tables['account']} a "
+                   f"JOIN {tables['invoice']} f ON f.[CustomerId] = a.[AccountId] AND f.[CustomerIdType] = {invoice_type} "
+                   f"LEFT JOIN {tables['incident']} i ON i.[CustomerId] = a.[AccountId] AND i.[CustomerIdType] = {incident_type} "
+                   "WHERE i.[CustomerId] IS NULL ORDER BY a.[Name], a.[AccountId]")
+            return dict(sources=list(names), scope="global", company_name=None, purpose="query",
+                        sql=sql, params={}, kind="list", bounds=())
+        entity = "invoice" if operation == "invoice_rank" else "incident"
+        spec = self.installation.sources.get(entity, {})
+        columns = spec.get("columns", {})
+        required = {
+            "invoice_rank": {"CustomerId", "CustomerIdType", "TransactionCurrencyId", "TotalAmount"},
+            "latest_owner": {"OwnerIdName", "CreatedOn", "TicketNumber", spec.get("key")},
+            "owner_rank": {"OwnerId", "StateCode"},
+        }[operation]
+        if not required <= columns.keys() or (company and not spec.get("company")):
+            raise StopTurn("reference_scope_unavailable")
+        source = f"[{spec['schema']}].[{spec['table']}]"
+        params = {}
+        if operation == "owner_rank":
+            states = [int(code) for code, name in spec.get("codes", {}).get("StateCode", {}).items() if name == "باز"]
+            if len(states) != 1:
+                raise StopTurn("reference_scope_unavailable")
+            params["state"] = states[0]
+            sql = (f"SELECT TOP ({limit}) [OwnerId], COUNT_BIG(*) AS [TicketCount] FROM {source} "
+                   "WHERE [StateCode] = @state AND [OwnerId] IS NOT NULL GROUP BY [OwnerId] "
+                   "ORDER BY COUNT_BIG(*) DESC, [OwnerId]")
+        elif operation == "latest_owner":
+            sql = (f"SELECT TOP ({limit}) [TicketNumber], [OwnerIdName] FROM {source} "
+                   f"ORDER BY [CreatedOn] DESC, [{spec['key']}] DESC")
+        else:
+            types = sorted(int(code) for code in self.entity_codes)
+            if len(types) != 2:
+                raise StopTurn("reference_scope_unavailable")
+            params = dict(type_a=types[0], type_b=types[1])
+            sql = (f"SELECT TOP ({limit}) [CustomerId], [CustomerIdType], [TransactionCurrencyId], "
+                   f"SUM([TotalAmount]) AS [TotalAmount] FROM {source} WHERE [CustomerId] IS NOT NULL "
+                   "AND [CustomerIdType] IN (@type_a, @type_b) AND [TotalAmount] IS NOT NULL "
+                   "GROUP BY [CustomerId], [CustomerIdType], [TransactionCurrencyId] "
+                   "ORDER BY SUM([TotalAmount]) DESC, [CustomerId], [CustomerIdType], [TransactionCurrencyId]")
+        return dict(sources=[entity], scope="named" if company else "global", company_name=company,
+                    purpose="query", sql=sql, params=params, kind="list" if operation == "latest_owner" else "aggregate",
+                    bounds=(), require_single_currency=operation == "invoice_rank")
 
     def _source_keys(self, values, permitted):
         if not isinstance(values, list) or not all(isinstance(name, str) for name in values):
@@ -449,7 +532,7 @@ class Engine(Service):
         names = plan["sources"]
         self._permit(principal, names)
         text = normalize_text(question)
-        if INVOICE_MAX.search(text) or INVOICE_SUM.search(text):
+        if plan.get("require_single_currency") or INVOICE_MAX.search(text) or INVOICE_SUM.search(text):
             self._check_invoice_currency(principal, trace, company if INVOICE_SUM.search(text) else None)
         sql, params = plan["sql"], plan["params"]
         limit = requested_limit(question, MAX_ROWS)

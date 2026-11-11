@@ -3583,9 +3583,27 @@ class ChatService:
                     if blocked is not None:return blocked
                     coordinator_snapshot = snapshot
                     from app.sql_agent.concept_scope import MISSING_REFERENCE, missing_reference
+                    lead_state = None
+                    if unified is not None:
+                        from app.core.text_normalization import normalize_text
+                        from app.sql_agent.unified_chat import UNVERIFIED_MEANING, lead_new_state
+
+                        if UNVERIFIED_MEANING.search(normalize_text(question)):
+                            return self._defer_policy_history(ChatResult(
+                                answer='فعلاً پشتیبانی نمی‌شود. معیار این درخواست در دادهٔ مجاز تأیید نشده است.',
+                                kind='clarification', sources=[], session_id=session_id, provider='system', model='catalog',
+                                meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                          query_executed=False, request_id=rid, execution_path='prepared')))
+                        new_lead, lead_state = lead_new_state(question, snapshot)
+                        if new_lead and lead_state is None:
+                            return self._defer_policy_history(ChatResult(
+                                answer='فعلاً پشتیبانی نمی‌شود. وضعیت «جدید» در StateCode سرنخ تأیید نشده است.',
+                                kind='clarification', sources=[], session_id=session_id, provider='system', model='catalog',
+                                meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                          query_executed=False, request_id=rid, execution_path='prepared')))
                     if missing_reference(question, snapshot.sources, snapshot.relationships):
                         return self._defer_policy_history(ChatResult(
-                            answer=MISSING_REFERENCE, kind='clarification', sources=[], session_id=session_id,
+                            answer='فعلاً پشتیبانی نمی‌شود. '+MISSING_REFERENCE, kind='clarification', sources=[], session_id=session_id,
                             provider='system', model='catalog',
                             meta=dict(status='unsupported', reason='reference_scope_unavailable',
                                       query_executed=False, request_id=rid,
@@ -3680,6 +3698,10 @@ class ChatService:
                                 if invoice_slots is not None:
                                     plan=replace(plan, route='SEMANTIC', interpreted=invoice_slots, target_entity='invoice')
                                 else:
+                                    if lead_state is not None:
+                                        if approved.get('entity') != 'lead' or approved.get('route') != 'SQL':
+                                            raise ModelServiceError('AGENT_INTENT_INVALID','درخواست وضعیت سرنخ روشن نشد.')
+                                        approved = {**approved, 'status': 'StateCode:' + str(lead_state)}
                                     plan=resolve(approved,request,snapshot,plan,_snapshot_context(self._sessions.get_conversation_context(session_id)))
                                 if approved.get('_fallback_notice'):
                                     plan = replace(plan, fallback_notice=approved['_fallback_notice'])
@@ -3745,7 +3767,7 @@ class ChatService:
                     max_tokens=max_tokens,turn_version=turn_version,connection_profile=connection_profile,dialogue_plan=plan,
                     request_snapshot=coordinator_snapshot,emit_chunk=emit_chunk)
             if unified is not None:
-                from app.sql_agent.unified_chat import can_dispatch, engine_response, ordinary_table
+                from app.sql_agent.unified_chat import can_dispatch, compound_display, engine_response, ordinary_table
 
                 result.meta = {**(result.meta or {}), 'execution_path': 'prepared'}
                 if (can_dispatch(result.meta, question) and not self._cancel_requested(cancel_event)
@@ -3754,12 +3776,16 @@ class ChatService:
                     reply = unified.turn(principal, question, None, None,
                                          selection=(profile['provider'], profile['model']), request_id=rid)
                     answer, status, options = engine_response(reply)
+                    related_tables = []
+                    if reply.get('queries'):
+                        answer, related_tables = compound_display(reply)
                     result = ChatResult(answer=answer, kind='sql_agent' if status == 'done' else 'clarification',
                         sources=[], session_id=session_id, table=ordinary_table(reply),
                         provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
                         meta=dict(status=status, reason=reply['code'], route='SQL_AGENT', intent='DATA',
                                   execution_path='text2sql', response_source='text2sql', source_type='sql_agent',
-                                  query_executed=bool(reply.get('sql')), row_count=len((reply.get('table') or {}).get('rows', ())),
+                                  query_executed=bool(reply.get('sql') or related_tables),
+                                  row_count=len((reply.get('table') or {}).get('rows', ())), related_tables=related_tables,
                                   executed_model=reply.get('executed_model'), request_id=rid, clarification_options=options))
                     result._policy_history_pending = True
                 if explicit_limit and explicit_limit[1] and result.meta.get('status') == 'done':

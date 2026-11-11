@@ -300,6 +300,12 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             col=alias['column'];values=tuple(alias['values'])
         else:
             col,raw=p['status'].split(':');values=tuple(int(v) for v in raw.split(','))
+        if entity in ('opportunity', 'lead') and col != 'StateCode':
+            from app.sql_agent.concept_scope import MISSING_REFERENCE
+            return dict(answer='فعلاً پشتیبانی نمی‌شود. '+MISSING_REFERENCE, kind='clarification',
+                        sources=[], provider='system', model='catalog',
+                        meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                  query_executed=False, request_id=rid)), None
         predicates.append(Predicate(col,'in',values))
     elif p['reference']=='scope':
         predicates.extend(Predicate(x['column'],x['operator'],tuple(x['values'])) for x in previous.get('predicates',()))
@@ -321,24 +327,22 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 else:
                     return dict(answer='این نام به چند مالک مربوط است؛ نام کامل را بفرمایید.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'owner_ambiguous', 'entity':entity, 'request_id':rid}), None
             elif p['role'] == 'customer':
-                norm_name = str(p['name'] or '').strip()
-                stripped = re.sub(r'^(?:شرکت|کارخانه|موسسه|مؤسسه|سازمان|فروشگاه)\s+', '', norm_name).strip()
-                arows, _ = service._execute('SELECT TOP 2 [AccountId] AS [id], [Name] AS [name] FROM dbo.Account WHERE [Name] LIKE ?', [f'%{stripped}%'], 'account', 2)
-                if not arows and len(stripped) >= 4:
-                    sub_term = stripped[1:] if len(stripped) >= 5 else stripped
-                    arows, _ = service._execute('SELECT TOP 2 [AccountId] AS [id], [Name] AS [name] FROM dbo.Account WHERE [Name] LIKE ?', [f'%{sub_term}%'], 'account', 2)
-                if len(arows) == 1:
-                    predicates.append(Predicate('CustomerId', '=', (arows[0]['id'],)))
-                else:
-                    urows, _ = service._execute('SELECT DISTINCT TOP 2 [OwnerId] AS [id], [OwnerIdName] AS [name] FROM dbo.Incident WHERE [OwnerIdName] LIKE ? AND [OwnerId] IS NOT NULL', [f'%{stripped}%'], 'incident', 2)
-                    if len(urows) == 1:
-                        predicates.append(Predicate('OwnerId', '=', (urows[0]['id'],)))
-                    elif 'CustomerIdName' in spec['columns'] and arows:
-                        predicates.append(Predicate('CustomerIdName', 'like', (f"%{stripped}%",)))
-                    elif not arows and not urows:
-                        return dict(answer='مشتری یا مالکی با این نام یافت نشد.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_not_found', 'entity':entity, 'request_id':rid}), None
-                    else:
-                        return dict(answer='این نام به چند مشتری یا مالک مربوط است؛ نام کامل را بفرمایید.', kind='clarification', sources=[], provider='system', model='catalog', meta={'status':'clarify', 'reason':'customer_ambiguous', 'entity':entity, 'request_id':rid}), None
+                account_type = snapshot.entity_codes.get('account')
+                if not {'CustomerId', 'CustomerIdType'} <= set(spec['columns']) or type(account_type) is not int:
+                    from app.sql_agent.concept_scope import MISSING_REFERENCE
+                    return dict(answer='فعلاً پشتیبانی نمی‌شود. '+MISSING_REFERENCE, kind='clarification',
+                                sources=[], provider='system', model='catalog',
+                                meta=dict(status='unsupported', reason='reference_scope_unavailable',
+                                          query_executed=False, request_id=rid)), None
+                match, details = service._lookup_account_name(p['name'])
+                if match is None:
+                    choices = [entry['name'] for entry in details.get('candidates', ())]
+                    return dict(answer='لطفاً نام دقیق مشتری را مشخص کنید.' if choices else 'مشتری یکتا پیدا نشد.',
+                                kind='clarification', sources=[], provider='system', model='catalog',
+                                meta=dict(status='clarify', reason=details['resolution'], name_options=choices,
+                                          query_executed=False, request_id=rid)), None
+                predicates.extend((Predicate('CustomerId', '=', (match[0],)),
+                                   Predicate('CustomerIdType', '=', (account_type,))))
             elif p['role'] in ('record', 'none') and p['name']:
                 title_col = spec.get('semantic', {}).get('name_column') or spec.get('semantic', {}).get('title_column') or 'Name'
                 if title_col in spec['columns']:
