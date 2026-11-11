@@ -254,7 +254,9 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 'metrics':getattr(container,'local_metrics',lambda:{})(),
                 'model_choices':public_models(choices),
                 **({'capabilities': {'text2sql': True,
-                     **({'unified_chat': True} if getattr(getattr(container, 'chat_service', None), '_unified_sql', None) is not None else {})}}
+                     **({'unified_chat': True,
+                         'offline_rules': not getattr(container.chat_service._unified_sql, 'model_first', False)}
+                        if getattr(getattr(container, 'chat_service', None), '_unified_sql', None) is not None else {})}}
                    if text2sql_path is not None else {}),
                 'model_notice':getattr(container,'owner_model_notice',''),
                 'examples':(['تیکتهای باز','چند تا سرنخ باز داریم؟','فرصت‌های باز','فهرست مشتریان فعال',

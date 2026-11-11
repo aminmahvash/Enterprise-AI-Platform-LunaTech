@@ -3542,6 +3542,48 @@ class ChatService:
                       entity_options=[choice['label'] for choice in choices]))
         return self._persist_policy_history(question, result)
 
+    def _understood_owner_result(self, engine, question, session_id, rid, principal, policy,
+                                 turn_version, cancel_event):
+        from app.sql_agent.unified_chat import compound_display, ordinary_table
+
+        context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        profile = policy.profile
+
+        def is_current():
+            return (not self._cancel_requested(cancel_event)
+                    and self._sessions.current_version(session_id) == turn_version)
+
+        reply = engine.turn(principal, question, context.get('understood_session'), None,
+                            selection=(profile['provider'], profile['model']), request_id=rid,
+                            history=self._sessions.last(session_id, 6), is_current=is_current)
+        if not is_current() or reply['code'] == 'cancelled':
+            return self._cancelled_result(session_id, rid)
+        if reply['code'] == 'session':
+            context.pop('understood_session', None)
+        elif reply.get('session_id'):
+            context['understood_session'] = reply['session_id']
+        if not self._sessions.commit_context(session_id, context, turn_version):
+            return self._cancelled_result(session_id, rid)
+        path = reply.get('execution_path', 'understand')
+        status = {'done': 'done', 'clarification': 'clarify'}.get(reply['status'], 'execution_failed')
+        if reply['code'] in ('policy', 'reference_scope_unavailable', 'closed_date_unavailable'):
+            status = 'unsupported'
+        answer, tables = compound_display(reply) if reply.get('queries') else (reply['answer'], [])
+        table = ordinary_table(reply)
+        sql = reply.get('executed_sql', [])
+        source_type = ('general_chat' if path == 'chitchat' else
+                       'result_followup' if path == 'followup' and not sql else 'sql_agent')
+        return self._persist_policy_history(question, ChatResult(
+            answer=answer, kind='general' if path == 'chitchat' else 'sql_agent' if status == 'done' else 'clarification',
+            sources=[], session_id=session_id, table=table,
+            provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
+            meta=dict(status=status, reason=reply['code'], request_id=rid, execution_path=path,
+                      source_type=source_type, response_source=source_type, intent='GENERAL' if path == 'chitchat' else 'DATA',
+                      executed_model=reply.get('executed_model'), understanding_model=reply.get('understanding_model'),
+                      corrected_question=reply.get('corrected_question'), query_executed=bool(sql),
+                      row_count=len((table or {}).get('rows', ())), executed_sql=sql,
+                      related_tables=tables, entity_options=[choice['label'] for choice in reply.get('choices', ())])))
+
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
@@ -3555,6 +3597,10 @@ class ChatService:
             getattr(self._settings, 'unified_chat_enabled', False)
             and getattr(self._settings, 'text2sql_enabled', False)
             and getattr(principal, 'auth_source', '') == 'local_owner_session') else None
+        if unified is not None and getattr(unified, 'model_first', False):
+            policy = self._owner_policy_for_turn(connection_profile, provider_mode, model_override)
+            return self._understood_owner_result(unified, question, session_id, rid, principal, policy,
+                                                 turn_version, cancel_event)
         track_company = (getattr(self._settings, 'text2sql_enabled', False)
                          and getattr(principal, 'auth_source', '') == 'local_owner_session')
         if track_company:

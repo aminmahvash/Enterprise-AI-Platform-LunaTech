@@ -1,5 +1,6 @@
 """Mount the prototype on the existing, pinned 18004 owner runtime."""
 from pathlib import Path
+from dataclasses import replace
 import json
 from time import sleep
 
@@ -131,7 +132,19 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
             return False
 
     model = OwnerModel(provider_policy, ledger)
-    service = BoundEngine(installation, None, OwnerReader(sql, ledger), ledger, budget_folder / "turns.jsonl",
+    service_type = BoundEngine
+    if not settings.offline_rules_enabled:
+        from app.text2sql.understood_engine import UnderstoodEngine
+
+        service_type = UnderstoodEngine
+        blocked = {"description", "documentbody", "notetext"}
+        installation = replace(installation, sources={
+            key: {**spec, "columns": {name: column for name, column in spec["columns"].items()
+                                      if name.casefold() not in blocked}}
+            for key, spec in installation.sources.items()
+            if spec["table"].casefold() not in {"annotation", "annotationbase"}
+        })
+    service = service_type(installation, None, OwnerReader(sql, ledger), ledger, budget_folder / "turns.jsonl",
                       authorization_check=authorized, select_model=model.select,
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes,
                       list_limit=settings.sql_agent_max_rows)

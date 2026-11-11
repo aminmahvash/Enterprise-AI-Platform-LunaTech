@@ -231,6 +231,16 @@ def _model_policy_target(payload,principal,container):
     return payload.provider_mode,payload.model,False,plan
 
 
+def _ingress_question(payload, principal, container):
+    from app.core.text_normalization import transliterate_qwerty_persian
+
+    question = payload.question.strip()
+    engine = getattr(container.chat_service, "_unified_sql", None)
+    if getattr(principal, "auth_source", "") == "local_owner_session" and getattr(engine, "model_first", False):
+        return question
+    return transliterate_qwerty_persian(question)
+
+
 def _resolve_ids(
     payload: ChatRequest,
     principal: Principal,
@@ -354,8 +364,7 @@ def chat(
     container: Container = Depends(get_container),
     settings: Settings = Depends(get_settings),
 ):
-    from app.core.text_normalization import transliterate_qwerty_persian
-    question = transliterate_qwerty_persian(payload.question.strip())
+    question = _ingress_question(payload, principal, container)
     payload.question = question
     from app.sql_agent.trace import event, fingerprint
     if not question:
@@ -480,8 +489,7 @@ def chat_stream(
     settings: Settings = Depends(get_settings),
 ):
     from app.sql_agent.trace import event as trace_event, fingerprint
-    from app.core.text_normalization import transliterate_qwerty_persian
-    question = transliterate_qwerty_persian(payload.question.strip())
+    question = _ingress_question(payload, principal, container)
     payload.question = question
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")

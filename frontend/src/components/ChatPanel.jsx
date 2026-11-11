@@ -12,6 +12,14 @@ import { STATUS, filterApplication, providerBadge, reasonLabel, sourceTypeLabel,
 // conversation". Within this band we keep auto-scrolling; outside it we never
 // move the viewport on our own.
 const NEAR_BOTTOM_PX = 100
+const EXECUTION_LABEL = {
+  prepared: 'کوئری آماده',
+  pilot: 'کوئری پایلوت',
+  text2sql: 'SQL مدل',
+  followup: 'پیگیری از نتیجهٔ قبلی',
+  chitchat: 'گفتگو',
+  understand: 'فهم درخواست',
+}
 
 function copyText(text, onDone) {
   const t = String(text || '')
@@ -352,9 +360,11 @@ export default function ChatPanel({
                 <div className="answer-meta">
                   {m.meta?.execution_path ? (
                     <span className="answer-model">
-                      {m.meta.execution_path === 'text2sql' ? 'SQL مدل' : 'کوئری آماده'}
-                      {' · '}
-                      {m.meta.executed_model ? <bdi>{m.meta.executed_model}</bdi> : 'بدون فراخوانی مدل'}
+                      {EXECUTION_LABEL[m.meta.execution_path]}
+                      {m.meta.execution_path === 'pilot' && m.meta.understanding_model
+                        ? <> · فهم: <bdi>{m.meta.understanding_model}</bdi></>
+                        : m.meta.executed_model && m.meta.execution_path !== 'followup'
+                          ? <> · <bdi>{m.meta.executed_model}</bdi></> : null}
                     </span>
                   ) : badge && badge.type !== 'unknown' && (
                     <span
@@ -398,6 +408,9 @@ export default function ChatPanel({
                   >
                     <summary>جزئیات فنی پاسخ</summary>
                     <div className="tech-details-body">
+                      {m.meta?.corrected_question && (
+                        <div>سؤال اصلاح‌شده · {m.meta.corrected_question}</div>
+                      )}
                       {reason && (
                         <div>{reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code></div>
                       )}
