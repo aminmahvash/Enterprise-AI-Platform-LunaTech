@@ -68,6 +68,18 @@ def public_guidance(answer, fields):
     return "\n".join([line.strip() for line in text.splitlines() if line.strip()][:8])
 
 
+def validate_understanding(proposed, question):
+    try:
+        return Understanding.model_validate(proposed)
+    except ValidationError as error:
+        issues = error.errors(include_input=False)
+        if not all(issue["loc"] == ("corrected",) and issue["type"] == "string_unicode" for issue in issues):
+            raise
+        # The corrected wording is display-only. Preserve strict validation
+        # for the plan that can select, resolve, and run a query.
+        return Understanding.model_validate({**proposed, "corrected": safe_text(question)[:600]})
+
+
 class UnderstoodEngine(BoundEngine):
     model_first = True
 
@@ -88,7 +100,7 @@ class UnderstoodEngine(BoundEngine):
         try:
             proposed = self._model(model, payload(question, recent, self._state_summary(session),
                                                  self._catalog_summary()), "understand", trace)
-            plan = Understanding.model_validate(proposed)
+            plan = validate_understanding(proposed, question)
         except ValidationError as error:
             trace["understanding_rejections"] = [{"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
                                                   for issue in error.errors(include_input=False)[:8]]
@@ -167,6 +179,10 @@ class UnderstoodEngine(BoundEngine):
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
         if plan.kind == "followup" and plan.action == "select":
+            pending = session.understood_pending
+            if pending and any(uncovered_entity(question, request) for request in pending.plan.requests):
+                session.understood_pending = None
+                raise StopTurn("ambiguity")
             return self._choose(model, principal, plan, session, trace, is_current)
         if chosen is None:
             session.understood_pending = None
@@ -489,6 +505,8 @@ class UnderstoodEngine(BoundEngine):
         source = prior.request.source
         spec = self.installation.sources[source]
         if plan.action in ("owner", "customer", "record"):
+            if uncovered_entity(question, prior.request):
+                raise StopTurn("ambiguity")
             return self._selected_row(plan, principal, prior, session, trace)
         if plan.action == "next":
             if uncovered_entity(question, prior.request):

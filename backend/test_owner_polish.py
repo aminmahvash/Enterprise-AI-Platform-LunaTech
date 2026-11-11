@@ -12,9 +12,9 @@ from app.text2sql.entity_scope import guarded_names
 from app.text2sql.entity_names import person_name
 from app.text2sql.reader import Result
 from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, cancel_cursor, current
-from app.text2sql.service import Service
+from app.text2sql.service import Service, StopTurn
 from app.text2sql.understanding import NameHint
-from app.text2sql.understood_engine import public_guidance, selected_fields, verify_invoice_extreme
+from app.text2sql.understood_engine import UnderstoodEngine, public_guidance, selected_fields, verify_invoice_extreme
 from app.text2sql.validation import InvalidQuery, Query
 
 
@@ -33,6 +33,17 @@ class EntityScopeTest(TestCase):
         for question in ("تعداد تیکت های باز چند تاست؟", "۵ مشتری برتر از نظر تیکت کدامند؟",
                          "لیست تیکت‌هایی که باز هستند را نشان بده"):
             self.assertEqual(guarded_names(question, request()), [])
+
+    def test_new_named_question_cannot_replay_a_pending_selection(self):
+        engine = Mock(spec=UnderstoodEngine)
+        plan = SimpleNamespace(kind="followup", action="select")
+        pending = SimpleNamespace(plan=SimpleNamespace(requests=[request()]))
+        session = SimpleNamespace(understood_pending=pending)
+        question = "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0645\u0644\u06a9"
+        with self.assertRaisesRegex(StopTurn, "ambiguity"):
+            UnderstoodEngine._dispatch(engine, None, None, plan, question, session, {}, None)
+        self.assertIsNone(session.understood_pending)
+        engine._choose.assert_not_called()
 
     def test_titles_lookup_person_roles_and_keep_grounded_surname(self):
         for title in ("خانم", "آقای", "مهندس", "دکتر"):

@@ -10,7 +10,7 @@ from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
-from app.text2sql.understood_engine import UnderstoodEngine, verified_parameters
+from app.text2sql.understood_engine import UnderstoodEngine, validate_understanding, verified_parameters
 from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query
 from app.text2sql.validation import InvalidQuery
 
@@ -27,6 +27,13 @@ class OwnerUnderstandingTest(TestCase):
         for proposed in (plan(sql="SELECT"), {**plan(), "ordinal": "4"}):
             with self.assertRaises(ValidationError):
                 Understanding.model_validate(proposed)
+
+    def test_invalid_unicode_in_display_wording_does_not_invalidate_plan(self):
+        proposed = {**plan(), "corrected": "\ud800"}
+        question = plan()["corrected"]
+        self.assertEqual(validate_understanding(proposed, question).corrected, question)
+        with self.assertRaises(ValidationError):
+            validate_understanding({**proposed, "ordinal": "4"}, question)
 
     def test_name_correction_requires_literal_in_user_message(self):
         hint = NameHint(literal="نیمو", corrected="نیما", role="unknown")
