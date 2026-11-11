@@ -7,12 +7,12 @@ from sqlglot.tokens import TokenType
 from app.core.text_normalization import normalize_text
 from app.services.timefilter import _month_norm
 from app.sql.safety import validate_select
-from app.text2sql.engine import compile_engine, question_bounds
+from app.text2sql.engine import BIND, compile_engine, question_bounds
 from app.text2sql.entity_display import _state_labels, detail_fields
 from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.service import StopTurn
 from app.text2sql.understanding import PILOT, grounded
-from app.text2sql.validation import InvalidQuery, Query
+from app.text2sql.validation import MAX_ROWS, InvalidQuery, Query
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,31 @@ class Filter:
 
 
 OPS = {"=": exp.EQ, ">=": exp.GTE, "<": exp.LT}
+RECORD_OPS = {**OPS, ">": exp.GT, "<=": exp.LTE, "<>": exp.NEQ, "LIKE": exp.Like}
+
+
+@dataclass(frozen=True)
+class RecordPredicate:
+    column: str
+    operator: str
+    values: tuple
+
+
+@dataclass(frozen=True)
+class SortColumn:
+    column: str
+    descending: bool
+
+
+@dataclass(frozen=True)
+class RecordScope:
+    source: str
+    predicates: tuple[RecordPredicate, ...]
+    order: tuple[SortColumn, ...]
+
+    def with_filters(self, filters):
+        additions = (RecordPredicate(item.column, item.op, (item.value,)) for item in filters)
+        return RecordScope(self.source, tuple(dict.fromkeys((*self.predicates, *additions))), self.order)
 
 
 def verified_filters(request, spec, question, identities):
@@ -246,36 +271,114 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
     return query
 
 
-def replay_scope(previous, installation, source, kind, filters, additions, limit):
-    spec = installation.sources[source]
-    tree, params = marked_query(previous)
-    table = direct_anchor(tree, spec)
+def capture_scope(query, spec, source, kind):
+    """Keep only structured values from a validated query, with no stored SQL."""
+    if kind not in ("count", "list"):
+        return None
+    try:
+        tree, params = marked_query(query)
+        table = direct_anchor(tree, spec)
+    except InvalidQuery:
+        return None
     if tree.args.get("distinct") or tree.args.get("group") or tree.args.get("having"):
+        return None
+    columns = {column.casefold(): column for column in spec["columns"]}
+
+    def name(column):
+        if isinstance(column, exp.Column) and column.table.casefold() in ("", table.alias_or_name.casefold()):
+            return columns.get(column.name.casefold())
+        return None
+
+    predicates = []
+    where = tree.args.get("where")
+    for clause in _conjuncts(where.this) if where else ():
+        operator = next((op for op, cls in RECORD_OPS.items() if isinstance(clause, cls)), None)
+        if operator:
+            column, param = clause.this, clause.expression
+            if operator == "=" and isinstance(column, exp.Parameter):
+                column, param = param, column
+            if not name(column) or not isinstance(param, exp.Parameter) or param.name not in params:
+                return None
+            predicates.append(RecordPredicate(name(column), operator, (params[param.name],)))
+        elif (isinstance(clause, exp.In) and name(clause.this) and clause.expressions
+              and all(isinstance(item, exp.Parameter) and item.name in params for item in clause.expressions)):
+            predicates.append(RecordPredicate(name(clause.this), "IN",
+                                              tuple(params[item.name] for item in clause.expressions)))
+        else:
+            target = clause.this if isinstance(clause, exp.Not) else clause
+            if not isinstance(target, exp.Is) or not isinstance(target.expression, exp.Null) or not name(target.this):
+                return None
+            predicates.append(RecordPredicate(name(target.this),
+                                              "IS NOT NULL" if isinstance(clause, exp.Not) else "IS NULL", ()))
+    ordering = []
+    order = tree.args.get("order")
+    projection_aliases = {item.alias_or_name.casefold(): item.unalias() for item in tree.expressions}
+    for item in order.expressions if order else ():
+        field = item.this
+        if isinstance(field, exp.Column) and not field.table:
+            field = projection_aliases.get(field.name.casefold(), field)
+        physical = name(field)
+        if not physical:
+            return None
+        ordering.append(SortColumn(physical, bool(item.args.get("desc"))))
+    return RecordScope(source, tuple(predicates), tuple(ordering))
+
+
+def record_query(scope, installation, kind, required, limit, *, offset=0):
+    """Build a new guarded SELECT from the session's table, predicates and order."""
+    if not scope or kind not in ("count", "list") or type(limit) is not int or not 1 <= limit <= MAX_ROWS:
         raise InvalidQuery("previous_scope")
-    if additions:
-        predicate = filter_sql(additions, table.alias_or_name)
-        tree.where(predicate, append=True, copy=False, dialect="tsql")
-        params.update({item.name: item.value for item in additions})
+    if type(offset) is not int or not 0 <= offset < 2**31 or offset and kind != "list":
+        raise InvalidQuery("previous_scope")
+    spec = installation.sources[scope.source]
+    table = f"[{spec['schema']}].[{spec['table']}]"
+    parameters = {}
+    predicates = []
+    for index, item in enumerate(scope.predicates):
+        if item.column not in spec["columns"]:
+            raise InvalidQuery("previous_scope")
+        column = f"[{item.column}]"
+        marks = []
+        for value_index, value in enumerate(item.values):
+            key = f"scope_{index}_{value_index}"
+            parameters[key] = value
+            marks.append("@" + key)
+        if item.operator == "IN" and marks:
+            predicates.append(f"{column} IN ({', '.join(marks)})")
+        elif item.operator in RECORD_OPS and len(marks) == 1:
+            predicates.append(f"{column} {item.operator} {marks[0]}")
+        elif item.operator in ("IS NULL", "IS NOT NULL") and not marks:
+            predicates.append(f"{column} {item.operator}")
+        else:
+            raise InvalidQuery("previous_scope")
+    tail = f"FROM {table}"
+    if predicates:
+        tail += " WHERE " + " AND ".join(predicates)
     if kind == "count":
-        tree.set("expressions", [exp.alias_(exp.Count(this=exp.Star(), big_int=True), "TotalCount")])
-        tree.set("order", None)
-        tree.set("limit", None)
-    else:
-        fields = display_fields(source, spec)
-        if not fields:
-            raise InvalidQuery("projection")
-        tree.set("expressions", [exp.column(field, table=table.alias_or_name, quoted=True) for field in fields])
-        tree.limit(limit, copy=False)
-    return compile_scope(tree.sql(dialect="tsql"), params, installation, source, kind, filters, limit, "default")
-
-
-def next_page(query, spec, offset, limit):
-    """Paginate a validated, ordered single-table SELECT using server-only binds."""
-    tree = parse_one(query.sql, read="tsql")
-    direct_anchor(tree, spec)
-    if not _record_projections(tree) or not tree.args.get("order") or not tree.args.get("limit"):
+        sql = f"SELECT COUNT_BIG(*) AS [TotalCount] {tail}"
+        return compile_scope(sql, parameters, installation, scope.source, kind, required, limit, "default")
+    fields = display_fields(scope.source, spec)
+    order = list(scope.order)
+    if not order and "CreatedOn" in spec["columns"]:
+        order.append(SortColumn("CreatedOn", True))
+    if not any(item.column == spec["key"] for item in order):
+        order.append(SortColumn(spec["key"], True))
+    if not fields or not {item.column for item in order} <= spec["columns"].keys():
         raise InvalidQuery("previous_scope")
-    tree.set("limit", None)
-    sql = tree.sql(dialect="tsql") + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
-    validate_select(sql)
-    return Query(sql, (*query.params, offset, limit), (*query.names, "page_offset", "page_limit"))
+    columns = ", ".join(f"[{field}]" for field in fields)
+    order_sql = ", ".join(f"[{item.column}] {'DESC' if item.descending else 'ASC'}" for item in order)
+    tail += f" ORDER BY {order_sql}"
+    bounded = compile_scope(f"SELECT TOP ({limit}) {columns} {tail}", parameters,
+                            installation, scope.source, kind, required, limit, "default")
+    if not offset:
+        return bounded
+    # OFFSET is only generated here, from the same validated structure.
+    sql = f"SELECT {columns} {tail} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
+    names = tuple(BIND.findall(sql))
+    sql = validate_select(BIND.sub("?", sql))
+    params = tuple(parameters[name] for name in names)
+    if params != bounded.params:
+        raise InvalidQuery("previous_scope")
+    page = Query(sql, (*params, offset, limit), (*names, "page_offset", "page_limit"))
+    prove_filters(page, spec, required)
+    return page

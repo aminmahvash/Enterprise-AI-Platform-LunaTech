@@ -11,7 +11,7 @@ from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
 from app.text2sql.understood_engine import UnderstoodEngine
-from app.text2sql.understood_sql import Filter, compile_scope, next_page, replay_scope
+from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query
 from app.text2sql.validation import InvalidQuery
 
 
@@ -69,14 +69,19 @@ class ModelFirstSqlTest(TestCase):
         self.assertEqual(query.params, (self.identity.id, 0))
         self.assertIn("ORDER BY", query.sql)
 
-    def test_replay_count_and_page_keep_filter_values_and_use_bound_offset(self):
+    def test_structured_count_and_page_keep_filter_values_and_use_bound_offset(self):
         sql = ("SELECT COUNT_BIG(*) AS TotalCount FROM dbo.Incident "
                "WHERE CustomerId = @customer_id AND StateCode = @state")
         query = compile_scope(sql, {item.name: item.value for item in self.filters}, self.installation,
                               "incident", "count", self.filters, 50, "default")
-        listing = replay_scope(query, self.installation, "incident", "list", self.filters, (), 50)
+        scope = capture_scope(query, self.source, "incident", "count")
+        self.assertEqual(scope, RecordScope("incident", (
+            RecordPredicate("CustomerId", "=", (self.identity.id,)), RecordPredicate("StateCode", "=", (0,))), ()))
+        listing = record_query(scope, self.installation, "list", self.filters, 50)
         self.assertIn("TOP 50", listing.sql)
-        page = next_page(listing, self.source, 50, 51)
+        scope = capture_scope(listing, self.source, "incident", "list")
+        self.assertEqual([item.column for item in scope.order], ["CreatedOn", "IncidentId"])
+        page = record_query(scope, self.installation, "list", self.filters, 51, offset=50)
         self.assertIn("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY", page.sql)
         self.assertEqual(page.params, (self.identity.id, 0, 50, 51))
 

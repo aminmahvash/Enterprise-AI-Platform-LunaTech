@@ -14,17 +14,20 @@ from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_names import NamedRequest, candidates
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
-from app.text2sql.understanding import SQL_SCHEMA, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text
+from app.text2sql.understanding import (
+    SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
+)
 from app.text2sql.understood_sql import (
-    compile_scope, display_fields, filter_sql, merge_filters, next_page, pilot_sql, replay_scope, verified_filters,
+    RecordScope, capture_scope, compile_scope, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
+    verified_filters,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery
 
 
 @dataclass(frozen=True)
 class TurnResult:
-    request: object
-    query: object
+    request: DataRequest
+    scope: RecordScope | None
     filters: tuple
     identities: tuple
     display: dict
@@ -120,6 +123,8 @@ class UnderstoodEngine(BoundEngine):
                 "source": prior.request.source, "operation": prior.request.operation,
                 "question": safe_text(prior.request.question),
                 "filters": [{"column": item.column, "meaning": safe_text(item.label)} for item in prior.filters],
+                "order": [{"column": item.column, "descending": item.descending}
+                          for item in prior.scope.order] if prior.scope else [],
                 "page_start": prior.offset + 1, "page_size": prior.page_size, "total": prior.total,
                 "rows": list(range(1, len(prior.display["rows"]) + 1)) if prior.request.operation == "list" else [],
                 "selected": prior.selected + 1 if prior.selected is not None else None,
@@ -364,12 +369,12 @@ class UnderstoodEngine(BoundEngine):
                 verify_invoice_average(query, spec, expected)
 
     def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
-                *, offset=0, total=None, base=None):
+                *, offset=0, total=None, scope=None):
         source = request.source
-        base = base or query
+        scope = scope or capture_scope(query, self.installation.sources[source], source, request.operation)
         if request.operation == "list" and total is None:
             if len(result.rows) >= limit:
-                count = replay_scope(base, self.installation, source, "count", filters, (), limit)
+                count = record_query(scope, self.installation, "count", filters, limit)
                 tally = self._read(count, principal, (source,), trace, is_current, stage="query_total", limit=1)
                 total = self._scalar(tally)
             else:
@@ -388,7 +393,7 @@ class UnderstoodEngine(BoundEngine):
             display["title"] = answer
         else:
             answer = f"{len(result.rows):,} ردیف در جدول"
-        session.understood_result = TurnResult(request, base, filters, identities, display, limit, offset, total)
+        session.understood_result = TurnResult(request, scope, filters, identities, display, limit, offset, total)
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql)
 
     @staticmethod
@@ -406,7 +411,7 @@ class UnderstoodEngine(BoundEngine):
         if plan.action in ("owner", "record"):
             return self._selected_row(plan, principal, prior, session, trace)
         if plan.action == "next":
-            if prior.request.operation != "list" or prior.total is None:
+            if prior.request.operation != "list" or prior.total is None or prior.scope is None:
                 raise StopTurn("previous_scope")
             offset = prior.offset + len(prior.display["rows"])
             remaining = prior.total - offset
@@ -417,11 +422,11 @@ class UnderstoodEngine(BoundEngine):
             limit = min(prior.page_size, remaining)
             if not prior.request.limit and remaining <= min(MAX_ROWS, prior.page_size * 2):
                 limit = remaining
-            query = next_page(prior.query, spec, offset, limit)
+            query = record_query(prior.scope, self.installation, "list", prior.filters, limit, offset=offset)
             result = self._read(query, principal, (source,), trace, is_current, limit=limit)
             return self._finish(prior.request, query, result, prior.filters, prior.identities, limit, principal, session,
-                                trace, is_current, offset=offset, total=prior.total, base=prior.query)
-        if plan.action not in ("list", "count") or plan.requests:
+                                trace, is_current, offset=offset, total=prior.total, scope=prior.scope)
+        if plan.action not in ("list", "count") or plan.requests or prior.scope is None:
             raise StopTurn("previous_scope")
         refinement = plan.refinement
         modification = prior.request.model_copy(update={"source": source, "operation": plan.action,
@@ -433,19 +438,19 @@ class UnderstoodEngine(BoundEngine):
             return clarification
         additions = verified_filters(modification, spec, question, identities)
         filters = merge_filters(prior.filters, additions)
-        new_filters = tuple(item for item in additions if item not in prior.filters)
+        scope = prior.scope.with_filters(additions)
         limit = min(refinement.limit or prior.request.limit or self.list_limit, self.list_limit)
         request = prior.request.model_copy(update={
             "operation": plan.action,
             "state": refinement.state or prior.request.state,
             "limit": refinement.limit or prior.request.limit,
         })
-        query = replay_scope(prior.query, self.installation, source, plan.action, filters, new_filters, limit)
+        query = record_query(scope, self.installation, plan.action, filters, limit)
         result = self._read(query, principal, (source,), trace, is_current, limit=limit)
         combined = tuple(dict.fromkeys((*prior.identities, *identities)))
         total = prior.total if plan.action == "list" and not additions else None
         return self._finish(request, query, result, filters, combined, limit, principal, session, trace, is_current,
-                            total=total)
+                            total=total, scope=scope if plan.action == "count" else None)
 
     def _selected_row(self, plan, principal, prior, session, trace):
         self._permit(principal, (prior.request.source,))
