@@ -77,6 +77,7 @@ class Session:
     plan: dict = field(default_factory=dict)
     entity_pending: dict = field(default_factory=dict)
     named_request: object = None
+    previous_result: object = None
 
 
 class StopTurn(Exception):
@@ -455,6 +456,7 @@ class Service:
             return self._reply(trace, "company_choose", session_id, choices=[
                 {"id": token, "label": candidate[1]} for token, candidate in zip(session.pending, candidates)])
         query, result = self._generate_and_read(model, principal, question, plan, company, trace)
+        self._remember_result(session, plan, query, result)
         session.current_id = company
         count = len(result.rows)
         if not count:
@@ -467,6 +469,9 @@ class Service:
             answer = f"برای {company_name}: {answer}"
         return self._reply(trace, "done", session_id, table={"columns": result.columns, "rows": result.rows},
                            sql=query.sql, answer=answer)
+
+    def _remember_result(self, session, plan, query, result):
+        pass
 
     def _reply(self, trace, code, session_id, **fields):
         state = "done" if code == "done" else "clarification" if code in CLARIFICATIONS else "error"

@@ -3512,8 +3512,9 @@ class ChatService:
     def _named_owner_result(self, engine, question, session_id, rid, principal, policy, turn_version):
         from app.sql_agent.unified_chat import engine_response, ordinary_table
         from app.text2sql.entity_names import choice_index, named_request
+        from app.text2sql.list_followup import followup
 
-        if named_request(question) is None and choice_index(question) is None:
+        if named_request(question) is None and choice_index(question) is None and not followup(question):
             return None
         context = _snapshot_context(self._sessions.get_conversation_context(session_id))
         previous = context.get('entity_session') or {}
@@ -3849,8 +3850,13 @@ class ChatService:
                 if (can_dispatch(result.meta, question) and not self._cancel_requested(cancel_event)
                         and self._sessions.current_version(session_id) == turn_version):
                     profile = policy.profile
-                    reply = unified.turn(principal, question, None, None,
+                    context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+                    previous = context.get('entity_session') or {}
+                    engine_session = previous.get('id') if previous.get('turn') == turn_version - 1 else None
+                    reply = unified.turn(principal, question, engine_session, None,
                                          selection=(profile['provider'], profile['model']), request_id=rid)
+                    context['entity_session'] = dict(id=reply.get('session_id'), turn=turn_version)
+                    self._sessions.commit_context(session_id, context, turn_version)
                     answer, status, options = engine_response(reply)
                     related_tables = []
                     if reply.get('queries'):

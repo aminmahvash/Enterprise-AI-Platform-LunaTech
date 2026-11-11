@@ -1,4 +1,5 @@
 """Named requests share one resolver and one guarded Reader path."""
+from dataclasses import replace
 from uuid import uuid4
 
 from sqlglot.errors import SqlglotError
@@ -9,6 +10,7 @@ from app.text2sql.entity_guard import binding, prove_entity_filter, prove_named_
 from app.text2sql.display_labels import display_table
 from app.text2sql.entity_display import count_answer, detail_fields, detail_projection, filtered_title, presentation
 from app.text2sql.entity_names import candidates, choice_index, named_request
+from app.text2sql.list_followup import followup, remember, replay
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.validation import InvalidQuery, MAX_ROWS
 
@@ -24,6 +26,11 @@ class BoundEngine(Engine):
     def _named_turn(self, model, principal, question, choice, session, trace):
         pending = session.entity_pending
         session.entity_pending = {}
+        previous = session.previous_result
+        session.previous_result = None
+        if question and (action := followup(question)):
+            self._check_question(question)
+            return self._follow_previous(action, previous, session, principal, trace)
         index = choice_index(question) if question else None
         selected = pending.get(choice) if choice else None
         if index is not None and pending:
@@ -67,12 +74,60 @@ class BoundEngine(Engine):
             raise StopTurn("reference_scope_unavailable")
         self._permit(principal, (request.source,))
         try:
-            reply = self._entity_query(model, principal, question, request, identity, trace)
+            reply = self._entity_query(model, principal, question, request, identity, trace, session=session)
         except InvalidQuery:
             return self._reply(trace, "entity_filter", trace["session_id"], answer=FILTER_REFUSAL)
         if reply["code"] == "done":
             session.named_request = request
         return reply
+
+    def _remember_result(self, session, plan, query, result):
+        if len(plan.get("sources", ())) == 1 and plan.get("scope") == "global":
+            source = plan["sources"][0]
+            session.previous_result = remember(source, self.installation.sources[source],
+                                               query, result, plan.get("kind"))
+
+    def _follow_previous(self, action, previous, session, principal, trace):
+        session_id = trace["session_id"]
+        if previous is None:
+            return self._reply(trace, "entity_choose", session_id,
+                               answer="ابتدا فهرست یا شمارش موردنظر را مشخص کنید.")
+        self._permit(principal, (previous.source,))
+        if action[0] == "owner":
+            if not previous.first_owner:
+                return self._reply(trace, "entity_choose", session_id,
+                                   answer="نام مالک مورد اول در فهرست قبلی در دسترس نیست.")
+            session.previous_result = previous
+            return self._reply(trace, "done", session_id, answer=f"مالک مورد اول: {previous.first_owner}",
+                               execution_path="prepared")
+        digits = (action[1] or "").lstrip("0۰٠")
+        if action[1] and not digits:
+            return self._reply(trace, "entity_choose", session_id, answer="تعداد ردیف‌ها باید بیشتر از صفر باشد.")
+        limit = self.list_limit
+        if digits and len(digits) <= len(str(limit)):
+            limit = min(limit, int(digits))
+        spec = self.installation.sources[previous.source]
+        try:
+            sql, params = replay(previous, spec, limit)
+            query = compile_engine(sql, params, self.installation, (previous.source,), None,
+                                   "query", ordered_list=True)
+            if previous.identity:
+                fixed = self._bindings(previous.request, previous.identity)
+                extra = (fixed["OpenState"],) if "OpenState" in fixed else ()
+                prove_entity_filter(query, spec, previous.identity, extra=extra)
+        except (InvalidQuery, SqlglotError):
+            return self._reply(trace, "entity_filter", session_id, answer=FILTER_REFUSAL)
+        _record_sql(trace, "query", query)
+        result = self.reader.execute(query, trace["request_id"])
+        self._permit(principal, (previous.source,))
+        request = replace(previous.request, operation="list") if previous.request else None
+        session.previous_result = remember(previous.source, spec, query, result, "list",
+                                           request=request, identity=previous.identity)
+        if request and previous.identity:
+            return self._named_reply(trace, query, result, previous.identity, request, principal, path="prepared")
+        table = self._present_result(query, result, principal, trace, previous.source)
+        return self._reply(trace, "done", session_id, table=table, sql=query.sql, execution_path="prepared",
+                           answer=f"{len(result.rows):,} مورد از نتیجهٔ قبلی نمایش داده شد.")
 
     def _complete_turn(self, model, principal, question, plan, session, chosen, trace):
         # Legacy name proposals must never reach the compiler that adds a
@@ -155,11 +210,14 @@ class BoundEngine(Engine):
                 total = tally.rows[0][0]
         return query, result, total
 
-    def _entity_query(self, model, principal, question, request, identity, trace):
+    def _entity_query(self, model, principal, question, request, identity, trace, *, session=None):
         prepared = self._fast_query(request, identity, trace)
         if prepared is not None:
             query, result, total = prepared
             self._permit(principal, (request.source,))
+            if session is not None:
+                session.previous_result = remember(request.source, self.installation.sources[request.source],
+                    query, result, request.operation, request=request, identity=identity)
             return self._named_reply(trace, query, result, identity, request, principal, path="prepared", total=total)
         clauses = " AND ".join(f"[{field}] = @{name}" for name, (field, _) in self._bindings(request, identity).items())
         request_for_model = normalize_text(question).replace(request.name, identity.role, 1)
@@ -200,17 +258,15 @@ class BoundEngine(Engine):
             _record_sql(trace, "query", query)
             result = self.reader.execute(query, trace["request_id"])
             self._permit(principal, (request.source,))
+            if session is not None:
+                session.previous_result = remember(request.source, self.installation.sources[request.source],
+                    query, result, proposal["answer_kind"], request=request, identity=identity)
             return self._named_reply(trace, query, result, identity, request, principal, path="text2sql")
         raise InvalidQuery("entity_filter")
 
     def _named_reply(self, trace, query, result, identity, request, principal, *, path, total=None):
         title = filtered_title(request, identity, len(result.rows), total)
-        table = {"columns": result.columns, "rows": result.rows}
-        if self.labels is not None:
-            table = display_table(query, result, self.labels, principal, self.reader, trace, self.entity_codes,
-                                  identity=identity)
-        table = presentation(table, spec=self.installation.sources[request.source], source=request.source,
-                             sql=query.sql, identity=identity, title=title)
+        table = self._present_result(query, result, principal, trace, request.source, identity=identity, title=title)
         answer = title
         if (request.operation == "count" and len(result.rows) == 1 and len(result.rows[0]) == 1
                 and type(result.rows[0][0]) is int):
@@ -218,3 +274,11 @@ class BoundEngine(Engine):
         return self._reply(trace, "done", trace["session_id"],
             table=table, sql=query.sql, answer=answer,
             execution_path=path)
+
+    def _present_result(self, query, result, principal, trace, source, *, identity=None, title=None):
+        table = {"columns": result.columns, "rows": result.rows}
+        if self.labels is not None:
+            table = display_table(query, result, self.labels, principal, self.reader, trace, self.entity_codes,
+                                  identity=identity)
+        return presentation(table, spec=self.installation.sources[source], source=source,
+                            sql=query.sql, identity=identity, title=title)
