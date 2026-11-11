@@ -17,7 +17,8 @@ const EXECUTION_LABEL = {
   pilot: 'کوئری پایلوت',
   text2sql: 'SQL مدل',
   followup: 'پیگیری از نتیجهٔ قبلی',
-  chitchat: 'گفتگو',
+  chitchat: 'پاسخ عمومی',
+  general: 'پاسخ عمومی',
   understand: 'فهم درخواست',
 }
 

@@ -3571,14 +3571,15 @@ class ChatService:
         answer, tables = compound_display(reply) if reply.get('queries') else (reply['answer'], [])
         table = ordinary_table(reply)
         sql = reply.get('executed_sql', [])
-        source_type = ('general_chat' if path == 'chitchat' else
+        general = path in ('chitchat', 'general')
+        source_type = ('general_chat' if general else
                        'result_followup' if path == 'followup' and not sql else 'sql_agent')
         return self._persist_policy_history(question, ChatResult(
-            answer=answer, kind='general' if path == 'chitchat' else 'sql_agent' if status == 'done' else 'clarification',
+            answer=answer, kind='general' if general else 'sql_agent' if status == 'done' else 'clarification',
             sources=[], session_id=session_id, table=table,
             provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
             meta=dict(status=status, reason=reply['code'], request_id=rid, execution_path=path,
-                      source_type=source_type, response_source=source_type, intent='GENERAL' if path == 'chitchat' else 'DATA',
+                      source_type=source_type, response_source=source_type, intent='GENERAL' if general else 'DATA',
                       executed_model=reply.get('executed_model'), understanding_model=reply.get('understanding_model'),
                       corrected_question=reply.get('corrected_question'), query_executed=bool(sql),
                       row_count=len((table or {}).get('rows', ())), executed_sql=sql,

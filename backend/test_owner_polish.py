@@ -7,6 +7,7 @@ from app.text2sql.entity_scope import guarded_names
 from app.text2sql.entity_names import person_name
 from app.text2sql.reader import Result
 from app.text2sql.understanding import NameHint
+from app.text2sql.understood_engine import public_guidance, selected_fields
 from app.text2sql.validation import Query
 
 
@@ -53,3 +54,17 @@ class CustomerDisplayTest(TestCase):
         self.assertEqual(table["rows"], [["شرکت نمونه", 3], ["مخاطب نمونه", 2]])
         self.assertEqual(reader.execute.call_args_list[0].args[0].params, ids)
         self.assertEqual(reader.execute.call_args_list[1].args[0].params, (ids[1],))
+
+
+class PublicGuidanceTest(TestCase):
+    def test_advice_uses_allowed_selected_fields_and_hides_record_values(self):
+        prior = SimpleNamespace(request=SimpleNamespace(source="incident"), selected=0, display={
+            "columns": ["شماره تیکت", "نام مالک", "Description", "Annotation", "وضعیت"],
+            "rows": [["CASE-EXAMPLE", "نام نمونه", "محرمانه", "محرمانه", "باز"]],
+        })
+        fields = selected_fields(prior)
+        self.assertEqual(set(fields), {"شماره تیکت", "نام مالک", "وضعیت"})
+        guidance = public_guidance("برای CASE-EXAMPLE با نام نمونه هماهنگ کنید.", fields)
+        self.assertNotIn("CASE-EXAMPLE", guidance)
+        self.assertNotIn("نام نمونه", guidance)
+        self.assertEqual(len(public_guidance("\n".join(["پیگیری کنید."] * 10), {}).splitlines()), 8)

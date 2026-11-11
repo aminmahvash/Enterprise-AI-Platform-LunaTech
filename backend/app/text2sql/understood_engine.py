@@ -8,7 +8,7 @@ from sqlglot.errors import SqlglotError
 
 from app.core.text_normalization import normalize_text
 from app.sql_agent.concept_scope import missing_reference
-from app.sql_agent.readonly_policy import policy_reason, policy_message
+from app.sql_agent.readonly_policy import policy_reason, policy_message, ungrounded_action_claim
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
@@ -44,6 +44,27 @@ class PendingIdentity:
     plan: object
     question: str
     options: dict
+
+
+ADVICE_FIELDS = {"شماره تیکت", "عنوان", "نام مشتری", "نام مالک", "وضعیت", "تاریخ ثبت", "تاریخ ثبت (تهران)"}
+
+
+def selected_fields(prior):
+    if (prior is None or prior.request.source != "incident" or prior.selected is None
+            or not 0 <= prior.selected < len(prior.display["rows"])):
+        return {}
+    return {key: safe_text(value)[:180] for key, value in zip(prior.display["columns"], prior.display["rows"][prior.selected])
+            if key in ADVICE_FIELDS and value is not None}
+
+
+def public_guidance(answer, fields):
+    text = safe_text(answer)
+    for key, value in fields.items():
+        if key != "وضعیت" and value:
+            text = text.replace(value, "این تیکت" if key == "شماره تیکت" else "اطلاعات ثبت‌شده")
+    if ungrounded_action_claim(text):
+        return "برای اجرای این کار از مسئول مجاز بخواهید درخواست را بررسی کند."
+    return "\n".join([line.strip() for line in text.splitlines() if line.strip()][:8])
 
 
 class UnderstoodEngine(BoundEngine):
@@ -87,7 +108,7 @@ class UnderstoodEngine(BoundEngine):
             reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
         except (InvalidQuery, SqlglotError):
             reply = self._reply(trace, "validation", trace["session_id"])
-        assistant = reply["answer"] if reply.get("execution_path") == "chitchat" else (
+        assistant = reply["answer"] if reply.get("execution_path") in ("chitchat", "general") else (
             "گزینه برای انتخاب نمایش داده شد." if reply.get("choices") else
             "نتیجهٔ داده در وضعیت ساختاری آمده است." if reply["code"] == "done" else
             "برای ادامه، درخواست نیاز به روشن‌سازی یا دسترسی مصوب دارد.")
@@ -134,6 +155,7 @@ class UnderstoodEngine(BoundEngine):
                 "page_start": prior.offset + 1, "page_size": prior.page_size, "total": prior.total,
                 "rows": list(range(1, len(prior.display["rows"]) + 1)) if prior.request.operation == "list" else [],
                 "selected": prior.selected + 1 if prior.selected is not None else None,
+                "selected_fields": selected_fields(prior),
             },
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
@@ -147,10 +169,15 @@ class UnderstoodEngine(BoundEngine):
             return self._choose(model, principal, plan, session, trace, is_current)
         if chosen is None:
             session.understood_pending = None
-        if plan.kind == "chitchat":
+        if plan.kind in ("general", "chitchat") or plan.kind == "followup" and plan.action == "advice":
             if not plan.answer or plan.requests:
                 raise StopTurn("understanding_invalid")
-            return self._reply(trace, "done", trace["session_id"], answer=safe_text(plan.answer), execution_path="chitchat")
+            fields = selected_fields(session.understood_result)
+            if plan.action == "advice" and not fields:
+                return self._reply(trace, "previous_scope", trace["session_id"],
+                                   answer="ابتدا یک تیکت از فهرست انتخاب کنید.")
+            answer = public_guidance(plan.answer, fields)
+            return self._reply(trace, "done", trace["session_id"], answer=answer, execution_path="general")
         if plan.kind in ("clarify", "out_of_scope"):
             if any(item.date_field == "closed" for item in plan.requests):
                 raise StopTurn("closed_date_unavailable")
