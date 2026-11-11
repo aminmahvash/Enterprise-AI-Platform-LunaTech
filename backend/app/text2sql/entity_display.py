@@ -28,6 +28,8 @@ HEADINGS = {
 UNAVAILABLE = (None, "", "نام در دسترس نیست")
 DECIMAL_TEXT = re.compile(r"[-+]?\d+(?:\.\d+)?\Z")
 DETAIL_FIELDS = {
+    "opportunity": ("Name", "CustomerIdName", "EstimatedValue", "TransactionCurrencyId",
+                    "StateCode", "CreatedOn"),
     "account": ("Name", "Telephone1", "Telephone2", "EMailAddress1", "Address1_City", "AccountNumber"),
     "incident": ("TicketNumber", "Title", "CustomerIdName", "CustomerId", "CustomerIdType",
                  "OwnerIdName", "StateCode", "CreatedOn"),

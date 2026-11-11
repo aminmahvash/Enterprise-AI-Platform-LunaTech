@@ -169,7 +169,7 @@
       "table": "OpportunityBase",
       "object_kind": "table",
       "key": "OpportunityId",
-      "meaning": "فرصت فروش؛ وضعیت تفصیلی و مبلغ تخمینی. StateCode و مبنای ارز در محدودهٔ فعلی تأیید نشده‌اند",
+      "meaning": "فرصت فروش و مبلغ تخمینی؛ وضعیت و ارز فقط در صورت ثبت در دامنه مالک",
       "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
       "columns": {
         "OpportunityId": {
@@ -197,6 +197,30 @@
           "type": "datetime",
           "meaning": "زمان بسته‌شدن خام",
           "timezone": "unconfirmed"
+        },
+        "StateCode": {
+          "type": "int",
+          "meaning": "وضعیت کلی فرصت طبق گزینه های مصوب"
+        },
+        "CustomerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسه مشتری"
+        },
+        "CustomerIdName": {
+          "type": "nvarchar",
+          "meaning": "نام نمایشی مشتری"
+        },
+        "OwnerId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسه مالک فرصت"
+        },
+        "ActualValue": {
+          "type": "decimal",
+          "meaning": "مبلغ واقعی فرصت"
+        },
+        "TransactionCurrencyId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسه ارز مبلغ فرصت"
         }
       }
     },
@@ -293,6 +317,28 @@
           "type": "datetime",
           "meaning": "زمان ثبت خام",
           "timezone": "unconfirmed"
+        }
+      }
+    },
+    "transactioncurrency": {
+      "schema": "dbo",
+      "table": "TransactionCurrencyBase",
+      "object_kind": "table",
+      "key": "TransactionCurrencyId",
+      "meaning": "ارز تراکنش، نام و کد ارز",
+      "evidence": "Projection intersected with the existing 18004 owner scope at startup.",
+      "columns": {
+        "TransactionCurrencyId": {
+          "type": "uniqueidentifier",
+          "meaning": "شناسه ارز"
+        },
+        "CurrencyName": {
+          "type": "nvarchar",
+          "meaning": "نام ارز"
+        },
+        "ISOCurrencyCode": {
+          "type": "nvarchar",
+          "meaning": "کد استاندارد ارز"
         }
       }
     }
