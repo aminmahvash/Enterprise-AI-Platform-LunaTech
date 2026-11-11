@@ -98,9 +98,31 @@ def choice_index(question):
     return int(match[1]) - 1 if match else None
 
 
-def candidates(request, installation, customer_types, execute):
+def _one_edit(left, right):
+    if len(left) == len(right):
+        return sum(a != b for a, b in zip(left, right)) <= 1
+    short, long = sorted((left, right), key=len)
+    return len(long) == len(short) + 1 and any(long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def candidates(request, installation, customer_types, execute, *, exact_first=False, fuzzy=False):
     """Search both roles before deciding uniqueness, with a bounded row set."""
     key = normalize_name(request.name)
+    patterns = (normalized_substring_pattern(key),)
+    result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute)
+    if incomplete:
+        return result[:CHOICE_LIMIT], True
+    if exact_first:
+        exact = tuple(item for item in result if normalize_name(item.name) == key)
+        if exact:
+            return exact[:CHOICE_LIMIT], False
+    if not result and fuzzy and 4 <= len(key) <= 12:
+        patterns = tuple(dict.fromkeys(normalized_substring_pattern(key[:i] + key[i + 1:]) for i in range(len(key))))
+        result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute, fuzzy=True)
+    return result[:CHOICE_LIMIT], incomplete
+
+
+def _find_candidates(key, patterns, installation, customer_types, execute, *, fuzzy=False):
     result = {}
     sources = (
         ("account", "AccountId", "Name"),
@@ -114,25 +136,28 @@ def candidates(request, installation, customer_types, execute):
                 or source != "incident" and source not in customer_types):
             continue
         table = f"[{spec['schema']}].[{spec['table']}]"
+        predicates = " OR ".join(f"[{name_column}] LIKE ?" for _ in patterns)
         statements.append(
             f"SELECT N'{source}' AS [Source], [CandidateId], [CandidateName] FROM ("
             f"SELECT DISTINCT TOP {CANDIDATE_LIMIT} [{id_column}] AS [CandidateId], [{name_column}] AS [CandidateName] "
-            f"FROM {table} WHERE [{id_column}] IS NOT NULL AND [{name_column}] LIKE ? "
+            f"FROM {table} WHERE [{id_column}] IS NOT NULL AND ({predicates}) "
             "ORDER BY [CandidateName], [CandidateId]) AS [matches]"
         )
         admitted.append(source)
     if not statements:
         return (), False
-    pattern = normalized_substring_pattern(key)
-    query = Query(" UNION ALL ".join(statements), (pattern,) * len(statements),
-                  ("name_pattern",) * len(statements))
+    values = patterns * len(statements)
+    query = Query(" UNION ALL ".join(statements), values, ("name_pattern",) * len(values))
     rows = execute(query, tuple(admitted), LOOKUP_TIMEOUT, CANDIDATE_LIMIT * len(statements))
     seen = dict.fromkeys(admitted, 0)
     for source, identity, label in rows.rows:
         if source not in seen:
             raise ReadError("company_lookup_error")
         seen[source] += 1
-        if not isinstance(label, str) or key not in normalize_name(label):
+        if not isinstance(label, str):
+            continue
+        normalized = normalize_name(label)
+        if not (_one_edit(key, normalized) if fuzzy else key in normalized):
             continue
         try:
             canonical = str(UUID(str(identity)))
@@ -141,4 +166,4 @@ def candidates(request, installation, customer_types, execute):
         role = "owner" if source == "incident" else "customer"
         result.setdefault((source, canonical), Identity(role, source, canonical, label, customer_types.get(source)))
     incomplete = rows.capped or any(count >= CANDIDATE_LIMIT for count in seen.values())
-    return tuple(result.values())[:CHOICE_LIMIT], incomplete
+    return tuple(result.values()), incomplete

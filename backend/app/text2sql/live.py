@@ -85,8 +85,8 @@ class OwnerModel:
 
         class Selected:
             def generate(self, payload, stage, request_id):
-                active = (policy.create_from_profile(profile, owner_understanding=True)
-                          if stage == "understand" else delegate)
+                active = (policy.create_from_profile(profile, owner_schema=stage)
+                          if stage in ("understand", "understood_sql") else delegate)
                 for delay in (0, 2, 5):
                     if delay:
                         sleep(delay)

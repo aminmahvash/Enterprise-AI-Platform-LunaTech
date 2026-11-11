@@ -162,12 +162,12 @@ class OwnerProviderFactory:
     def metrics(self):
         with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
 
-    def create_from_profile(self, profile, *, request_snapshot=None, owner_understanding=False):
+    def create_from_profile(self, profile, *, request_snapshot=None, owner_schema=None):
         if self.authorization_check is not None:self.authorization_check()
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
-        if owner_understanding and (not self.catalog_llm or not self._approved_language_destination()
-                                    or dict(profile) != self.profile):
+        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql") or not self.catalog_llm
+                                         or not self._approved_language_destination() or dict(profile) != self.profile):
             raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','پروفایل فهم درخواست تأیید نشده است.',403)
         delegate=self.factory.create_from_profile(profile)
         policy=self
@@ -186,12 +186,13 @@ class OwnerProviderFactory:
                         if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
                         policy.calls+=1
                     options = dict(kwargs, system=clean_text(kwargs['system']))
-                    if owner_understanding:
+                    if owner_schema is not None:
                         options["temperature"] = 0
                         if profile["provider"] == "gemini":
-                            from app.text2sql.understanding import SCHEMA
+                            from app.text2sql.understanding import SCHEMA, SQL_SCHEMA
 
-                            options["json_schema"] = {"name": "owner_understanding", "strict": True, "schema": SCHEMA}
+                            options["json_schema"] = {"name": owner_schema, "strict": True,
+                                                      "schema": SCHEMA if owner_schema == "understand" else SQL_SCHEMA}
                     return delegate.generate(clean_text(prompt), **options)
                 from app.sql_agent.owner_scope import catalog_request
                 contract=catalog_request(prompt,snapshot) if snapshot is not None else None

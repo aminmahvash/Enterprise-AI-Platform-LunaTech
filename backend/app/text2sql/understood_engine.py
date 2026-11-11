@@ -10,12 +10,11 @@ from app.sql_agent.concept_scope import missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
-from app.text2sql.engine import FIELDS
 from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_names import NamedRequest, candidates
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
-from app.text2sql.understanding import Understanding, corrected_name, grounded, payload, safe_text
+from app.text2sql.understanding import SQL_SCHEMA, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text
 from app.text2sql.understood_sql import (
     compile_scope, display_fields, filter_sql, merge_filters, next_page, pilot_sql, replay_scope, verified_filters,
 )
@@ -66,7 +65,13 @@ class UnderstoodEngine(BoundEngine):
         except (InvalidQuery, ValidationError):
             raise StopTurn("understanding_invalid") from None
         trace["understanding_model"] = trace.get("executed_model")
-        trace["corrected_question"] = safe_text(plan.corrected)
+        trace["corrected_question"] = safe_text(plan.corrected or question)
+        trace["interpreted"] = {"kind": plan.kind, "action": plan.action, "ordinal": plan.ordinal,
+                               "refinement_limit": plan.refinement.limit, "refinement_state": bool(plan.refinement.state),
+                               "refinement_names": len(plan.refinement.names),
+                               "requests": [{"source": item.source, "operation": item.operation, "intent": item.intent,
+                                             "metric": item.metric, "group": item.group, "limit": item.limit}
+                                            for item in plan.requests]}
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         try:
@@ -113,6 +118,7 @@ class UnderstoodEngine(BoundEngine):
         return {
             "result": None if not prior else {
                 "source": prior.request.source, "operation": prior.request.operation,
+                "question": safe_text(prior.request.question),
                 "filters": [{"column": item.column, "meaning": safe_text(item.label)} for item in prior.filters],
                 "page_start": prior.offset + 1, "page_size": prior.page_size, "total": prior.total,
                 "rows": list(range(1, len(prior.display["rows"]) + 1)) if prior.request.operation == "list" else [],
@@ -140,13 +146,26 @@ class UnderstoodEngine(BoundEngine):
             code = "ambiguity" if plan.kind == "clarify" else "reference_scope_unavailable"
             return self._reply(trace, code, trace["session_id"],
                                answer=safe_text(plan.answer) or "لطفاً منبع یا دامنهٔ سؤال را مشخص کنید.")
+        if plan.keep_filters and plan.kind == "data" and len(plan.requests) == 1:
+            request = plan.requests[0]
+            prior = session.understood_result
+            if prior and request.source == prior.request.source and request.operation in ("list", "count"):
+                refinement = plan.refinement.model_copy(update={
+                    "names": plan.refinement.names or request.names,
+                    "state": plan.refinement.state or request.state,
+                    "period": plan.refinement.period or request.period,
+                    "date_field": request.date_field,
+                    "limit": plan.refinement.limit or request.limit,
+                })
+                plan = plan.model_copy(update={"kind": "followup", "action": request.operation,
+                                               "requests": [], "refinement": refinement})
         if plan.kind == "followup":
             trace["execution_path"] = "followup"
             return self._follow(model, principal, plan, question, session, trace, is_current, chosen)
         if not plan.requests or plan.action != "none" or plan.keep_filters:
             raise StopTurn("understanding_invalid")
         replies = []
-        for index, request in enumerate(plan.requests):
+        for request in plan.requests:
             try:
                 reply = self._data(model, principal, plan, request, question, session, trace, is_current,
                                    chosen=chosen if len(plan.requests) == 1 else None)
@@ -202,7 +221,7 @@ class UnderstoodEngine(BoundEngine):
 
             types = {source: int(code) for code, source in self.entity_codes.items()}
             found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
-                                           self.installation, types, read)
+                                           self.installation, types, read, exact_first=True, fuzzy=True)
             if incomplete:
                 return (), self._reply(trace, "entity_choose", trace["session_id"],
                                       answer="نام کامل‌تری وارد کنید تا جست‌وجو محدود شود.")
@@ -210,7 +229,7 @@ class UnderstoodEngine(BoundEngine):
                 return (), self._reply(trace, "entity_missing", trace["session_id"],
                                       answer=f"«{safe_text(name)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
             if len(found) > 1:
-                if len(request.names) != 1 or len(plan.requests) != 1:
+                if len(request.names) != 1 or len(plan.requests) > 1:
                     raise StopTurn("ambiguity")
                 pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found})
                 session.understood_pending = pending
@@ -261,14 +280,17 @@ class UnderstoodEngine(BoundEngine):
         source = request.source
         spec = self.installation.sources[source]
         query_prompt = {
-            "task": ("Write a single bounded T-SQL SELECT using the approved source. Return only tables, sql, "
-                     "params, answer_kind. tables is the logical source as a one-element list. "
+            "task": ("Write a single bounded T-SQL SELECT using physical_source exactly as quoted. "
+                     "Return exactly one JSON object with sql, binds and answer_kind. "
+                     "binds is an array of objects with keys name (without @) and value. "
+                     "Use binds=[] when all parameters are supplied by the server. "
                      "Use exactly the requested answer_kind. Use named @binds for values and no SQL literals "
                      "except TOP. Use all mandatory predicates together in the outer WHERE with their exact "
                      "named binds. Never return values for server binds. Do not add name comparisons when "
                      "an identity was resolved. Use COUNT_BIG(*) for simple counts. Use the requested grouping, "
                      "measure and sort. For record lists include approved display fields. "
                      "If the requested measure is unavailable, return sql=null."),
+            "schema": SQL_SCHEMA, "physical_source": f"[{spec['schema']}].[{spec['table']}]",
             "catalog": self.installation.engine_context(request.question, (source,)),
             "question": safe_text(self._without_names(request.question, request.names)),
             "answer_kind": request.operation, "metric": request.metric, "group": request.group, "limit": limit,
@@ -291,14 +313,13 @@ class UnderstoodEngine(BoundEngine):
             try:
                 if is_current is not None and not is_current():
                     raise StopTurn("cancelled")
-                response = self._model(model, query_prompt, "engine", trace)
-                if not isinstance(response, dict) or set(response) != FIELDS:
-                    raise InvalidQuery("model_json")
-                sql, values = response["sql"], response["params"]
+                response = SqlProposal.model_validate(self._model(model, query_prompt, "understood_sql", trace))
+                sql = response.sql
+                values = {item.name: item.value for item in response.binds}
                 if sql is None:
                     raise StopTurn("reference_scope_unavailable")
-                if (response["tables"] != [source] or response["answer_kind"] != request.operation
-                        or not isinstance(values, dict) or supplied.keys() & values.keys()
+                if (response.answer_kind != request.operation or len(values) != len(response.binds)
+                        or supplied.keys() & values.keys()
                         or any(isinstance(value, str) and not grounded(value.strip("%_"), question)
                                for value in values.values())):
                     raise InvalidQuery("query_contract")
@@ -306,7 +327,7 @@ class UnderstoodEngine(BoundEngine):
                                       request.operation, filters, limit, request.order)
                 self._verify_measure(query, request, spec)
                 return query, self._read(query, principal, (source,), trace, is_current, limit=limit)
-            except (InvalidQuery, SqlglotError, ReadError) as error:
+            except (InvalidQuery, SqlglotError, ReadError, ValidationError) as error:
                 if isinstance(error, ReadError) and error.code != "execution":
                     raise
                 reason = getattr(error, "code", "parse")
@@ -331,15 +352,16 @@ class UnderstoodEngine(BoundEngine):
         tree = parse_one(query.sql, read="tsql")
         aggregates = {"sum": exp.Sum, "average": exp.Avg, "min": exp.Min, "max": exp.Max, "count": exp.Count}
         expected = aggregates.get(request.metric)
-        if expected and not any(isinstance(item.unalias(), expected) for item in tree.expressions):
+        measures = [item.unalias() for item in tree.expressions if isinstance(item.unalias(), exp.AggFunc)]
+        if expected and (not measures or not all(isinstance(item, expected) for item in measures)):
             raise InvalidQuery("aggregate_measure")
         if request.source == "invoice" and request.group == "customer":
             group = tree.args.get("group")
             fields = {item.name.casefold() for item in group.expressions if isinstance(item, exp.Column)} if group else set()
             if fields != {"customerid", "customeridtype", "transactioncurrencyid"}:
                 raise InvalidQuery("invoice_currency_scope")
-            if request.metric == "average":
-                verify_invoice_average(query, spec)
+            if request.metric in ("sum", "average"):
+                verify_invoice_average(query, spec, expected)
 
     def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
                 *, offset=0, total=None, base=None):
@@ -399,27 +421,24 @@ class UnderstoodEngine(BoundEngine):
             result = self._read(query, principal, (source,), trace, is_current, limit=limit)
             return self._finish(prior.request, query, result, prior.filters, prior.identities, limit, principal, session,
                                 trace, is_current, offset=offset, total=prior.total, base=prior.query)
-        if plan.action not in ("list", "count") or len(plan.requests) > 1:
+        if plan.action not in ("list", "count") or plan.requests:
             raise StopTurn("previous_scope")
-        additions, identities = (), ()
-        modification = plan.requests[0] if plan.requests else None
-        if modification:
-            if modification.source not in ("", source):
-                raise StopTurn("previous_scope")
-            modification = modification.model_copy(update={"source": source})
-            identities, clarification = self._resolve(plan, modification, question, session, principal, trace,
-                                                       is_current, chosen)
-            if clarification:
-                return clarification
-            additions = verified_filters(modification, spec, question, identities)
+        refinement = plan.refinement
+        modification = prior.request.model_copy(update={"source": source, "operation": plan.action,
+            "names": refinement.names, "state": refinement.state, "period": refinement.period,
+            "date_field": refinement.date_field, "limit": refinement.limit})
+        identities, clarification = self._resolve(plan, modification, question, session, principal, trace,
+                                                   is_current, chosen)
+        if clarification:
+            return clarification
+        additions = verified_filters(modification, spec, question, identities)
         filters = merge_filters(prior.filters, additions)
         new_filters = tuple(item for item in additions if item not in prior.filters)
-        limit = min((modification.limit if modification else None) or prior.request.limit or self.list_limit,
-                    self.list_limit)
+        limit = min(refinement.limit or prior.request.limit or self.list_limit, self.list_limit)
         request = prior.request.model_copy(update={
             "operation": plan.action,
-            "state": (modification.state if modification else "") or prior.request.state,
-            "limit": (modification.limit if modification else None) or prior.request.limit,
+            "state": refinement.state or prior.request.state,
+            "limit": refinement.limit or prior.request.limit,
         })
         query = replay_scope(prior.query, self.installation, source, plan.action, filters, new_filters, limit)
         result = self._read(query, principal, (source,), trace, is_current, limit=limit)

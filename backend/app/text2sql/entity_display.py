@@ -81,9 +81,15 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
     if sql:
         tree = parse_one(sql, read="tsql")
         if isinstance(tree, exp.Select) and len(tree.expressions) == len(columns):
-            fields = [item.unalias().name.casefold() if isinstance(item.unalias(), exp.Column)
-                      else "count" if len(columns) == 1 and isinstance(item.unalias(), exp.Count)
-                      else field for item, field in zip(tree.expressions, fields)]
+            for index, item in enumerate(tree.expressions):
+                part = item.unalias()
+                if isinstance(part, exp.Column):
+                    fields[index] = part.name.casefold()
+                elif len(columns) == 1 and isinstance(part, exp.Count):
+                    fields[index] = "count"
+                elif (isinstance(part, (exp.Sum, exp.Avg)) and isinstance(part.this, exp.Column)
+                      and part.this.name.casefold() == "totalamount"):
+                    fields[index] = "totalamount" if isinstance(part, exp.Sum) else "averageamount"
     source_to_heading = {}
     for index, (column, key) in enumerate(zip(columns, fields)):
         # A display lookup has already replaced the physical identifier with a name.

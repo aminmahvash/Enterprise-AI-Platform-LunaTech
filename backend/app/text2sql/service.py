@@ -201,7 +201,7 @@ class Service:
             usage = _usage(response)
             if len(response.content) > 12000:
                 raise ValueError()
-            if stage == "engine":
+            if stage in ("engine", "understood_sql"):
                 from app.providers.json_output import first_object, safe_model_excerpt
 
                 trace.setdefault("model_output", []).append(safe_model_excerpt(response.content))

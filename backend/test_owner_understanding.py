@@ -5,9 +5,9 @@ from unittest.mock import Mock
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.text2sql.understanding import NameHint, Understanding, corrected_name, safe_text
+from app.text2sql.understanding import NameHint, SqlProposal, Understanding, corrected_name, safe_text
 from app.text2sql.catalog import load_installation
-from app.text2sql.entity_names import Identity
+from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
 from app.text2sql.understood_engine import UnderstoodEngine
@@ -17,7 +17,8 @@ from app.text2sql.validation import InvalidQuery
 
 def plan(**fields):
     return dict(kind="followup", corrected="ردیف چهارم را نشان بده", requests=[], action="record",
-                ordinal=4, choice_role="unknown", keep_filters=True, answer="", **fields)
+                ordinal=4, choice_role="unknown", keep_filters=True, answer="",
+                refinement={"names": [], "state": "", "period": "", "date_field": "created", "limit": None}, **fields)
 
 
 class OwnerUnderstandingTest(TestCase):
@@ -39,6 +40,13 @@ class OwnerUnderstandingTest(TestCase):
         self.assertNotIn("09121234567", text)
         self.assertNotIn("example-password", text)
         self.assertFalse(Settings(_env_file=None).offline_rules_enabled)
+
+    def test_sql_proposal_accepts_empty_binds_for_server_parameters(self):
+        value = {"sql": "SELECT TicketNumber FROM dbo.Incident WHERE OwnerId = @owner_id",
+                 "binds": [], "answer_kind": "list"}
+        self.assertEqual(SqlProposal.model_validate(value).binds, [])
+        with self.assertRaises(ValidationError):
+            SqlProposal.model_validate({**value, "binds": ["@owner_id"]})
 
 
 class ModelFirstSqlTest(TestCase):
@@ -96,3 +104,44 @@ class ModelFirstSqlTest(TestCase):
         self.assertEqual(engine._model.call_args.args[0], "deepseek")
         self.assertEqual(reply["table"]["rows"][0][0], "T-4")
         self.assertEqual(engine.reader.execute.call_count, 1)
+
+    def test_fuzzy_names_search_only_after_exact_lookup_misses(self):
+        execute = Mock(side_effect=[Result([], []), Result([], [["account", self.identity.id, "آزمایشی"]])])
+        found, incomplete = candidates(NamedRequest("آزمایشپ", "incident", "list"),
+            self.installation, {"account": 1, "contact": 2}, execute, exact_first=True, fuzzy=True)
+        self.assertFalse(incomplete)
+        self.assertEqual([item.name for item in found], ["آزمایشی"])
+        for call in execute.call_args_list:
+            self.assertNotIn("آزمایشپ", call.args[0].sql)
+
+    def test_typed_limit_and_closed_state_apply_to_prior_company_scope(self):
+        engine = object.__new__(UnderstoodEngine)
+        engine.installation, engine.list_limit, engine.labels = self.installation, 50, None
+        engine._permit, engine.reader = Mock(), Mock()
+        session = Session(("o", "u", "owner"), 0)
+        request = dict(question="تعداد تیکت‌های نمونه", source="incident", operation="count",
+                       intent="INCIDENT_CUSTOMER_COUNT_SQL", names=[], state="", period="", date_field="created",
+                       limit=None, order="default", metric="none", group="none")
+        baseline = Understanding.model_validate({**plan(), "kind": "data", "action": "none",
+                                                  "keep_filters": False, "requests": [request]})
+        company_filters = (Filter("CustomerId", "subject_id", "=", self.identity.id, "مشتری"),
+                           Filter("CustomerIdType", "subject_type", "=", self.identity.customer_type, "نوع مشتری"))
+        compiled = compile_scope("SELECT COUNT_BIG(*) AS TotalCount FROM dbo.Incident "
+            "WHERE CustomerId = @subject_id AND CustomerIdType = @subject_type",
+            {item.name: item.value for item in company_filters},
+            self.installation, "incident", "count", company_filters, 50, "default")
+        trace = dict(request_id="test", session_id="shared", sql_attempts=[], execution_path="followup")
+        engine._finish(baseline.requests[0], compiled, Result(["TotalCount"], [[37]]), company_filters,
+                       (self.identity,), 50, None, session, trace, None)
+        list_plan = Understanding.model_validate({**plan(), "action": "list", "ordinal": None,
+            "refinement": {**plan()["refinement"], "limit": 10}})
+        engine.reader.execute.return_value = Result(["TicketNumber"], [["T-1"]])
+        engine._follow(None, None, list_plan, "۱۰ تاش رو لیست کن", session, trace, None, None)
+        self.assertIn("TOP 10", engine.reader.execute.call_args.args[0].sql)
+        count_plan = Understanding.model_validate({**plan(), "action": "count", "ordinal": None,
+            "refinement": {**plan()["refinement"], "state": "بسته"}})
+        engine.reader.execute.return_value = Result(["TotalCount"], [[3]])
+        engine._follow(None, None, count_plan, "بسته‌هاش چندتاست؟", session, trace, None, None)
+        query = engine.reader.execute.call_args.args[0]
+        self.assertIn("StateCode", query.sql)
+        self.assertEqual(query.params, (self.identity.id, self.identity.customer_type, 1))

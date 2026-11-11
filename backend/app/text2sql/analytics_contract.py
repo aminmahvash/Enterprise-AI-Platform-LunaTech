@@ -100,12 +100,12 @@ def verify_owner_state_breakdown(query, spec):
         raise InvalidQuery("owner_state_breakdown")
 
 
-def verify_invoice_average(query, spec):
+def verify_invoice_average(query, spec, measure=exp.Avg):
     tree, params = _bound_tree(query)
     fields = {"customerid", "customeridtype", "transactioncurrencyid"}
     group = tree.args.get("group")
     outputs = [item.unalias() for item in tree.expressions]
-    measures = [item for item in outputs if isinstance(item, exp.Avg)]
+    measures = [item for item in outputs if isinstance(item, measure)]
     if (not group or _field_names(group.expressions) != fields or len(group.expressions) != len(fields)
             or _field_names(outputs) != fields or len(outputs) != len(fields) + 1
             or len(measures) != 1 or not isinstance(measures[0].this, exp.Column)
@@ -119,6 +119,9 @@ def verify_invoice_average(query, spec):
                   and _field_names((item.this,)) == {"customeridtype"}), None)
     bindings = [params.get(item.name) for item in types.expressions if isinstance(item, exp.Placeholder)] if types else []
     null_checks = [clause for clause in clauses if clause is not types]
+    if measure is exp.Sum:
+        null_checks = [clause for clause in null_checks
+                       if not _unrestricted_or_not_null(exp.Where(this=clause), "totalamount")]
     if (len(type_codes) != 2 or len(bindings) != 2 or len(types.expressions) != 2
             or any(type(value) is not int for value in bindings) or set(bindings) != type_codes
             or len(null_checks) != 1
