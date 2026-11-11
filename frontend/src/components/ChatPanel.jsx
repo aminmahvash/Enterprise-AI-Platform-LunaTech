@@ -266,7 +266,8 @@ export default function ChatPanel({
             const route = routeBadge(m.meta)
             const answer = m.role === 'assistant' ? displayAnswer(answerText(m)) : { text: answerText(m), technical: [] }
             const tables = [
-              ...(showResultTable(m) ? [{ table: m.table, meta: m.meta }] : []),
+              ...(showResultTable(m) ? [{ table: m.table, meta: m.meta,
+                title: m.table?.title === answer.text ? undefined : m.table?.title }] : []),
               ...(m.meta?.status === 'done' && m.meta?.query_executed === true
                 ? (m.meta.related_tables || []).map(table => ({ table, title: table.title })) : []),
             ]

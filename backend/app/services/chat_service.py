@@ -3974,6 +3974,12 @@ class ChatService:
                 provider_status='failed' if agent_failure is not None else 'response_validated' if coordinated else 'not_called',
                 llm_calls=counts['llm_calls'],attempts=[],
                 **({'provider_diagnostic':counts['provider_diagnostic']} if 'provider_diagnostic' in counts else {})),self._settings)
+        if unified is not None and result.table and result.meta.get('entity') == 'incident':
+            from app.sql_agent.formatter import approved_option_labels
+            from app.text2sql.entity_display import presentation
+
+            spec = coordinator_snapshot.sources.get('incident', {}) if coordinator_snapshot else {}
+            result.table = presentation(result.table, codes=approved_option_labels(spec, 'StateCode'))
         return result
 
     @staticmethod

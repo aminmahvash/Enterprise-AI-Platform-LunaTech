@@ -126,7 +126,7 @@ def ordinary_table(reply):
     if not table:
         return None
     columns = table["columns"]
-    return dict(columns=columns, rows=[dict(zip(columns, row)) for row in table["rows"]])
+    return {**table, "columns": columns, "rows": [dict(zip(columns, row)) for row in table["rows"]]}
 
 
 def engine_response(reply):

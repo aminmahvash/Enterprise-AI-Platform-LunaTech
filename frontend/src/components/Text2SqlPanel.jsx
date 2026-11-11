@@ -4,7 +4,7 @@ import { askText2Sql } from '../services/api'
 function SqlPayload({ result, busy, choose }) {
   return <>
             {result.choices?.length > 0 && choose && (
-              <div className="text2sql-choices" aria-label="شرکت‌های منطبق">
+              <div className="text2sql-choices" aria-label="مشتری‌ها و کارشناسان منطبق">
                 {result.choices.map(option => (
                   <button className="btn btn-secondary" type="button" key={option.id} disabled={busy}
                     onClick={() => choose(option)}>{option.label}</button>
@@ -14,6 +14,8 @@ function SqlPayload({ result, busy, choose }) {
             {(result.display_table || result.table) && (
               <div className="text2sql-table">
                 <table>
+                  {(result.display_table || result.table).title && (result.display_table || result.table).title !== result.answer &&
+                    <caption>{(result.display_table || result.table).title}</caption>}
                   <thead><tr>{(result.display_table || result.table).columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
                   <tbody>{(result.display_table || result.table).rows.map((row, i) => <tr key={i}>{row.map((cell, j) => (
                     <td key={j}><bdi>{cell == null ? '—' : String(cell)}</bdi></td>

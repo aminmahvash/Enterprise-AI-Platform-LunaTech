@@ -6,6 +6,7 @@ from sqlglot.errors import SqlglotError
 from app.text2sql.engine import BIND, FIELDS, KINDS, Engine, compile_engine
 from app.core.text_normalization import normalize_text
 from app.text2sql.entity_guard import binding, prove_entity_filter, prove_named_parameters
+from app.text2sql.entity_display import filtered_title, presentation
 from app.text2sql.entity_names import candidates, choice_index, named_request
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.validation import InvalidQuery, MAX_ROWS
@@ -77,7 +78,11 @@ class BoundEngine(Engine):
         # predicate on behalf of the model.
         if plan.get("scope") in ("named", "current"):
             return self._reply(trace, "entity_filter", trace["session_id"], answer=FILTER_REFUSAL)
-        return super()._complete_turn(model, principal, question, plan, session, chosen, trace)
+        reply = super()._complete_turn(model, principal, question, plan, session, chosen, trace)
+        if table := (reply.get("display_table") or reply.get("table")):
+            codes = self._state_labels("incident") if plan.get("sources") == ["incident"] else None
+            reply["display_table"] = presentation(table, codes=codes)
+        return reply
 
     def _bound_query(self, sql, params, request, identity, *, ordered_list=False):
         fixed = self._bindings(request, identity)
@@ -191,7 +196,17 @@ class BoundEngine(Engine):
         raise InvalidQuery("entity_filter")
 
     def _named_reply(self, trace, query, result, identity, request, *, path, total=None):
+        title = filtered_title(request, identity, len(result.rows), total)
+        codes = self._state_labels(request.source)
+        table = presentation({"columns": result.columns, "rows": result.rows}, codes=codes, identity=identity, title=title)
+        answer = title
+        if request.operation == "count" and len(result.rows) == 1 and len(result.rows[0]) == 1:
+            answer += f" · {result.rows[0][0]}"
         return self._reply(trace, "done", trace["session_id"],
-            table={"columns": result.columns, "rows": result.rows}, sql=query.sql,
-            answer=f"برای {identity.label}، {len(result.rows)} ردیف برگشت.",
+            table=table, sql=query.sql, answer=answer,
             execution_path=path)
+
+    def _state_labels(self, source):
+        if source == "incident":
+            return self.installation.sources[source].get("codes", {}).get("StateCode", {})
+        return None
