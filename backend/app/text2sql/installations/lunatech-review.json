@@ -345,6 +345,36 @@
           "meaning": "کد استاندارد ارز"
         }
       }
+    },
+    "activitypointer": {
+      "schema": "dbo",
+      "table": "ActivityPointerBase",
+      "key": "ActivityId",
+      "object_kind": "table",
+      "meaning": "فرادادهٔ ایمیل مرتبط",
+      "evidence": "Intersected with signed owner scope",
+      "columns": {
+        "ActivityId": {
+          "type": "uniqueidentifier",
+          "meaning": "ActivityId"
+        },
+        "RegardingObjectId": {
+          "type": "uniqueidentifier",
+          "meaning": "RegardingObjectId"
+        },
+        "ActivityTypeCode": {
+          "type": "int",
+          "meaning": "ActivityTypeCode"
+        },
+        "Subject": {
+          "type": "nvarchar",
+          "meaning": "Subject"
+        },
+        "CreatedOn": {
+          "type": "datetime",
+          "meaning": "CreatedOn"
+        }
+      }
     }
   },
   "relationships": [
