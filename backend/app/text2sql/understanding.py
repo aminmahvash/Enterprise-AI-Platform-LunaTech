@@ -1,4 +1,5 @@
 """Typed interpretation of one owner-chat turn, before SQL generation."""
+import json
 from typing import Annotated, Literal
 import re
 
@@ -205,6 +206,30 @@ PRIVATE = re.compile(r"(?i)\b(?:sk_|pk_|ghp_|xox[baprs]-)[\w-]{12,}|\b[0-9a-f]{8
 def safe_text(value):
     text = PRIVATE.sub("[حذف شد]", clean_text(value))
     return PHONE.sub("[شماره حذف شد]", text)
+
+
+def parse_understanding_json(content):
+    text = content.strip()
+    fence = chr(96) * 3
+    if text.startswith(fence):
+        header, separator, body = text.partition("\n")
+        if not separator or header.casefold() not in (fence, fence + "json") or not body.rstrip().endswith(fence):
+            raise ValueError("model_json")
+        text = body.rstrip()[:-len(fence)].strip()
+    while text.casefold().startswith("<think>"):
+        end = text.casefold().find("</think>")
+        if end < 0:
+            raise ValueError("model_json")
+        text = text[end + len("</think>"):].strip()
+    if text.startswith(fence):
+        header, separator, body = text.partition("\n")
+        if not separator or header.casefold() not in (fence, fence + "json") or not body.rstrip().endswith(fence):
+            raise ValueError("model_json")
+        text = body.rstrip()[:-len(fence)].strip()
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError("model_json")
+    return value
 
 
 def payload(question, recent, state, catalog):

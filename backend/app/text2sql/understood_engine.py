@@ -72,18 +72,6 @@ def public_guidance(answer, fields):
     return "\n".join([line.strip() for line in text.splitlines() if line.strip()][:8])
 
 
-def validate_understanding(proposed, question):
-    try:
-        return Understanding.model_validate(proposed)
-    except ValidationError as error:
-        issues = error.errors(include_input=False)
-        if not all(issue["loc"] == ("corrected",) and issue["type"] == "string_unicode" for issue in issues):
-            raise
-        # The corrected wording is display-only. Preserve strict validation
-        # for the plan that can select, resolve, and run a query.
-        return Understanding.model_validate({**proposed, "corrected": safe_text(question)[:600]})
-
-
 class UnderstoodEngine(BoundEngine):
     model_first = True
 
@@ -101,16 +89,20 @@ class UnderstoodEngine(BoundEngine):
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         recent = self._recent(history or session.understood_history)
-        try:
-            proposed = self._model(model, payload(question, recent, self._state_summary(session),
-                                                 self._catalog_summary()), "understand", trace)
-            plan = validate_understanding(proposed, question)
-        except ValidationError as error:
-            trace["understanding_rejections"] = [{"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
-                                                  for issue in error.errors(include_input=False)[:8]]
-            raise StopTurn("understanding_invalid") from None
-        except InvalidQuery:
-            raise StopTurn("understanding_invalid") from None
+        prompt = payload(question, recent, self._state_summary(session), self._catalog_summary())
+        for attempt in range(2):
+            try:
+                plan = Understanding.model_validate(self._model(model, prompt, "understand", trace))
+                break
+            except (ValidationError, InvalidQuery) as error:
+                if isinstance(error, ValidationError):
+                    trace["understanding_rejections"] = [
+                        {"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
+                        for issue in error.errors(include_input=False)[:8]
+                    ]
+                if attempt:
+                    raise StopTurn("understanding_invalid") from None
+                prompt["task"] += " Return a complete JSON object with every required key; no reasoning or markdown."
         trace["understanding_model"] = trace.get("executed_model")
         trace["corrected_question"] = safe_text(plan.corrected or question)
         trace["interpreted"] = {"kind": plan.kind, "action": plan.action, "ordinal": plan.ordinal,

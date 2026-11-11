@@ -10,7 +10,7 @@ from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
-from app.text2sql.understood_engine import UnderstoodEngine, validate_understanding, verified_parameters
+from app.text2sql.understood_engine import UnderstoodEngine, verified_parameters
 from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query, verified_filters
 from app.text2sql.validation import InvalidQuery
 
@@ -28,12 +28,15 @@ class OwnerUnderstandingTest(TestCase):
             with self.assertRaises(ValidationError):
                 Understanding.model_validate(proposed)
 
-    def test_invalid_unicode_in_display_wording_does_not_invalidate_plan(self):
-        proposed = {**plan(), "corrected": "\ud800"}
-        question = plan()["corrected"]
-        self.assertEqual(validate_understanding(proposed, question).corrected, question)
+    def test_parser_strips_thought_and_fence_and_rejects_missing_required_fields(self):
+        from app.text2sql.understanding import parse_understanding_json
+        fence = chr(96) * 3
+        wrapped = '<think>{"ignored":true}</think>\n' + fence + 'json\n{"kind":"data"}\n' + fence
+        self.assertEqual(parse_understanding_json(wrapped), {"kind": "data"})
         with self.assertRaises(ValidationError):
-            validate_understanding({**proposed, "ordinal": "4"}, question)
+            Understanding.model_validate(parse_understanding_json(wrapped))
+        with self.assertRaises(ValueError):
+            parse_understanding_json('{"kind":')
 
     def test_grounded_jalali_range_without_year_uses_current_solar_year(self):
         from types import SimpleNamespace
