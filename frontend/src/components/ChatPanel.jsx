@@ -350,7 +350,13 @@ export default function ChatPanel({
               )}
               {m.role === 'assistant' && !isLive && (
                 <div className="answer-meta">
-                  {badge && badge.type !== 'unknown' && (
+                  {m.meta?.execution_path ? (
+                    <span className="answer-model">
+                      {m.meta.execution_path === 'text2sql' ? 'SQL مدل' : 'کوئری آماده'}
+                      {' · '}
+                      {m.meta.executed_model ? <bdi>{m.meta.executed_model}</bdi> : 'بدون فراخوانی مدل'}
+                    </span>
+                  ) : badge && badge.type !== 'unknown' && (
                     <span
                       className={`answer-model answer-model-${badge.type}`}
                       title={requested ? `درخواستی: ${requested} — مقدار واقعی همان نشان مجاور است` : 'Provider و Model واقعی استفاده‌شده (نه صرفاً درخواستی)'}
@@ -392,11 +398,6 @@ export default function ChatPanel({
                   >
                     <summary>جزئیات فنی پاسخ</summary>
                     <div className="tech-details-body">
-                      {m.meta?.execution_path && (
-                        <div>مسیر اجرا: {m.meta.execution_path === 'text2sql' ? 'SQL آزاد' : 'آماده'}
-                          {m.meta.executed_model && <> · مدل: <bdi>{m.meta.executed_model}</bdi></>}
-                        </div>
-                      )}
                       {reason && (
                         <div>{reason.known && <span>{reason.text} · </span>}<code className="ltr">{reason.code}</code></div>
                       )}
@@ -426,6 +427,12 @@ export default function ChatPanel({
                       )}
                     </div>
                   </details>
+                  {Array.isArray(m.meta?.executed_sql) && m.meta.executed_sql.length > 0 && (
+                    <details className="answer-reason">
+                      <summary>SQL اجراشده</summary>
+                      {m.meta.executed_sql.map((sql, index) => <pre dir="ltr" key={index}><code>{sql}</code></pre>)}
+                    </details>
+                  )}
                 </div>
               )}
               {m.retrievedCount > 0 && (

@@ -363,6 +363,11 @@ class Service:
                 trace["returned_rows"] = len(reply["table"]["rows"])
             with self.audit_path.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(trace, ensure_ascii=False) + "\n")
+            if reply["code"] == "done":
+                parts = reply.get("queries", (reply,))
+                reply["executed_sql"] = [part["sql"] for part in parts if part["code"] == "done" and part.get("sql")]
+                reply["executed_sql"] += [attempt["sql"] for attempt in trace["sql_attempts"]
+                                          if attempt["stage"] == "query_total"]
             reply["elapsed_ms"] = trace["elapsed_ms"]
             return reply
         finally:

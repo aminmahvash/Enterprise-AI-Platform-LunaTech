@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import AppSidebar from './AppSidebar.jsx'
 import Icon from './Icon.jsx'
 import ChatPanel from './ChatPanel.jsx'
-import Text2SqlPanel from './Text2SqlPanel.jsx'
-import { supportsText2Sql, usesText2Sql } from '../utils/text2sqlMode.js'
 import FilterPanel from './FilterPanel.jsx'
 import ModelPanel from './ModelPanel.jsx'
 import OwnerModelPanel from './OwnerModelPanel.jsx'
@@ -31,10 +29,6 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   const [openSection, setOpenSection] = useState(null)
   const [uiInfo, setUiInfo] = useState(null)
   const submitSample = useRef(null)
-  const submitSqlSample = useRef(null)
-  const [sqlSelected, setSqlSelected] = useState(false)
-  const sqlAvailable = supportsText2Sql(pilotInfo)
-  const sqlActive = usesText2Sql(pilotInfo, sqlSelected)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -61,12 +55,6 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     return () => { alive = false }
   }, [busy, pilotInfo])
 
-  const handleNewChat = () => {
-    setProviderMode('local')
-    setModel('qwen2.5:14B')
-    saveModelSelection(localStorage, 'local', 'qwen2.5:14B')
-    newChat()
-  }
   const initialSelection = useRef(readModelSelection(localStorage))
   const selectionRevision = useRef(0)
   const [providerMode, setProviderMode] = useState(initialSelection.current.provider)
@@ -198,7 +186,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         messages={messages}
         info={uiInfo}
         busy={busy}
-        onSample={question => (sqlActive ? submitSqlSample : submitSample).current?.(question)}
+        onSample={question => submitSample.current?.(question)}
         modelLabel={model}
         modelPanel={pilotInfo?.owner_session
           ? <OwnerModelPanel choices={pilotInfo.model_choices} provider={providerMode} model={model}
@@ -207,29 +195,14 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
               model={model} onModelChange={changeModel} models={availableModels} modelsStatus={modelsStatus}
               onConnectionSaved={refreshModels} onActivateConnection={activateConnection} />}
         activeSessionId={activeSessionId}
-        onNewChat={handleNewChat}
+        onNewChat={newChat}
         onSwitchChat={switchChat}
         onDeleteChat={deleteChat}
         onOpenDetail={openDetail}
       />
 
       <section className="chat-column">
-        {sqlAvailable && (
-          <label className="text2sql-toggle">
-            <input type="checkbox" checked={sqlActive} disabled={busy}
-              onChange={event => setSqlSelected(event.target.checked)} />
-            حالت SQL آزاد
-          </label>
-        )}
-        {sqlAvailable && (
-          <Text2SqlPanel active={sqlActive} sampleRef={submitSqlSample} fixture={pilotInfo.mock_mode}
-            providerMode={providerMode} model={model}
-            examples={pilotInfo.mock_mode ? [
-              'شماره‌های شرکت نمونه آلفا', 'مخاطب‌های شرکت نمونه',
-              'فاکتورهای شرکت نمونه آلفا', 'مشتری فعال را نشان بده', 'بیشترین تیکت را کدام شرکت دارد؟',
-            ] : []} />
-        )}
-        {!sqlActive && modelWarning && (
+        {modelWarning && (
           <div className="auth-notice warn-note" role="alert">
             <strong>توجه در انتخاب مدل:</strong>
             <p>{modelWarning}</p>
@@ -238,7 +211,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
             </button>
           </div>
         )}
-        {!sqlActive && authError && (
+        {authError && (
           <div className="auth-notice" role="alert">
             <strong>{authError.status === 401 ? 'ورود انجام نشده یا نشست قابل تأیید نیست.' : 'مجوز دسترسی تأیید نشده است.'}</strong>
             {authError.status === 401 ? (
@@ -252,7 +225,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
             <details><summary>جزئیات فنی</summary><small>HTTP {authError.status} · {authError.message}</small></details>
           </div>
         )}
-        {!sqlActive && <ChatPanel
+        <ChatPanel
           ownerPilot={!!pilotInfo?.owner_session}
           starterQuestions={sampleGroups.flatMap(group => group.questions)}
           submitSample={submitSample}
@@ -273,7 +246,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           onOpenDetail={openDetail}
           detailOpen={detailOpen}
           onSelectSource={openSource}
-        />}
+        />
       </section>
 
       {detailOpen && (

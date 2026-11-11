@@ -3536,6 +3536,7 @@ class ChatService:
             provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', 'catalog'),
             meta=dict(status=status, reason=reply['code'], request_id=rid, execution_path=reply.get('execution_path', 'prepared'),
                       executed_model=reply.get('executed_model'), query_executed=bool(reply.get('sql')),
+                      executed_sql=reply.get('executed_sql', []),
                       entity_options=[choice['label'] for choice in choices]))
         return self._persist_policy_history(question, result)
 
@@ -3868,6 +3869,7 @@ class ChatService:
                                   execution_path='text2sql', response_source='text2sql', source_type='sql_agent',
                                   query_executed=bool(reply.get('sql') or related_tables),
                                   row_count=len((reply.get('table') or {}).get('rows', ())), related_tables=related_tables,
+                                  executed_sql=reply.get('executed_sql', []),
                                   executed_model=reply.get('executed_model'), request_id=rid, clarification_options=options))
                     result._policy_history_pending = True
                 if explicit_limit and explicit_limit[1] and result.meta.get('status') == 'done':
