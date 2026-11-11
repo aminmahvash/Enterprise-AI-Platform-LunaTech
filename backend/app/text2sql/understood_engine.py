@@ -155,6 +155,7 @@ class UnderstoodEngine(BoundEngine):
     def _catalog_summary(self):
         return {key: {"meaning": spec["meaning"], "columns": list(spec["columns"]),
                       "states": spec.get("codes", {}).get("StateCode", {}),
+                      "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
                 for key, spec in self.installation.sources.items() if key != "activitypointer"}
 
@@ -319,6 +320,13 @@ class UnderstoodEngine(BoundEngine):
         if source == "activitypointer":
             raise StopTurn("reference_scope_unavailable")
         spec = self.installation.sources.get(source)
+        status_codes = opportunity_open_codes(spec) if source == "opportunity" else ()
+        if status_codes and normalize_text(request.state) == "باز" and not policy_reason(request.question):
+            if (request.names or request.entity_text or request.company_context or request.period
+                    or request.group != "none" or request.date_field != "created"):
+                raise StopTurn("reference_scope_unavailable")
+            if request.operation == "count" or request.metric == "max":
+                return self._opportunity_open(request, spec, status_codes, principal, trace, is_current)
         unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships)
                        or missing_reference(request.question, self.installation.sources, self.installation.relationships))
         if (source == "opportunity" and "StateCode" not in (spec or {}).get("columns", {})
@@ -380,6 +388,42 @@ class UnderstoodEngine(BoundEngine):
         if request.jalali_days and request.jalali_days.year is None:
             reply["answer"] += f" · با فرض سال {current_jalali_year()} شمسی"
         return reply
+
+    def _opportunity_open(self, request, spec, codes, principal, trace, is_current):
+        table = f"[{spec['schema']}].[{spec['table']}]"
+        basis = "بر اساس دلیل وضعیت"
+        if request.operation == "count":
+            sql = compile_query(
+                f"SELECT [StatusCode], COUNT_BIG(*) AS [TotalCount] FROM {table} GROUP BY [StatusCode]",
+                {}, self.installation, ("opportunity",))
+            result = self._read(sql, principal, ("opportunity",), trace, is_current, stage="opportunity_status_distribution")
+            if result.capped:
+                raise StopTurn("validation")
+            count = sum(amount for code, amount in result.rows if code in codes)
+            distribution = [{"code": code, "count": amount} for code, amount in result.rows]
+            return self._reply(trace, "done", trace["session_id"], answer=f"{count:,} فرصت باز · {basis}",
+                               execution_path="pilot", status_distribution=distribution,
+                               table={"columns": ["تعداد"], "rows": [[count]]})
+        required = {"Name", "CustomerIdName", "EstimatedValue"}
+        if not required <= spec["columns"].keys():
+            raise StopTurn("reference_scope_unavailable")
+        params = {f"p{i}": code for i, code in enumerate(codes, 1)}
+        binds = ", ".join(f":{name}" for name in params)
+        currency = ", [TransactionCurrencyId]" if "TransactionCurrencyId" in spec["columns"] else ""
+        sql = compile_query(
+            f"SELECT TOP 1 [Name], [CustomerIdName], [EstimatedValue]{currency} FROM {table} "
+            f"WHERE [StatusCode] IN ({binds}) AND [EstimatedValue] IS NOT NULL "
+            f"ORDER BY [EstimatedValue] DESC, [{spec['key']}] DESC",
+            params, self.installation, ("opportunity",))
+        result = self._read(sql, principal, ("opportunity",), trace, is_current, limit=1)
+        display = self._present_result(sql, result, principal, trace, "opportunity")
+        if not currency:
+            display["columns"].append("ارز")
+            for row in display["rows"]:
+                row.append("ارز ثبت نشده")
+        return self._reply(trace, "done", trace["session_id"],
+                           answer=(f"بزرگ‌ترین فرصت باز · {basis}" if result.rows else f"فرصت باز با مبلغ ثبت‌شده یافت نشد · {basis}"),
+                           execution_path="pilot", table=display)
 
     def _company_profile(self, request, identity, principal, session, trace, is_current):
         account = self.installation.sources["account"]
@@ -742,6 +786,16 @@ class UnderstoodEngine(BoundEngine):
         record = self._ticket_detail(prior, index, principal, trace, is_current) if display else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
                            record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
+
+
+def opportunity_open_codes(spec):
+    if not spec or "StateCode" in spec["columns"] or "StatusCode" not in spec["columns"]:
+        return ()
+    policy = spec.get("open_status_policy", {})
+    codes = tuple(policy.get("values", ()))
+    observed = spec.get("codes", {}).get("StatusCode", {})
+    return codes if (policy.get("column") == "StatusCode" and codes
+                     and all(type(code) is int and str(code) in observed for code in codes)) else ()
 
 
 def validate_declared_names(request, question):

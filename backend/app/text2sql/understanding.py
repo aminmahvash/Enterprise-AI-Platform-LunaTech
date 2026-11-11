@@ -138,6 +138,7 @@ INSTRUCTION = (
     "A contact record needs a grounded person name. "
     "For this company or its phone, use kind=data with company_context=true and no names when state.company is present. "
     "Closed tickets mean state=بسته, without a closing date unless a closing-date window is explicitly requested. "
+    "For open opportunities use state=باز when the catalog confirms open_status_reason. For the biggest, use metric=max and one list request. "
     "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
