@@ -22,15 +22,20 @@ class EntityNames(TestCase):
         catalog = SimpleNamespace(sources={k: dict(schema="dbo", table=k.title(), columns=v) for k,v in cols.items()})
         calls = []
 
-        def reader(query, source, timeout):
+        def reader(query, sources, timeout, limit):
+            from app.sql.safety import validate_select
+
             calls.append(query)
-            i = 0 if source == "account" else 1
-            return Result(list(cols[source]), [[ids[i], labels[i]]])
+            self.assertEqual(sources, ("account", "incident"))
+            self.assertEqual(validate_select(query.sql), query.sql)
+            return Result(["Source","CandidateId","CandidateName"],
+                          [[source, ids[i], labels[i]] for i, source in enumerate(sources)])
 
         found, incomplete = candidates(named_request("تیکت‌های کارشناس نيك كار"), catalog,
                                        {"account": 1}, reader)
         self.assertFalse(incomplete)
         self.assertEqual([x.role for x in found], ["customer", "owner"])
         self.assertEqual([normalize_name(x.name) for x in found], ["نیککار", "نیککار"])
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls[0].params), 2)
         self.assertTrue(all("LIKE ?" in q.sql and "نیککار" not in q.sql for q in calls))

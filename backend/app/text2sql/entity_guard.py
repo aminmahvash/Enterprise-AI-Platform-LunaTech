@@ -49,8 +49,8 @@ def prove_named_parameters(sql, source, required):
         raise InvalidQuery("entity_filter")
 
 
-def prove_entity_filter(query, source, identity):
-    required = binding(identity).values()
+def prove_entity_filter(query, source, identity, *, extra=()):
+    required = [*binding(identity).values(), *extra]
     tokens = [token for token in Dialect.get_or_raise("tsql").tokenize(query.sql)
               if token.token_type == TokenType.PLACEHOLDER and token.text == "?"]
     if len(tokens) != len(query.params):

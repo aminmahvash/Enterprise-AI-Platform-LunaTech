@@ -99,30 +99,43 @@ def candidates(request, installation, customer_types, execute):
     """Search both roles before deciding uniqueness, with a bounded row set."""
     key = normalize_name(request.name)
     result = {}
-    incomplete = False
     sources = (
         ("account", "AccountId", "Name"),
         ("contact", "ContactId", "FullName"),
         ("incident", "OwnerId", "OwnerIdName"),
     )
+    statements, admitted = [], []
     for source, id_column, name_column in sources:
         spec = installation.sources.get(source, {})
-        customer_type = customer_types.get(source)
-        if not {id_column, name_column} <= set(spec.get("columns", ())) or (source != "incident" and customer_type is None):
+        if (not {id_column, name_column} <= set(spec.get("columns", ()))
+                or source != "incident" and source not in customer_types):
             continue
         table = f"[{spec['schema']}].[{spec['table']}]"
-        sql = (f"SELECT DISTINCT TOP {CANDIDATE_LIMIT} [{id_column}], [{name_column}] FROM {table} "
-               f"WHERE [{id_column}] IS NOT NULL AND [{name_column}] LIKE ? ORDER BY [{name_column}], [{id_column}]")
-        rows = execute(Query(sql, (normalized_substring_pattern(key),), ("name_pattern",)), source, LOOKUP_TIMEOUT)
-        incomplete |= rows.capped or len(rows.rows) >= CANDIDATE_LIMIT
-        for identity, label in rows.rows:
-            if not isinstance(label, str) or key not in normalize_name(label):
-                continue
-            try:
-                canonical = str(UUID(str(identity)))
-            except ValueError:
-                raise ReadError("company_lookup_error") from None
-            role = "owner" if source == "incident" else "customer"
-            result.setdefault((source, canonical), Identity(role, source, canonical, label, customer_type))
-    matches = tuple(result.values())
-    return matches[:CHOICE_LIMIT], incomplete
+        statements.append(
+            f"SELECT N'{source}' AS [Source], [CandidateId], [CandidateName] FROM ("
+            f"SELECT DISTINCT TOP {CANDIDATE_LIMIT} [{id_column}] AS [CandidateId], [{name_column}] AS [CandidateName] "
+            f"FROM {table} WHERE [{id_column}] IS NOT NULL AND [{name_column}] LIKE ? "
+            "ORDER BY [CandidateName], [CandidateId]) AS [matches]"
+        )
+        admitted.append(source)
+    if not statements:
+        return (), False
+    pattern = normalized_substring_pattern(key)
+    query = Query(" UNION ALL ".join(statements), (pattern,) * len(statements),
+                  ("name_pattern",) * len(statements))
+    rows = execute(query, tuple(admitted), LOOKUP_TIMEOUT, CANDIDATE_LIMIT * len(statements))
+    seen = dict.fromkeys(admitted, 0)
+    for source, identity, label in rows.rows:
+        if source not in seen:
+            raise ReadError("company_lookup_error")
+        seen[source] += 1
+        if not isinstance(label, str) or key not in normalize_name(label):
+            continue
+        try:
+            canonical = str(UUID(str(identity)))
+        except ValueError:
+            raise ReadError("company_lookup_error") from None
+        role = "owner" if source == "incident" else "customer"
+        result.setdefault((source, canonical), Identity(role, source, canonical, label, customer_types.get(source)))
+    incomplete = rows.capped or any(count >= CANDIDATE_LIMIT for count in seen.values())
+    return tuple(result.values())[:CHOICE_LIMIT], incomplete

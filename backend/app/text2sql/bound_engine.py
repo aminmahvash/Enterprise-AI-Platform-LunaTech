@@ -8,13 +8,17 @@ from app.core.text_normalization import normalize_text
 from app.text2sql.entity_guard import binding, prove_entity_filter, prove_named_parameters
 from app.text2sql.entity_names import candidates, choice_index, named_request
 from app.text2sql.service import StopTurn, _record_sql
-from app.text2sql.validation import InvalidQuery
+from app.text2sql.validation import InvalidQuery, MAX_ROWS
 
 
 FILTER_REFUSAL = "این سؤال را نتوانستم با فیلتر درست اجرا کنم."
 
 
 class BoundEngine(Engine):
+    def __init__(self, *args, list_limit=MAX_ROWS, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.list_limit = min(list_limit, MAX_ROWS)
+
     def _named_turn(self, model, principal, question, choice, session, trace):
         pending = session.entity_pending
         session.entity_pending = {}
@@ -35,10 +39,10 @@ class BoundEngine(Engine):
             session.named_request = None
             types = {source: int(code) for code, source in self.entity_codes.items()}
 
-            def read(query, source, timeout):
-                self._permit(principal, (source,))
+            def read(query, sources, timeout, limit):
+                self._permit(principal, sources)
                 _record_sql(trace, "entity_lookup", query)
-                return self.reader.execute(query, trace["request_id"], stage="entity_lookup", timeout=timeout)
+                return self.reader.execute(query, trace["request_id"], stage="entity_lookup", timeout=timeout, limit=limit)
 
             found, incomplete = candidates(request, self.installation, types, read)
             if incomplete:
@@ -76,7 +80,7 @@ class BoundEngine(Engine):
         return super()._complete_turn(model, principal, question, plan, session, chosen, trace)
 
     def _bound_query(self, sql, params, request, identity, *, ordered_list=False):
-        fixed = binding(identity)
+        fixed = self._bindings(request, identity)
         if not isinstance(sql, str) or not isinstance(params, dict) or any(
                 key.casefold() in {name.casefold() for name in fixed} for key in params):
             raise InvalidQuery("entity_filter")
@@ -87,11 +91,66 @@ class BoundEngine(Engine):
         values = {key: value for key, (_, value) in fixed.items() if key in BIND.findall(sql)}
         query = compile_engine(sql, {**params, **values}, self.installation, (request.source,), None,
                                "query", ordered_list=ordered_list)
-        prove_entity_filter(query, source, identity)
+        extra = (fixed["OpenState"],) if "OpenState" in fixed else ()
+        prove_entity_filter(query, source, identity, extra=extra)
         return query
 
+    def _bindings(self, request, identity):
+        fixed = binding(identity)
+        if request.opened:
+            spec = self.installation.sources[request.source]
+            choices = spec.get("codes", {}).get("StateCode", {})
+            codes = [int(code) for code, label in choices.items() if label == "باز"]
+            if "StateCode" not in spec["columns"] or len(codes) != 1:
+                raise StopTurn("reference_scope_unavailable")
+            fixed["OpenState"] = ("StateCode", codes[0])
+        return fixed
+
+    def _fast_query(self, request, identity, trace):
+        source = self.installation.sources[request.source]
+        columns = source["columns"]
+        if not request.simple or request.source not in ("incident", "invoice"):
+            return None
+        if request.operation == "sum" and not {"TotalAmount", "TransactionCurrencyId"} <= columns.keys():
+            return None
+        table = f"[{source['schema']}].[{source['table']}]"
+        predicates = " AND ".join(f"[{field}] = @{key}" for key, (field, _) in self._bindings(request, identity).items())
+        base = f"FROM {table} WHERE {predicates}"
+        count_sql = f"SELECT COUNT_BIG(*) AS [TotalCount] {base}"
+        total = None
+        if request.operation == "count":
+            sql = count_sql
+        elif request.operation == "sum":
+            sql = (f"SELECT [TransactionCurrencyId], SUM([TotalAmount]) AS [TotalAmount] {base} "
+                   "GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]")
+        else:
+            wanted = {
+                "incident": ("IncidentId", "TicketNumber", "Title", "CreatedOn", "CustomerIdName", "OwnerIdName", "StateCode"),
+                "invoice": ("InvoiceNumber", "CreatedOn", "TotalAmount", "TransactionCurrencyId"),
+            }[request.source]
+            projection = ", ".join(f"[{field}]" for field in wanted if field in columns)
+            if not projection:
+                return None
+            order = (["[CreatedOn] DESC"] if "CreatedOn" in columns else []) + [f"[{source['key']}] DESC"]
+            sql = f"SELECT TOP ({self.list_limit}) {projection} {base} ORDER BY " + ", ".join(order)
+        query = self._bound_query(sql, {}, request, identity)
+        _record_sql(trace, "query", query)
+        result = self.reader.execute(query, trace["request_id"])
+        if request.operation == "list":
+            count = self._bound_query(count_sql, {}, request, identity)
+            _record_sql(trace, "query_total", count)
+            tally = self.reader.execute(count, trace["request_id"], stage="query_total")
+            if len(tally.rows) == 1 and len(tally.rows[0]) == 1 and type(tally.rows[0][0]) is int:
+                total = tally.rows[0][0]
+        return query, result, total
+
     def _entity_query(self, model, principal, question, request, identity, trace):
-        clauses = " AND ".join(f"[{field}] = @{name}" for name, (field, _) in binding(identity).items())
+        prepared = self._fast_query(request, identity, trace)
+        if prepared is not None:
+            query, result, total = prepared
+            self._permit(principal, (request.source,))
+            return self._named_reply(trace, query, result, identity, request, path="prepared", total=total)
+        clauses = " AND ".join(f"[{field}] = @{name}" for name, (field, _) in self._bindings(request, identity).items())
         request_for_model = normalize_text(question).replace(request.name, identity.role, 1)
         previous = None
         for _ in range(2):
@@ -128,10 +187,10 @@ class BoundEngine(Engine):
             _record_sql(trace, "query", query)
             result = self.reader.execute(query, trace["request_id"])
             self._permit(principal, (request.source,))
-            return self._named_reply(trace, query, result, identity, path="text2sql")
+            return self._named_reply(trace, query, result, identity, request, path="text2sql")
         raise InvalidQuery("entity_filter")
 
-    def _named_reply(self, trace, query, result, identity, *, path, total=None):
+    def _named_reply(self, trace, query, result, identity, request, *, path, total=None):
         return self._reply(trace, "done", trace["session_id"],
             table={"columns": result.columns, "rows": result.rows}, sql=query.sql,
             answer=f"برای {identity.label}، {len(result.rows)} ردیف برگشت.",

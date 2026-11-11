@@ -125,7 +125,8 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
     model = OwnerModel(provider_policy, ledger)
     service = BoundEngine(installation, None, OwnerReader(sql, ledger), ledger, budget_folder / "turns.jsonl",
                       authorization_check=authorized, select_model=model.select,
-                      labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes)
+                      labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes,
+                      list_limit=settings.sql_agent_max_rows)
     install(app, settings, service, owner_session=True)
     if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
         chat_service._unified_sql = service
