@@ -21,7 +21,7 @@ from app.text2sql.understanding import (
     SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
 )
 from app.text2sql.understood_sql import (
-    RecordScope, capture_scope, compile_scope, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
+    RecordScope, capture_scope, compile_scope, current_jalali_year, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
     verified_filters,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery
@@ -326,8 +326,17 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("opportunity_state_unavailable")
         if not spec or policy_reason(request.question) or unavailable:
             raise StopTurn("reference_scope_unavailable")
+        created_fallback = False
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
-            raise StopTurn("closed_date_unavailable")
+            if request.source != "incident" or request.period or request.operation != "list" or request.state != "بسته":
+                raise StopTurn("closed_date_unavailable")
+            request = request.model_copy(update={"date_field": "created", "order": "newest", "limit": 1})
+            created_fallback = True
+        ordinal = plan.ordinal if plan.kind == "data" and len(plan.requests) == 1 else None
+        if ordinal is not None:
+            if source != "incident" or request.operation != "list" or ordinal > self.list_limit:
+                raise StopTurn("ambiguity")
+            request = request.model_copy(update={"limit": ordinal, "order": "newest"})
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
@@ -349,8 +358,15 @@ class UnderstoodEngine(BoundEngine):
         else:
             trace["execution_path"] = "text2sql"
             query, result = self._generate(model, principal, request, question, filters, limit, trace, is_current)
-        return self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current,
-                            total=len(result.rows) if invoice_extreme(request) else None)
+        reply = self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current,
+                             total=len(result.rows) if invoice_extreme(request) else None)
+        if ordinal is not None:
+            reply = self._selected_row(plan, principal, session.understood_result, session, trace)
+        if created_fallback:
+            reply["answer"] += " · بر اساس تاریخ ثبت"
+        if request.jalali_days and request.jalali_days.year is None:
+            reply["answer"] += f" · با فرض سال {current_jalali_year()} شمسی"
+        return reply
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
@@ -412,6 +428,12 @@ class UnderstoodEngine(BoundEngine):
                 query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order)
                 self._verify_measure(query, request, spec)
+                if request.operation == "list" and request.order == "newest" and "CreatedOn" in spec["columns"]:
+                    sort = parse_one(query.sql, read="tsql").args.get("order")
+                    ordered = sort.expressions if sort else []
+                    if (not ordered or not isinstance(ordered[0].this, exp.Column)
+                            or ordered[0].this.name.casefold() != "createdon" or not ordered[0].args.get("desc")):
+                        raise InvalidQuery("record_order")
                 return query, self._read(query, principal, (source,), trace, is_current, limit=limit)
             except (InvalidQuery, SqlglotError, ReadError, ValidationError) as error:
                 if isinstance(error, ReadError) and error.code != "execution":

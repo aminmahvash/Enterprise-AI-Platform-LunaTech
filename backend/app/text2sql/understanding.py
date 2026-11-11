@@ -44,6 +44,13 @@ class NameHint(StrictModel):
     role: Literal["customer", "owner", "unknown"]
 
 
+class JalaliDays(StrictModel):
+    first: Annotated[int, Field(ge=1, le=31)]
+    last: Annotated[int, Field(ge=1, le=31)]
+    month: Annotated[int, Field(ge=1, le=12)]
+    year: Annotated[int, Field(ge=1300, le=1499)] | None
+
+
 class DataRequest(StrictModel):
     question: Sentence
     source: Short
@@ -54,6 +61,7 @@ class DataRequest(StrictModel):
     state: Short
     period: Short
     date_field: Literal["created", "closed"]
+    jalali_days: JalaliDays | None = None
     limit: Positive | None
     order: Literal["default", "asc", "desc", "oldest", "newest"]
     metric: Literal["none", "sum", "average", "min", "max", "count"]
@@ -120,6 +128,8 @@ INSTRUCTION = (
     "including when it was previously resolved, when the user repeats it, and when counting. Never omit it "
     "because the conversation already selected an entity. "
     "For honorifics such as خانم or آقای, keep the literal title and surname together; never invent a given name. "
+    "For an explicit day range within a named Persian month, copy its literal in period and set jalali_days with first, last, month, and year (null if absent). "
+    "A fresh ordinal ticket request is data with a single ordered list request and ordinal, not a reference to a previous result. "
     "A company profile, company contact details, or a company phone uses account, never contact. "
     "A contact record needs a grounded person name. "
     "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "

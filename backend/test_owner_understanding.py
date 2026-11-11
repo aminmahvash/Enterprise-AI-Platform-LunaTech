@@ -11,7 +11,7 @@ from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
 from app.text2sql.understood_engine import UnderstoodEngine, validate_understanding, verified_parameters
-from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query
+from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query, verified_filters
 from app.text2sql.validation import InvalidQuery
 
 
@@ -34,6 +34,22 @@ class OwnerUnderstandingTest(TestCase):
         self.assertEqual(validate_understanding(proposed, question).corrected, question)
         with self.assertRaises(ValidationError):
             validate_understanding({**proposed, "ordinal": "4"}, question)
+
+    def test_grounded_jalali_range_without_year_uses_current_solar_year(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        period = "بین ۱ تا ۱۸ مهر"
+        request = SimpleNamespace(state="", period=period, date_field="created", source="incident",
+                                  jalali_days=SimpleNamespace(first=1, last=18, month=7, year=None))
+        spec = {"columns": {"CreatedOn": {"timezone": "UTC"}}}
+        with patch("app.text2sql.understood_sql.current_jalali_year", return_value=1405):
+            filters = verified_filters(request, spec, period, ())
+            self.assertEqual([item.value for item in filters],
+                             ["2026-09-22T20:30:00", "2026-10-10T20:30:00"])
+            request.jalali_days.month = 8
+            from app.text2sql.service import StopTurn
+            with self.assertRaisesRegex(StopTurn, "date_basis"):
+                verified_filters(request, spec, period, ())
 
     def test_name_correction_requires_literal_in_user_message(self):
         hint = NameHint(literal="نیمو", corrected="نیما", role="unknown")

@@ -5,7 +5,7 @@ from sqlglot import Dialect, exp, parse_one
 from sqlglot.tokens import TokenType
 
 from app.core.text_normalization import normalize_text
-from app.services.timefilter import _month_norm
+from app.services.timefilter import _JALALI_MONTH_INDEX, _gregorian_to_jalali, _month_norm, tehran_today
 from app.sql.safety import UnsafeSqlError, validate_select
 from app.text2sql.engine import BIND, compile_engine, question_bounds
 from app.text2sql.entity_display import _state_labels, detail_fields
@@ -52,6 +52,11 @@ class RecordScope:
         return RecordScope(self.source, tuple(dict.fromkeys((*self.predicates, *additions))), self.order)
 
 
+def current_jalali_year():
+    today = tehran_today()
+    return _gregorian_to_jalali(today.year, today.month, today.day)[0]
+
+
 def verified_filters(request, spec, question, identities):
     filters = []
     for identity in identities:
@@ -80,7 +85,17 @@ def verified_filters(request, spec, question, identities):
         if spec["columns"].get(field, {}).get("timezone") != "UTC":
             raise StopTurn("closed_date_unavailable" if request.date_field == "closed" else "date_basis")
         period = _month_norm(request.period)
-        bounds = question_bounds(period) or question_bounds("در " + period)
+        if days := getattr(request, "jalali_days", None):
+            year = days.year or current_jalali_year()
+            tokens = "".join(char if char.isalnum() else " " for char in period).split()
+            numbers = [int(word) for word in tokens if word.isdecimal()]
+            expected = [days.first, days.last] + ([days.year] if days.year is not None else [])
+            if numbers != expected or {_JALALI_MONTH_INDEX[word] for word in tokens
+                                       if word in _JALALI_MONTH_INDEX} != {days.month}:
+                raise StopTurn("date_basis")
+            bounds = question_bounds(f"از {year}/{days.month}/{days.first} تا {year}/{days.month}/{days.last}")
+        else:
+            bounds = question_bounds(period) or question_bounds("در " + period)
         if len(bounds) != 2:
             raise StopTurn("date_basis")
         filters += [Filter(field, "period_start", ">=", bounds[0], request.period),
