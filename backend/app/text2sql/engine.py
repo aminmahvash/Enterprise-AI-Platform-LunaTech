@@ -5,6 +5,7 @@ import re
 from sqlglot import exp, parse_one
 
 from app.core.text_normalization import normalize_text
+from app.sql_agent.requested_limit import requested_limit
 from app.providers.json_output import first_object
 from app.text2sql.ledger import BudgetError
 from app.text2sql.reader import ReadError, normalize_company
@@ -86,7 +87,7 @@ def _stable_group_order(tree):
     return True
 
 
-def compile_engine(sql, params, installation, names, company, purpose, *, ordered_list=False):
+def compile_engine(sql, params, installation, names, company, purpose, *, ordered_list=False, row_limit=None):
     if not isinstance(sql, str) or not isinstance(params, dict):
         raise InvalidQuery("model_json")
     params = dict(params)
@@ -143,6 +144,12 @@ def compile_engine(sql, params, installation, names, company, purpose, *, ordere
     values = {dest: params[src] for src, dest in markers.items()}
     query = compile_query(canonical, values, installation, names, company_id=company, purpose=purpose)
     grouped = parse_one(canonical, read="tsql")
+    if row_limit is not None and purpose == "query":
+        if not isinstance(grouped, exp.Select) or not ordered_list and not grouped.args.get("group"):
+            raise InvalidQuery("row_limit")
+        grouped.limit(row_limit, copy=False)
+        canonical = grouped.sql(dialect="tsql")
+        query = compile_query(canonical, values, installation, names, company_id=company, purpose=purpose)
     if purpose == "query" and _stable_group_order(grouped):
         return compile_query(grouped.sql(dialect="tsql"), values, installation, names,
                              company_id=company, purpose=purpose)
@@ -256,6 +263,9 @@ class Engine(Service):
             return self._reply(trace, "done", trace["session_id"], queries=replies,
                                answer="نتیجهٔ هر بخش جداگانه آمده است.")
         reply = super()._complete_turn(model, principal, question, plan, session, chosen, trace)
+        limit = requested_limit(question, MAX_ROWS)
+        if limit and limit[1] and reply["code"] == "done":
+            reply["answer"] += f"\nحداکثر {limit[0]} مورد نمایش داده شد."
         if self.labels is not None and reply.get("table"):
             from app.text2sql.display_labels import display_table
             from app.text2sql.reader import Result
@@ -442,6 +452,7 @@ class Engine(Service):
         if INVOICE_MAX.search(text) or INVOICE_SUM.search(text):
             self._check_invoice_currency(principal, trace, company if INVOICE_SUM.search(text) else None)
         sql, params = plan["sql"], plan["params"]
+        limit = requested_limit(question, MAX_ROWS)
         for attempt in range(2):
             try:
                 values = params
@@ -450,7 +461,7 @@ class Engine(Service):
                         raise InvalidQuery("date_parameter")
                     values = {**params, **dict(zip(("period_start", "period_end"), plan["bounds"]))}
                 query = compile_engine(sql, values, self.installation, names, company, plan["purpose"],
-                                       ordered_list=plan["kind"] == "list")
+                                       ordered_list=plan["kind"] == "list", row_limit=limit[0] if limit else None)
                 self._verify_intent(question, query, plan)
                 _record_sql(trace, "query" if not attempt else "repair_query", query)
                 result = self.reader.execute(query, trace["request_id"])

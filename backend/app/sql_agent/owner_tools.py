@@ -170,7 +170,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
     elif count:
         sql = 'SELECT COUNT_BIG(['+spec['id_column']+']) AS [total_count] FROM '+source
     else:
-        sql = 'SELECT TOP '+str(limit)+' '+', '.join('['+c+']' for c in columns)+', COUNT_BIG(*) OVER() AS [_full_count] FROM '+source
+        sql = 'SELECT TOP ('+str(limit)+') '+', '.join('['+c+']' for c in columns)+', COUNT_BIG(*) OVER() AS [_full_count] FROM '+source
     if where:sql+=' WHERE '+' AND '.join(where)
     if not count:
         if request.entity == 'incident':

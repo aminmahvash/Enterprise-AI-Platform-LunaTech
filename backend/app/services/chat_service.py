@@ -3568,6 +3568,7 @@ class ChatService:
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
             coordinated=False;coordinator_snapshot=None;agent_failure=None
             prepared_gap = False
+            explicit_limit = None
             pending=(_snapshot_context(self._sessions.get_conversation_context(session_id)).get('semantic_pending') or {})
             if agent_failure is None and plan and getattr(policy,'conversational',False) and (plan.route!='GENERAL_CHAT' or getattr(policy,'catalog_llm',False)):
                 from app.sql_agent.readonly_policy import policy_reason
@@ -3594,8 +3595,10 @@ class ChatService:
                         invoice_slots = None
                         if unified is not None:
                             from app.sql_agent.unified_chat import invoice_total_slots, prepared_intent_gap
+                            from app.sql_agent.requested_limit import requested_limit
 
                             prepared_gap = prepared_intent_gap(question, snapshot)
+                            explicit_limit = requested_limit(question, self._settings.sql_agent_max_rows)
                             subject = context.get('dialogue_v1', {}).get('subject') or {}
                             invoice_slots = invoice_total_slots(
                                 question, snapshot, subject.get('name') if subject.get('role') == 'customer' else None)
@@ -3618,6 +3621,12 @@ class ChatService:
                             or (prev_sql.get('operation') in ('list', 'count') and is_full_list_request(question))
                         )
                         if prepared_gap:
+                            approved = True
+                        elif explicit_limit and explicit_limit[2] and 'incident' in snapshot.sources:
+                            from app.sql_agent.requested_limit import latest_ticket_slots
+
+                            plan = replace(plan, route='SEMANTIC', target_entity='incident',
+                                           interpreted=latest_ticket_slots(explicit_limit[0]))
                             approved = True
                         elif is_show_all and prev_sql:
                             p = dict(prev_sql.get('interpreted') or {})
@@ -3679,7 +3688,7 @@ class ChatService:
                                 if approved.get('_provider'):
                                     plan = replace(plan, executed_provider=approved['_provider'])
                                 approved=True
-                        coordinated=not inactive and not prepared_gap
+                        coordinated=not inactive and not prepared_gap and not (explicit_limit and explicit_limit[2])
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
                             approved=False
@@ -3753,6 +3762,8 @@ class ChatService:
                                   query_executed=bool(reply.get('sql')), row_count=len((reply.get('table') or {}).get('rows', ())),
                                   executed_model=reply.get('executed_model'), request_id=rid, clarification_options=options))
                     result._policy_history_pending = True
+                if explicit_limit and explicit_limit[1] and result.meta.get('status') == 'done':
+                    result.answer += f"\nحداکثر {explicit_limit[0]} مورد نمایش داده شد."
             from app.sql_agent.failure_category import result_category
             category=result_category(result.meta or {})
             if category:result.meta['error_category']=category
