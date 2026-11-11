@@ -52,7 +52,8 @@ MESSAGES = {
 }
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
 CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "company_missing", "company_name", "company_context",
-                           "company_many", "company_choose", "company_unavailable"}
+                           "company_many", "company_choose", "company_unavailable", "entity_choose",
+                           "entity_missing", "entity_filter"}
 REFERENCE = re.compile(r"(?:این|آن|همین|همان|اون)\s*(?:شرکت|مشتری)|"
                        r"(?:شماره|مخاطب|فاکتور|تیکت)(?:‌?ها)?(?:یش|ش)(?:\W|$)")
 GLOBAL = re.compile(r"(?:همه[ٔ‌ی\s]+|تمام\s+|کل\s+)(?:شرکت|مشتری|تیکت|فرصت|فاکتور|مخاطب)|"
@@ -74,6 +75,8 @@ class Session:
     options: tuple = ()
     question: str = ""
     plan: dict = field(default_factory=dict)
+    entity_pending: dict = field(default_factory=dict)
+    named_request: object = None
 
 
 class StopTurn(Exception):
@@ -391,6 +394,9 @@ class Service:
             session = self.sessions[session_id] = Session(owner, now)
         session.touched = now
         trace["session_id"] = session_id
+        named_reply = self._named_turn(model, principal, question, choice, session, trace)
+        if named_reply is not None:
+            return named_reply
         chosen = None
         if choice:
             chosen = session.pending.get(choice)
@@ -433,6 +439,9 @@ class Service:
         if (not self.installation.company_phones_enabled
                 and re.search(r"\bشماره(?:\s*ها(?:ی)?)?\s+کامل\s+شرکت\b", normalize_text(question))):
             raise StopTurn("phone_contract")
+
+    def _named_turn(self, model, principal, question, choice, session, trace):
+        return None
 
     def _complete_turn(self, model, principal, question, plan, session, chosen, trace):
         session_id = trace["session_id"]

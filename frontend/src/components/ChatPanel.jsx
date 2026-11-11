@@ -309,6 +309,14 @@ export default function ChatPanel({
               {tables.map(({ table, title, meta }, index) =>
                 <DataTable key={index} table={table} title={title} meta={meta} />)}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.entity_options) && (
+                <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">
+                  {m.meta.entity_options.map((label, index) => (
+                    <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                      onClick={() => submit(`گزینه ${index + 1}`)}>{label}</button>
+                  ))}
+                </div>
+              )}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
                 <div className="clarification-options" aria-label="گزینه‌های روشن‌سازی">
                   {m.meta.clarification_options.filter(v => m.meta?.execution_path || ['مشتری','مالک','نام رکورد'].includes(v)).map((value, index) => (

@@ -3509,6 +3509,35 @@ class ChatService:
             return policy.for_profile(selected)
         return policy
 
+    def _named_owner_result(self, engine, question, session_id, rid, principal, policy, turn_version):
+        from app.sql_agent.unified_chat import engine_response, ordinary_table
+        from app.text2sql.entity_names import choice_index, named_request
+
+        if named_request(question) is None and choice_index(question) is None:
+            return None
+        context = _snapshot_context(self._sessions.get_conversation_context(session_id))
+        previous = context.get('entity_session') or {}
+        engine_session = previous.get('id') if previous.get('turn') == turn_version - 1 else None
+        profile = policy.profile
+        reply = engine.turn(principal, question, engine_session, None,
+                            selection=(profile['provider'], profile['model']), request_id=rid)
+        answer, status, _ = engine_response(reply)
+        choices = reply.get('choices', ())
+        table = ordinary_table(reply)
+        context['entity_session'] = dict(id=reply.get('session_id'), turn=turn_version)
+        if status == 'done':
+            dialogue = context.get('dialogue_v1') or {}
+            for key in ('sql', 'last_list', 'row_reference', 'current_record', 'subject'):
+                dialogue.pop(key, None)
+        self._sessions.commit_context(session_id, context, turn_version)
+        result = ChatResult(answer=answer, kind='prepared_sql' if table else 'clarification',
+            sources=[], session_id=session_id, table=table,
+            provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', 'catalog'),
+            meta=dict(status=status, reason=reply['code'], request_id=rid, execution_path=reply.get('execution_path', 'prepared'),
+                      executed_model=reply.get('executed_model'), query_executed=bool(reply.get('sql')),
+                      entity_options=[choice['label'] for choice in choices]))
+        return self._persist_policy_history(question, result)
+
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
                              *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
@@ -3550,6 +3579,10 @@ class ChatService:
                 event(rid,'request_started',question_template=text_template(question,sink.snapshot),context_before=context_before)
             plan=None
             policy=self._owner_policy_for_turn(connection_profile,provider_mode,model_override)
+            if unified is not None and not self._cancel_requested(cancel_event):
+                named = self._named_owner_result(unified, question, session_id, rid, principal, policy, turn_version)
+                if named is not None:
+                    return named
             if getattr(policy,'catalog_llm',False):
                 from app.services.conversation_flow import TurnPlan,public_window
                 context=_snapshot_context(self._sessions.get_conversation_context(session_id))

@@ -11,7 +11,7 @@ from app.text2sql.catalog import bind_owner_installation, load_installation
 from app.text2sql.ledger import BudgetError, open_wire_ledger
 from app.text2sql.reader import ReadError, Result
 from app.text2sql.routes import install
-from app.text2sql.engine import Engine
+from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.display_labels import display_catalog
 
 CATALOG = Path(__file__).resolve().parent / "installations/lunatech-review.json"
@@ -123,7 +123,7 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
             return False
 
     model = OwnerModel(provider_policy, ledger)
-    service = Engine(installation, None, OwnerReader(sql, ledger), ledger, budget_folder / "turns.jsonl",
+    service = BoundEngine(installation, None, OwnerReader(sql, ledger), ledger, budget_folder / "turns.jsonl",
                       authorization_check=authorized, select_model=model.select,
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes)
     install(app, settings, service, owner_session=True)
