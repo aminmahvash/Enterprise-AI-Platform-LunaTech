@@ -83,33 +83,33 @@ def incident_role(question):
 
 def find_owner_candidates(name, service, source, max_rows):
     """Search for owner candidates in dbo.Incident.OwnerIdName."""
-    names = [name]
-    stripped = re.sub(r'^(?:خانم|آقای|اقای)\s+', '', name)
-    if stripped != name:
-        names.append(stripped)
-    owners, _ = service._execute(
-        'SELECT DISTINCT TOP 3 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM ' + source +
-        ' WHERE [OwnerIdName] IN (' + ','.join('?' for _ in names) + ') AND [OwnerId] IS NOT NULL ORDER BY [OwnerId]',
-        names, 'incident', 3
-    )
+    from app.sql_agent.company_resolution import CANDIDATE_LIMIT, normalized_substring_pattern
     from app.services.incident_sql import normalize_canonical_guid
-    candidates = []
-    for r in owners:
-        oid = normalize_canonical_guid(r.get('owner_id'))
-        if oid and r.get('name') and not any(c['id'] == oid for c in candidates):
-            candidates.append(dict(id=oid, name=r['name'], role='مالک'))
-    if not candidates and (stripped != name or len(name.split()) == 1):
-        escaped = ''.join('\\' + c if c in '\\%_[' else c for c in stripped)
-        rows, _ = service._execute(
-            'SELECT DISTINCT TOP 3 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM ' + source +
-            " WHERE [OwnerId] IS NOT NULL AND ([OwnerIdName] = ? OR [OwnerIdName] LIKE ? ESCAPE '\\') ORDER BY [OwnerIdName]",
-            [stripped, '% ' + escaped], 'incident', min(3, max_rows)
-        )
-        for r in rows:
-            oid = normalize_canonical_guid(r.get('owner_id'))
-            if oid and r.get('name') and not any(c['id'] == oid for c in candidates):
-                candidates.append(dict(id=oid, name=r['name'], role='مالک'))
-    return candidates
+
+    key = norm_compact(normalize_text(name))
+    if not 2 <= len(key) <= 100:
+        return []
+    limit = min(CANDIDATE_LIMIT, max_rows)
+    rows, meta = service._execute(
+        f'SELECT DISTINCT TOP {limit} [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM {source}'
+        ' WHERE [OwnerId] IS NOT NULL AND [OwnerIdName] LIKE ? ORDER BY [OwnerIdName], [OwnerId]',
+        [normalized_substring_pattern(key)], 'incident', limit
+    )
+    candidates, exact = {}, {}
+    for row in rows:
+        identity = normalize_canonical_guid(row.get('owner_id'))
+        label = row.get('name')
+        compact = norm_compact(normalize_text(label))
+        if identity and key in compact:
+            candidate = dict(id=identity, name=label, role='مالک')
+            candidates.setdefault(identity, candidate)
+            if compact == key:
+                exact.setdefault(identity, candidate)
+    matches = list((exact or candidates).values())
+    if (meta.get('truncated') or len(rows) >= limit) and len(matches) < 2:
+        from app.sql_agent.catalog import CatalogConfigError
+        raise CatalogConfigError('نتیجهٔ جست‌وجوی نام کامل نیست. نام دقیق‌تری وارد کنید.')
+    return matches
 
 
 def find_customer_candidates(name, service):

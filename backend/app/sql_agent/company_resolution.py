@@ -19,6 +19,10 @@ def _escaped(char):
     return {"ی": "[یيى]", "ک": "[کك]", "[": "[[]", "%": "[%]", "_": "[_]"}.get(char, char)
 
 
+def normalized_substring_pattern(compact_name):
+    return "%" + "%".join(map(_escaped, compact_name)) + "%"
+
+
 def company_candidates_sql(table, name, limit=CANDIDATE_LIMIT):
     key = normalize_company(name)
     if not 2 <= len(key) <= 100:

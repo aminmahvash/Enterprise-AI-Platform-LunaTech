@@ -1098,6 +1098,23 @@ def _semantic_continuation(question,pending,snapshot,turn_version):
             pending.get('catalog_version')!=snapshot.catalog_version or
             pending.get('semantic_version',snapshot.semantic_version)!=snapshot.semantic_version):return None
     reply=norm(question).strip(' ؟?');slot=pending.get('slot');name=pending.get('name','')
+    if slot=='named_lookup':
+        from app.core.text_normalization import normalize_text
+        from app.sql_agent.local_role_read import norm_compact
+        from app.sql_agent.pending_company import reply_name
+
+        choices = pending.get('names', ())
+        selected = reply_name(question, choices)
+        if not selected or not any(norm_compact(selected) == norm_compact(label) for label in choices):
+            return None
+        original = pending['question']
+        if name and original.count(name)==1:
+            return original.replace(name, selected, 1)
+        normalized = normalize_text(original)
+        normalized_name = normalize_text(name)
+        if normalized_name and normalized.count(normalized_name)==1:
+            return normalized.replace(normalized_name, selected, 1)
+        return None
     if slot=='last_reference':
         if any(w in reply for w in ('فهرست','لیست','همین','ردیف','آخری','اخری')):
             return pending['question'] + ' آخرین ردیف همین فهرست'
@@ -3784,7 +3801,8 @@ class ChatService:
                     context = _snapshot_context(self._sessions.get_conversation_context(session_id))
                     context['pending_question'] = dict(pending_company, turn=turn_version, retry_message=asked_question)
                     self._sessions.commit_context(session_id, context, turn_version)
-                elif meta.get('status') == 'clarify' and meta.get('reason') in REASONS:
+                elif (meta.get('status') == 'clarify' and meta.get('reason') in REASONS
+                      and not meta.get('name_options')):
                     options = meta.get('clarification_options') or [
                         item['name'] for item in meta.get('candidates', ()) if item.get('name')]
                     if options:
@@ -3977,6 +3995,17 @@ class ChatService:
             return result
         if data is None:return self._defer_policy_history(response('این ترکیب فیلد و فیلتر در ابزارهای مجاز فعلی پشتیبانی نمی‌شود؛ SQL جایگزین اجرا نشد.','unsupported','tool_contract_unavailable'))
         result=ChatResult(session_id=session_id,**data);result._policy_history_pending=True;result._semantic_snapshot=snapshot
+        if result.meta.get('status')=='clarify' and result.meta.get('reason') in ('owner_ambiguous','customer_ambiguous'):
+            names = list(result.meta.get('name_options') or result.meta.get('clarification_options') or
+                         [item['name'] for item in result.meta.get('candidates', ()) if item.get('name')])[:5]
+            if names and p.get('name'):
+                result.meta['name_options'] = names
+                result.meta.pop('clarification_options', None)
+                result.meta.pop('candidates', None)
+                context['semantic_pending'] = dict(slot='named_lookup', question=question, name=p['name'],
+                    names=names, catalog_version=snapshot.catalog_version, semantic_version=snapshot.semantic_version,
+                    created_turn=turn_version)
+                self._sessions.commit_context(session_id, context, turn_version)
         if result.meta.get('status')=='done':
             context['clarification_count'] = 0
             if p.get('pending_action')!='preserve':context.pop('semantic_pending',None)

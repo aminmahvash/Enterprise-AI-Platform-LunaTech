@@ -349,9 +349,15 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             elif p['role'] == 'owner':
                 from app.sql_agent.local_role_read import answer_owner
                 if p['reference']=='scope' or p['date_period']!='none' or p['priority']!='preserve':return None,None
-                data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(role='مالک',name=p['name'],count=p['operation'] in ('count','sum'),open=p['status']=='open'))
-                if data is not None:data['meta']['entity']='incident'
-                return data,None
+                if p['operation'] not in ('count', 'list') or p['status'] not in ('preserve', 'open'):
+                    return None, None
+                data=answer_owner('',snapshot,settings,executor,rid,cancel_event,resolved_request=dict(
+                    role='مالک', name=p['name'], count=p['operation']=='count', open=p['status']=='open',
+                    latest=p['limit']==1 and p['sort'] in ('created', 'created_desc')))
+                if data is None:
+                    return None, None
+                data['meta']['entity']='incident'
+                return data, data.pop('scope', None)
             else:
                 from types import SimpleNamespace
                 period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
