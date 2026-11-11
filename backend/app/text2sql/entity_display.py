@@ -105,6 +105,8 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
         if key not in ("customerid", "ownerid", "transactioncurrencyid") and any(guid(row[index]) for row in raw):
             continue
         heading = HEADINGS.get(key, field_label(key) if key != column.casefold() else field_label(column))
+        if source == "opportunity":
+            heading = {"name": "نام فرصت", "estimatedvalue": "مبلغ تخمینی"}.get(key, heading)
         if key == "createdon" and spec:
             timezone = spec.get("columns", {}).get("CreatedOn", {}).get("timezone")
             heading += (" (تهران)" if timezone == "UTC" else " (شمسی، تاریخ ثبت‌شده)"

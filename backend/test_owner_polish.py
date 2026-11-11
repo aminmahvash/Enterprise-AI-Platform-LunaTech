@@ -8,6 +8,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from app.text2sql.display_labels import display_table
+from app.text2sql.entity_display import presentation
 from app.text2sql.entity_scope import guarded_names
 from app.text2sql.entity_names import person_name
 from app.text2sql.reader import Result
@@ -70,6 +71,12 @@ class ContactIdentityTest(TestCase):
         require_contact_identity("contact", "count", (), spec)
         require_contact_identity("contact", "list", (
             SimpleNamespace(column="ContactId", name="subject_id", op="="),), spec)
+
+
+class OpportunityDisplayTest(TestCase):
+    def test_estimate_does_not_infer_a_currency(self):
+        table = {"columns": ["Name", "EstimatedValue"], "rows": [["Example", 100]]}
+        self.assertEqual(presentation(table, source="opportunity")["columns"], ["نام فرصت", "مبلغ تخمینی"])
 
 
 class CustomerDisplayTest(TestCase):
