@@ -92,7 +92,6 @@ class Session:
     previous_result: object = None
     understood_result: object = None
     understood_pending: object = None
-    understood_company: object = None
     understood_history: list = field(default_factory=list)
 
 
@@ -211,10 +210,6 @@ class Service:
             usage = _usage(response)
             if len(response.content) > 12000:
                 raise ValueError()
-            if stage == "understand":
-                from app.text2sql.understanding import parse_understanding_json
-
-                return parse_understanding_json(response.content)
             if stage in ("engine", "understood_sql"):
                 from app.providers.json_output import first_object, safe_model_excerpt
 
@@ -228,8 +223,6 @@ class Service:
                 raise StopTurn("provider") from None
             raise InvalidQuery("model_json") from None
         except ModelServiceError as exc:
-            if stage == "understand" and exc.code in {"GEMINI_INVALID_JSON", "GEMINI_INCOMPLETE", "GEMINI_EMPTY"}:
-                raise InvalidQuery("model_json") from None
             safe_code = exc.code if exc.code in {
                 "GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_INCOMPLETE",
                 "GEMINI_INVALID_JSON", "GEMINI_REQUEST_REJECTED", "GEMINI_EMPTY", "GEMINI_QUOTA",
