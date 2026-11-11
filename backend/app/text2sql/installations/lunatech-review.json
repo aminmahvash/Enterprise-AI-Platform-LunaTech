@@ -47,6 +47,18 @@
         "CustomerTypeCode": {
           "type": "int",
           "meaning": "کد نوع مشتری؛ نگاشت برچسب تأییدنشده"
+        },
+        "Telephone2": {
+          "type": "nvarchar",
+          "meaning": "تلفن دوم شرکت"
+        },
+        "EMailAddress1": {
+          "type": "nvarchar",
+          "meaning": "رایانامه اصلی شرکت"
+        },
+        "AccountNumber": {
+          "type": "nvarchar",
+          "meaning": "شماره حساب شرکت"
         }
       },
       "company": {

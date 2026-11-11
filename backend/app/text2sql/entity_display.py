@@ -16,6 +16,8 @@ HEADINGS = {
     "ownerid": "نام مالک", "owneridname": "نام مالک", "مالک": "نام مالک", "نام مالک": "نام مالک",
     "customerid": "نام مشتری", "customeridname": "نام مشتری", "نام مشتری": "نام مشتری",
     "statecode": "وضعیت", "statuscode": "دلیل وضعیت",
+    "telephone1": "تلفن اصلی", "telephone2": "تلفن دوم", "emailaddress1": "رایانامه",
+    "address1_city": "شهر", "accountnumber": "شماره حساب",
     "ticketnumber": "شماره تیکت", "title": "عنوان", "createdon": "تاریخ ثبت",
     "invoicenumber": "شماره فاکتور", "totalamount": "مبلغ کل",
     "transactioncurrencyid": "ارز", "currencyname": "ارز", "isocurrencycode": "کد ارز",
@@ -26,6 +28,7 @@ HEADINGS = {
 UNAVAILABLE = (None, "", "نام در دسترس نیست")
 DECIMAL_TEXT = re.compile(r"[-+]?\d+(?:\.\d+)?\Z")
 DETAIL_FIELDS = {
+    "account": ("Name", "Telephone1", "Telephone2", "EMailAddress1", "Address1_City", "AccountNumber"),
     "incident": ("TicketNumber", "Title", "CustomerIdName", "CustomerId", "CustomerIdType",
                  "OwnerIdName", "StateCode", "CreatedOn"),
     "invoice": ("InvoiceNumber", "CustomerIdName", "CustomerId", "CustomerIdType",
@@ -141,7 +144,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                     break
                 if value is None:
                     value = cell
-            values[heading] = value
+            values[heading] = "ثبت نشده" if source == "account" and value in (None, "") else value
         display.append(values if as_dict else list(values.values()))
     result = {**table, "columns": list(mappings), "rows": display}
     for metadata in ("column_labels", "value_labels"):
