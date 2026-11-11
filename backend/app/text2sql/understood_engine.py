@@ -163,6 +163,7 @@ class UnderstoodEngine(BoundEngine):
     def _state_summary(session):
         prior = session.understood_result
         pending = session.understood_pending
+        listed = session.understood_list
         return {
             "result": None if not prior else {
                 "source": prior.request.source, "operation": prior.request.operation,
@@ -175,6 +176,7 @@ class UnderstoodEngine(BoundEngine):
                 "selected": prior.selected + 1 if prior.selected is not None else None,
                 "selected_fields": selected_fields(prior),
             },
+            "last_list": None if not listed else {"source": listed.request.source, "rows": len(listed.display["rows"])},
             "company": safe_text(session.understood_company.name) if session.understood_company else None,
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
@@ -570,6 +572,8 @@ class UnderstoodEngine(BoundEngine):
         selected = 0 if result.rows and (invoice_extreme(request) or source == "incident"
                                          and request.operation == "list" and limit == 1) else None
         session.understood_result = TurnResult(request, scope, filters, identities, display, limit, offset, total, selected)
+        if request.operation == "list":
+            session.understood_list = session.understood_result
         detail = self._ticket_detail(session.understood_result, selected, principal, trace, is_current) if (
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
@@ -598,14 +602,17 @@ class UnderstoodEngine(BoundEngine):
 
     def _follow(self, model, principal, plan, question, session, trace, is_current, chosen):
         prior = session.understood_result
+        if plan.action in ("owner", "customer", "record"):
+            target = session.understood_list if plan.ordinal is not None else prior
+            if not target:
+                raise StopTurn("previous_scope")
+            if uncovered_entity(question, target.request):
+                raise StopTurn("ambiguity")
+            return self._selected_row(plan, principal, target, session, trace, is_current)
         if prior is None or not plan.keep_filters or plan.action == "none":
             raise StopTurn("previous_scope")
         source = prior.request.source
         spec = self.installation.sources[source]
-        if plan.action in ("owner", "customer", "record"):
-            if uncovered_entity(question, prior.request):
-                raise StopTurn("ambiguity")
-            return self._selected_row(plan, principal, prior, session, trace, is_current)
         if plan.action == "next":
             if uncovered_entity(question, prior.request):
                 raise StopTurn("ambiguity")
@@ -671,11 +678,14 @@ class UnderstoodEngine(BoundEngine):
         return dict(zip(fields, result.rows[0]))
 
     def _record_help(self, model, principal, plan, question, session, trace, is_current):
-        prior = session.understood_result
-        detail = (self._ticket_detail(prior, prior.selected, principal, trace, is_current)
-                  if prior and prior.selected is not None else None)
+        ordinal = plan.ordinal
+        prior = session.understood_list if ordinal is not None else session.understood_result
+        index = ordinal - 1 if ordinal is not None else prior.selected if prior else None
+        detail = self._ticket_detail(prior, index, principal, trace, is_current) if prior and index is not None else None
         if not detail:
             raise StopTurn("previous_scope")
+        session.understood_result = replace(prior, selected=index)
+        record_fields = {key: detail[key] for key in ("Title", "Description") if key in detail}
         registered = plan.action == "registered_reply"
         unavailable = "پاسخ‌ها و یادداشت‌های تیکت هنوز به دستیار وصل نشده‌ان."
         if registered:
@@ -704,7 +714,14 @@ class UnderstoodEngine(BoundEngine):
                 raise
             return self._reply(trace, "done", trace["session_id"], answer=unavailable, execution_path="general")
         prefix = unavailable + "\n\nپاسخ پیشنهادی (تولید مدل)\n" if registered else ""
-        return self._reply(trace, "done", trace["session_id"], answer=prefix + answer["answer"], execution_path="general")
+        fields = {}
+        if ordinal is not None and not registered:
+            fields = {
+                "table": {"columns": prior.display["columns"], "rows": [prior.display["rows"][index]]},
+                "record_detail": record_fields,
+            }
+        return self._reply(trace, "done", trace["session_id"], answer=prefix + answer["answer"],
+                           execution_path="general", **fields)
 
     def _registered_activity(self, detail, principal, trace, is_current):
         spec = self.installation.sources.get("activitypointer", {})
