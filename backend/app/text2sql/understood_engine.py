@@ -98,16 +98,9 @@ class UnderstoodEngine(BoundEngine):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         recent = self._recent(history or session.understood_history)
         try:
-            prompt = payload(question, recent, self._state_summary(session), self._catalog_summary())
-            plan = validate_understanding(self._model(model, prompt, "understand", trace), question)
-            if unbound_contact_plan(plan):
-                prompt["task"] += (
-                    " Your first interpretation proposed personal contact records without a person. "
-                    "Reinterpret the original request. A legal company's complete profile is a named Account "
-                    "lookup even if words in its legal name sound like job roles. A contacts list without "
-                    "a named person must be clarified. Preserve the requested entity or ask a question."
-                )
-                plan = validate_understanding(self._model(model, prompt, "understand", trace), question)
+            proposed = self._model(model, payload(question, recent, self._state_summary(session),
+                                                 self._catalog_summary()), "understand", trace)
+            plan = validate_understanding(proposed, question)
         except ValidationError as error:
             trace["understanding_rejections"] = [{"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
                                                   for issue in error.errors(include_input=False)[:8]]
@@ -627,13 +620,6 @@ def validate_declared_names(request, question):
     if entity and not any(entity in normalize_text(hint.literal) or normalize_text(hint.literal) in entity
                           for hint in request.names):
         raise StopTurn("entity_name")
-
-
-def unbound_contact_plan(plan):
-    return plan.kind == "data" and any(
-        request.source == "contact" and request.operation in ("list", "value") and not request.names
-        for request in plan.requests
-    )
 
 
 def require_contact_identity(source, operation, filters, spec):
