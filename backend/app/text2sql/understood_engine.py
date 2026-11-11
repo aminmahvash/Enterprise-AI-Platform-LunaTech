@@ -335,6 +335,9 @@ class UnderstoodEngine(BoundEngine):
         if not spec or policy_reason(request.question) or unavailable:
             raise StopTurn("reference_scope_unavailable")
         created_fallback = False
+        if (source == "incident" and request.operation == "count" and request.date_field == "closed"
+                and normalize_text(request.state) == "بسته" and not request.period):
+            request = request.model_copy(update={"date_field": "created"})
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
             if request.source != "incident" or request.period or request.operation != "list" or request.state != "بسته":
                 raise StopTurn("closed_date_unavailable")
