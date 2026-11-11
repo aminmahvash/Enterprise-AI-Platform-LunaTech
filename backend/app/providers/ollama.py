@@ -147,11 +147,13 @@ class OllamaProvider(ModelProvider):
             timeout=min(float(timeout_seconds),float(timeout)) if isinstance(timeout,(int,float)) else float(timeout_seconds)
             if timeout<=0:raise ModelServiceError('MODEL_TIMEOUT','مهلت درخواست مدل پایان یافت.',504)
         from app.sql_agent.trace import external_model_attempt,provider_response,model_payload
+        from app.core.request_lifetime import current, model_request
         model_payload(messages[-1]['content'],'provider_transport')
         try:
             with httpx.Client(timeout=timeout,follow_redirects=False) as client:
                 external_model_attempt(self.name,self.model)
-                resp = client.post(self._endpoint(), json=payload)
+                resp = (model_request(client, "POST", self._endpoint(), json=payload)
+                        if current() is not None else client.post(self._endpoint(), json=payload))
                 provider_response(self.name,self.model,resp.status_code,round((time.perf_counter()-started)*1000,3))
                 resp.raise_for_status()
                 data = resp.json()

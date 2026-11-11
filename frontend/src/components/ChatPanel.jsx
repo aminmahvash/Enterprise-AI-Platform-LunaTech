@@ -311,7 +311,8 @@ export default function ChatPanel({
                 {status === STATUS.PENDING && !m.content
                   ? <TypingIndicator elapsed={waiting} isLocal={m.requestSnapshot?.providerMode === 'local'} />
                   : isError
-                    ? <><Icon name="alert" /><div><strong>پاسخ این درخواست آماده نشد.</strong>
+                    ? <><Icon name="alert" /><div><strong>{m.meta?.reason === 'model_timeout'
+                        ? answer.text : 'پاسخ این درخواست آماده نشد.'}</strong>
                         <p>می‌توانید دوباره تلاش کنید یا کد پیگیری را برای بررسی کپی کنید.</p></div></>
                     : renderSafeText(answer.text)}
               </div>

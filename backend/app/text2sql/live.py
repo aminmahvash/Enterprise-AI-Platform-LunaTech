@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 from time import sleep
 
+from app.core.request_lifetime import TurnEnded, current
 from app.providers.base import ModelServiceError
 from app.providers.json_output import allow_wrapped_json
 from app.sql_agent.acceptance_budget import reserve, runtime_ledger_active
@@ -52,9 +53,14 @@ class OwnerReader:
 
     def execute(self, query, request_id, *, stage="query", timeout=15, limit=200):
         meter = DispatchMeter(self.ledger, stage, request_id)
+        lifetime = current()
+        if lifetime:
+            timeout = min(timeout, max(1, int(lifetime.remaining())))
         try:
             with additional_dispatch_meter(meter):
                 result = self.client.exec_readonly(query.sql, query.params, max_rows=limit, timeout=min(timeout, 15))
+        except TurnEnded:
+            raise
         except (RuntimeError, PermissionError) as exc:
             if meter.error:
                 raise meter.error from None
@@ -88,13 +94,15 @@ class OwnerModel:
                 active = (policy.create_from_profile(profile, owner_schema=stage)
                           if stage in ("understand", "understood_sql") else delegate)
                 for delay in (0, 2, 5):
+                    lifetime = current()
                     if delay:
-                        sleep(delay)
+                        lifetime.wait(delay) if lifetime else sleep(delay)
+                    timeout = min(45, lifetime.remaining()) if lifetime else 45
                     meter = DispatchMeter(ledger, stage, request_id)
                     try:
                         with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
                             return active.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                   json_mode=True, max_tokens=4096, timeout_seconds=45)
+                                                   json_mode=True, max_tokens=4096, timeout_seconds=timeout)
                     except Exception as exc:
                         if meter.error:
                             raise meter.error from None

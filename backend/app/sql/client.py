@@ -242,6 +242,8 @@ class SqlClient:
 
         Returns ``{"columns": [...], "rows": [...], "truncated": bool}``.
         """
+        from app.core.request_lifetime import TurnEnded, cancel_cursor, current
+
         self._assert_read_only(sql)
         if type(timeout) is not int or timeout <= 0:
             raise ValueError("Query timeout must be a positive integer.")
@@ -250,33 +252,45 @@ class SqlClient:
             raise ValueError("Row limit must be a positive integer.")
         conn = cursor = None
         stage = 'connection_boundary'
+        lifetime = current()
         try:
+            if lifetime:
+                lifetime.check()
             conn = self._connect()
+            if lifetime:
+                lifetime.check()
             stage = 'query_timeout_setup'
             conn.timeout = timeout
             stage = 'cursor_setup'
             cursor = conn.cursor()
-            stage = 'query_execute'
-            cursor.execute(sql, params or ())
-            stage = 'result_fetch'
-            cols = [c[0] for c in cursor.description or ()]
-            rows: list[dict[str, Any]] = []
-            truncated = False
-            want = limit if limit is not None else 200
-            while True:
-                chunk = cursor.fetchmany(min(want, 1000))
-                if not chunk:
-                    break
-                for row in chunk:
+            with cancel_cursor(cursor):
+                stage = 'query_execute'
+                cursor.execute(sql, params or ())
+                stage = 'result_fetch'
+                cols = [c[0] for c in cursor.description or ()]
+                rows: list[dict[str, Any]] = []
+                truncated = False
+                want = limit if limit is not None else 200
+                while True:
+                    if lifetime:
+                        lifetime.check()
+                    chunk = cursor.fetchmany(min(want, 1000))
+                    if not chunk:
+                        break
+                    for row in chunk:
+                        if limit is not None and len(rows) >= limit:
+                            truncated = True
+                            break
+                        rows.append({col: self._result_value(row[i]) for i, col in enumerate(cols)})
                     if limit is not None and len(rows) >= limit:
                         truncated = True
                         break
-                    rows.append({col: self._result_value(row[i]) for i, col in enumerate(cols)})
-                if limit is not None and len(rows) >= limit:
-                    truncated = True
-                    break
             return {"columns": cols, "rows": rows, "truncated": truncated}
+        except TurnEnded:
+            raise
         except Exception as exc:
+            if lifetime:
+                lifetime.check()
             sql_failure(stage, exc)
             from app.sql_agent.failure_category import exception_category
             failure=RuntimeError("Read-only SQL execution failed.")

@@ -132,13 +132,15 @@ class OpenAIProvider(ModelProvider):
     def _post_chat(self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
         from app.providers.base import ModelServiceError
         from app.sql_agent.trace import model_payload
+        from app.core.request_lifetime import current, model_request
         if payload.get('messages'):model_payload(payload['messages'][-1]['content'],'provider_transport')
         try:
             with httpx.Client(timeout=timeout, follow_redirects=False) as client:
                 from app.sql_agent.trace import external_model_attempt
                 external_model_attempt(self.name,self._model)
                 started=time.perf_counter()
-                response = client.post(url, headers=headers, json=payload)
+                response = (model_request(client, "POST", url, headers=headers, json=payload)
+                            if current() is not None else client.post(url, headers=headers, json=payload))
                 from app.sql_agent.trace import provider_response
                 provider_response(self.name,self._model,response.status_code,round((time.perf_counter()-started)*1000,3))
                 if (response.status_code == 400 and
@@ -167,7 +169,8 @@ class OpenAIProvider(ModelProvider):
                     }
                     external_model_attempt(self.name,self._model)
                     started=time.perf_counter()
-                    resp2 = client.post(responses_url, headers=headers, json=resp_payload)
+                    resp2 = (model_request(client, "POST", responses_url, headers=headers, json=resp_payload)
+                             if current() is not None else client.post(responses_url, headers=headers, json=resp_payload))
                     provider_response(self.name,self._model,resp2.status_code,round((time.perf_counter()-started)*1000,3))
                     if resp2.status_code == 200:
                         data2 = resp2.json()

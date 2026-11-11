@@ -3555,7 +3555,8 @@ class ChatService:
 
         reply = engine.turn(principal, question, context.get('understood_session'), None,
                             selection=(profile['provider'], profile['model']), request_id=rid,
-                            history=self._sessions.last(session_id, 6), is_current=is_current)
+                            history=self._sessions.last(session_id, 6), is_current=is_current,
+                            conversation_id=session_id)
         if not is_current() or reply['code'] == 'cancelled':
             return self._cancelled_result(session_id, rid)
         if reply['code'] == 'session':

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from threading import Lock
@@ -10,6 +11,7 @@ from time import monotonic, perf_counter
 from uuid import UUID, uuid4
 
 from app.providers.base import ModelServiceError
+from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, current
 from app.core.text_normalization import normalize_text
 from app.sql_agent.catalog import PersonalSqlGrant
 from app.sql_agent.company_resolution import CHOICE_LIMIT, rank_company_candidates
@@ -49,6 +51,7 @@ MESSAGES = {
     "previous_scope": "این پیگیری به فهرست یا شمارش قابل‌استفاده‌ای وصل نشد. لطفاً دامنه را مشخص کنید.",
     "conflicting_followup": "شرط جدید با فیلتر فعلی ناسازگار است. مشخص کنید کدام فیلتر باید اعمال شود.",
     "cancelled": "درخواست متوقف شد.",
+    "model_timeout": "مدل دیر جواب داد، دوباره بپرسید.",
     "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
@@ -184,6 +187,9 @@ class Service:
         self.ledger, self.audit_path = ledger, audit_path
         self.sessions = {}
         self.lock = Lock()
+        self._session_guard = Lock()
+        self._active_turns = {}
+        self._audit_guard = Lock()
 
     def _permit(self, principal, names):
         if not _approved(self.installation, principal, names):
@@ -210,7 +216,7 @@ class Service:
                 trace.setdefault("model_output", []).append(safe_model_excerpt(response.content))
                 return first_object(response.content)
             return json.loads(response.content)
-        except BudgetError:
+        except (BudgetError, TurnEnded):
             raise
         except (ValueError, TypeError, AttributeError):
             if stage == "plan":
@@ -359,24 +365,45 @@ class Service:
         raise StopTurn("execution")
 
     def turn(self, principal, question, session_id, choice, *, selection=None, request_id=None,
-             history=(), is_current=None):
+             history=(), is_current=None, conversation_id=None):
         trace = {"request_id": request_id or str(uuid4()), "environment": self.installation.environment,
                  "model_calls": 0, "steps": [], "sql_attempts": []}
         started = perf_counter()
-        if not self.lock.acquire(blocking=False):
+        online = getattr(self, "model_first", False)
+        key = (principal.organization_id, principal.user_id, principal.auth_source,
+               conversation_id or session_id or trace["request_id"])
+        outer = current()
+        lifetime = Lifetime(is_current, deadline=outer.deadline if outer is not None else None) if online else None
+        if online:
+            with self._session_guard:
+                previous = self._active_turns.get(key)
+                if previous is not None and not previous.reason():
+                    return self._reply(trace, "busy", session_id)
+                self._active_turns[key] = lifetime
+        elif not self.lock.acquire(blocking=False):
             return self._reply(trace, "busy", session_id)
         try:
-            try:
-                reply = self._turn(principal, question, session_id, choice, trace, selection,
-                                   history=history, is_current=is_current)
-            except (StopTurn, ReadError) as exc:
-                reply = self._reply(trace, exc.code, trace.get("session_id", session_id))
-            except BudgetError as exc:
-                reply = self._reply(trace, str(exc), trace.get("session_id", session_id))
+            with active_lifetime(lifetime or outer):
+                try:
+                    if lifetime:
+                        lifetime.check()
+                    reply = self._turn(principal, question, session_id, choice, trace, selection,
+                                       history=history, is_current=is_current)
+                    if lifetime:
+                        lifetime.check()
+                except (StopTurn, ReadError, TurnEnded) as exc:
+                    reply = self._reply(trace, exc.code, trace.get("session_id", session_id))
+                except BudgetError as exc:
+                    reply = self._reply(trace, str(exc), trace.get("session_id", session_id))
+            proposed_session = trace.pop("_session", None)
+            if online and proposed_session is not None and not lifetime.reason():
+                with self._session_guard:
+                    if self._active_turns.get(key) is lifetime and not lifetime.reason():
+                        self.sessions[trace["session_id"]] = proposed_session
             trace.update(status=reply["status"], code=reply["code"], elapsed_ms=_ms(started), utc=datetime.now(timezone.utc).isoformat())
             if reply.get("table") is not None:
                 trace["returned_rows"] = len(reply["table"]["rows"])
-            with self.audit_path.open("a", encoding="utf-8") as stream:
+            with self._audit_guard, self.audit_path.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(trace, ensure_ascii=False) + "\n")
             if reply["code"] == "done":
                 parts = reply.get("queries", (reply,))
@@ -386,7 +413,12 @@ class Service:
             reply["elapsed_ms"] = trace["elapsed_ms"]
             return reply
         finally:
-            self.lock.release()
+            if online:
+                with self._session_guard:
+                    if self._active_turns.get(key) is lifetime:
+                        del self._active_turns[key]
+            else:
+                self.lock.release()
 
     def _open_turn(self, principal, session_id, choice, trace, selection):
         # Only include a reviewed installation whose full active projection
@@ -398,21 +430,27 @@ class Service:
             model = self.select_model(selection) if self.select_model is not None else self.model
         except (ModelServiceError, PermissionError):
             raise StopTurn("model_selection") from None
-        now = monotonic()
-        self.sessions = {key: value for key, value in self.sessions.items() if now - value.touched < 1800}
         owner = (principal.organization_id, principal.user_id, principal.auth_source)
-        if session_id:
-            session = self.sessions.get(session_id)
-            if not session or session.owner != owner:
+        now = monotonic()
+        with self._session_guard:
+            self.sessions = {key: value for key, value in self.sessions.items() if now - value.touched < 1800}
+            if session_id:
+                session = self.sessions.get(session_id)
+                if not session or session.owner != owner:
+                    raise StopTurn("session")
+            elif choice:
                 raise StopTurn("session")
-        elif choice:
-            raise StopTurn("session")
-        else:
-            if len(self.sessions) >= 128:
-                oldest = min(self.sessions, key=lambda key: self.sessions[key].touched)
-                del self.sessions[oldest]
-            session_id = str(uuid4())
-            session = self.sessions[session_id] = Session(owner, now)
+            else:
+                if len(self.sessions) >= 128:
+                    oldest = min(self.sessions, key=lambda key: self.sessions[key].touched)
+                    del self.sessions[oldest]
+                session_id = str(uuid4())
+                session = Session(owner, now)
+                if not getattr(self, "model_first", False):
+                    self.sessions[session_id] = session
+            if getattr(self, "model_first", False):
+                session = deepcopy(session)
+                trace["_session"] = session
         session.touched = now
         trace["session_id"] = session_id
         return model, session

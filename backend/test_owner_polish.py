@@ -1,4 +1,9 @@
 from types import SimpleNamespace
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+from time import monotonic
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -6,6 +11,8 @@ from app.text2sql.display_labels import display_table
 from app.text2sql.entity_scope import guarded_names
 from app.text2sql.entity_names import person_name
 from app.text2sql.reader import Result
+from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, cancel_cursor, current
+from app.text2sql.service import Service
 from app.text2sql.understanding import NameHint
 from app.text2sql.understood_engine import public_guidance, selected_fields
 from app.text2sql.validation import Query
@@ -68,3 +75,43 @@ class PublicGuidanceTest(TestCase):
         self.assertNotIn("CASE-EXAMPLE", guidance)
         self.assertNotIn("نام نمونه", guidance)
         self.assertEqual(len(public_guidance("\n".join(["پیگیری کنید."] * 10), {}).splitlines()), 8)
+
+
+class CancellationTest(TestCase):
+    def test_cancelled_turn_releases_only_its_conversation(self):
+        started, stopped = Event(), Event()
+
+        class TestService(Service):
+            model_first = True
+
+            def _turn(self, principal, question, session, choice, trace, selection, **kwargs):
+                if question == "waiting":
+                    started.set()
+                    current().wait(10)
+                return self._reply(trace, "done", session)
+
+        principal = SimpleNamespace(organization_id="org", user_id="owner", auth_source="local_owner_session")
+        with TemporaryDirectory() as path, ThreadPoolExecutor() as pool:
+            service = TestService(SimpleNamespace(environment="fixture"), None, SimpleNamespace(live=False),
+                                  None, Path(path) / "audit.jsonl")
+            first = pool.submit(service.turn, principal, "waiting", None, None, conversation_id="first",
+                                is_current=lambda: not stopped.is_set())
+            self.assertTrue(started.wait(2))
+            other = service.turn(principal, "other", None, None, conversation_id="other")
+            self.assertEqual(other["code"], "done")
+            stopped.set()
+            retry = service.turn(principal, "retry", None, None, conversation_id="first")
+            self.assertEqual(retry["code"], "done")
+            self.assertEqual(first.result(timeout=2)["code"], "cancelled")
+            self.assertEqual(service._active_turns, {})
+
+    def test_cursor_cancel_and_deadline_are_propagated(self):
+        stopped, cancelled = Event(), Event()
+        cursor = SimpleNamespace(cancel=cancelled.set)
+        with active_lifetime(Lifetime(lambda: not stopped.is_set())):
+            with self.assertRaisesRegex(TurnEnded, "cancelled"):
+                with cancel_cursor(cursor):
+                    stopped.set()
+                    self.assertTrue(cancelled.wait(2))
+        with self.assertRaisesRegex(TurnEnded, "model_timeout"):
+            Lifetime(deadline=monotonic() - 1).check()

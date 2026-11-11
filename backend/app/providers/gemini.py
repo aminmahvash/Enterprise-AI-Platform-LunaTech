@@ -7,6 +7,7 @@ import time
 from urllib.parse import urlsplit
 import httpx
 from app.core.config import get_settings
+from app.core.request_lifetime import model_request
 from app.providers.base import ModelProvider, ModelResponse, ModelServiceError
 from app.providers.gemini_egress import authorize
 
@@ -64,7 +65,7 @@ class GeminiProvider(ModelProvider):
                 with httpx.Client(timeout=httpx.Timeout(remaining, connect=min(10.0, remaining)), follow_redirects=False, trust_env=False) as client:
                     from app.sql_agent.trace import external_model_attempt,provider_response
                     started=time.perf_counter();external_model_attempt(self.name,self.model)
-                    response = client.request(method, self._base + path, json=payload,
+                    response = model_request(client, method, self._base + path, trust_env=False, json=payload,
                         headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
                     status = response.status_code
                     provider_response(self.name,self.model,status,round((time.perf_counter()-started)*1000,3))

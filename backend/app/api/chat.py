@@ -1,6 +1,7 @@
 """Chat API endpoint."""
 
 import json
+import asyncio
 import logging
 import threading
 import time
@@ -10,7 +11,7 @@ from queue import Empty, Full, Queue
 from threading import Event, Lock
 from threading import Thread
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.core.audit import log_audit_event
@@ -358,12 +359,35 @@ def _stream_error_component(exc: Exception) -> str:
 
 
 @router.post("", response_model=ChatResponse)
-def chat(
+async def chat(
     payload: ChatRequest,
+    request: Request,
     principal: Principal = Depends(get_authorized_principal),
     container: Container = Depends(get_container),
     settings: Settings = Depends(get_settings),
 ):
+    engine = getattr(container.chat_service, "_unified_sql", None)
+    if getattr(principal, "auth_source", "") != "local_owner_session" or not getattr(engine, "model_first", False):
+        from anyio import to_thread
+
+        return await to_thread.run_sync(_chat_sync, payload, principal, container, settings)
+    from app.core.request_lifetime import Lifetime, POLL_SECONDS, active_lifetime
+
+    stopped = Event()
+    with active_lifetime(Lifetime(lambda: not stopped.is_set())):
+        worker = asyncio.create_task(asyncio.to_thread(_chat_sync, payload, principal, container, settings,
+                                                      cancel_event=stopped))
+    try:
+        while not worker.done():
+            if await request.is_disconnected():
+                stopped.set()
+            await asyncio.wait({worker}, timeout=POLL_SECONDS)
+        return worker.result()
+    finally:
+        stopped.set()
+
+
+def _chat_sync(payload, principal, container, settings, *, cancel_event=None):
     question = _ingress_question(payload, principal, container)
     payload.question = question
     from app.sql_agent.trace import event, fingerprint
@@ -425,6 +449,7 @@ def chat(
                 time_filter=payload.time_filter,
                 connection_profile=active_conn,
                 owner_turn_plan=owner_turn_plan,
+                **({"cancel_event": cancel_event} if cancel_event is not None else {}),
             )
         finally:
             if is_owner:
