@@ -397,7 +397,7 @@ class UnderstoodEngine(BoundEngine):
             count = sum(amount for code, amount in result.rows if code in codes)
             distribution = [{"code": code, "count": amount} for code, amount in result.rows]
             return self._reply(trace, "done", trace["session_id"], answer=f"{count:,} فرصت باز · {basis}",
-                               execution_path="pilot", status_distribution=distribution,
+                               execution_path="pilot", status_distribution=distribution, sql=sql.sql,
                                table={"columns": ["تعداد"], "rows": [[count]]})
         required = {"Name", "CustomerIdName", "EstimatedValue"}
         if not required <= spec["columns"].keys():
@@ -418,7 +418,7 @@ class UnderstoodEngine(BoundEngine):
                 row.append("ارز ثبت نشده")
         return self._reply(trace, "done", trace["session_id"],
                            answer=(f"بزرگ‌ترین فرصت باز · {basis}" if result.rows else f"فرصت باز با مبلغ ثبت‌شده یافت نشد · {basis}"),
-                           execution_path="pilot", table=display)
+                           execution_path="pilot", table=display, sql=sql.sql)
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
