@@ -188,11 +188,12 @@ class OwnerProviderFactory:
                     options = dict(kwargs, system=clean_text(kwargs['system']))
                     if owner_schema is not None:
                         options["temperature"] = 0
-                        if profile["provider"] == "gemini" and owner_schema != "record_guidance":
-                            from app.text2sql.understanding import SCHEMA, SQL_SCHEMA
+                        if profile["provider"] == "gemini":
+                            from app.text2sql.understanding import RECORD_GUIDANCE_SCHEMA, SCHEMA, SQL_SCHEMA
 
-                            options["json_schema"] = {"name": owner_schema, "strict": True,
-                                                      "schema": SCHEMA if owner_schema == "understand" else SQL_SCHEMA}
+                            schema = {"understand": SCHEMA, "understood_sql": SQL_SCHEMA,
+                                      "record_guidance": RECORD_GUIDANCE_SCHEMA}[owner_schema]
+                            options["json_schema"] = {"name": owner_schema, "strict": True, "schema": schema}
                     if owner_schema == "record_guidance":
                         document = json.loads(prompt)
                         record = document.pop("record", None)

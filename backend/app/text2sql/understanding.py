@@ -81,7 +81,7 @@ class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope"]
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
-    action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice", "registered_reply"]
+    action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice", "advice_reply", "registered_reply"]
     ordinal: Positive | None
     choice_role: Literal["customer", "owner", "unknown"]
     choice_text: Short = ""
@@ -113,6 +113,11 @@ class SqlProposal(StrictModel):
 SCHEMA = Understanding.model_json_schema()
 SCHEMA["$defs"]["DataRequest"]["properties"]["intent"]["enum"] = ["free_sql", *PILOT]
 SQL_SCHEMA = SqlProposal.model_json_schema()
+RECORD_GUIDANCE_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "properties": {"answer": {"type": "string"}, "draft": {"type": "string"}},
+    "required": ["answer", "draft"],
+}
 
 INSTRUCTION = (
     "Interpret the owner message in Persian and return only the supplied JSON object. "
@@ -165,7 +170,7 @@ INSTRUCTION = (
     "are general guidance, not out_of_scope or an instruction to perform the action. "
     "Use kind=general, requests=[], and give a useful Persian answer of at most eight lines. "
     "For recorded replies, notes or activities on the selected ticket, use kind=followup, action=registered_reply, and answer empty. Never paraphrase ticket fields as recorded replies. "
-    "For explain it, diagnose it, how to solve it or how to write a reply, use kind=followup and action=advice; do not answer in this phase. "
+    "For explain it, diagnose it, or how to solve it, use kind=followup and action=advice. If the user also asks what to say or reply, use action=advice_reply, including when split over multiple lines. A future or proposed reply is never registered_reply. Do not answer in this phase. "
     "If the user mentions an ordinal in the latest list, preserve ordinal for both record and advice; a bare ordinal detail request uses record. "
     "Do not echo names, ticket numbers, dates, or any other CRM value in the answer. "
     "Never say an access change, reply, or ticket action was performed. For clarify or out_of_scope "
