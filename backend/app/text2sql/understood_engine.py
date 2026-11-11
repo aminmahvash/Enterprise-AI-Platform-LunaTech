@@ -13,7 +13,8 @@ from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_guard import _conjuncts
-from app.text2sql.entity_names import NamedRequest, candidates, person_name
+from app.text2sql.display_labels import guid
+from app.text2sql.entity_names import Identity, NamedRequest, candidates, person_name
 from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
@@ -173,6 +174,7 @@ class UnderstoodEngine(BoundEngine):
                 "selected": prior.selected + 1 if prior.selected is not None else None,
                 "selected_fields": selected_fields(prior),
             },
+            "company": safe_text(session.understood_company.name) if session.understood_company else None,
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
                 "options": [{"number": index, "role": item.role, "name": safe_text(item.name)}
@@ -326,10 +328,13 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("reference_scope_unavailable")
         created_fallback = False
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
-            if request.source != "incident" or request.period or request.operation != "list" or request.state != "بسته":
+            if request.source != "incident" or request.period or request.state != "بسته":
                 raise StopTurn("closed_date_unavailable")
-            request = request.model_copy(update={"date_field": "created", "order": "newest", "limit": 1})
-            created_fallback = True
+            if request.operation == "list":
+                request = request.model_copy(update={"date_field": "created", "order": "newest", "limit": 1})
+                created_fallback = True
+            else:
+                request = request.model_copy(update={"date_field": "created"})
         ordinal = plan.ordinal if plan.kind == "data" and len(plan.requests) == 1 else None
         if ordinal is not None:
             if source != "incident" or request.operation != "list" or ordinal > self.list_limit:
@@ -339,6 +344,10 @@ class UnderstoodEngine(BoundEngine):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
         validate_declared_names(request, question)
+        if request.company_context:
+            if chosen or request.names or not session.understood_company:
+                raise StopTurn("company_context")
+            chosen = session.understood_company
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -500,6 +509,9 @@ class UnderstoodEngine(BoundEngine):
                 total = len(result.rows)
         identity = identities[0] if len(identities) == 1 else None
         display = self._present_result(query, result, principal, trace, source, identity=identity)
+        company = identity if identity and identity.source == "account" else self._single_company(result, display, source)
+        if company:
+            session.understood_company = company
         if request.operation == "count":
             answer = count_answer(source, self._scalar(result), identity=identity, state=request.state or None)
         elif request.operation == "list":
@@ -519,6 +531,21 @@ class UnderstoodEngine(BoundEngine):
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
+
+    def _single_company(self, result, display, source):
+        fields = {str(name).casefold(): i for i, name in enumerate(result.columns)}
+        if not result.rows or not {"customerid", "customeridtype"} <= fields.keys():
+            return None
+        identity_types = {(guid(row[fields["customerid"]]), row[fields["customeridtype"]]) for row in result.rows}
+        if len(identity_types) != 1 or "نام مشتری" not in display["columns"]:
+            return None
+        ident, code = next(iter(identity_types))
+        if not ident or self.entity_codes.get(str(code)) != "account":
+            return None
+        label = display["rows"][0][display["columns"].index("نام مشتری")]
+        if not label or label == "نام در دسترس نیست":
+            return None
+        return Identity("customer", "account", ident, str(label), code)
 
     @staticmethod
     def _scalar(result):

@@ -58,6 +58,7 @@ class DataRequest(StrictModel):
     intent: Short
     names: Annotated[list[NameHint], Field(max_length=2)]
     entity_text: Short = ""
+    company_context: bool = False
     state: Short
     period: Short
     date_field: Literal["created", "closed"]
@@ -133,6 +134,8 @@ INSTRUCTION = (
     "A fresh ordinal ticket request is data with a single ordered list request and ordinal, not a reference to a previous result. "
     "A company profile, company contact details, or a company phone uses account, never contact. "
     "A contact record needs a grounded person name. "
+    "For this company or its phone, use kind=data with company_context=true and no names when state.company is present. "
+    "Closed tickets mean state=بسته, without a closing date unless a closing-date window is explicitly requested. "
     "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
