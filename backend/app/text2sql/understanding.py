@@ -122,6 +122,7 @@ INSTRUCTION = (
     "For honorifics such as خانم or آقای, keep the literal title and surname together; never invent a given name. "
     "A company profile, company contact details, or a company phone uses account, never contact. "
     "A contact record needs a grounded person name. "
+    "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
     "with no name or state unless specified. An available catalog source must not be refused just because "

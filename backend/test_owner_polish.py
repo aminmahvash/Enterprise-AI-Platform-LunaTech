@@ -14,7 +14,7 @@ from app.text2sql.reader import Result
 from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, cancel_cursor, current
 from app.text2sql.service import Service, StopTurn
 from app.text2sql.understanding import NameHint
-from app.text2sql.understood_engine import UnderstoodEngine, public_guidance, require_contact_identity, selected_fields, verify_invoice_extreme
+from app.text2sql.understood_engine import UnderstoodEngine, public_guidance, require_contact_identity, validate_declared_names, selected_fields, verify_invoice_extreme
 from app.text2sql.validation import InvalidQuery, Query
 
 
@@ -28,6 +28,15 @@ class EntityScopeTest(TestCase):
         for question in ("تیکت‌های ملک", "تعداد تیکت های ملک"):
             names = guarded_names(question, request())
             self.assertEqual([name.literal for name in names], ["ملک"])
+
+    def test_only_names_declared_by_the_model_are_validated(self):
+        validate_declared_names(request(), "How many invoices exist?")
+        with self.assertRaisesRegex(StopTurn, "entity_name"):
+            validate_declared_names(request(entity_text="Customer"), "Customer tickets")
+        with self.assertRaisesRegex(StopTurn, "entity_name"):
+            validate_declared_names(request(names=[
+                NameHint(literal="Invented", corrected="Invented", role="unknown")
+            ]), "Customer tickets")
 
     def test_generic_ticket_words_do_not_become_entity(self):
         for question in ("تعداد تیکت های باز چند تاست؟", "۵ مشتری برتر از نظر تیکت کدامند؟",

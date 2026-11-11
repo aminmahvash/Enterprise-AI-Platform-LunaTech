@@ -14,7 +14,7 @@ from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.entity_names import NamedRequest, candidates, person_name
-from app.text2sql.entity_scope import guarded_names, uncovered_entity
+from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.understanding import (
@@ -222,15 +222,7 @@ class UnderstoodEngine(BoundEngine):
         replies = []
         for request in plan.requests:
             try:
-                raw = question if len(plan.requests) == 1 else request.question
-                if len(plan.requests) > 1 and not grounded(raw, question):
-                    # A rewritten clause must not make a name in the original
-                    # disappear before a broad multi-part query.
-                    declared = {word for item in plan.requests for hint in item.names
-                                for word in normalize_text(hint.literal).split()}
-                    if set(uncovered_entity(question, request).split()) - declared:
-                        raise StopTurn("ambiguity")
-                reply = self._data(model, principal, plan, request, raw, session, trace, is_current,
+                reply = self._data(model, principal, plan, request, question, session, trace, is_current,
                                    chosen=chosen if len(plan.requests) == 1 else None)
             except (StopTurn, InvalidQuery, ReadError) as exc:
                 if len(plan.requests) == 1:
@@ -339,7 +331,7 @@ class UnderstoodEngine(BoundEngine):
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
-        request = request.model_copy(update={"names": guarded_names(question, request)})
+        validate_declared_names(request, question)
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -537,7 +529,7 @@ class UnderstoodEngine(BoundEngine):
         modification = prior.request.model_copy(update={"source": source, "operation": plan.action,
             "names": refinement.names, "state": refinement.state, "period": refinement.period,
             "date_field": refinement.date_field, "limit": refinement.limit, "entity_text": ""})
-        modification = modification.model_copy(update={"names": guarded_names(question, modification)})
+        validate_declared_names(modification, question)
         identities, clarification = self._resolve(plan, modification, question, session, principal, trace,
                                                    is_current, chosen)
         if clarification:
@@ -580,6 +572,15 @@ class UnderstoodEngine(BoundEngine):
             display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
         session.understood_result = replace(prior, selected=index)
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display)
+
+
+def validate_declared_names(request, question):
+    if any(not grounded(hint.literal, question) for hint in request.names):
+        raise StopTurn("entity_name")
+    entity = normalize_text(request.entity_text)
+    if entity and not any(entity in normalize_text(hint.literal) or normalize_text(hint.literal) in entity
+                          for hint in request.names):
+        raise StopTurn("entity_name")
 
 
 def require_contact_identity(source, operation, filters, spec):
