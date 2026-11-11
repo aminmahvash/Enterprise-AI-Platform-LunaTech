@@ -95,9 +95,10 @@ class OwnerModel:
                     except Exception as exc:
                         if meter.error:
                             raise meter.error from None
-                        transient = (provider == "gemini" and isinstance(exc, ModelServiceError)
-                                     and exc.code in {"GEMINI_SERVICE_ERROR", "GEMINI_QUOTA",
-                                                      "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"})
+                        transient = (isinstance(exc, ModelServiceError) and
+                                     (exc.status_code == 503 or provider == "gemini" and
+                                      exc.code in {"GEMINI_SERVICE_ERROR", "GEMINI_QUOTA",
+                                                   "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"}))
                         if not transient or delay == 5:
                             raise
 

@@ -213,6 +213,10 @@ class Engine(Service):
                              if key in ("account", "contact")}
 
     def _check_question(self, question):
+        from app.sql_agent.readonly_policy import policy_reason
+
+        if policy_reason(question):
+            raise StopTurn("policy")
         if len(self._question_parts(question)) == 1:
             super()._check_question(question)
             self._check_owner(question)

@@ -470,7 +470,9 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
             import time
             from app.sql_agent.trace import request_remaining
             active_provider=provider
-            for attempt in (1,2):
+            selected_only = getattr(policy, 'selected_model_only', False)
+            max_attempts = 3 if selected_only else 2
+            for attempt in range(1, max_attempts + 1):
                 event(rid,'conversation_attempt',stage='conversation_agent',attempt=attempt,model=getattr(active_provider,'model',''))
                 event(rid,'llm_called',stage='conversation_agent')
                 try:
@@ -479,8 +481,6 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                             json_schema=response_schema(request),max_tokens=1200,timeout_seconds=request_remaining(timeout))
                     break
                 except ModelServiceError as exc:
-                    if getattr(policy, 'selected_model_only', False):
-                        raise
                     if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
                         raise
                     transient=(
@@ -488,11 +488,13 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
                                      'GEMINI_TIMEOUT','GEMINI_UNAVAILABLE')
                         or (exc.code in ('OPENAI_REQUEST_FAILED','GEMINI_SERVICE_ERROR') and exc.status_code in (502,503,504))
                     )
+                    if selected_only:
+                        transient = getattr(exc, 'status_code', None) == 503
                     delay=max(0.25,getattr(exc,'retry_after_seconds',None) or 0)
-                    if attempt==2 or not transient or delay+1>=request_remaining(timeout):raise
+                    if attempt==max_attempts or not transient or delay+1>=request_remaining(timeout):raise
                     if cancel_event is not None and cancel_event.is_set():raise
                     fallback_model=getattr(active_provider,'fallback_model',None) or ('gemini-3.5-flash' if getattr(active_provider,'model','')=='gemini-3.5-flash-lite' else None)
-                    if fallback_model and hasattr(active_provider,'with_model'):
+                    if not selected_only and fallback_model and hasattr(active_provider,'with_model'):
                         try:
                             active_provider=active_provider.with_model(fallback_model)
                             event(rid,'conversation_fallback',stage='conversation_agent',from_model=getattr(provider,'model',''),to_model=fallback_model,code=exc.code)

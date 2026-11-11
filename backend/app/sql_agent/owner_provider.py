@@ -312,6 +312,12 @@ class OwnerProviderFactory:
             name=getattr(delegate,'name',policy.profile['provider'])
             model=policy.profile['model']
             fallback_model=policy.profile.get('fallback_model')
+            def _reserve(self):
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
+                        raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+
             def _call_delegate(self, active_del, prompt, **kwargs):
                 if public_window.messages:
                     messages=[dict(role=role,content=text) for role,text in public_window.messages]
@@ -332,11 +338,25 @@ class OwnerProviderFactory:
                         yield StreamChunk(content=reply.content, done=False, provider=prov_name, model=mod_name)
                     yield StreamChunk(content='', done=True, usage=reply.usage, provider=prov_name, model=mod_name, finish_reason=reply.finish_reason)
                     return
-                with policy._lock:
-                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
-                    policy.calls+=1
                 messages=[dict(role=role,content=text) for role,text in public_window.messages]
-                yield from delegate.stream_chat([*messages,dict(role='user',content=prompt)],**kwargs)
+                attempts = 3 if policy.selected_model_only else 1
+                for attempt in range(attempts):
+                    self._reserve()
+                    emitted = False
+                    try:
+                        for chunk in delegate.stream_chat([*messages,dict(role='user',content=prompt)],**kwargs):
+                            emitted = True
+                            yield chunk
+                        return
+                    except ModelServiceError as exc:
+                        if emitted or exc.status_code != 503 or attempt + 1 == attempts:
+                            raise
+                        cancel_event = kwargs.get('cancel_event')
+                        if cancel_event is not None and cancel_event.wait(0.5):
+                            raise ModelServiceError('REQUEST_CANCELLED','درخواست متوقف شد.',409) from None
+                        if cancel_event is None:
+                            from time import sleep
+                            sleep(0.5)
             def generate(self,prompt,**kwargs):
                 if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
                         or set(kwargs)-{'system','max_tokens','timeout_seconds'}):
@@ -348,16 +368,21 @@ class OwnerProviderFactory:
                         max_tokens=kwargs.get('max_tokens', 1200)
                     )
                     return reply
-                with policy._lock:
-                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
-                        raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
-                    policy.calls+=1
+                if policy.selected_model_only:
+                    from time import sleep
+                    for attempt in range(3):
+                        self._reserve()
+                        try:
+                            return self._call_delegate(delegate, prompt, **kwargs)
+                        except ModelServiceError as exc:
+                            if exc.status_code != 503 or attempt == 2:
+                                raise
+                            sleep(0.5)
+                self._reserve()
                 active_del = delegate
                 try:
                     return self._call_delegate(active_del, prompt, **kwargs)
                 except ModelServiceError as exc:
-                    if policy.selected_model_only:
-                        raise
                     if exc.code == 'GEMINI_QUOTA' or getattr(exc, 'status_code', None) == 429:
                         raise
                     transient = (exc.code in ('GEMINI_TIMEOUT','GEMINI_UNAVAILABLE','MODEL_TIMEOUT')

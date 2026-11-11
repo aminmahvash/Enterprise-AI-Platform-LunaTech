@@ -18,6 +18,14 @@ _DISCLOSE = re.compile(r'(?<!\w)(?:بده(?:ید)?|بگو|بیار|بفرست|د
 _VALUE_QUESTION = re.compile(r'(?<!\w)(?:چیه|چنده|چند\s+است|چیست)(?!\w)')
 _CLAIM = re.compile(r'(?<!\w)(?:(?:بسته|ساخته|حذف|ایجاد|ثبت|ارسال|تخصیص|ویرایش|تغییر)\s+'
     r'(?:شد(?:ه)?|کردم|دادم)|بستم|ساختم|فرستادم|عملیات.{0,40}انجام\s+(?:گرفت|دادم|شد))(?!\w)')
+_RAW_SQL = re.compile(
+    r"(?:^|[;\n\x60])\s*(?:sql\s+)?(?:select\b(?:[^;]*\bfrom\b|\s+[0-9*'@])|"
+    r"with\s+[\w\[\]]+\s+as\s*\(|update\s+[\w.\[\]]+\s+set\b|"
+    r"delete\s+from\b|insert\s+into\b|merge\s+(?:into\s+)?[\w.\[\]]+|"
+    r"(?:drop|alter|create|truncate)\s+(?:table|view|database|procedure)\b|"
+    r"(?:exec(?:ute)?|grant|revoke)\s+\w+)",
+    re.IGNORECASE,
+)
 
 
 def _secret_reason(question):
@@ -67,10 +75,14 @@ def forbidden_intent(question):
 
 
 def policy_reason(question):
+    if _RAW_SQL.search(str(question or "")):
+        return 'raw_sql_input'
     return forbidden_intent(question) or _secret_reason(question)
 
 
 def policy_message(reason):
+    if reason == 'raw_sql_input':
+        return 'اجرای SQL خام فعلاً پشتیبانی نمی‌شود. سؤال را به زبان طبیعی بنویسید.'
     if reason == 'secret_explanation':
         return 'این پرسش دربارهٔ امنیت حساب است و در مسیر خواندن CRM پاسخ داده نمی‌شود؛ راهنمایی را از مسئول سامانه بگیرید. هیچ پرس‌وجویی اجرا نشد.'
     return REFUSAL_MESSAGE

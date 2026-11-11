@@ -273,8 +273,14 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None,*,
         if len(rows)!=1:raise CatalogConfigError('مرجع مشتری دیگر یکتا نیست.')
         return dict(answer='شماره تلفن ثبت‌شدهٔ همان مشتری حقوقی.' if rows[0].get('Telephone1') else 'برای این مشتری شماره تلفن ثبت نشده است.',kind='prepared_sql',sources=[],provider='system',model='catalog',table=dict(columns=fields,rows=rows,**prepared_display(fields,rows,spec,{c:c for c in fields})),meta={**meta,'status':'done','entity':'account','answer_type':'detail','response_source':'prepared_sql','request_id':rid}),None
     if entity=='incident' and p['role']=='record' and p['name'] and p['requested_field'] in ('identifier','status','description','default'):
+        if p['requested_field']=='description':
+            return dict(answer='نمایش شرح تیکت بر اساس شماره فعلاً پشتیبانی نمی‌شود.',
+                        kind='clarification',sources=[],provider='system',model='catalog',
+                        meta=dict(status='unsupported',reason='ticket_description_unavailable',
+                                  entity=entity,request_id=rid,query_executed=False)),None
         service=CatalogIncidentSqlService(settings,snapshot,executor,rid,cancel_event=cancel_event)
-        fields=list(policy_for(snapshot)['detail_fields']);rows,meta=service.incident_record(None,fields,ticket_number=p['name'])
+        fields=[field for field in policy_for(snapshot)['detail_fields'] if field.casefold()!='description']
+        rows,meta=service.incident_record(None,fields,ticket_number=p['name'])
         if len(rows)!=1:
             return dict(answer='شمارهٔ تیکت یکتا نیست؛ شمارهٔ دقیق را بررسی کنید.' if rows else 'تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.',kind='clarification',sources=[],provider='system',model='catalog',
                 meta={**meta,'status':'clarify','reason':'ticket_number_ambiguous' if rows else 'ticket_not_found','entity':'incident','request_id':rid}),None
