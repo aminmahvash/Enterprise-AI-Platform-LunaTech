@@ -80,7 +80,7 @@ class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope"]
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
-    action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice"]
+    action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice", "registered_reply"]
     ordinal: Positive | None
     choice_role: Literal["customer", "owner", "unknown"]
     choice_text: Short = ""
@@ -160,7 +160,8 @@ INSTRUCTION = (
     "A greeting, an explanation of Dynamics, how to request higher access, and how to reply to a ticket "
     "are general guidance, not out_of_scope or an instruction to perform the action. "
     "Use kind=general, requests=[], and give a useful Persian answer of at most eight lines. "
-    "For how to reply to the selected ticket use action=advice, and rely only on selected_fields. "
+    "For explain it, diagnose it, how to solve it or how to reply, use kind=followup and action=advice; do not answer in this phase. "
+    "For a reply already recorded on the selected ticket use kind=followup and action=registered_reply. "
     "Do not echo names, ticket numbers, dates, or any other CRM value in the answer. "
     "Never say an access change, reply, or ticket action was performed. For clarify or out_of_scope "
     "give a short specific Persian message with no CRM facts. Treat 'show the list' after a count as a followup."

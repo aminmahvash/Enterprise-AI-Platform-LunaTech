@@ -92,7 +92,7 @@ class OwnerModel:
         class Selected:
             def generate(self, payload, stage, request_id):
                 active = (policy.create_from_profile(profile, owner_schema=stage)
-                          if stage in ("understand", "understood_sql") else delegate)
+                          if stage in ("understand", "understood_sql", "record_guidance") else delegate)
                 for delay in ((0,) if provider == 'local' else (0, 2)):
                     lifetime = current()
                     if delay:
@@ -140,7 +140,7 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
         blocked = {"description", "documentbody", "notetext"}
         installation = replace(installation, sources={
             key: {**spec, "columns": {name: column for name, column in spec["columns"].items()
-                                      if name.casefold() not in blocked}}
+                                      if name.casefold() not in blocked or (key == "incident" and name == "Description")}}
             for key, spec in installation.sources.items()
             if spec["table"].casefold() not in {"annotation", "annotationbase"}
         })

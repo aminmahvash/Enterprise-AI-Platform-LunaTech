@@ -166,7 +166,7 @@ class OwnerProviderFactory:
         if self.authorization_check is not None:self.authorization_check()
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
-        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql") or not self.catalog_llm
+        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance") or not self.catalog_llm
                                          or not self._approved_language_destination() or dict(profile) != self.profile):
             raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','پروفایل فهم درخواست تأیید نشده است.',403)
         delegate=self.factory.create_from_profile(profile)
@@ -188,11 +188,18 @@ class OwnerProviderFactory:
                     options = dict(kwargs, system=clean_text(kwargs['system']))
                     if owner_schema is not None:
                         options["temperature"] = 0
-                        if profile["provider"] == "gemini":
+                        if profile["provider"] == "gemini" and owner_schema != "record_guidance":
                             from app.text2sql.understanding import SCHEMA, SQL_SCHEMA
 
                             options["json_schema"] = {"name": owner_schema, "strict": True,
                                                       "schema": SCHEMA if owner_schema == "understand" else SQL_SCHEMA}
+                    if owner_schema == "record_guidance":
+                        document = json.loads(prompt)
+                        record = document.pop("record", None)
+                        if not isinstance(record, dict) or not record.keys() <= {"title", "description", "state", "owner"}:
+                            raise ModelServiceError("CATALOG_PAYLOAD_BLOCKED", "رکورد راهنمایی معتبر نیست.", 403)
+                        document = json.loads(clean_text(json.dumps(document, ensure_ascii=False)))
+                        return delegate.generate(json.dumps({**document, "record": record}, ensure_ascii=False), **options)
                     return delegate.generate(clean_text(prompt), **options)
                 from app.sql_agent.owner_scope import catalog_request
                 contract=catalog_request(prompt,snapshot) if snapshot is not None else None

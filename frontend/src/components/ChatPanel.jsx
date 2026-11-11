@@ -321,6 +321,10 @@ export default function ChatPanel({
               </div>}
               {tables.map(({ table, title, meta }, index) =>
                 <DataTable key={index} table={table} title={title} meta={meta} />)}
+              {m.meta?.record_detail && <section dir="rtl">
+                <h4>عنوان</h4><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.meta.record_detail.Title ?? 'ثبت نشده'}</p>
+                <h4>شرح تیکت</h4><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.meta.record_detail.Description ?? 'ثبت نشده'}</p>
+              </section>}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.entity_options) && (
                 <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">

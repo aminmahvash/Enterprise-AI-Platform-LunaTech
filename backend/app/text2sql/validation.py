@@ -179,9 +179,15 @@ def _masked_positions(tree, installation, sources):
         return ()
     account = installation.sources.get("account", {})
     description = account.get("columns", {}).get("Description", {})
-    table = tree.args["from_"].this
-    if ("account" not in sources or description.get("display_only") != "mask_secrets"
-            or not isinstance(table, exp.Table) or table.name.lower() != "account"
+    origin = tree.args.get("from_")
+    table = origin.this if origin else None
+    incident = (installation.environment == "live" and set(sources) == {"incident"}
+                and "Description" in installation.sources.get("incident", {}).get("columns", {})
+                and isinstance(table, exp.Table) and table.db.casefold() == "dbo"
+                and table.name.casefold() == "incident")
+    masked = ("account" in sources and description.get("display_only") == "mask_secrets"
+              and isinstance(table, exp.Table) and table.name.casefold() == "account")
+    if (not (incident or masked)
             or any(tree.args.get(k) for k in ("with_", "joins", "distinct", "group", "having"))):
         raise InvalidQuery("masked_projection")
     positions = []
@@ -194,7 +200,7 @@ def _masked_positions(tree, installation, sources):
         if order and any(c.name.lower() == expression.alias_or_name.lower() for c in order.find_all(exp.Column)):
             raise InvalidQuery("masked_projection")
         positions.append(position)
-    return tuple(positions)
+    return tuple(positions) if masked else ()
 
 
 def compile_query(sql, values, installation, sources, *, company_id=None, purpose="query"):

@@ -128,7 +128,9 @@ def load_installation(path: Path, *, environment: str) -> Installation:
             masked_description = (environment == "live" and key == "account" and spec["schema"] == "dbo"
                                   and spec["table"] == "Account" and name == "Description"
                                   and column.get("display_only") == "mask_secrets")
-            if not masked_description:
+            incident_description = (environment == "live" and key == "incident" and spec["schema"] == "dbo"
+                                    and spec["table"] == "Incident" and name == "Description")
+            if not (masked_description or incident_description):
                 ident(name)
                 if "display_only" in column:
                     raise ValueError("Unsupported masked projection")

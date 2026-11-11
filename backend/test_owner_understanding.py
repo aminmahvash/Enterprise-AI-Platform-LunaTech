@@ -146,8 +146,11 @@ class ModelFirstSqlTest(TestCase):
             plan(),
         ])
         columns = ["TicketNumber", "CustomerId", "CustomerIdType", "OwnerIdName", "StateCode", "CreatedOn"]
-        engine.reader.execute.return_value = Result(columns, [[f"T-{n}", None, None, "مالک نمونه", 0, None]
-                                                               for n in range(1, 5)])
+        engine.reader.execute.side_effect = [
+            Result(columns, [[f"T-{n}", None, None, "مالک نمونه", 0, None] for n in range(1, 5)]),
+            Result(["IncidentId", "Title", "Description", "StateCode", "OwnerIdName"],
+                   [[self.identity.id, "Synthetic title", "Synthetic description", 0, "Synthetic owner"]]),
+        ]
         trace = dict(request_id="first", session_id="shared", sql_attempts=[])
         engine._turn(None, "فهرست تیکت‌های باز", "shared", None, trace, ("gemini", "gemini"))
         engine._open_turn.return_value = ("deepseek", session)
@@ -155,7 +158,9 @@ class ModelFirstSqlTest(TestCase):
         reply = engine._turn(None, "چهارمی چیه؟", "shared", None, trace, ("custom", "deepseek"))
         self.assertEqual(engine._model.call_args.args[0], "deepseek")
         self.assertEqual(reply["table"]["rows"][0][0], "T-4")
-        self.assertEqual(engine.reader.execute.call_count, 1)
+        self.assertEqual(reply["record_detail"]["Description"], "Synthetic description")
+        self.assertEqual(engine.reader.execute.call_count, 2)
+        self.assertEqual(engine.reader.execute.call_args.args[0].params, ("T-4",))
 
     def test_fuzzy_names_search_only_after_exact_lookup_misses(self):
         execute = Mock(side_effect=[Result([], []), Result([], [["account", self.identity.id, "آزمایشی"]])])
