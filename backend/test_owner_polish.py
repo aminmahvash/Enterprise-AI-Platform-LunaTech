@@ -45,7 +45,7 @@ class EntityScopeTest(TestCase):
 
     def test_new_named_question_cannot_replay_a_pending_selection(self):
         engine = Mock(spec=UnderstoodEngine)
-        plan = SimpleNamespace(kind="followup", action="select")
+        plan = SimpleNamespace(kind="followup", action="select", requests=[])
         pending = SimpleNamespace(plan=SimpleNamespace(requests=[request()]))
         session = SimpleNamespace(understood_pending=pending)
         question = "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0645\u0644\u06a9"

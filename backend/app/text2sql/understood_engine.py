@@ -185,12 +185,12 @@ class UnderstoodEngine(BoundEngine):
         }
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
-        if plan.kind == "followup" and plan.action == "select":
+        if plan.action == "select" and not plan.requests and plan.kind in ("followup", "data"):
             pending = session.understood_pending
             if pending and any(uncovered_entity(question, request) for request in pending.plan.requests):
                 session.understood_pending = None
                 raise StopTurn("ambiguity")
-            return self._choose(model, principal, plan, session, trace, is_current)
+            return self._choose(model, principal, plan, question, session, trace, is_current)
         if chosen is None:
             session.understood_pending = None
         if plan.kind in ("general", "chitchat") or plan.kind == "followup" and plan.action == "advice":
@@ -246,12 +246,22 @@ class UnderstoodEngine(BoundEngine):
         return self._reply(trace, "done", trace["session_id"], queries=replies,
                            answer="نتیجهٔ هر بخش جداگانه آمده است.", execution_path=path)
 
-    def _choose(self, model, principal, plan, session, trace, is_current):
+    def _choose(self, model, principal, plan, question, session, trace, is_current):
         pending = session.understood_pending
         if not pending:
             raise StopTurn("company_context")
         available = tuple(pending.options.values())
-        selected = available[plan.ordinal - 1] if plan.ordinal and plan.ordinal <= len(available) else None
+        requested_name = normalize_text(plan.choice_text or plan.corrected)
+        literal = normalize_text(question)
+        matches_name = [item for item in available if normalize_text(item.name) == requested_name == literal]
+        if plan.choice_text or matches_name or plan.kind != "followup":
+            selected = matches_name[0] if len(matches_name) == 1 else None
+            if selected is None:
+                return self._choices(trace, pending)
+        else:
+            numbers = {int(word) for word in literal.split() if word.isdecimal()}
+            selected = (available[plan.ordinal - 1]
+                        if plan.ordinal in numbers and plan.ordinal <= len(available) else None)
         if selected is None and plan.choice_role != "unknown":
             matches = [item for item in available if item.role == plan.choice_role]
             if len(matches) == 1:
