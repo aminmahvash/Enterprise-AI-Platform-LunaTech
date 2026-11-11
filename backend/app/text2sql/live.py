@@ -85,22 +85,16 @@ class OwnerModel:
 
         class Selected:
             def generate(self, payload, stage, request_id):
+                active = (policy.create_from_profile(profile, owner_understanding=True)
+                          if stage == "understand" else delegate)
                 for delay in (0, 2, 5):
                     if delay:
                         sleep(delay)
                     meter = DispatchMeter(ledger, stage, request_id)
                     try:
                         with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
-                            options = {}
-                            if stage == "understand":
-                                from app.text2sql.understanding import SCHEMA
-
-                                options["temperature"] = 0
-                                if provider == "gemini":
-                                    options["json_schema"] = {"name": "owner_understanding", "strict": True,
-                                                              "schema": SCHEMA}
-                            return delegate.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                     json_mode=True, max_tokens=4096, timeout_seconds=45, **options)
+                            return active.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
+                                                   json_mode=True, max_tokens=4096, timeout_seconds=45)
                     except Exception as exc:
                         if meter.error:
                             raise meter.error from None
