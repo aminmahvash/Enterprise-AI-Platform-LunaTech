@@ -10,7 +10,7 @@ from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
-from app.text2sql.understood_engine import UnderstoodEngine
+from app.text2sql.understood_engine import UnderstoodEngine, verified_parameters
 from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query
 from app.text2sql.validation import InvalidQuery
 
@@ -48,6 +48,18 @@ class OwnerUnderstandingTest(TestCase):
         with self.assertRaises(ValidationError):
             SqlProposal.model_validate({**value, "binds": ["@owner_id"]})
 
+    def test_provider_echo_cannot_override_server_verified_boundaries(self):
+        response = SqlProposal.model_validate({"sql": None, "answer_kind": "list", "binds": [
+            {"name": "period_start", "value": "invented-date"}, {"name": "state_id", "value": 99}]})
+        supplied = {"period_start": "verified-date", "state_id": 0}
+        self.assertEqual(verified_parameters(response, supplied, "تیکت‌های باز"), supplied)
+
+    def test_ordinal_requires_no_refinement_but_list_does(self):
+        ordinary = {key: value for key, value in plan().items() if key != "refinement"}
+        self.assertEqual(Understanding.model_validate(ordinary).ordinal, 4)
+        with self.assertRaises(ValidationError):
+            Understanding.model_validate({**ordinary, "action": "list", "ordinal": None})
+
 
 class ModelFirstSqlTest(TestCase):
     def setUp(self):
@@ -84,6 +96,18 @@ class ModelFirstSqlTest(TestCase):
         page = record_query(scope, self.installation, "list", self.filters, 51, offset=50)
         self.assertIn("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY", page.sql)
         self.assertEqual(page.params, (self.identity.id, 0, 50, 51))
+
+    def test_scalar_count_alias_and_bound_top_survive_guarded_compilation(self):
+        count = compile_scope("SELECT COUNT_BIG(*) FROM dbo.Account", {}, self.installation,
+                              "account", "count", (), 50, "default")
+        self.assertIn("COUNT_BIG([Account].[AccountId])", count.sql)
+        self.assertIn("AS TotalCount", count.sql)
+        sql = ("SELECT TOP (@limit) OwnerId, COUNT_BIG(*) AS TicketCount "
+               "FROM dbo.Incident WHERE StateCode = @status GROUP BY OwnerId")
+        groups = compile_scope(sql, {"limit": 10, "status": 0}, self.installation,
+                               "incident", "aggregate", (), 10, "default")
+        self.assertIn("TOP 10", groups.sql)
+        self.assertEqual(groups.params, (0,))
 
     def test_selected_row_is_looked_up_in_session_after_a_new_model_interprets(self):
         engine = object.__new__(UnderstoodEngine)

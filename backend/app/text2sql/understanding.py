@@ -2,7 +2,7 @@
 from typing import Annotated, Literal
 import re
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.text_normalization import normalize_text
 from app.sql_agent.record_analysis import clean_text
@@ -75,8 +75,17 @@ class Understanding(StrictModel):
     ordinal: Positive | None
     choice_role: Literal["customer", "owner", "unknown"]
     keep_filters: bool
-    refinement: Refinement
+    refinement: Refinement | None = None
     answer: Sentence
+
+    @model_validator(mode="after")
+    def require_filter_shape(self):
+        if (self.kind == "followup" and self.action in ("list", "count") and self.refinement is None
+                or self.kind == "data" and self.keep_filters and self.refinement is None):
+            raise ValueError("filter-bearing follow-ups require refinement")
+        if self.refinement is None:
+            self.refinement = Refinement(names=[], state="", period="", date_field="created", limit=None)
+        return self
 
 
 class SqlBind(StrictModel):
@@ -119,7 +128,8 @@ INSTRUCTION = (
     "A list request with an explicit number always sets refinement.limit to that number, never ordinal. "
     "A question asking for only the closed items of a prior set must set refinement.state to بسته, "
     "not merely say بسته in corrected. A named owner restriction sets refinement.names. "
-    "For a turn without new constraints use empty refinement names/state/period and a null refinement limit. "
+    "For list or count followups with no new constraints, still include refinement with empty "
+    "names/state/period and a null limit. For ordinal, owner, next or select, set refinement=null. "
     "Use action=record and ordinal for a numbered displayed row, owner to show the selected row's owner, "
     "list to turn a count into a list (ordinal=null), count to count the prior filtered set, next to move the page "
     "without changing filters, and select with option ordinal or role for pending name options. For followup "

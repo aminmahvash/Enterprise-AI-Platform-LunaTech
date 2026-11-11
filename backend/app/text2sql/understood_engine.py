@@ -65,7 +65,11 @@ class UnderstoodEngine(BoundEngine):
             proposed = self._model(model, payload(question, recent, self._state_summary(session),
                                                  self._catalog_summary()), "understand", trace)
             plan = Understanding.model_validate(proposed)
-        except (InvalidQuery, ValidationError):
+        except ValidationError as error:
+            trace["understanding_rejections"] = [{"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
+                                                  for issue in error.errors(include_input=False)[:8]]
+            raise StopTurn("understanding_invalid") from None
+        except InvalidQuery:
             raise StopTurn("understanding_invalid") from None
         trace["understanding_model"] = trace.get("executed_model")
         trace["corrected_question"] = safe_text(plan.corrected or question)
@@ -239,6 +243,12 @@ class UnderstoodEngine(BoundEngine):
                 pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found})
                 session.understood_pending = pending
                 return (), self._choices(trace, pending)
+            if found[0].name != name and trace.get("corrected_question"):
+                corrected = trace["corrected_question"]
+                for spelling in (hint.corrected, hint.literal):
+                    if spelling and spelling in corrected:
+                        trace["corrected_question"] = safe_text(corrected.replace(spelling, found[0].name, 1))
+                        break
             identities.append(found[0])
         return tuple(identities), None
 
@@ -292,7 +302,8 @@ class UnderstoodEngine(BoundEngine):
                      "Use exactly the requested answer_kind. Use named @binds for values and no SQL literals "
                      "except TOP. Use all mandatory predicates together in the outer WHERE with their exact "
                      "named binds. Never return values for server binds. Do not add name comparisons when "
-                     "an identity was resolved. Use COUNT_BIG(*) for simple counts. Use the requested grouping, "
+                     "an identity was resolved. Use COUNT_BIG(*) AS TotalCount for simple counts and give each "
+                     "computed expression an ASCII alias. Use the requested grouping, "
                      "measure and sort. For record lists include approved display fields. "
                      "If the requested measure is unavailable, return sql=null."),
             "schema": SQL_SCHEMA, "physical_source": f"[{spec['schema']}].[{spec['table']}]",
@@ -320,15 +331,15 @@ class UnderstoodEngine(BoundEngine):
                     raise StopTurn("cancelled")
                 response = SqlProposal.model_validate(self._model(model, query_prompt, "understood_sql", trace))
                 sql = response.sql
-                values = {item.name: item.value for item in response.binds}
                 if sql is None:
                     raise StopTurn("reference_scope_unavailable")
-                if (response.answer_kind != request.operation or len(values) != len(response.binds)
-                        or supplied.keys() & values.keys()
-                        or any(isinstance(value, str) and not grounded(value.strip("%_"), question)
-                               for value in values.values())):
+                if response.answer_kind != request.operation:
                     raise InvalidQuery("query_contract")
-                query = compile_scope(sql, {**values, **supplied}, self.installation, source,
+                values = verified_parameters(response, supplied, question)
+                echoed = sorted({item.name for item in response.binds} & supplied.keys())
+                if echoed:
+                    trace.setdefault("ignored_server_binds", []).extend(echoed)
+                query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order)
                 self._verify_measure(query, request, spec)
                 return query, self._read(query, principal, (source,), trace, is_current, limit=limit)
@@ -471,3 +482,15 @@ class UnderstoodEngine(BoundEngine):
             display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
         session.understood_result = replace(prior, selected=index)
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display)
+
+
+def verified_parameters(proposal, supplied, question):
+    values = {item.name: item.value for item in proposal.binds}
+    if len(values) != len(proposal.binds):
+        raise InvalidQuery("query_contract")
+    # A model cannot supply the value of a server-owned placeholder. Its
+    # echoed values are discarded before compilation and predicate proof.
+    remaining = {key: value for key, value in values.items() if key not in supplied}
+    if any(isinstance(value, str) and not grounded(value.strip("%_"), question) for value in remaining.values()):
+        raise InvalidQuery("query_contract")
+    return {**remaining, **supplied}

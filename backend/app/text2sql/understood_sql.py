@@ -6,13 +6,13 @@ from sqlglot.tokens import TokenType
 
 from app.core.text_normalization import normalize_text
 from app.services.timefilter import _month_norm
-from app.sql.safety import validate_select
+from app.sql.safety import UnsafeSqlError, validate_select
 from app.text2sql.engine import BIND, compile_engine, question_bounds
 from app.text2sql.entity_display import _state_labels, detail_fields
 from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.service import StopTurn
 from app.text2sql.understanding import PILOT, grounded
-from app.text2sql.validation import MAX_ROWS, InvalidQuery, Query
+from app.text2sql.validation import BANNED, MAX_LENGTH, MAX_ROWS, InvalidQuery, Query
 
 
 @dataclass(frozen=True)
@@ -166,12 +166,13 @@ def display_fields(source, spec):
 def sort_list(tree, table, spec, order):
     key = exp.column(spec["key"], table=table.alias_or_name, quoted=True)
     ordered = list(tree.args["order"].expressions) if tree.args.get("order") else []
+    descending = order not in {"asc", "oldest"}
     if not ordered and "CreatedOn" in spec["columns"]:
         created = exp.column("CreatedOn", table=table.alias_or_name, quoted=True)
-        ordered.append(exp.Ordered(this=created, desc=order not in {"asc", "oldest"}))
+        ordered.append(exp.Ordered(this=created, desc=descending, nulls_first=not descending))
     if not any(isinstance(item.this, exp.Column) and item.this.name.casefold() == spec["key"].casefold()
                for item in ordered):
-        ordered.append(exp.Ordered(this=key, desc=order not in {"asc", "oldest"}))
+        ordered.append(exp.Ordered(this=key, desc=descending, nulls_first=not descending))
     tree.set("order", exp.Order(expressions=ordered))
 
 
@@ -230,9 +231,17 @@ def _record_projections(tree):
 def compile_scope(sql, values, installation, source, kind, filters, limit, order):
     """Validate the entire proposal before adding display fields or a stable order."""
     spec = installation.sources[source]
+    if kind == "count" and isinstance(sql, str) and len(sql) <= MAX_LENGTH and ";" not in sql and not BANNED.search(sql):
+        try:
+            tree = parse_one(validate_select(sql), read="tsql")
+        except UnsafeSqlError:
+            raise InvalidQuery("statement") from None
+        if isinstance(tree, exp.Select) and len(tree.expressions) == 1 and isinstance(tree.expressions[0], exp.Count):
+            tree.set("expressions", [exp.alias_(tree.expressions[0], "TotalCount")])
+            sql = tree.sql(dialect="tsql")
     query = compile_engine(sql, values, installation, (source,), None, "query")
     prove_filters(query, spec, filters)
-    tree = parse_one(sql, read="tsql")
+    tree, values = marked_query(query)
     if kind == "count":
         if (tree.args.get("group") or tree.args.get("having") or len(tree.expressions) != 1
                 or not isinstance(tree.expressions[0].unalias(), exp.Count)):
@@ -241,6 +250,9 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
         if not (isinstance(counted, exp.Star)
                 or isinstance(counted, exp.Column) and counted.name.casefold() == spec["key"].casefold()):
             raise InvalidQuery("count_shape")
+        if isinstance(counted, exp.Star):
+            table = direct_anchor(tree, spec)
+            tree.expressions[0].unalias().set("this", exp.column(spec["key"], table=table.alias_or_name, quoted=True))
     elif kind == "list":
         if not _record_projections(tree):
             raise InvalidQuery("list_shape")
@@ -261,13 +273,17 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
         if tree.args.get("group"):
             if order == "default" or not tree.args.get("order"):
                 grouping = tree.args["group"].expressions
-                tree.set("order", exp.Order(expressions=[exp.Ordered(this=measures[0].copy(), desc=order != "asc"),
-                              *[exp.Ordered(this=item.copy()) for item in grouping]]))
+                descending = order != "asc"
+                tree.set("order", exp.Order(expressions=[
+                    exp.Ordered(this=measures[0].copy(), desc=descending, nulls_first=not descending),
+                    *[exp.Ordered(this=item.copy(), desc=False, nulls_first=True) for item in grouping],
+                ]))
             tree.limit(limit, copy=False)
     rewritten = tree.sql(dialect="tsql")
-    if rewritten != sql:
-        query = compile_engine(rewritten, values, installation, (source,), None, "query")
-        prove_filters(query, spec, filters)
+    used = set(BIND.findall(rewritten))
+    query = compile_engine(rewritten, {key: value for key, value in values.items() if key in used},
+                           installation, (source,), None, "query")
+    prove_filters(query, spec, filters)
     return query
 
 
@@ -355,7 +371,7 @@ def record_query(scope, installation, kind, required, limit, *, offset=0):
     if predicates:
         tail += " WHERE " + " AND ".join(predicates)
     if kind == "count":
-        sql = f"SELECT COUNT_BIG(*) AS [TotalCount] {tail}"
+        sql = f"SELECT COUNT_BIG([{spec['key']}]) AS [TotalCount] {tail}"
         return compile_scope(sql, parameters, installation, scope.source, kind, required, limit, "default")
     fields = display_fields(scope.source, spec)
     order = list(scope.order)
