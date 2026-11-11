@@ -128,6 +128,13 @@ class CancellationTest(TestCase):
             self.assertEqual(first.result(timeout=2)["code"], "cancelled")
             self.assertEqual(service._active_turns, {})
 
+    def test_local_turn_ignores_even_an_expired_outer_deadline_but_can_cancel(self):
+        stop = Event()
+        lifetime = Lifetime(lambda: not stop.is_set(), deadline=monotonic() - 1, local=True)
+        self.assertEqual(lifetime.remaining(), float("inf"))
+        stop.set()
+        self.assertEqual(lifetime.reason(), "cancelled")
+
     def test_cursor_cancel_and_deadline_are_propagated(self):
         stopped, cancelled = Event(), Event()
         cursor = SimpleNamespace(cancel=cancelled.set)

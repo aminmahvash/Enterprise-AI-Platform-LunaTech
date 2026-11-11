@@ -373,7 +373,9 @@ class Service:
         key = (principal.organization_id, principal.user_id, principal.auth_source,
                conversation_id or session_id or trace["request_id"])
         outer = current()
-        lifetime = Lifetime(is_current, deadline=outer.deadline if outer is not None else None) if online else None
+        local = bool(selection and selection[0] == 'local')
+        lifetime = Lifetime(is_current, deadline=outer.deadline if outer is not None else None,
+                            local=local) if online else None
         if online:
             with self._session_guard:
                 previous = self._active_turns.get(key)

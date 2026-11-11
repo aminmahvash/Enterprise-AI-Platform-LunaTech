@@ -64,11 +64,13 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   const [dateFilter, setDateFilter] = useState(() => localStorage.getItem('incidentDateFilter') || 'all')
   const modelWarning = modelSelectionWarning(providerMode, model, availableModels, modelsStatus)
   const changeModel = (nextModel) => {
+    if (nextModel !== model) void stop()
     selectionRevision.current += 1
     setModel(nextModel)
     saveModelSelection(localStorage, providerMode, nextModel)
   }
   const changeProvider = (nextProvider) => {
+    if (nextProvider !== providerMode) void stop()
     selectionRevision.current += 1
     setProviderMode(nextProvider)
     saveModelSelection(localStorage, nextProvider, model)
@@ -79,6 +81,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     setModelsStatus('ready')
   }
   const activateConnection = (nextProvider, nextModel, profileId) => {
+    if ((nextProvider || 'local') !== providerMode || nextModel !== model) void stop()
     selectionRevision.current += 1
     const p = nextProvider || 'local'
     setProviderMode(p); setModel(nextModel)

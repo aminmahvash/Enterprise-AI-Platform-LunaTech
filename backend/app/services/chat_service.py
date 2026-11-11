@@ -3625,7 +3625,7 @@ class ChatService:
         if corrected!=question:question=corrected;owner_turn_plan=None
         from app.sql_agent.trace import event, measured_request
         is_local_turn = bool(provider_mode == 'local' or getattr(ingress_policy, 'profile', {}).get('provider') == 'local')
-        turn_budget = 1000.0 if is_local_turn else float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))
+        turn_budget = float('inf') if is_local_turn else float(getattr(self._settings,'stream_buffer_timeout_seconds',60.0))
         with measured_request(rid,budget_seconds=turn_budget) as counts:
             from app.sql_agent.trace import owner_sink,public_trace_id
             sink=owner_sink();context_before=None;initial_route=None

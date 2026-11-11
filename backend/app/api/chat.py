@@ -93,7 +93,7 @@ def _connection_profile(payload, principal, settings, container, general_model):
 # run (never a reused id's entry) and every resource has exactly one owner.
 _ACTIVE_STREAMS: dict[str, dict] = {}
 _STREAM_LOCK = Lock()
-_STREAM_HEARTBEAT_SECONDS = 10.0
+_STREAM_HEARTBEAT_SECONDS = 15.0
 # Reservation TTL (seconds) for an entry whose generator never started:
 # registration is necessary pre-SSE (for 409/503 decisions), but a run that
 # never begins iteration must not pin a slot or an id forever. Sweeping
@@ -374,7 +374,7 @@ async def chat(
     from app.core.request_lifetime import Lifetime, POLL_SECONDS, active_lifetime
 
     stopped = Event()
-    with active_lifetime(Lifetime(lambda: not stopped.is_set())):
+    with active_lifetime(Lifetime(lambda: not stopped.is_set(), local=payload.provider_mode == 'local')):
         worker = asyncio.create_task(asyncio.to_thread(_chat_sync, payload, principal, container, settings,
                                                       cancel_event=stopped))
     try:
@@ -707,7 +707,7 @@ def chat_stream(
                         break
                     if time.perf_counter() - last_heartbeat >= _STREAM_HEARTBEAT_SECONDS:
                         logger.info("[STREAM] heartbeat_sent request_id=%s", request_id)
-                        yield _sse({"type": "heartbeat", "model": getattr(payload, 'model', '') or 'qwen2.5:14B', "elapsed_seconds": round(time.perf_counter() - started, 1)})
+                        yield _sse({"type": "heartbeat", "model": getattr(payload, 'model', None), "elapsed_seconds": round(time.perf_counter() - started, 1)})
                         yield ": keepalive\n\n"
                         last_heartbeat = time.perf_counter()
                     continue

@@ -8,7 +8,7 @@ from time import monotonic
 import httpx
 
 
-TURN_SECONDS = 60
+TURN_SECONDS = 90
 POLL_SECONDS = 0.05
 _active = ContextVar("live_owner_request", default=None)
 
@@ -20,9 +20,9 @@ class TurnEnded(RuntimeError):
 
 
 class Lifetime:
-    def __init__(self, is_current=None, *, deadline=None):
+    def __init__(self, is_current=None, *, deadline=None, local=False):
         self.is_current = is_current
-        self.deadline = monotonic() + TURN_SECONDS if deadline is None else deadline
+        self.deadline = float('inf') if local else (monotonic() + TURN_SECONDS if deadline is None else deadline)
 
     def reason(self):
         if monotonic() >= self.deadline:

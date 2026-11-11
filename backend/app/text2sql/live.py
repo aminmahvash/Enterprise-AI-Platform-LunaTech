@@ -93,11 +93,11 @@ class OwnerModel:
             def generate(self, payload, stage, request_id):
                 active = (policy.create_from_profile(profile, owner_schema=stage)
                           if stage in ("understand", "understood_sql") else delegate)
-                for delay in (0, 2, 5):
+                for delay in ((0,) if provider == 'local' else (0, 2)):
                     lifetime = current()
                     if delay:
                         lifetime.wait(delay) if lifetime else sleep(delay)
-                    timeout = min(45, lifetime.remaining()) if lifetime else 45
+                    timeout = None if provider == 'local' else min(45, lifetime.remaining()) if lifetime else 45
                     meter = DispatchMeter(ledger, stage, request_id)
                     try:
                         with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
@@ -107,10 +107,8 @@ class OwnerModel:
                         if meter.error:
                             raise meter.error from None
                         transient = (isinstance(exc, ModelServiceError) and
-                                     (exc.status_code in {429, 503, 504} or provider == "gemini" and
-                                      exc.code in {"GEMINI_SERVICE_ERROR", "GEMINI_QUOTA",
-                                                   "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"}))
-                        if not transient or delay == 5:
+                                     (exc.status_code == 503 or exc.code in {'GEMINI_TIMEOUT', 'OPENAI_TIMEOUT'}))
+                        if not transient or delay or provider == 'local':
                             raise
 
         return Selected()
