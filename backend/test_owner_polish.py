@@ -14,8 +14,8 @@ from app.text2sql.reader import Result
 from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, cancel_cursor, current
 from app.text2sql.service import Service
 from app.text2sql.understanding import NameHint
-from app.text2sql.understood_engine import public_guidance, selected_fields
-from app.text2sql.validation import Query
+from app.text2sql.understood_engine import public_guidance, selected_fields, verify_invoice_extreme
+from app.text2sql.validation import InvalidQuery, Query
 
 
 def request(**changes):
@@ -75,6 +75,18 @@ class PublicGuidanceTest(TestCase):
         self.assertNotIn("CASE-EXAMPLE", guidance)
         self.assertNotIn("نام نمونه", guidance)
         self.assertEqual(len(public_guidance("\n".join(["پیگیری کنید."] * 10), {}).splitlines()), 8)
+
+
+class InvoiceExtremeTest(TestCase):
+    def test_amount_extreme_requires_a_nonnull_row_with_stable_order(self):
+        request = SimpleNamespace(metric="max")
+        spec = {"key": "InvoiceId"}
+        sql = ("SELECT TOP 1 InvoiceNumber, TotalAmount FROM dbo.InvoiceBase WHERE TotalAmount IS NOT NULL "
+               "ORDER BY TotalAmount DESC, InvoiceId DESC")
+        verify_invoice_extreme(Query(sql, (), ()), request, spec)
+        for proposal in (sql.replace(", InvoiceId DESC", ""), sql.replace("WHERE TotalAmount IS NOT NULL ", "")):
+            with self.assertRaises(InvalidQuery):
+                verify_invoice_extreme(Query(proposal, (), ()), request, spec)
 
 
 class CancellationTest(TestCase):

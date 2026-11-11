@@ -72,7 +72,7 @@ class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope"]
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
-    action: Literal["none", "list", "count", "record", "owner", "next", "select", "advice"]
+    action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice"]
     ordinal: Positive | None
     choice_role: Literal["customer", "owner", "unknown"]
     keep_filters: bool
@@ -124,6 +124,8 @@ INSTRUCTION = (
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
     "with no name or state unless specified. An available catalog source must not be refused just because "
     "there is no pilot template for it. "
+    "For the invoice with the highest or lowest amount, use source=invoice, operation=list, "
+    "metric=max or min, group=none, limit=1, and order=desc or asc. The user needs the invoice row. "
     "Use the literal time phrase from the user as period, not a calculated date. State is a user-level label, "
     "not a number. Set date_field=closed only if the user is filtering by when tickets were closed, "
     "not for closed tickets registered in a period. Use empty strings for inapplicable text and null for "
@@ -136,6 +138,7 @@ INSTRUCTION = (
     "For list or count followups with no new constraints, still include refinement with empty "
     "names/state/period and a null limit. For ordinal, owner, next or select, set refinement=null. "
     "Use action=record and ordinal for a numbered displayed row, owner to show the selected row's owner, "
+    "customer for 'برای کدام شرکت است؟' or 'مال کیه؟' about a displayed invoice, "
     "list to turn a count into a list (ordinal=null), count to count the prior filtered set, next to move the page "
     "without changing filters, and select with option ordinal or role for pending name options. For followup "
     "record/owner/next/select, keep requests empty. Do not confuse a requested list limit with a row ordinal. "
@@ -166,6 +169,8 @@ EXAMPLES = (
     {"question": "داینامیکس را توضیح بده", "kind": "general", "action": "none", "requests": []},
     {"question": "می‌خواهم دسترسی یک نفر را ارتقا بدهم", "kind": "general", "action": "none", "requests": []},
     {"question": "برای پاسخ به این تیکت چه‌کار کنم؟", "kind": "general", "action": "advice", "requests": []},
+    {"question": "بیشترین مبلغ فاکتور", "kind": "data", "source": "invoice", "operation": "list",
+     "metric": "max", "group": "none", "limit": 1, "order": "desc"},
     {"question": "برترین مشتری‌ها با مجموع فاکتور، و میانگین هر مشتری",
      "kind": "data", "requests": [{"source": "invoice", "metric": "sum", "group": "customer", "scope": "ranked"},
                                     {"source": "invoice", "metric": "average", "group": "customer", "scope": "all"}]},

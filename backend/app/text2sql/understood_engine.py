@@ -12,6 +12,7 @@ from app.sql_agent.readonly_policy import policy_reason, policy_message, ungroun
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
+from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.entity_names import NamedRequest, candidates, person_name
 from app.text2sql.entity_scope import guarded_names, uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
@@ -315,6 +316,9 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("reference_scope_unavailable")
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
             raise StopTurn("closed_date_unavailable")
+        if invoice_extreme(request):
+            request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
+                                                 "order": "desc" if request.metric == "max" else "asc"})
         request = request.model_copy(update={"names": guarded_names(question, request)})
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
@@ -332,7 +336,8 @@ class UnderstoodEngine(BoundEngine):
         else:
             trace["execution_path"] = "text2sql"
             query, result = self._generate(model, principal, request, question, filters, limit, trace, is_current)
-        return self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current)
+        return self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current,
+                            total=len(result.rows) if invoice_extreme(request) else None)
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
@@ -356,6 +361,12 @@ class UnderstoodEngine(BoundEngine):
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
         invoice_customer = source == "invoice" and request.group == "customer"
+        if invoice_extreme(request):
+            self._check_invoice_currency(principal, trace)
+            query_prompt["task"] += (
+                f" Return the invoice row, using TOP (1) and ORDER BY TotalAmount {request.order.upper()}, "
+                f"{spec['key']} DESC. Add TotalAmount IS NOT NULL to WHERE, even for maximum. "
+                "Do not use MAX, MIN or GROUP BY. Project the approved display fields.")
         if source == "incident" and request.group == "customer":
             query_prompt["task"] += (" Project CustomerId and CustomerIdType and group by both approved columns. "
                                      "Exclude NULL CustomerId, count the ticket rows and rank by that count.")
@@ -409,6 +420,9 @@ class UnderstoodEngine(BoundEngine):
 
     @staticmethod
     def _verify_measure(query, request, spec):
+        if invoice_extreme(request):
+            verify_invoice_extreme(query, request, spec)
+            return
         if request.operation != "aggregate":
             return
         tree = parse_one(query.sql, read="tsql")
@@ -458,7 +472,8 @@ class UnderstoodEngine(BoundEngine):
             display["title"] = answer
         else:
             answer = f"{len(result.rows):,} ردیف در جدول"
-        session.understood_result = TurnResult(request, scope, filters, identities, display, limit, offset, total)
+        selected = 0 if invoice_extreme(request) and result.rows else None
+        session.understood_result = TurnResult(request, scope, filters, identities, display, limit, offset, total, selected)
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql)
 
     @staticmethod
@@ -473,7 +488,7 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("previous_scope")
         source = prior.request.source
         spec = self.installation.sources[source]
-        if plan.action in ("owner", "record"):
+        if plan.action in ("owner", "customer", "record"):
             return self._selected_row(plan, principal, prior, session, trace)
         if plan.action == "next":
             if uncovered_entity(question, prior.request):
@@ -528,11 +543,13 @@ class UnderstoodEngine(BoundEngine):
         if index is None or not 0 <= index < len(prior.display["rows"]):
             raise StopTurn("previous_scope")
         row = prior.display["rows"][index]
-        if plan.action == "owner":
-            owner = dict(zip(prior.display["columns"], row)).get("نام مالک")
-            if not owner or owner == "نام در دسترس نیست":
+        if plan.action in ("owner", "customer"):
+            customer = plan.action == "customer" or prior.request.source == "invoice"
+            label = "نام مشتری" if customer else "نام مالک"
+            name = dict(zip(prior.display["columns"], row)).get(label)
+            if not name or name == "نام در دسترس نیست":
                 raise StopTurn("reference_scope_unavailable")
-            answer = f"مالک این ردیف {owner} است."
+            answer = f"این فاکتور برای {name} ثبت شده است." if customer else f"مالک این ردیف {name} است."
             display = None
         else:
             answer = f"جزئیات مجاز ردیف {prior.offset + index + 1:,}"
@@ -551,3 +568,28 @@ def verified_parameters(proposal, supplied, question):
     if any(isinstance(value, str) and not grounded(value.strip("%_"), question) for value in remaining.values()):
         raise InvalidQuery("query_contract")
     return {**remaining, **supplied}
+
+
+def invoice_extreme(request):
+    return request.source == "invoice" and request.metric in ("max", "min") and request.group == "none"
+
+
+def verify_invoice_extreme(query, request, spec):
+    tree = parse_one(query.sql, read="tsql")
+    limit = tree.args.get("limit")
+    order = tree.args.get("order")
+    sort_keys = order.expressions if order else []
+    if (not limit or limit.expression.name != "1" or len(sort_keys) != 2
+            or not all(isinstance(item.this, exp.Column) for item in sort_keys)
+            or sort_keys[0].this.name.casefold() != "totalamount"
+            or bool(sort_keys[0].args.get("desc")) != (request.metric == "max")
+            or sort_keys[1].this.name.casefold() != spec["key"].casefold()
+            or not sort_keys[1].args.get("desc")):
+        raise InvalidQuery("invoice_extreme_order")
+    where = tree.args.get("where")
+    if not where or not any(
+        isinstance(item, exp.Not) and isinstance(item.this, exp.Is)
+        and isinstance(item.this.this, exp.Column) and item.this.this.name.casefold() == "totalamount"
+        and isinstance(item.this.expression, exp.Null) for item in _conjuncts(where.this)
+    ):
+        raise InvalidQuery("invoice_extreme_amount")

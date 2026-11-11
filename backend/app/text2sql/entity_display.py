@@ -101,8 +101,9 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
             continue
         heading = HEADINGS.get(key, field_label(key) if key != column.casefold() else field_label(column))
         if key == "createdon" and spec:
-            heading += (" (تهران)" if spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC"
-                        else " (مبنای زمان تأیید نشده)")
+            timezone = spec.get("columns", {}).get("CreatedOn", {}).get("timezone")
+            heading += (" (تهران)" if timezone == "UTC" else " (شمسی، تاریخ ثبت‌شده)"
+                        if source == "invoice" and whole_amounts else " (مبنای زمان تأیید نشده)")
         source_to_heading[column] = heading
         mappings.setdefault(heading, []).append((key, index))
     display = []
@@ -129,6 +130,8 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                         cell = f"کد {cell} (معادل تأیید نشده)"
                 if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
                     cell = format_temporal_display(cell)
+                elif key == "createdon" and cell and source == "invoice" and whole_amounts:
+                    cell = format_temporal_display(cell, is_date_only=True)
                 if key in ("totalamount", "averageamount") and DECIMAL_TEXT.fullmatch(str(cell)):
                     cell = format(Decimal(str(cell)), ",.0f" if whole_amounts else ",f")
                     if "." in cell:
