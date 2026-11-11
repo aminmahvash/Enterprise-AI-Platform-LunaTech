@@ -276,6 +276,10 @@ class UnderstoodEngine(BoundEngine):
                 return (chosen,), None
             person = person_name(hint, question) if grounded(hint.literal, question) else None
             name, allowed = person if person else (corrected_name(hint, question), None)
+            if request.source == "account":
+                allowed = ("account",)
+            elif request.source == "contact":
+                allowed = ("contact",)
             if not name:
                 raise StopTurn("entity_name")
 
@@ -340,6 +344,7 @@ class UnderstoodEngine(BoundEngine):
         if clarification:
             return clarification
         filters = verified_filters(request, spec, question, identities)
+        require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
         statement = pilot_sql(request, spec, filters, limit, identities)
         if statement:
@@ -539,6 +544,7 @@ class UnderstoodEngine(BoundEngine):
             return clarification
         additions = verified_filters(modification, spec, question, identities)
         filters = merge_filters(prior.filters, additions)
+        require_contact_identity(source, plan.action, filters, spec)
         scope = prior.scope.with_filters(additions)
         limit = min(refinement.limit or prior.request.limit or self.list_limit, self.list_limit)
         request = prior.request.model_copy(update={
@@ -574,6 +580,14 @@ class UnderstoodEngine(BoundEngine):
             display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
         session.understood_result = replace(prior, selected=index)
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display)
+
+
+def require_contact_identity(source, operation, filters, spec):
+    if source == "contact" and operation in ("list", "value") and not any(
+        item.column == spec["key"] and item.name == "subject_id" and item.op == "="
+        for item in filters
+    ):
+        raise StopTurn("entity_name")
 
 
 def verified_parameters(proposal, supplied, question):

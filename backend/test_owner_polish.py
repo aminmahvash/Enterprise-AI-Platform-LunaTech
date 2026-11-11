@@ -14,7 +14,7 @@ from app.text2sql.reader import Result
 from app.core.request_lifetime import Lifetime, TurnEnded, active_lifetime, cancel_cursor, current
 from app.text2sql.service import Service, StopTurn
 from app.text2sql.understanding import NameHint
-from app.text2sql.understood_engine import UnderstoodEngine, public_guidance, selected_fields, verify_invoice_extreme
+from app.text2sql.understood_engine import UnderstoodEngine, public_guidance, require_contact_identity, selected_fields, verify_invoice_extreme
 from app.text2sql.validation import InvalidQuery, Query
 
 
@@ -51,6 +51,16 @@ class EntityScopeTest(TestCase):
             self.assertEqual(person_name(hint, hint.literal), ("رضایی", ("incident", "contact")))
         hint = NameHint(literal="رضایی", corrected="رضایی", role="owner")
         self.assertEqual(person_name(hint, "تیکت کارشناس رضایی"), ("رضایی", ("incident",)))
+
+
+class ContactIdentityTest(TestCase):
+    def test_contact_record_requires_server_bound_contact_key(self):
+        spec = {"key": "ContactId"}
+        with self.assertRaisesRegex(StopTurn, "entity_name"):
+            require_contact_identity("contact", "list", (), spec)
+        require_contact_identity("contact", "count", (), spec)
+        require_contact_identity("contact", "list", (
+            SimpleNamespace(column="ContactId", name="subject_id", op="="),), spec)
 
 
 class CustomerDisplayTest(TestCase):
