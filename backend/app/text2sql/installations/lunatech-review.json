@@ -132,6 +132,10 @@
           "type": "datetime",
           "meaning": "زمان ثبت خام",
           "timezone": "unconfirmed"
+        },
+        "Title": {
+          "type": "nvarchar",
+          "meaning": "عنوان ثبت شده تیکت"
         }
       },
       "company": {
@@ -347,7 +351,6 @@
     },
     "columns": {
       "dbo.Incident.Description": "متن آزاد تیکت",
-      "dbo.Incident.Title": "متن آزاد تأییدنشده",
       "dbo.InvoiceBase.Description": "متن آزاد فاکتور",
       "dbo.LeadBase.Subject": "متن آزاد تأییدنشده",
       "dbo.AnnotationBase.DocumentBody": "خارج از دامنه",
