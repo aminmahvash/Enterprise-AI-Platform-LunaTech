@@ -11,7 +11,7 @@ from app.sql_agent.concept_scope import missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message, ungrounded_action_claim
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
-from app.text2sql.entity_display import count_answer
+from app.text2sql.entity_display import _state_labels, count_answer
 from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.display_labels import guid
 from app.text2sql.entity_names import Identity, NamedRequest, candidates, person_name
@@ -353,6 +353,12 @@ class UnderstoodEngine(BoundEngine):
             return clarification
         filters = verified_filters(request, spec, question, identities)
         require_contact_identity(request.source, request.operation, filters, spec)
+        if request.company_profile:
+            if source != "account" or len(identities) != 1 or identities[0].source != "account":
+                raise StopTurn("entity_name")
+            return self._company_profile(request, identities[0], principal, session, trace, is_current)
+        if source == "invoice" and request.metric == "sum" and request.group in ("none", "currency") and not filters:
+            return self._currency_totals(principal, trace, is_current)
         limit = min(request.limit or self.list_limit, self.list_limit)
         statement = pilot_sql(request, spec, filters, limit, identities)
         if statement:
@@ -374,6 +380,53 @@ class UnderstoodEngine(BoundEngine):
         if request.jalali_days and request.jalali_days.year is None:
             reply["answer"] += f" · با فرض سال {current_jalali_year()} شمسی"
         return reply
+
+    def _company_profile(self, request, identity, principal, session, trace, is_current):
+        account = self.installation.sources["account"]
+        fields = ("Name", "Telephone1", "EMailAddress1", "Address1_City", "AccountNumber")
+        labels = ("نام شرکت", "تلفن اصلی", "رایانامه", "شهر", "شماره حساب")
+        available = [(field, label) for field, label in zip(fields, labels) if field in account["columns"]]
+        columns = ", ".join(f"[{field}]" for field, _ in available)
+        sql = compile_query(f"SELECT TOP 2 {columns} FROM [dbo].[Account] WHERE [AccountId] = :p1",
+                            {"p1": identity.id}, self.installation, ("account",))
+        result = self._read(sql, principal, ("account",), trace, is_current, limit=2)
+        if len(result.rows) != 1 or result.capped:
+            raise StopTurn("company_context")
+        incident = self.installation.sources.get("incident", {})
+        if not {"StateCode", "CustomerId", "CustomerIdType"} <= incident.get("columns", {}).keys():
+            raise StopTurn("reference_scope_unavailable")
+        open_codes = {int(code) for code, label in _state_labels(incident.get("codes", {}).get("StateCode")).items()
+                      if label == "باز"}
+        if len(open_codes) != 1 or identity.customer_type is None:
+            raise StopTurn("reference_scope_unavailable")
+        sql = compile_query(
+            "SELECT [StateCode], COUNT_BIG(*) AS [TotalCount] FROM [dbo].[Incident] "
+            "WHERE [CustomerId] = :p1 AND [CustomerIdType] = :p2 GROUP BY [StateCode]",
+            {"p1": identity.id, "p2": identity.customer_type}, self.installation, ("incident",))
+        counts = self._read(sql, principal, ("incident",), trace, is_current)
+        if counts.capped:
+            raise StopTurn("validation")
+        values = dict(zip((field for field, _ in available), result.rows[0]))
+        row = [values.get(field) if values.get(field) not in (None, "") else "ثبت نشده" for field in fields]
+        row += [sum(count for _, count in counts.rows), sum(count for code, count in counts.rows if code in open_codes)]
+        session.understood_company = identity
+        return self._reply(trace, "done", trace["session_id"], answer=identity.name, execution_path="pilot",
+                           table={"columns": [*labels, "کل تیکت‌ها", "تیکت‌های باز"], "rows": [row]})
+
+    def _currency_totals(self, principal, trace, is_current):
+        spec = self.installation.sources.get("invoice", {})
+        if not {"TransactionCurrencyId", "TotalAmount"} <= spec.get("columns", {}).keys():
+            raise StopTurn("reference_scope_unavailable")
+        sql = compile_query(
+            "SELECT [TransactionCurrencyId], SUM([TotalAmount]) AS [TotalAmount] FROM [dbo].[InvoiceBase] "
+            "WHERE [TotalAmount] IS NOT NULL GROUP BY [TransactionCurrencyId]",
+            {}, self.installation, ("invoice",))
+        result = self._read(sql, principal, ("invoice",), trace, is_current)
+        if result.capped:
+            raise StopTurn("validation")
+        table = self._present_result(sql, result, principal, trace, "invoice")
+        return self._reply(trace, "done", trace["session_id"], answer="مجموع فاکتورها به تفکیک ارز",
+                           table=table, execution_path="pilot")
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source

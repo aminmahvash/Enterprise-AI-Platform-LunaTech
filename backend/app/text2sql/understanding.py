@@ -59,6 +59,7 @@ class DataRequest(StrictModel):
     names: Annotated[list[NameHint], Field(max_length=2)]
     entity_text: Short = ""
     company_context: bool = False
+    company_profile: bool = False
     state: Short
     period: Short
     date_field: Literal["created", "closed"]
@@ -132,7 +133,8 @@ INSTRUCTION = (
     "For honorifics such as خانم or آقای, keep the literal title and surname together; never invent a given name. "
     "For an explicit day range within a named Persian month, copy its literal in period and set jalali_days with first, last, month, and year (null if absent). "
     "A fresh ordinal ticket request is data with a single ordered list request and ordinal, not a reference to a previous result. "
-    "A company profile, company contact details, or a company phone uses account, never contact. "
+    "Complete company information uses source=account, company_profile=true, operation=list, and one grounded company name (literal as typed and corrected spelling separately). "
+    "Company names may contain titles or job words; those are part of the legal name, not a request to list people. Company phone uses account, never contact. "
     "A contact record needs a grounded person name. "
     "For this company or its phone, use kind=data with company_context=true and no names when state.company is present. "
     "Closed tickets mean state=بسته, without a closing date unless a closing-date window is explicitly requested. "
