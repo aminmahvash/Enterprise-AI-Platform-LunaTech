@@ -259,7 +259,7 @@ def sales_read(request, snapshot, settings, executor, rid, cancel_event=None,*,r
         meta={**meta,'status':'done','entity':request.entity,'answer_type':request.operation,
               'response_source':'prepared_sql','request_id':rid,'context_projection':{c:c for c in columns},'sort_by':request.sort_by or 'created_desc'})
 
-def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
+def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None,*,date_bounds=()):
     """Validated semantic slots -> the existing parameterized tools, no NL reparse."""
     from app.sql_agent.semantic_request import SemanticRequest,Predicate
     entity=p['entity'];spec=snapshot.sources[entity];predicates=[]
@@ -365,7 +365,8 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
             else:
                 from types import SimpleNamespace
                 period_val = p['date_period'] if p.get('date_period', 'none') != 'none' else previous.get('date_period')
-                bounds_val = previous.get('bounds') or previous.get('effective_bounds')
+                bounds_val = date_bounds or (previous.get('bounds') or previous.get('effective_bounds')
+                                             if p['reference']=='scope' else ())
                 if not bounds_val and period_val and period_val != 'none':
                     from app.sql_agent.temporal_contract import temporary_incident_bounds
                     bounds_val = temporary_incident_bounds(period_val)
@@ -383,8 +384,8 @@ def semantic_read(p,previous,snapshot,settings,executor,rid,cancel_event=None):
                 return customer_read('', SimpleNamespace(sql=previous), match, snapshot, settings, executor, rid, cancel_event)
         else:
             return None, None
-    bounds=None
-    if p['date_period']!='none':
+    bounds=date_bounds or None
+    if not bounds and p['date_period']!='none':
         if entity not in ('incident','opportunity','lead') or p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):return None,None
         from app.sql_agent.temporal_contract import temporary_incident_bounds
         bounds=temporary_incident_bounds(p['date_period'])

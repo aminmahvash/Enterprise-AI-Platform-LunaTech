@@ -1,5 +1,6 @@
 """Named-zone conversion; Dynamics CRM datetimes are UTC, converted from Asia/Tehran."""
 from datetime import datetime, date, time, timezone, timedelta
+import re
 from zoneinfo import ZoneInfo
 from app.services.timefilter import _gregorian_to_jalali, _jalali_to_gregorian
 
@@ -107,6 +108,59 @@ def utc_bounds(value):
     zone = ZoneInfo('Asia/Tehran')
     def convert(day): return datetime.combine(day, time.min, zone).astimezone(timezone.utc).replace(tzinfo=None)
     return convert(value.start), convert(value.end)
+
+
+def question_date_bounds(question, *, now=None):
+    """Resolve an explicit calendar phrase and remove just that phrase for interpretation."""
+    from types import SimpleNamespace
+    from app.core.text_normalization import normalize_text
+    from app.services.timefilter import _JALALI_MONTH_ALT, _JALALI_MONTH_INDEX, _next_month
+
+    text = normalize_text(question)
+    month = rf"(?:{_JALALI_MONTH_ALT})"
+    year = r"1[34]\d{2}"
+    iso = rf"({year})[/-](\d{{1,2}})[/-](\d{{1,2}})"
+
+    def solar(y, m, d):
+        if isinstance(m, str) and m in _JALALI_MONTH_INDEX:
+            m = _JALALI_MONTH_INDEX[m]
+        key = int(y), int(m), int(d)
+        if not 1 <= key[1] <= 12 or not 1 <= key[2] <= 31:
+            raise ValueError("INVALID_JALALI_DATE")
+        day = _jalali_to_gregorian(*key)
+        if _gregorian_to_jalali(day.year, day.month, day.day) != key:
+            raise ValueError("INVALID_JALALI_DATE")
+        return day
+
+    patterns = (
+        (rf"\b(?:بین|از)\s+(\d{{1,2}})\s+({month})(?:\s+({year}))?\s+تا\s+(\d{{1,2}})\s+({month})\s+({year})\b",
+         lambda m: (solar(m[3] or m[6], m[2], m[1]), solar(m[6], m[5], m[4]) + timedelta(days=1))),
+        (rf"\b(?:بین|از)\s+{iso}\s+تا\s+{iso}\b",
+         lambda m: (solar(*m.groups()[:3]), solar(*m.groups()[3:]) + timedelta(days=1))),
+        (rf"\b(?:در\s+)?(?:روز\s+)?(\d{{1,2}})\s+({month})\s+({year})\b",
+         lambda m: (solar(m[3], m[2], m[1]), solar(m[3], m[2], m[1]) + timedelta(days=1))),
+        (rf"\b(?:در\s+)?{iso}\b", lambda m: (solar(*m.groups()), solar(*m.groups()) + timedelta(days=1))),
+        (rf"\b(?:در\s+)?(?:ماه\s+)?({month})\s+({year})\b",
+         lambda m: (solar(m[2], m[1], 1), solar(*_next_month(int(m[2]), _JALALI_MONTH_INDEX[m[1]]), 1))),
+        (rf"\b(?:در\s+سال\s+|سال\s+|در\s+)({year})\b",
+         lambda m: (solar(m[1], 1, 1), solar(int(m[1])+1, 1, 1))),
+    )
+    for pattern, resolve in patterns:
+        match = re.search(pattern, text)
+        if match:
+            start, end = resolve(match)
+            if start >= end:
+                raise ValueError("INVALID_JALALI_RANGE")
+            return (text[:match.start()] + " " + text[match.end():]).strip(), utc_bounds(SimpleNamespace(start=start, end=end))
+    periods = {
+        "این هفته": "this_week", "هفته جاری": "this_week", "هفته گذشته": "last_week",
+        "این ماه": "this_month", "ماه جاری": "this_month", "ماه گذشته": "last_month", "ماه قبل": "last_month",
+        "امسال": "this_year", "سال جاری": "this_year", "امروز": "today", "دیروز": "yesterday",
+    }
+    match = re.search(r"\b(?:(?:در|طی)\s+)?(" + "|".join(periods) + r")\b", text)
+    if match:
+        return (text[:match.start()] + " " + text[match.end():]).strip(), tuple(calculate_temporal_bounds(periods[match[1]], now=now))
+    return question, ()
 
 def format_temporal_display(value, is_date_only=False):
     """Render a datetime or DateOnly value.

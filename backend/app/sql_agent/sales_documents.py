@@ -160,7 +160,7 @@ def related(reference,index,target,snapshot,settings,executor,rid,cancel_event=N
     rows,meta=read(service,target,fs,where,params,20,'[CreatedOn] DESC,['+s['id_column']+'] DESC')
     return envelope(service,target,rows,fs,meta,'رکوردهای مرتبط فقط از رابطهٔ '+edge['name']+'؛ حداکثر ۲۰ ردیف.')
 
-def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,index=None):
+def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,index=None,*,date_bounds=()):
     entity=p['entity'];service=service_for(snapshot,settings,executor,rid,cancel_event)
     company_name = None
 
@@ -262,7 +262,11 @@ def answer(p,snapshot,settings,executor,rid,cancel_event=None,reference=None,ind
         allowed={v['value'] for v in spec.get('option_values',{}).get(col,{}).get('values',())}
         if col not in ('StateCode','StatusCode') or not set(numbers)<=allowed:raise CatalogConfigError('وضعیت این موجودیت معتبر نیست.')
         where.append('['+col+'] IN ('+','.join('?' for _ in numbers)+')');params.extend(numbers)
-    if p.get('date_start'):
+    if date_bounds:
+        if 'CreatedOn' not in spec['columns']:
+            return limitation(rid,entity,'فعلاً پشتیبانی نمی‌شود. تاریخ ایجاد در محدودهٔ مجاز نیست.','unsupported'),None
+        where+=['[CreatedOn] >= ?','[CreatedOn] < ?'];params.extend(date_bounds)
+    elif p.get('date_start'):
         where+=['[CreatedOn] >= ?','[CreatedOn] < ?'];params.extend([datetime.fromisoformat(p['date_start']),datetime.fromisoformat(p['date_end'])])
     elif p.get('date_period','none')!='none':
         if p['date_period'] not in ('today','yesterday','this_week','last_week','this_month','last_month','this_year','recent_days'):

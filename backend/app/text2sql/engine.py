@@ -181,11 +181,15 @@ def ranking_limit(question):
 
 def question_bounds(question):
     from app.services.timefilter import _JALALI_MONTH_RE, _month_norm, jalali_month_range
-    from app.sql_agent.temporal_contract import calculate_temporal_bounds, utc_bounds
+    from app.sql_agent.temporal_contract import question_date_bounds, utc_bounds
 
     text = normalize_text(question)
-    if re.search(r"\b(?:این ماه|ماه جاری)\b", text):
-        return tuple(bound.isoformat(timespec="seconds") for bound in calculate_temporal_bounds("this_month"))
+    try:
+        _, explicit_bounds = question_date_bounds(question)
+    except ValueError:
+        raise StopTurn("date_basis") from None
+    if explicit_bounds:
+        return tuple(bound.isoformat(timespec="seconds") for bound in explicit_bounds)
     month = _JALALI_MONTH_RE.search(_month_norm(text))
     if not month:
         return ()

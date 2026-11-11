@@ -3611,15 +3611,34 @@ class ChatService:
                     try:
                         context=_snapshot_context(self._sessions.get_conversation_context(session_id))
                         invoice_slots = None
+                        question_for_model, date_bounds = question, ()
+                        owner_turn, owner_record, owner_index = False, None, None
+                        followup_slots = None
+                        customer_switch = False
+                        modeled = False
                         if unified is not None:
                             from app.sql_agent.unified_chat import invoice_total_slots, prepared_intent_gap
                             from app.sql_agent.requested_limit import requested_limit
+                            from app.sql_agent.owner_followups import customer_switch_name, owner_reference, ticket_followup
+                            from app.sql_agent.temporal_contract import question_date_bounds
 
                             prepared_gap = prepared_intent_gap(question, snapshot)
                             explicit_limit = requested_limit(question, self._settings.sql_agent_max_rows)
+                            try:
+                                question_for_model, date_bounds = question_date_bounds(question)
+                            except ValueError:
+                                return self._defer_policy_history(ChatResult(
+                                    answer='لطفاً روز، ماه و سال معتبر یا بازهٔ کامل شمسی را مشخص کنید.',
+                                    kind='clarification', sources=[], session_id=session_id, provider='system', model='catalog',
+                                    meta=dict(status='clarify', reason='date_range_invalid', query_executed=False, request_id=rid)))
+                            owner_turn, owner_record, owner_index = owner_reference(
+                                question, context, snapshot, plan.visible_result_id)
+                            followup_slots, inherited_dates = ticket_followup(question, context, snapshot)
+                            customer_switch = bool(customer_switch_name(question))
+                            date_bounds = date_bounds or inherited_dates
                             subject = context.get('dialogue_v1', {}).get('subject') or {}
                             invoice_slots = invoice_total_slots(
-                                question, snapshot, subject.get('name') if subject.get('role') == 'customer' else None)
+                                question_for_model, snapshot, subject.get('name') if subject.get('role') == 'customer' else None)
                         pending=context.get('semantic_pending') or {}
                         continued=_semantic_continuation(question,pending,snapshot,turn_version)
                         if continued:
@@ -3639,6 +3658,21 @@ class ChatService:
                             or (prev_sql.get('operation') in ('list', 'count') and is_full_list_request(question))
                         )
                         if prepared_gap:
+                            approved = True
+                        elif owner_turn:
+                            if owner_record is None:
+                                plan = replace(plan, route='CLARIFY', reason='current_record_missing',
+                                               answer='ابتدا تیکت یا ردیف موردنظر را مشخص کنید.')
+                            else:
+                                plan = replace(plan, route='ROW_DETAIL', row_mode='owner',
+                                               row_reference=owner_record, row_index=owner_index)
+                            approved = True
+                        elif followup_slots is not None:
+                            plan = replace(plan, route='SEMANTIC', target_entity='incident', interpreted=followup_slots)
+                            approved = True
+                        elif customer_switch:
+                            plan = replace(plan, route='CLARIFY', reason='customer_scope_missing',
+                                           answer='برای این مشتری چه اطلاعاتی می‌خواهید؟ ابتدا نوع درخواست را مشخص کنید.')
                             approved = True
                         elif explicit_limit and explicit_limit[2] and 'incident' in snapshot.sources:
                             from app.sql_agent.requested_limit import latest_ticket_slots
@@ -3681,7 +3715,7 @@ class ChatService:
                             plan = TurnPlan(question, 'SEMANTIC', turn_version, sql={**prev_sql, 'limit': 50, 'show_full': True}, interpreted=p, target_entity=p['entity'])
                             approved = True
                         else:
-                            request=prepare(plan.question,snapshot,plan,context)
+                            request=prepare(question_for_model if date_bounds else plan.question,snapshot,plan,context)
                             inactive=None  # Modern intent is decided by the typed model plan; inactive sources are not SQL authority.
                             if inactive:
                                 agent_failure=ChatResult(answer='این موجودیت در کاتالوگ شناخته شده است، اما خواندن دادهٔ آن در مجوز اجرایی فعلی فعال نیست؛ هیچ داده‌ای از آن خوانده نشد.',
@@ -3690,6 +3724,7 @@ class ChatService:
                             admit_timeout = 900.0 if is_local_turn else 30.0
                             if request_remaining(admit_timeout)<=0:raise ModelServiceError('REQUEST_DEADLINE','مهلت درخواست پایان یافت.')
                             approved=(True if inactive else admit(policy,request,snapshot=snapshot,rid=rid,timeout=request_remaining(admit_timeout),cancel_event=cancel_event))
+                            modeled = not inactive
                             if isinstance(approved,dict):
                                 event(rid,'agent_proposal',stage='conversation_agent',route=approved['route'],entity=approved['entity'],operation=approved['operation'],reason=approved['mode'])
                                 if request.document()['state'].get('semantic_contract'):
@@ -3710,7 +3745,15 @@ class ChatService:
                                 if approved.get('_provider'):
                                     plan = replace(plan, executed_provider=approved['_provider'])
                                 approved=True
-                        coordinated=not inactive and not prepared_gap and not (explicit_limit and explicit_limit[2])
+                        if date_bounds:
+                            if plan.route != 'SEMANTIC' and not prepared_gap:
+                                plan = replace(plan, route='CLARIFY', reason='date_scope_unavailable',
+                                               answer='فعلاً پشتیبانی نمی‌شود. منبع تاریخ این درخواست تأیید نشده است.')
+                            elif plan.interpreted:
+                                plan = replace(plan, sql={**(plan.sql or {}), 'resolved_date_bounds': date_bounds},
+                                               interpreted={**plan.interpreted, 'date_period': 'none',
+                                                            'date_start': '', 'date_end': ''})
+                        coordinated=modeled
                         coordinator_snapshot=snapshot
                         if self._sessions.current_version(session_id)!=turn_version:
                             approved=False
@@ -3944,6 +3987,7 @@ class ChatService:
         from app.sql_agent.owner_tools import semantic_read
         from app.sql_agent.executor import PreparedReadCancelled
         p=plan.interpreted;context=_snapshot_context(self._sessions.get_conversation_context(session_id))
+        date_bounds=(plan.sql or {}).get('resolved_date_bounds', ())
         previous=context.get('dialogue_v1',{}).get('sql') or {}
         def response(answer,status,reason):
             return ChatResult(answer=answer,kind='clarification',sources=[],session_id=session_id,provider='system',model='catalog',
@@ -3953,6 +3997,12 @@ class ChatService:
             return self._defer_policy_history(response('این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.','unsupported',clarification))
         if p['entity']=='lead' and (p['mode']=='owner' or p['requested_field']=='owner'):
             return self._defer_policy_history(response('مسیر معتبر خواندن نام مالک سرنخ در سقف دسترسی فعلی وجود ندارد؛ مالک حدس زده نشد.','unsupported','owner_field_unavailable'))
+        if date_bounds and (p['entity'] not in ('incident','invoice','quote','salesorder')
+                            or 'CreatedOn' not in snapshot.sources.get(p['entity'], {}).get('columns', ())
+                            or p['entity']=='incident' and p['role'] in ('owner','record')
+                            or p['requested_field'] not in ('default','amount')):
+            return self._defer_policy_history(response('فعلاً پشتیبانی نمی‌شود. ستون یا مرجع تاریخ تأیید نشده است.',
+                                                       'unsupported','date_scope_unavailable'))
         has_active_list = bool((context.get('dialogue_v1') or {}).get('last_list') or (context.get('dialogue_v1') or {}).get('row_reference'))
         if p['mode'] == 'last':
             if p.get('name') or (not has_active_list and not any(w in question for w in ('همین فهرست', 'این لیست', 'همین لیست', 'از این فهرست', 'ردیف'))):
@@ -4019,8 +4069,8 @@ class ChatService:
             data,scope=None,None
             if sales_contract:
                 from app.sql_agent.sales_documents import answer
-                data,scope=answer(p,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event,plan.row_reference,plan.row_index)
-            if data is None:data,scope=semantic_read(p,previous,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event)
+                data,scope=answer(p,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event,plan.row_reference,plan.row_index,date_bounds=date_bounds)
+            if data is None:data,scope=semantic_read(p,previous,snapshot,self._settings,self._sql_agent()._executor,rid,cancel_event,date_bounds=date_bounds)
         except PreparedReadCancelled:return self._cancelled_result(session_id,rid)
         except Exception as exc:
             from app.sql_agent.trace import event
