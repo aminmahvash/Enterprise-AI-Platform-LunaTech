@@ -407,6 +407,11 @@ class UnderstoodEngine(BoundEngine):
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
         invoice_customer = source == "invoice" and request.group == "customer"
+        invoice_total = source == "invoice" and request.metric == "sum" and request.group == "none" and not filters
+        if invoice_total:
+            self._check_invoice_currency(principal, trace)
+            query_prompt["task"] += (" For the all-invoice total use SUM(TotalAmount) AS TotalAmount with no "
+                                     "grouping, joins, or predicates other than TotalAmount IS NOT NULL.")
         if invoice_extreme(request):
             self._check_invoice_currency(principal, trace)
             query_prompt["task"] += (
@@ -445,6 +450,8 @@ class UnderstoodEngine(BoundEngine):
                 query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order)
                 self._verify_measure(query, request, spec)
+                if invoice_total:
+                    verify_invoice_total(query)
                 if request.operation == "list" and request.order == "newest" and "CreatedOn" in spec["columns"]:
                     sort = parse_one(query.sql, read="tsql").args.get("order")
                     ordered = sort.expressions if sort else []
@@ -651,6 +658,18 @@ def verified_parameters(proposal, supplied, question):
 
 def invoice_extreme(request):
     return request.source == "invoice" and request.metric in ("max", "min") and request.group == "none"
+
+
+def verify_invoice_total(query):
+    from app.text2sql.analytics_contract import _unrestricted_or_not_null
+
+    tree = parse_one(query.sql, read="tsql")
+    outputs = [item.unalias() for item in tree.expressions]
+    if (len(outputs) != 1 or not isinstance(outputs[0], exp.Sum)
+            or not isinstance(outputs[0].this, exp.Column) or outputs[0].this.name.casefold() != "totalamount"
+            or any(tree.args.get(key) for key in ("group", "having", "with_", "joins", "distinct"))
+            or not _unrestricted_or_not_null(tree.args.get("where"), "totalamount")):
+        raise InvalidQuery("invoice_total_scope")
 
 
 def verify_invoice_extreme(query, request, spec):
