@@ -14,7 +14,7 @@ from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import _state_labels, count_answer
 from app.text2sql.entity_guard import _conjuncts
 from app.text2sql.display_labels import guid
-from app.text2sql.entity_names import Identity, NamedRequest, candidates, person_name
+from app.text2sql.entity_names import Identity, NamedRequest, candidates, normalize_name, person_name
 from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
@@ -343,11 +343,10 @@ class UnderstoodEngine(BoundEngine):
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
-        validate_declared_names(request, question)
-        if request.company_context:
-            if chosen or request.names or not session.understood_company:
-                raise StopTurn("company_context")
-            chosen = session.understood_company
+        if chosen is None:
+            chosen = contextual_company(request, question, session.understood_company)
+            if chosen is None:
+                validate_declared_names(request, question)
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -788,6 +787,20 @@ def opportunity_open_codes(spec):
     observed = spec.get("codes", {}).get("StatusCode", {})
     return codes if (policy.get("column") == "StatusCode" and codes
                      and all(type(code) is int and str(code) in observed for code in codes)) else ()
+
+
+def contextual_company(request, question, remembered):
+    copied_from_context = request.names and all(not grounded(hint.literal, question) for hint in request.names)
+    if not request.company_context and not copied_from_context:
+        return None
+    declared = [hint.literal for hint in request.names]
+    if request.entity_text:
+        declared.append(request.entity_text)
+    if remembered and all(normalize_name(name) == normalize_name(remembered.name) for name in declared):
+        return remembered
+    if request.company_context:
+        raise StopTurn("company_context")
+    return None
 
 
 def validate_declared_names(request, question):
