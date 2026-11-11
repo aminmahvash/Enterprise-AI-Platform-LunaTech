@@ -93,10 +93,10 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("cancelled")
         if choice:
             pending = session.understood_pending
-            index = next((i for i, token in enumerate(pending.options, 1) if token == choice), None) if pending else None
-            if index is None:
+            selected = pending.options.get(choice) if pending else None
+            if selected is None:
                 raise StopTurn("company_context")
-            question = f"گزینهٔ {index}"
+            return self._use_candidate(model, principal, pending, selected, session, trace, is_current)
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         recent = self._recent(history or session.understood_history)
@@ -175,18 +175,14 @@ class UnderstoodEngine(BoundEngine):
             },
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
-                "options": [{"number": index, "role": item.role}
+                "options": [{"number": index, "role": item.role, "name": safe_text(item.name)}
                             for index, item in enumerate(pending.options.values(), 1)],
             },
         }
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
         if plan.action == "select" and not plan.requests and plan.kind in ("followup", "data"):
-            pending = session.understood_pending
-            if pending and any(uncovered_entity(question, request) for request in pending.plan.requests):
-                session.understood_pending = None
-                raise StopTurn("ambiguity")
-            return self._choose(model, principal, plan, question, session, trace, is_current)
+            return self._choose(model, principal, plan, session, trace, is_current)
         if chosen is None:
             session.understood_pending = None
         if plan.kind == "followup" and plan.action in ("advice", "registered_reply"):
@@ -241,28 +237,16 @@ class UnderstoodEngine(BoundEngine):
         return self._reply(trace, "done", trace["session_id"], queries=replies,
                            answer="نتیجهٔ هر بخش جداگانه آمده است.", execution_path=path)
 
-    def _choose(self, model, principal, plan, question, session, trace, is_current):
+    def _choose(self, model, principal, plan, session, trace, is_current):
         pending = session.understood_pending
         if not pending:
             raise StopTurn("company_context")
-        available = tuple(pending.options.values())
-        requested_name = normalize_text(plan.choice_text or plan.corrected)
-        literal = normalize_text(question)
-        matches_name = [item for item in available if normalize_text(item.name) == requested_name == literal]
-        if plan.choice_text or matches_name or plan.kind != "followup":
-            selected = matches_name[0] if len(matches_name) == 1 else None
-            if selected is None:
-                return self._choices(trace, pending)
-        else:
-            numbers = {int(word) for word in literal.split() if word.isdecimal()}
-            selected = (available[plan.ordinal - 1]
-                        if plan.ordinal in numbers and plan.ordinal <= len(available) else None)
-        if selected is None and plan.choice_role != "unknown":
-            matches = [item for item in available if item.role == plan.choice_role]
-            if len(matches) == 1:
-                selected = matches[0]
-        if selected is None:
+        options = tuple(pending.options.values())
+        if plan.ordinal is None or not 1 <= plan.ordinal <= len(options):
             return self._choices(trace, pending)
+        return self._use_candidate(model, principal, pending, options[plan.ordinal - 1], session, trace, is_current)
+
+    def _use_candidate(self, model, principal, pending, selected, session, trace, is_current):
         session.understood_pending = None
         trace["corrected_question"] = safe_text(f"{pending.plan.corrected} — {selected.name}")
         return self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
@@ -274,10 +258,10 @@ class UnderstoodEngine(BoundEngine):
                      for token, item in pending.options.items()])
 
     def _resolve(self, plan, request, question, session, principal, trace, is_current, chosen):
+        if chosen is not None:
+            return (chosen,), None
         identities = []
         for hint in request.names:
-            if chosen is not None and len(request.names) == 1:
-                return (chosen,), None
             person = person_name(hint, question) if grounded(hint.literal, question) else None
             name, allowed = person if person else (corrected_name(hint, question), None)
             if request.source == "account":

@@ -15,6 +15,7 @@ class TimeFilterSpec(BaseModel):
 
 class ChatRequest(BaseModel):
     question: str
+    candidate_id: str | None = Field(default=None, max_length=36)
     visible_result_id: str | None = Field(default=None,max_length=32,pattern=r'^[a-f0-9]{32}$')
     # file_id is retained for clients using the original single-file API.
     file_id: str | None = None

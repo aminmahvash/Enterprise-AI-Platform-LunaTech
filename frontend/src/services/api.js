@@ -157,6 +157,7 @@ export async function catalogRequest(path, body) {
 
 export async function askQuestion(question, options = {}) {
   const payload = { question, request_id: options.requestId }
+  if (options.candidateId) payload.candidate_id = options.candidateId
   if (options.sessionId) payload.session_id = options.sessionId
   if (options.fileIds?.length) payload.file_ids = options.fileIds
   if (options.allFiles) payload.all_files = true
@@ -177,6 +178,7 @@ export async function askQuestion(question, options = {}) {
 
 export async function streamLocalQuestion(question, options, handlers = {}) {
   const payload = { question, request_id: options.requestId }
+  if (options.candidateId) payload.candidate_id = options.candidateId
   if (options.sessionId) payload.session_id = options.sessionId
   if (options.fileIds?.length) payload.file_ids = options.fileIds
   if (options.allFiles) payload.all_files = true

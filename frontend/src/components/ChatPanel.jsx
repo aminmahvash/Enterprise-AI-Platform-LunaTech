@@ -142,7 +142,7 @@ export default function ChatPanel({
     e.target.value = ''
   }
 
-  const submit = (text) => {
+  const submit = (text, candidateId) => {
     if (modelWarning) {
       onOpenDetail('model')
       return
@@ -155,6 +155,7 @@ export default function ChatPanel({
     setShowJumpButton(false)
     setHasNewBelow(false)
     onAsk(q, {
+      candidateId,
       fileIds: providerMode === 'gemini' ? [] : selected.map((file) => file.id),
       providerMode,
       model: model === 'auto' ? undefined : model,
@@ -330,7 +331,7 @@ export default function ChatPanel({
                 <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">
                   {m.meta.entity_options.map((label, index) => (
                     <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
-                      onClick={() => submit(`گزینه ${index + 1}`)}>{label}</button>
+                      onClick={() => submit(`گزینه ${index + 1}`, m.meta.candidate_options?.[index]?.id)}>{label}</button>
                   ))}
                 </div>
               )}

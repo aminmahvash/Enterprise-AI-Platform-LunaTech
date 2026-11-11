@@ -155,7 +155,7 @@ INSTRUCTION = (
     "customer for 'برای کدام شرکت است؟' or 'مال کیه؟' about a displayed invoice, "
     "list to turn a count into a list (ordinal=null), count to count the prior filtered set, next to move the page "
     "without changing filters, and select with option ordinal or role for pending name options. For followup "
-    "When the user gives a pending candidate name, set kind=followup, action=select, copy the name in choice_text, and leave ordinal=null. "
+    "For a pending option selected by number, ordinal word, or displayed name, use kind=followup, action=select, and return its ordinal only. "
     "record/owner/next/select, keep requests empty. Do not confuse a requested list limit with a row ordinal. "
     "A greeting, an explanation of Dynamics, how to request higher access, and how to reply to a ticket "
     "are general guidance, not out_of_scope or an instruction to perform the action. "

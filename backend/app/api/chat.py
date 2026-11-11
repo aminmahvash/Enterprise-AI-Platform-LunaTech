@@ -449,6 +449,7 @@ def _chat_sync(payload, principal, container, settings, *, cancel_event=None):
                 time_filter=payload.time_filter,
                 connection_profile=active_conn,
                 owner_turn_plan=owner_turn_plan,
+                **({"candidate_id": payload.candidate_id} if payload.candidate_id else {}),
                 **({"cancel_event": cancel_event} if cancel_event is not None else {}),
             )
         finally:
@@ -632,6 +633,7 @@ def chat_stream(
                     time_filter=payload.time_filter,
                     connection_profile=active_conn,
                     owner_turn_plan=owner_turn_plan,
+                    **({'candidate_id': payload.candidate_id} if payload.candidate_id else {}),
                 )
                 stalled_since = None
                 for event in it:

@@ -43,16 +43,16 @@ class EntityScopeTest(TestCase):
                          "لیست تیکت‌هایی که باز هستند را نشان بده"):
             self.assertEqual(guarded_names(question, request()), [])
 
-    def test_new_named_question_cannot_replay_a_pending_selection(self):
+    def test_typed_selection_binds_the_pending_identity_by_model_ordinal(self):
         engine = Mock(spec=UnderstoodEngine)
-        plan = SimpleNamespace(kind="followup", action="select", requests=[])
-        pending = SimpleNamespace(plan=SimpleNamespace(requests=[request()]))
+        pending = SimpleNamespace(options={"a": "identity A", "b": "identity B"})
         session = SimpleNamespace(understood_pending=pending)
-        question = "\u062a\u06cc\u06a9\u062a\u200c\u0647\u0627\u06cc \u0645\u0644\u06a9"
-        with self.assertRaisesRegex(StopTurn, "ambiguity"):
-            UnderstoodEngine._dispatch(engine, None, None, plan, question, session, {}, None)
-        self.assertIsNone(session.understood_pending)
-        engine._choose.assert_not_called()
+        plan = SimpleNamespace(ordinal=2)
+        UnderstoodEngine._choose(engine, None, None, plan, session, {}, None)
+        self.assertEqual(engine._use_candidate.call_args.args[3], "identity B")
+        plan.ordinal = 3
+        UnderstoodEngine._choose(engine, None, None, plan, session, {}, None)
+        engine._choices.assert_called_once_with({}, pending)
 
     def test_titles_lookup_person_roles_and_keep_grounded_surname(self):
         for title in ("خانم", "آقای", "مهندس", "دکتر"):

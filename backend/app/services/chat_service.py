@@ -2340,6 +2340,7 @@ class ChatService:
         time_filter=None,
         connection_profile=None,
         owner_turn_plan=None,
+        candidate_id=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -2365,7 +2366,7 @@ class ChatService:
             return self._personal_sql_answer(question, session_id, rid, principal, history,
                                              provider_mode, model_override, cancel_event, date_filter, time_filter,
                                              max_tokens=max_tokens, turn_version=turn_version,
-                                             connection_profile=connection_profile,owner_turn_plan=owner_turn_plan)
+                                             connection_profile=connection_profile,owner_turn_plan=owner_turn_plan,candidate_id=candidate_id)
         # Pending-clarification / failed-topic pre-route hook: ordinal
         # choices, confirmations and explicit overrides consume control state
         # before classification; anything else routes normally.
@@ -3543,7 +3544,7 @@ class ChatService:
         return self._persist_policy_history(question, result)
 
     def _understood_owner_result(self, engine, question, session_id, rid, principal, policy,
-                                 turn_version, cancel_event):
+                                 turn_version, cancel_event, candidate_id=None):
         from app.sql_agent.unified_chat import compound_display, ordinary_table
 
         context = _snapshot_context(self._sessions.get_conversation_context(session_id))
@@ -3553,7 +3554,7 @@ class ChatService:
             return (not self._cancel_requested(cancel_event)
                     and self._sessions.current_version(session_id) == turn_version)
 
-        reply = engine.turn(principal, question, context.get('understood_session'), None,
+        reply = engine.turn(principal, question, context.get('understood_session'), candidate_id,
                             selection=(profile['provider'], profile['model']), request_id=rid,
                             history=self._sessions.last(session_id, 6), is_current=is_current,
                             conversation_id=session_id)
@@ -3589,12 +3590,12 @@ class ChatService:
                       executed_model=reply.get('executed_model'), understanding_model=reply.get('understanding_model'),
                       corrected_question=reply.get('corrected_question'), query_executed=bool(sql),
                       row_count=len((table or {}).get('rows', ())), executed_sql=sql,
-                      related_tables=tables, record_detail=reply.get('record_detail'),
+                      related_tables=tables, record_detail=reply.get('record_detail'), candidate_options=reply.get('choices', []),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,
-                             *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None):
+                             *, max_tokens=None, turn_version=None, connection_profile=None, owner_turn_plan=None, emit_chunk=None, candidate_id=None):
         if getattr(principal, 'auth_source', '') == 'local_owner_session':
             from app.sql_agent.trace import register_owner_request, set_owner_interactive
             register_owner_request(rid)
@@ -3608,7 +3609,7 @@ class ChatService:
         if unified is not None and getattr(unified, 'model_first', False):
             policy = self._owner_policy_for_turn(connection_profile, provider_mode, model_override)
             return self._understood_owner_result(unified, question, session_id, rid, principal, policy,
-                                                 turn_version, cancel_event)
+                                                 turn_version, cancel_event, candidate_id)
         track_company = (getattr(self._settings, 'text2sql_enabled', False)
                          and getattr(principal, 'auth_source', '') == 'local_owner_session')
         if track_company:
@@ -11072,6 +11073,7 @@ class ChatService:
         time_filter=None,
         connection_profile=None,
         owner_turn_plan=None,
+        candidate_id=None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -11130,7 +11132,7 @@ class ChatService:
                         set_owner_interactive(True)
                     outcome['result']=self._personal_sql_answer(question,session_id,rid,principal,history,
                         provider_mode,model_override,stop_event,date_filter,time_filter,max_tokens=max_tokens,
-                        turn_version=turn_version,connection_profile=connection_profile,owner_turn_plan=owner_turn_plan,emit_chunk=emit)
+                        turn_version=turn_version,connection_profile=connection_profile,owner_turn_plan=owner_turn_plan,emit_chunk=emit,candidate_id=candidate_id)
                 except Exception as exc:outcome['error']=exc
                 finally:finished.set()
             worker=Thread(target=run_owner,name='owner-response-'+rid,daemon=True);worker.start()
