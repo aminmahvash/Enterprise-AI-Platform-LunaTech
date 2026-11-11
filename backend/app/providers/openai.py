@@ -260,7 +260,7 @@ class OpenAIProvider(ModelProvider):
             payload["max_tokens"] = completion_limit
         return payload
 
-    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0, json_schema: dict | None = None) -> ModelResponse:
+    def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0, json_schema: dict | None = None, temperature: float | None = None) -> ModelResponse:
         url = self._chat_url()
         headers = {
             "Content-Type": "application/json",
@@ -273,6 +273,8 @@ class OpenAIProvider(ModelProvider):
         limit = self._completion_limit(max_tokens)
         payload_messages = self._attach_image(messages, image_b64) if image_b64 else messages
         payload = self._payload(payload_messages, limit, chosen)
+        if temperature is not None:
+            payload["temperature"] = temperature
         # GPT-OSS on Groq is a reasoning model, but OpenAI's `minimal`
         # value is not its contract. Keep the requested completion ceiling.
         from urllib.parse import urlsplit
@@ -358,7 +360,7 @@ class OpenAIProvider(ModelProvider):
         messages.append({"role": "user", "content": prompt})
         return self._chat_completion(messages, max_tokens=max_tokens, model=model, image_b64=kwargs.get("image_b64"),
                                      json_mode=kwargs.get('json_mode',False),timeout_seconds=kwargs.get('timeout_seconds',60.0),
-                                     json_schema=kwargs.get('json_schema'))
+                                     json_schema=kwargs.get('json_schema'),temperature=kwargs.get('temperature'))
 
     def chat(
         self,

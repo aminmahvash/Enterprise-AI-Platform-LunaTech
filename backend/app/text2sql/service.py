@@ -210,7 +210,8 @@ class Service:
                 "GEMINI_INVALID_JSON", "GEMINI_REQUEST_REJECTED", "GEMINI_EMPTY", "GEMINI_QUOTA",
             } else "provider_error"
             trace["provider_error"] = safe_code
-            temporary = safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_QUOTA"}
+            temporary = (exc.status_code in {429, 503, 504}
+                         or safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_QUOTA"})
             raise StopTurn("provider_temporary" if temporary else "provider") from None
         except Exception:
             raise StopTurn("provider") from None

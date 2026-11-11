@@ -90,13 +90,21 @@ class OwnerModel:
                     meter = DispatchMeter(ledger, stage, request_id)
                     try:
                         with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
+                            options = {}
+                            if stage == "understand":
+                                from app.text2sql.understanding import SCHEMA
+
+                                options["temperature"] = 0
+                                if provider == "gemini":
+                                    options["json_schema"] = {"name": "owner_understanding", "strict": True,
+                                                              "schema": SCHEMA}
                             return delegate.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                     json_mode=True, max_tokens=4096, timeout_seconds=45)
+                                                     json_mode=True, max_tokens=4096, timeout_seconds=45, **options)
                     except Exception as exc:
                         if meter.error:
                             raise meter.error from None
                         transient = (isinstance(exc, ModelServiceError) and
-                                     (exc.status_code == 503 or provider == "gemini" and
+                                     (exc.status_code in {429, 503, 504} or provider == "gemini" and
                                       exc.code in {"GEMINI_SERVICE_ERROR", "GEMINI_QUOTA",
                                                    "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE"}))
                         if not transient or delay == 5:
