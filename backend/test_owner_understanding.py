@@ -10,7 +10,7 @@ from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
-from app.text2sql.understood_engine import UnderstoodEngine, validate_understanding, verified_parameters
+from app.text2sql.understood_engine import UnderstoodEngine, contextual_company, validate_understanding, verified_parameters
 from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query, verified_filters
 from app.text2sql.validation import InvalidQuery
 
@@ -50,6 +50,15 @@ class OwnerUnderstandingTest(TestCase):
             from app.text2sql.service import StopTurn
             with self.assertRaisesRegex(StopTurn, "date_basis"):
                 verified_filters(request, spec, period, ())
+
+    def test_contextual_name_copied_by_model_can_only_bind_the_remembered_account(self):
+        from types import SimpleNamespace
+        account = SimpleNamespace(name="Synthetic Company")
+        request = SimpleNamespace(company_context=False, entity_text="Synthetic Company",
+                                  names=[SimpleNamespace(literal="Synthetic Company")])
+        self.assertIs(contextual_company(request, "How many tickets does this company have?", account), account)
+        self.assertIsNone(contextual_company(request, "How many tickets does this company have?",
+                                           SimpleNamespace(name="Other Company")))
 
     def test_name_correction_requires_literal_in_user_message(self):
         hint = NameHint(literal="نیمو", corrected="نیما", role="unknown")

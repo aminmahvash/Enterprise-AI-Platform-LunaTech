@@ -13,7 +13,8 @@ from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
 from app.text2sql.entity_guard import _conjuncts
-from app.text2sql.entity_names import NamedRequest, candidates, person_name
+from app.text2sql.display_labels import guid
+from app.text2sql.entity_names import Identity, NamedRequest, candidates, normalize_name, person_name
 from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
@@ -173,6 +174,7 @@ class UnderstoodEngine(BoundEngine):
                 "selected": prior.selected + 1 if prior.selected is not None else None,
                 "selected_fields": selected_fields(prior),
             },
+            "company": safe_text(session.understood_company.name) if session.understood_company else None,
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
                 "options": [{"number": index, "role": item.role, "name": safe_text(item.name)}
@@ -338,7 +340,10 @@ class UnderstoodEngine(BoundEngine):
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
-        validate_declared_names(request, question)
+        if chosen is None:
+            chosen = contextual_company(request, question, session.understood_company)
+            if chosen is None:
+                validate_declared_names(request, question)
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -500,6 +505,9 @@ class UnderstoodEngine(BoundEngine):
                 total = len(result.rows)
         identity = identities[0] if len(identities) == 1 else None
         display = self._present_result(query, result, principal, trace, source, identity=identity)
+        company = identity if identity and identity.source == "account" else self._single_company(result, display)
+        if company:
+            session.understood_company = company
         if request.operation == "count":
             answer = count_answer(source, self._scalar(result), identity=identity, state=request.state or None)
         elif request.operation == "list":
@@ -519,6 +527,21 @@ class UnderstoodEngine(BoundEngine):
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
+
+    def _single_company(self, result, display):
+        fields = {str(name).casefold(): i for i, name in enumerate(result.columns)}
+        if not result.rows or not {"customerid", "customeridtype"} <= fields.keys():
+            return None
+        identity_types = {(guid(row[fields["customerid"]]), row[fields["customeridtype"]]) for row in result.rows}
+        if len(identity_types) != 1 or "نام مشتری" not in display["columns"]:
+            return None
+        ident, code = next(iter(identity_types))
+        if not ident or self.entity_codes.get(str(code)) != "account":
+            return None
+        label = display["rows"][0][display["columns"].index("نام مشتری")]
+        if not label or label == "نام در دسترس نیست":
+            return None
+        return Identity("customer", "account", ident, str(label), code)
 
     @staticmethod
     def _scalar(result):
@@ -673,6 +696,20 @@ class UnderstoodEngine(BoundEngine):
         record = self._ticket_detail(prior, index, principal, trace, is_current) if display else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
                            record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
+
+
+def contextual_company(request, question, remembered):
+    copied_from_context = request.names and all(not grounded(hint.literal, question) for hint in request.names)
+    if not request.company_context and not copied_from_context:
+        return None
+    declared = [hint.literal for hint in request.names]
+    if request.entity_text:
+        declared.append(request.entity_text)
+    if remembered and all(normalize_name(name) == normalize_name(remembered.name) for name in declared):
+        return remembered
+    if request.company_context:
+        raise StopTurn("company_context")
+    return None
 
 
 def validate_declared_names(request, question):
