@@ -226,6 +226,14 @@
           "type": "uniqueidentifier",
           "meaning": "شناسه ارز مبلغ فرصت"
         }
+      },
+      "open_status_policy": {
+        "column": "StatusCode",
+        "values": [
+          1,
+          2
+        ],
+        "basis": "owner_reviewed_open_includes_paused"
       }
     },
     "invoice": {

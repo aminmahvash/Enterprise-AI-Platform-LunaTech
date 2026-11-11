@@ -3591,6 +3591,7 @@ class ChatService:
                       corrected_question=reply.get('corrected_question'), query_executed=bool(sql),
                       row_count=len((table or {}).get('rows', ())), executed_sql=sql,
                       related_tables=tables, record_detail=reply.get('record_detail'), candidate_options=reply.get('choices', []),
+                      status_distribution=reply.get('status_distribution'),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
