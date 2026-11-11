@@ -310,6 +310,11 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
     registry=ModelRegistry(settings)
     state=CloudConnectionStore(settings)._read_state(principal)
     profiles,model_notice=model_choices(settings,profile,state.get('profiles',[]) if state.get('consent_given') else [],registry)
+    if port == 18004:
+        from app.providers.extra_openai import extra_profiles
+        from app.sql_agent.owner_models import is_forbidden_model
+
+        profiles.extend(item for item in extra_profiles() if not is_forbidden_model(item['model']))
     if diagnostics is not None:diagnostics.tags.update(p['model'] for p in profiles)
     local_names=[p['model'] for p in profiles if p['provider']=='local']
     settings.pilot_allowed_models=','.join(sorted(set(settings.pilot_allowed_model_set)|set(local_names)))
@@ -333,6 +338,9 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         service._semantic_catalog_store=semantic_store
         prompt_snapshot=semantic_store.apply(prompt_snapshot)
     default_profile=profiles[0] if profiles else profile
+    if port == 18004:
+        default_profile = next((item for item in profiles if item['provider']=='gemini'
+                                and item['model']=='gemini-3.5-flash-lite'), profile)
     provider_policy=OwnerProviderFactory(settings,default_profile,max_calls=None,catalog_snapshot=prompt_snapshot,profiles=profiles,conversational=True,
         authorization_check=(lambda:__import__('app.sql_agent.owner_enrollment',fromlist=['check_continuous']).check_continuous(config)) if continuous else None,
         catalog_llm=config.get('cloud_policy')=='catalog_llm_record_v1',selected_model_only=port==18004)
@@ -345,6 +353,8 @@ def build_runtime(port=18001, *, preflight_client=None, owns_client=True):
         catalog_frozen=sql_authorized,
         local_metrics=lambda:{**provider_policy.metrics(),**sql.metrics()})
     container.owner_build=build;container.owner_trace=diagnostics
+    if port == 18004:
+        container.owner_default_profile = default_profile
     # HTTP authentication is distinct from permission to execute SQL. The SQL
     # grant/client retain the original fixed deadline even after relaunch.
     session_expiry=expiry if continuous else datetime.now(timezone.utc)+timedelta(hours=4)

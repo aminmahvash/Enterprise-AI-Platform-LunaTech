@@ -148,6 +148,9 @@ class OwnerProviderFactory:
 
     def _approved_language_destination(self):
         from urllib.parse import urlsplit
+        if self.profile.get('env_extra'):
+            from app.providers.extra_openai import extra_profiles
+            return self.selected_model_only and self.profile in extra_profiles()
         if self.catalog_llm and self.profile.get('provider')=='local':
             # Local profiles carry only an installed model; URL is server-owned.
             return self.settings.ollama_base_url.rstrip('/') in self.settings.pilot_allowed_ollama_url_set

@@ -569,6 +569,9 @@ def admit(policy,request,*,snapshot,rid,timeout,cancel_event=None):
             value['requested_field'] = 'responses'
             if value.get('reference') in ('none', None):
                 value['reference'] = 'current'
+    if getattr(policy, 'selected_model_only', False):
+        provider_ident_name = reply.provider or provider_ident_name
+        provider_ident_model = reply.model or provider_ident_model
     value['_provider'] = provider_ident_name
     value['_model'] = provider_ident_model
     if hasattr(reply, 'fallback_notice'):

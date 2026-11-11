@@ -51,7 +51,9 @@ def _connection_profile(payload, principal, settings, container, general_model):
             raise HTTPException(status_code=403,detail='[403] مدل انتخابی ممنوع است.')
 
         if not target_model and not target_conn and not target_prov:
-            default_choice = next((p for p in choices if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), choices[0] if choices else None)
+            default_choice = getattr(container, 'owner_default_profile', None)
+            if default_choice is None:
+                default_choice = next((p for p in choices if p.get('provider') == 'local' and p.get('model') == 'qwen2.5:14B'), choices[0] if choices else None)
             if default_choice is not None:
                 return dict(default_choice)
             raise HTTPException(status_code=403,detail='Approved owner profile required')

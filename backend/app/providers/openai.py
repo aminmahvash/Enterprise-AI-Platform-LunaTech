@@ -69,6 +69,8 @@ def _extract_content(data: dict[str, Any]) -> str:
 
 class OpenAIProvider(ModelProvider):
     name = "openai"
+    responses_api_compatibility = True
+    report_upstream_model = False
 
     def __init__(
         self,
@@ -91,6 +93,10 @@ class OpenAIProvider(ModelProvider):
 
     def _with_model(self, model: str) -> "OpenAIProvider":
         return OpenAIProvider(self._settings, model=model, api_key=self._api_key, base_url=self._base_url, provider_name=self.name)
+
+    def _chat_url(self):
+        from app.core.url_safety import build_openai_chat_url
+        return build_openai_chat_url(self._base_url)
 
     def _is_reasoning_model(self) -> bool:
         if self._spec is not None:
@@ -151,7 +157,7 @@ class OpenAIProvider(ModelProvider):
                         except Exception:pass
                         raise ModelServiceError('MODEL_JSON_INVALID',
                             'ساختار JSON خروجی مدل معتبر نبود.', 400)
-                if response.status_code == 400 and "responses" in response.text.lower():
+                if self.responses_api_compatibility and response.status_code == 400 and "responses" in response.text.lower():
                     # Seamless support for OpenAI Responses API (e.g. gpt-5.6-sol on AgentRouter)
                     responses_url = url.replace("/chat/completions", "/responses")
                     resp_payload = {
@@ -255,8 +261,7 @@ class OpenAIProvider(ModelProvider):
         return payload
 
     def _chat_completion(self, messages: list[dict[str, str]], max_tokens: int | None = None, model: str | None = None, image_b64: str | None = None, *, json_mode: bool = False, timeout_seconds: float = 60.0, json_schema: dict | None = None) -> ModelResponse:
-        from app.core.url_safety import build_openai_chat_url
-        url = build_openai_chat_url(self._base_url)
+        url = self._chat_url()
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "cline/1.0.0",
@@ -325,7 +330,9 @@ class OpenAIProvider(ModelProvider):
                 list(data.keys()),
                 limit,
             )
-        return ModelResponse(content=content, usage=usage, provider=self.name, model=chosen,
+        upstream_model = data.get("model")
+        actual_model = upstream_model if self.report_upstream_model and isinstance(upstream_model, str) and upstream_model else chosen
+        return ModelResponse(content=content, usage=usage, provider=self.name, model=actual_model,
                              finish_reason=(data.get("choices") or [{}])[0].get("finish_reason"))
 
     @staticmethod
@@ -422,9 +429,8 @@ class OpenAIProvider(ModelProvider):
             full.append({"role": "system", "content": system})
         full.extend(messages)
 
-        from app.core.url_safety import build_openai_chat_url
         from app.providers.base import ModelServiceError
-        url=build_openai_chat_url(self._base_url)
+        url=self._chat_url()
         headers={'Content-Type':'application/json','User-Agent':'cline/1.0.0'}
         if self._api_key:headers['Authorization']='Bearer '+self._api_key
         limit = self._completion_limit(max_tokens)

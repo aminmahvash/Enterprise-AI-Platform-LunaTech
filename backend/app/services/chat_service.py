@@ -3837,9 +3837,13 @@ class ChatService:
             category=result_category(result.meta or {})
             if category:result.meta['error_category']=category
             if coordinated:
-                exec_m = getattr(plan, 'executed_model', policy.profile['model'])
-                exec_p = getattr(plan, 'executed_provider', policy.profile['provider'])
-                fb_m = getattr(plan, 'fallback_model', None) or (exec_m if exec_m != policy.profile['model'] else None)
+                exec_m = getattr(plan, 'executed_model', '') or policy.profile['model']
+                exec_p = getattr(plan, 'executed_provider', '') or policy.profile['provider']
+                fb_m = getattr(plan, 'fallback_model', None)
+                if not getattr(policy,'selected_model_only',False):
+                    fb_m = fb_m or (exec_m if exec_m != policy.profile['model'] else None)
+                elif result.model in ('catalog', 'template', ''):
+                    result.model = exec_m
                 fb_not = getattr(plan, 'fallback_notice', None)
                 result.meta.update(conversation_agent=True,interpretation_attempts=counts.get('interpretation_attempts',1),
                                    interpreter_provider=policy.profile['provider'],interpreter_model=policy.profile['model'],

@@ -2,8 +2,7 @@ export default function OwnerModelPanel({ choices = [], provider, model, notice,
   const value = choices.findIndex(p => p.provider === provider && p.id === model)
   return <div className="detail-section">
     <h3>انتخاب مدل موجود</h3>
-    <label htmlFor="owner-model">مدل پرس‌وجوی داده</label>
-    <p>انتخاب مدل مربوط به پرس‌وجوی داده است؛ گفتگوی عمومی فعلاً با Groq پاسخ می‌گیرد.</p>
+    <label htmlFor="owner-model">مدل گفتگو و پرس‌وجوی داده</label>
     <select id="owner-model" value={value} onChange={e => {
       const choice = choices[Number(e.target.value)]
       if (choice?.available) onChange(choice.provider, choice.id)

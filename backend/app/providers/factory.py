@@ -59,6 +59,12 @@ class ProviderFactory:
         cls = _PROVIDERS.get(name)
         if cls is None:
             raise ValueError(f"Unknown AI provider: {name!r}. Available: {list(_PROVIDERS)}")
+        if name == "custom" and kwargs.get("env_extra"):
+            from app.providers.extra_openai import ExtraOpenAIProvider, extra_profiles
+            if not any((item["model"], item["base_url"], item["api_key"]) == (model, base_url, api_key)
+                       for item in extra_profiles()):
+                raise ValueError("Environment provider profile changed")
+            cls = ExtraOpenAIProvider
 
         init_kwargs: dict[str, Any] = {}
         if model is not None and _accepts_model_arg(cls):
@@ -67,7 +73,7 @@ class ProviderFactory:
             init_kwargs["api_key"] = api_key
         if base_url is not None:
             init_kwargs["base_url"] = base_url
-        if name == "custom" and cls is OpenAIProvider:
+        if name == "custom":
             init_kwargs["provider_name"] = "custom"
 
         return cls(self._settings, **init_kwargs)
@@ -84,6 +90,7 @@ class ProviderFactory:
             api_key=api_key,
             base_url=base_url,
             is_connection=True,
+            env_extra=profile.get("env_extra") is True,
         )
 
     def supported_providers(self) -> list[str]:

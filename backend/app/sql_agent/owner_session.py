@@ -240,7 +240,7 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
     @app.get('/api/local-pilot')
     def info(current=Depends(get_authorized_principal)):
         sql_end=getattr(getattr(principal,'sql_grant',None),'expires_at',expires_at)
-        active_prof = choices[0] if choices else profile
+        active_prof = getattr(container, 'owner_default_profile', None) or (choices[0] if choices else profile)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':active_prof['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
                 'provider':active_prof['provider'],'profile_id':active_prof['id'],'expires_at':None if continuous else expires_at.isoformat(),
