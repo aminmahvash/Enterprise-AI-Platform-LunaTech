@@ -3566,13 +3566,18 @@ class ChatService:
             return self._cancelled_result(session_id, rid)
         path = reply.get('execution_path', 'understand')
         status = {'done': 'done', 'clarification': 'clarify'}.get(reply['status'], 'execution_failed')
-        if reply['code'] in ('policy', 'reference_scope_unavailable', 'closed_date_unavailable'):
+        refusal = reply['code'] in ('policy', 'reference_scope_unavailable', 'closed_date_unavailable',
+                                    'opportunity_state_unavailable')
+        if refusal:
             status = 'unsupported'
+            path = 'scope_refusal'
+        elif status == 'execution_failed':
+            path = 'error'
         answer, tables = compound_display(reply) if reply.get('queries') else (reply['answer'], [])
         table = ordinary_table(reply)
         sql = reply.get('executed_sql', [])
         general = path in ('chitchat', 'general')
-        source_type = ('general_chat' if general else
+        source_type = ('general_chat' if general else 'scope_refusal' if refusal else
                        'result_followup' if path == 'followup' and not sql else 'sql_agent')
         return self._persist_policy_history(question, ChatResult(
             answer=answer, kind='general' if general else 'sql_agent' if status == 'done' else 'clarification',

@@ -306,9 +306,12 @@ class UnderstoodEngine(BoundEngine):
         trace["execution_path"] = "understand"
         source = request.source
         spec = self.installation.sources.get(source)
-        if (not spec or policy_reason(request.question)
-                or missing_reference(question, self.installation.sources, self.installation.relationships)
-                or missing_reference(request.question, self.installation.sources, self.installation.relationships)):
+        unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships)
+                       or missing_reference(request.question, self.installation.sources, self.installation.relationships))
+        if (source == "opportunity" and "StateCode" not in (spec or {}).get("columns", {})
+                and (request.state or unavailable)):
+            raise StopTurn("opportunity_state_unavailable")
+        if not spec or policy_reason(request.question) or unavailable:
             raise StopTurn("reference_scope_unavailable")
         if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
             raise StopTurn("closed_date_unavailable")

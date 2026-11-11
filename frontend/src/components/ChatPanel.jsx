@@ -19,6 +19,8 @@ const EXECUTION_LABEL = {
   followup: 'پیگیری از نتیجهٔ قبلی',
   chitchat: 'پاسخ عمومی',
   general: 'پاسخ عمومی',
+  scope_refusal: 'خارج از دادهٔ مجاز',
+  error: 'خطا',
   understand: 'فهم درخواست',
 }
 
@@ -272,7 +274,7 @@ export default function ChatPanel({
             const isLive = status === STATUS.PENDING || status === STATUS.STREAMING
             const isError = status === STATUS.ERROR || m.kind === 'error'
             const badge = providerBadge({ provider: m.provider, model: m.model })
-            const route = routeBadge(m.meta)
+            const route = isError ? null : routeBadge(m.meta)
             const answer = m.role === 'assistant' ? displayAnswer(answerText(m)) : { text: answerText(m), technical: [] }
             const tables = [
               ...(showResultTable(m) ? [{ table: m.table, meta: m.meta,

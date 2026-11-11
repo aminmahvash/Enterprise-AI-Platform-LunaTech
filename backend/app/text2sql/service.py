@@ -25,6 +25,7 @@ MESSAGES = {
     "definition": "معنی فیلد، کد یا معیار محاسبه برای این نصب تأیید نشده است.",
     "source": "منبع، ستون یا رابطهٔ لازم در کاتالوگ این نصب فعال نیست.",
     "reference_scope_unavailable": MISSING_REFERENCE,
+    "opportunity_state_unavailable": "وضعیت فرصت‌ها هنوز در دادهٔ مجاز نیست.",
     "date_basis": "مبنای زمانی این فیلد تأیید نشده است. بازهٔ زمانی بر اساس مقدار ذخیره‌شده را مشخص کنید.",
     "closed_date_unavailable": "تاریخ بسته‌شدن در دادهٔ مجاز نیست؛ تیکت‌های بستهٔ ثبت‌شده در آبان را بیاورم؟",
     "phone_contract": "فهرست کامل تلفن و فکس شرکت و تلفن‌های مخاطبان یا رابطهٔ لازم تأیید نشده است.",
@@ -57,7 +58,8 @@ MESSAGES = {
     "unavailable": "اتصال و محدودهٔ مجاز برای حالت SQL آزاد تنظیم نشده است.",
 }
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
-CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "company_missing", "company_name", "company_context",
+CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "opportunity_state_unavailable",
+                           "company_missing", "company_name", "company_context",
                            "company_many", "company_choose", "company_unavailable", "entity_choose",
                            "entity_missing", "entity_name", "entity_filter", "closed_date_unavailable", "understanding_invalid",
                            "previous_scope", "conflicting_followup"}
