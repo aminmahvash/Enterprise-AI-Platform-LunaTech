@@ -2,6 +2,8 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from app.text2sql.entity_scope import guarded_names
+from app.text2sql.entity_names import person_name
+from app.text2sql.understanding import NameHint
 
 
 def request(**changes):
@@ -19,3 +21,10 @@ class EntityScopeTest(TestCase):
         for question in ("تعداد تیکت های باز چند تاست؟", "۵ مشتری برتر از نظر تیکت کدامند؟",
                          "لیست تیکت‌هایی که باز هستند را نشان بده"):
             self.assertEqual(guarded_names(question, request()), [])
+
+    def test_titles_lookup_person_roles_and_keep_grounded_surname(self):
+        for title in ("خانم", "آقای", "مهندس", "دکتر"):
+            hint = NameHint(literal=f"{title} رضایی", corrected="اسم حدسی رضایی", role="unknown")
+            self.assertEqual(person_name(hint, hint.literal), ("رضایی", ("incident", "contact")))
+        hint = NameHint(literal="رضایی", corrected="رضایی", role="owner")
+        self.assertEqual(person_name(hint, "تیکت کارشناس رضایی"), ("رضایی", ("incident",)))

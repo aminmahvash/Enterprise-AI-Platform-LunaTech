@@ -119,6 +119,7 @@ INSTRUCTION = (
     "Copy every specific or non-status, non-time name modifying a ticket or invoice into entity_text and names, "
     "including when it was previously resolved, when the user repeats it, and when counting. Never omit it "
     "because the conversation already selected an entity. "
+    "For honorifics such as خانم or آقای, keep the literal title and surname together; never invent a given name. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
     "with no name or state unless specified. An available catalog source must not be refused just because "

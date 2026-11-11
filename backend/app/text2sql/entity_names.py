@@ -9,7 +9,8 @@ from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.validation import Query
 
 
-PREFIX = re.compile(r"^(?:(?:شرکت|مشتری|آقای|اقای|خانم|کارشناس|مالک|مسئول)\s+)+")
+PERSON_TITLES = {"آقای", "اقای", "خانم", "مهندس", "دکتر", "کارشناس"}
+PREFIX = re.compile(r"^(?:(?:شرکت|مشتری|آقای|اقای|خانم|مهندس|دکتر|کارشناس|مالک|مسئول)\s+)+")
 LIST_SUFFIX = re.compile(r"\s+(?:(?:را|رو)\s+)?(?:نشان بده|نشون بده|نمایش بده|لیست کن|فهرست کن|بیار|بده)$")
 ENTITY_WORDS = r"تیکت|فاکتور"
 DOMAIN = {"تیکت": "incident", "فاکتور": "invoice"}
@@ -47,12 +48,28 @@ class Identity:
 
     @property
     def label(self):
-        role = {"account": "مشتری حقوقی", "contact": "مخاطب", "incident": "کارشناس"}[self.source]
+        role = {"account": "مشتری حقوقی", "contact": "مشتری (مخاطب)", "incident": "کارشناس"}[self.source]
         return f"{role} — {self.name}"
 
 
 def normalize_name(name):
     return PREFIX.sub("", normalize_text(name)).replace(" ", "")
+
+
+def person_name(hint, question):
+    """An honorific limits the lookup domain and never authorizes a guessed first name."""
+    literal = normalize_text(hint.literal).strip(" «»؟?،,.!")
+    parts = literal.split()
+    if not parts:
+        return None
+    title = parts[0] if parts[0] in PERSON_TITLES else next((
+        item for item in PERSON_TITLES if f" {item} {literal} " in f" {normalize_text(question)} "
+    ), None)
+    if title is None:
+        return None
+    surname = " ".join(parts[1:]) if parts[0] == title else literal
+    sources = ("incident",) if title == "کارشناس" else ("incident", "contact")
+    return surname, sources
 
 
 def _name(value):
@@ -105,11 +122,11 @@ def _one_edit(left, right):
     return len(long) == len(short) + 1 and any(long[:i] + long[i + 1:] == short for i in range(len(long)))
 
 
-def candidates(request, installation, customer_types, execute, *, exact_first=False, fuzzy=False):
+def candidates(request, installation, customer_types, execute, *, exact_first=False, fuzzy=False, sources=None):
     """Search both roles before deciding uniqueness, with a bounded row set."""
     key = normalize_name(request.name)
     patterns = (normalized_substring_pattern(key),)
-    result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute)
+    result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute, allowed=sources)
     if incomplete:
         return result[:CHOICE_LIMIT], True
     if exact_first:
@@ -118,11 +135,12 @@ def candidates(request, installation, customer_types, execute, *, exact_first=Fa
             return exact[:CHOICE_LIMIT], False
     if not result and fuzzy and 4 <= len(key) <= 12:
         patterns = tuple(dict.fromkeys(normalized_substring_pattern(key[:i] + key[i + 1:]) for i in range(len(key))))
-        result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute, fuzzy=True)
+        result, incomplete = _find_candidates(key, patterns, installation, customer_types, execute,
+                                              allowed=sources, fuzzy=True)
     return result[:CHOICE_LIMIT], incomplete
 
 
-def _find_candidates(key, patterns, installation, customer_types, execute, *, fuzzy=False):
+def _find_candidates(key, patterns, installation, customer_types, execute, *, allowed=None, fuzzy=False):
     result = {}
     sources = (
         ("account", "AccountId", "Name"),
@@ -131,6 +149,8 @@ def _find_candidates(key, patterns, installation, customer_types, execute, *, fu
     )
     statements, admitted = [], []
     for source, id_column, name_column in sources:
+        if allowed is not None and source not in allowed:
+            continue
         spec = installation.sources.get(source, {})
         if (not {id_column, name_column} <= set(spec.get("columns", ()))
                 or source != "incident" and source not in customer_types):

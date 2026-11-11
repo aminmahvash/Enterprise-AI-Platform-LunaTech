@@ -30,6 +30,7 @@ MESSAGES = {
     "phone_contract": "فهرست کامل تلفن و فکس شرکت و تلفن‌های مخاطبان یا رابطهٔ لازم تأیید نشده است.",
     "company_missing": "شرکتی مطابق نام واردشده در محدودهٔ مجاز پیدا نشد.",
     "company_name": "لطفاً نام دقیق‌تری برای شرکت وارد کنید.",
+    "entity_name": "لطفاً نام یا نام خانوادگی دقیق‌تری وارد کنید.",
     "company_context": "ابتدا نام شرکت را مشخص کنید یا از گزینه‌های همین گفتگو انتخاب کنید.",
     "company_many": "شرکت‌های بیشتری منطبق‌اند. لطفاً نام دقیق‌تری وارد کنید.",
     "company_choose": "چند شرکت منطبق‌اند. یک گزینه را انتخاب کنید.",
@@ -58,7 +59,7 @@ MESSAGES = {
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
 CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "company_missing", "company_name", "company_context",
                            "company_many", "company_choose", "company_unavailable", "entity_choose",
-                           "entity_missing", "entity_filter", "closed_date_unavailable", "understanding_invalid",
+                           "entity_missing", "entity_name", "entity_filter", "closed_date_unavailable", "understanding_invalid",
                            "previous_scope", "conflicting_followup"}
 REFERENCE = re.compile(r"(?:این|آن|همین|همان|اون)\s*(?:شرکت|مشتری)|"
                        r"(?:شماره|مخاطب|فاکتور|تیکت)(?:‌?ها)?(?:یش|ش)(?:\W|$)")

@@ -12,7 +12,7 @@ from app.sql_agent.readonly_policy import policy_reason, policy_message
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
-from app.text2sql.entity_names import NamedRequest, candidates
+from app.text2sql.entity_names import NamedRequest, candidates, person_name
 from app.text2sql.entity_scope import guarded_names, uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
@@ -230,9 +230,10 @@ class UnderstoodEngine(BoundEngine):
         for hint in request.names:
             if chosen is not None and len(request.names) == 1:
                 return (chosen,), None
-            name = corrected_name(hint, question)
+            person = person_name(hint, question) if grounded(hint.literal, question) else None
+            name, allowed = person if person else (corrected_name(hint, question), None)
             if not name:
-                raise StopTurn("company_name")
+                raise StopTurn("entity_name")
 
             def read(query, sources, timeout, limit):
                 return self._read(query, principal, sources, trace, is_current, stage="entity_lookup",
@@ -240,7 +241,8 @@ class UnderstoodEngine(BoundEngine):
 
             types = {source: int(code) for code, source in self.entity_codes.items()}
             found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
-                                           self.installation, types, read, exact_first=True, fuzzy=True)
+                                           self.installation, types, read, exact_first=not person, fuzzy=not person,
+                                           sources=allowed)
             if incomplete:
                 return (), self._reply(trace, "entity_choose", trace["session_id"],
                                       answer="نام کامل‌تری وارد کنید تا جست‌وجو محدود شود.")
