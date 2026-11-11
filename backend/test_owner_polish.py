@@ -1,9 +1,13 @@
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import Mock, patch
 
+from app.text2sql.display_labels import display_table
 from app.text2sql.entity_scope import guarded_names
 from app.text2sql.entity_names import person_name
+from app.text2sql.reader import Result
 from app.text2sql.understanding import NameHint
+from app.text2sql.validation import Query
 
 
 def request(**changes):
@@ -28,3 +32,24 @@ class EntityScopeTest(TestCase):
             self.assertEqual(person_name(hint, hint.literal), ("رضایی", ("incident", "contact")))
         hint = NameHint(literal="رضایی", corrected="رضایی", role="owner")
         self.assertEqual(person_name(hint, "تیکت کارشناس رضایی"), ("رضایی", ("incident",)))
+
+
+class CustomerDisplayTest(TestCase):
+    def test_untyped_ids_use_account_then_only_unresolved_ids_use_contact(self):
+        ids = ("00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002")
+        reader = Mock()
+        reader.execute.side_effect = [Result([], [[ids[0], "شرکت نمونه"]]), Result([], [[ids[1], "مخاطب نمونه"]])]
+        catalog = SimpleNamespace(sources={
+            "account": {"schema": "dbo", "table": "Account", "key": "AccountId", "columns": {"AccountId": {}, "Name": {}}},
+            "contact": {"schema": "dbo", "table": "Contact", "key": "ContactId", "columns": {"ContactId": {}, "FullName": {}}},
+        })
+        query = Query("SELECT CustomerId, COUNT_BIG(*) AS N FROM dbo.Incident GROUP BY CustomerId", (), ())
+        trace = {"request_id": "test", "sql_attempts": []}
+        with patch("app.text2sql.display_labels._approved", return_value=True), patch(
+            "app.text2sql.display_labels.compile_query", side_effect=lambda sql, params, *_: Query(sql, tuple(params.values()), tuple(params))
+        ):
+            table = display_table(query, Result(["CustomerId", "N"], [[ids[0], 3], [ids[1], 2]]),
+                                  catalog, None, reader, trace, {})
+        self.assertEqual(table["rows"], [["شرکت نمونه", 3], ["مخاطب نمونه", 2]])
+        self.assertEqual(reader.execute.call_args_list[0].args[0].params, ids)
+        self.assertEqual(reader.execute.call_args_list[1].args[0].params, (ids[1],))

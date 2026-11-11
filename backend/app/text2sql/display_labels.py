@@ -45,6 +45,7 @@ def display_table(query, result, catalog, principal, reader, trace, types, *, id
         fields = [name.casefold() for name in result.columns]
     types_index = fields.index("customeridtype") if "customeridtype" in fields else None
     wanted = {}
+    untyped = {}
     columns = list(result.columns)
     rows = [list(row) for row in result.rows]
     labels = {"customerid": "نام مشتری", "ownerid": "نام مالک",
@@ -66,12 +67,22 @@ def display_table(query, result, catalog, principal, reader, trace, types, *, id
                    "accountid": "account", "contactid": "contact"}.get(field)
             if field == "customerid" and types_index is not None:
                 key = types.get(str(row[types_index]))
+            if field == "customerid" and types_index is None:
+                untyped.setdefault(ident, []).append((row, j))
             if key:
                 wanted.setdefault(key, {}).setdefault(ident, []).append((row, j))
             if field not in labels:
                 columns[j] = "شناسه"
             row[j] = MISSING
-    for key, targets in wanted.items():
+    for key in TARGETS:
+        targets = {ident: list(cells) for ident, cells in wanted.get(key, {}).items()}
+        if key in ("account", "contact"):
+            for ident, cells in untyped.items():
+                unresolved = [(row, j) for row, j in cells if row[j] == MISSING]
+                if unresolved:
+                    targets.setdefault(ident, []).extend(unresolved)
+        if not targets:
+            continue
         if key not in catalog.sources or not _approved(catalog, principal, (key,)):
             continue
         spec = catalog.sources[key]

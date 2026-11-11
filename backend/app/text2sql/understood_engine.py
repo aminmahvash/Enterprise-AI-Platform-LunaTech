@@ -326,6 +326,9 @@ class UnderstoodEngine(BoundEngine):
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
         invoice_customer = source == "invoice" and request.group == "customer"
+        if source == "incident" and request.group == "customer":
+            query_prompt["task"] += (" Project CustomerId and CustomerIdType and group by both approved columns. "
+                                     "Exclude NULL CustomerId, count the ticket rows and rank by that count.")
         if invoice_customer and request.metric in ("sum", "average"):
             codes = spec.get("codes", {}).get("CustomerIdType", {})
             if len(codes) != 2:
@@ -384,6 +387,14 @@ class UnderstoodEngine(BoundEngine):
         measures = [item.unalias() for item in tree.expressions if isinstance(item.unalias(), exp.AggFunc)]
         if expected and (not measures or not all(isinstance(item, expected) for item in measures)):
             raise InvalidQuery("aggregate_measure")
+        if request.source == "incident" and request.group == "customer":
+            group = tree.args.get("group")
+            keys = {item.name.casefold() for item in group.expressions if isinstance(item, exp.Column)} if group else set()
+            projected = {item.unalias().name.casefold() for item in tree.expressions
+                         if isinstance(item.unalias(), exp.Column)}
+            required = {"customerid", "customeridtype"}
+            if keys != required or not required <= projected:
+                raise InvalidQuery("customer_group_requires_type")
         if request.source == "invoice" and request.group == "customer":
             group = tree.args.get("group")
             fields = {item.name.casefold() for item in group.expressions if isinstance(item, exp.Column)} if group else set()
