@@ -1,5 +1,6 @@
 """Shared presentation for prepared and model-generated CRM result tables."""
 from decimal import Decimal
+import re
 
 from sqlglot import exp, parse_one
 
@@ -20,9 +21,10 @@ HEADINGS = {
     "transactioncurrencyid": "ارز", "currencyname": "ارز", "isocurrencycode": "کد ارز",
     "name": "نام شرکت", "نام شرکت": "نام شرکت", "customername": "نام مشتری",
     "count": "تعداد", "totalcount": "تعداد", "ticketcount": "تعداد تیکت",
-    "opencount": "تعداد باز", "closedcount": "تعداد بسته",
+    "opencount": "تعداد باز", "closedcount": "تعداد بسته", "averageamount": "میانگین مبلغ",
 }
 UNAVAILABLE = (None, "", "نام در دسترس نیست")
+DECIMAL_TEXT = re.compile(r"[-+]?\d+(?:\.\d+)?\Z")
 DETAIL_FIELDS = {
     "incident": ("TicketNumber", "Title", "CustomerIdName", "CustomerId", "CustomerIdType",
                  "OwnerIdName", "StateCode", "CreatedOn"),
@@ -121,8 +123,10 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                         cell = f"کد {cell} (معادل تأیید نشده)"
                 if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
                     cell = format_temporal_display(cell)
-                if key == "totalamount" and type(cell) in (Decimal, int, float):
-                    cell = format(cell, ",")
+                if key in ("totalamount", "averageamount") and DECIMAL_TEXT.fullmatch(str(cell)):
+                    cell = format(Decimal(str(cell)), ",f")
+                    if "." in cell:
+                        cell = cell.rstrip("0").rstrip(".")
                 if cell not in UNAVAILABLE:
                     value = cell
                     break
@@ -140,10 +144,10 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
     return result
 
 
-def count_answer(source, value, *, identity=None, opened=False):
+def count_answer(source, value, *, identity=None, state=None):
     noun = {"incident": "تیکت", "invoice": "فاکتور", "account": "شرکت",
             "contact": "مخاطب", "opportunity": "فرصت", "lead": "سرنخ"}.get(source, "مورد")
-    status = " باز" if opened else ""
+    status = f" {state}" if state else ""
     subject = f" برای {identity.name}" if identity else ""
     return f"{value:,} {noun}{status}{subject} ثبت شده است."
 
@@ -153,6 +157,8 @@ def filtered_title(request, identity, visible, total):
     domain = "تیکت‌های" if request.source == "incident" else "فاکتورهای"
     if request.opened:
         domain += " باز"
+    elif request.closed:
+        domain += " بسته"
     heading = f"{domain} {subject} {identity.name}"
     if request.operation == "count":
         return "تعداد " + heading

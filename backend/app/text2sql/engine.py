@@ -12,6 +12,8 @@ from app.text2sql.reader import ReadError, normalize_company
 from app.text2sql.service import (GLOBAL, PHONE, PRIMARY_PHONE, REFERENCE, RELATIVE, Service,
                                   StopTurn, _record_sql)
 from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
+from app.text2sql.analytics_contract import (INVOICE_AVERAGE, OWNER_GROUP, owner_record_count, owner_state_breakdown, scoped_states,
+                                             verify_invoice_average, verify_owner_state_breakdown)
 
 FIELDS = {"tables", "sql", "params", "answer_kind"}
 KINDS = {"count", "list", "aggregate", "value"}
@@ -22,7 +24,6 @@ INVOICE_SUM = re.compile(r"\bجمع\s+مبلغ\s+فاکتور")
 CUSTOMER_GROUP = re.compile(r"\bهر\s+مشتری\b")
 COMPANY_TOTAL = re.compile(r"\bچند\s+تیکت\s+(?:ثبت\s+کرده|زده)\b")
 OPEN_NAMED = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\s+\S.+?\s+(?:چند|چندتاست)\b")
-OWNER_GROUP = re.compile(r"\bهر\s+مالک\b")
 OPEN_TICKET = re.compile(r"\bتیکت(?:\s*ها(?:ی)?)?\s+باز\b")
 NAMED_REQUEST = re.compile(r"تیکت.*زده|فاکتور\s*های\s+(?!را\b|رو\b|باز\b|کل\b|چند\b|ریالی\b)\S")
 SYSTEM_TASK = (
@@ -243,6 +244,8 @@ class Engine(Service):
 
     @staticmethod
     def _question_parts(question):
+        if owner_state_breakdown(question):
+            return (question,)
         separators = list(re.finditer(r"[؟?؛;]\s*|\s+و\s+", question))
         cues = re.compile(r"\b(?:چند|چندتاست|تعداد|جمع|فهرست|بیشترین|کمترین|نشان|نمایش|بده|کیست|کدام)\b")
         for mark in separators:
@@ -295,6 +298,24 @@ class Engine(Service):
                                   for source in context["columns"] if source in ("incident", "invoice")}
         payload["task"] += (" For a list of individual records include the descriptive columns in list_fields "
                             "for its source. Do not add these columns to aggregates.")
+        if owner_state_breakdown(question):
+            states = scoped_states(self.installation.sources.get("incident", {}))
+            if not states:
+                raise StopTurn("reference_scope_unavailable")
+            payload["owner_states"] = states
+            payload["task"] += (" Return one aggregate grouped by OwnerId, with columns OwnerId and two conditional "
+                                "counts aliased OpenCount and ClosedCount. Each is COUNT_BIG(CASE WHEN "
+                                "StateCode = @its_status THEN @counted END) with a non-null bound counted value. "
+                                "Use owner_states. WHERE may only exclude NULL OwnerId.")
+        if INVOICE_AVERAGE.search(normalize_text(question)):
+            codes = self.installation.sources.get("invoice", {}).get("codes", {}).get("CustomerIdType", {})
+            if len(codes) != 2:
+                raise StopTurn("reference_scope_unavailable")
+            payload["approved_invoice_customer_types"] = [int(code) for code in codes]
+            payload["task"] += (" Return AVG(TotalAmount) AS AverageAmount for each CustomerId, CustomerIdType "
+                                "and TransactionCurrencyId together; group by all three so currencies never mix. "
+                                "WHERE must exclude NULL CustomerId and use CustomerIdType IN with the two "
+                                "approved_invoice_customer_types as separate binds. No other filters.")
         parts = self._question_parts(question)
         if repair is None and len(parts) == 2:
             payload["parts"] = list(parts)
@@ -352,6 +373,12 @@ class Engine(Service):
         if analytics:
             return self._analytics_plan(*analytics)
         context = self.installation.engine_context(question)
+        text = normalize_text(question)
+        if not self._date_fields(question)[0]:
+            typed = (self._open_customer_plan(text, context["columns"])
+                     or self._company_total_plan(text, context["columns"]))
+            if typed:
+                return typed
         proposal = self._proposal(model, question, context, current, trace)
         if "queries" not in proposal:
             return self._parse_plan(question, current, context, proposal)
@@ -510,11 +537,6 @@ class Engine(Service):
         text = normalize_text(question)
         bounds, date_sources = self._date_fields(question)
         self._check_owner(question)
-        if not bounds:
-            typed = (self._open_customer_plan(text, context["columns"])
-                     or self._company_total_plan(text, context["columns"]))
-            if typed is not None:
-                return typed
         names, sql, params, kind = (proposal[k] for k in ("tables", "sql", "params", "answer_kind"))
         names = self._source_keys(names, context["columns"])
         if not isinstance(kind, str) or kind not in KINDS or not isinstance(params, dict):
@@ -632,7 +654,17 @@ class Engine(Service):
             if len(measures) != 1 or not isinstance(measures[0], exp.Count) or tree.args.get("group"):
                 raise InvalidQuery("count_shape")
         text = normalize_text(question)
-        if COMPANY_TOTAL.search(text) and not OPEN_TICKET.search(text):
+        if owner_state_breakdown(question):
+            if plan["sources"] != ["incident"] or plan["kind"] != "aggregate":
+                raise InvalidQuery("owner_state_breakdown")
+            verify_owner_state_breakdown(query, self.installation.sources["incident"])
+            return
+        if INVOICE_AVERAGE.search(text):
+            if plan["sources"] != ["invoice"] or plan["kind"] != "aggregate":
+                raise InvalidQuery("invoice_average_scope")
+            verify_invoice_average(query, self.installation.sources["invoice"])
+            return
+        if COMPANY_TOTAL.search(text) and not OPEN_TICKET.search(text) and not owner_record_count(question):
             where = tree.args.get("where")
             columns = {column.name.casefold() for column in where.find_all(exp.Column)} if where else set()
             if (plan.get("scope") != "named" or plan["kind"] != "count"
@@ -660,6 +692,10 @@ class Engine(Service):
                                for part in projections)):
                 raise InvalidQuery("owner_group")
             if not opened:
+                where = tree.args.get("where")
+                fields = {col.name.casefold() for col in where.find_all(exp.Column)} if where else set()
+                if fields & {"statecode", "statuscode"} or owner_record_count(question) and fields - {"createdon", "ownerid"}:
+                    raise InvalidQuery("owner_group")
                 return
         predicates = []
         if ranking or customer_group:

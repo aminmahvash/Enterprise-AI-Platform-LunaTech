@@ -34,6 +34,10 @@ class EntityDisplay(TestCase):
         self.assertNotIn("Title", result)
         self.assertIn("= @state", result)
 
+    def test_driver_decimal_strings_display_with_separators_without_rounding(self):
+        result = presentation({"columns": ["TotalAmount", "AverageAmount"], "rows": [["1234567.0000", "987654.123450"]]})
+        self.assertEqual(result["rows"], [["1,234,567", "987,654.12345"]])
+
     def test_title_states_exact_scope_and_counts(self):
         identity = Identity("owner", "incident", "id", "نام کامل")
         title = filtered_title(NamedRequest("بخشی از نام", "incident", "list"), identity, 3, 7)

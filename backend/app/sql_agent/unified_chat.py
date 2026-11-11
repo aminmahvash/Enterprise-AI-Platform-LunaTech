@@ -30,6 +30,30 @@ MISSING_ROWS = re.compile(
     r"هیچ\s+تیکت(?:ی)?\s+ندارند(?:\s+(?:را|رو)\s+(?:نشان بده|فهرست کن))?$"
 )
 NEW_LEAD = re.compile(r"\bسرنخ(?:\s*ها(?:ی)?)?\s+جدید\b")
+TICKETS = r"تیکت(?:\s*ها(?:ی)?)?"
+LIST_VERB = r"(?:(?:را|رو)\s+)?(?:نشان بده|نشون بده|نمایش بده|لیست کن|فهرست کن|بیار)"
+TICKET_COUNT = re.compile(
+    rf"^(?:تعداد\s+{TICKETS}(?:\s+(?P<prefix>باز|بسته))?|"
+    rf"{TICKETS}(?:\s+(?P<suffix>باز|بسته))?\s+چند\s*تا(?:ست|\s+است)?)$")
+TICKET_LIST = re.compile(
+    rf"^(?P<operation>لیست|فهرست)?\s*{TICKETS}(?:\s+(?P<state>باز|بسته))?(?:\s+(?P<verb>{LIST_VERB}))?$")
+QUERY_DOMAIN = re.compile(r"\b(?:تیکت|فاکتور|فرصت|سرنخ|مشتری|شرکت|کارشناس|مالک)(?:\s*ها(?:ی)?)?\b")
+DATA_OPERATION = re.compile(
+    r"\b(?:میانگین|جمع|مجموع|بیشترین|کمترین|تعداد|فهرست|لیست|نمایش|بده|دارد|"
+    r"چند(?:تا(?:ست)?)?|رتبه(?:\s*بندی)?|هر|برتر|روند|مقایسه|تفکیک|چقدر|کدام|کدوم|درصد|مبلغ|"
+    r"امروز|دیروز|ماه|سال|گذشته|ثبت\s+شده)\b")
+EXACT_LEGACY = re.compile(
+    r"^(?:بیشترین\s+(?:مبلغ\s+)?فاکتور(?:\s+چقدر(?:\s+است)?)?|"
+    r"(?:تعداد\s+)?(?:فرصت(?:\s*ها(?:ی)?)?(?:\s+فروش)?|سرنخ(?:\s*ها(?:ی)?)?)\s+(?:باز|جدید|بسته)(?:\s+چند\s*تاست)?)$")
+
+
+def basic_ticket_request(question):
+    text = normalize_text(question).strip(" ؟?!.،,")
+    if count := TICKET_COUNT.fullmatch(text):
+        return "count", count["prefix"] or count["suffix"]
+    if (listing := TICKET_LIST.fullmatch(text)) and (listing["operation"] or listing["verb"] or listing["state"]):
+        return "list", listing["state"]
+    return None
 
 
 def lead_new_state(question, snapshot):
@@ -73,7 +97,7 @@ def prepared_intent_gap(question, snapshot):
     from app.text2sql.engine import CUSTOMER_RANK, OPEN_TICKET, OWNER_GROUP
 
     text = normalize_text(question).strip(" ؟?!.،,")
-    if PHONE.search(text):
+    if PHONE.search(text) or EXACT_LEGACY.fullmatch(text):
         return False
     columns = set(snapshot.sources.get("incident", {}).get("columns", ()))
     if OWNER_GROUP.search(text) and OPEN_TICKET.search(text) or OWNER_RANK.fullmatch(text):
@@ -81,8 +105,13 @@ def prepared_intent_gap(question, snapshot):
     if (INVOICE_RANK.fullmatch(text) or LATEST_OWNER.fullmatch(text)
             or compound_metrics(question) or MISSING_ROWS.search(text)):
         return True
-    return bool(CUSTOMER_RANK.search(text) and re.search(r"\b\d+\s+مشتری\b", text)
-                and {"CustomerId", "CustomerIdType"} <= columns)
+    if CUSTOMER_RANK.search(text) and re.search(r"\b\d+\s+مشتری\b", text):
+        return {"CustomerId", "CustomerIdType"} <= columns
+    from app.sql_agent.requested_limit import requested_limit
+
+    limit = requested_limit(question, 1)
+    return bool(not basic_ticket_request(question) and not invoice_total_slots(question, snapshot)
+                and not (limit and limit[2]) and QUERY_DOMAIN.search(text) and DATA_OPERATION.search(text))
 
 
 def compound_metrics(question):

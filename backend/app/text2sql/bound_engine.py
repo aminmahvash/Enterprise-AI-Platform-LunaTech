@@ -24,6 +24,8 @@ class BoundEngine(Engine):
         self.list_limit = min(list_limit, MAX_ROWS)
 
     def _named_turn(self, model, principal, question, choice, session, trace):
+        from app.sql_agent.unified_chat import analytics_request, basic_ticket_request
+
         pending = session.entity_pending
         session.entity_pending = {}
         previous = session.previous_result
@@ -31,6 +33,26 @@ class BoundEngine(Engine):
         if question and (action := followup(question)):
             self._check_question(question)
             return self._follow_previous(action, previous, session, principal, trace)
+        if question and not choice:
+            if basic := basic_ticket_request(question):
+                self._check_question(question)
+                session.named_request = None
+                return self._basic_ticket(basic, principal, session, trace)
+            analytics = analytics_request(question, self.list_limit)
+            prepared = self._open_customer_plan(normalize_text(question), self.installation.sources)
+            if prepared or analytics and analytics[1] is None:
+                self._check_question(question)
+                session.named_request = None
+                plan = prepared or self._analytics_plan(*analytics)
+                reply = self._complete_turn(model, principal, question, plan, session, None, trace)
+                reply["execution_path"] = "text2sql" if trace["model_calls"] else "prepared"
+                if analytics and analytics[0] == "owner_rank" and (table := reply.get("display_table")):
+                    if len(table["rows"]) == 1:
+                        row = dict(zip(table["columns"], table["rows"][0]))
+                        name, count = row.get("نام مالک"), row.get("تعداد تیکت")
+                        if isinstance(name, str) and name != "نام در دسترس نیست" and type(count) is int:
+                            reply["answer"] = f"{name} با {count:,} تیکت باز در رتبهٔ اول است."
+                return reply
         index = choice_index(question) if question else None
         selected = pending.get(choice) if choice else None
         if index is not None and pending:
@@ -81,6 +103,47 @@ class BoundEngine(Engine):
             session.named_request = request
         return reply
 
+    def _basic_ticket(self, basic, principal, session, trace):
+        from app.text2sql.entity_display import _state_labels
+
+        operation, state = basic
+        source = "incident"
+        if source not in self.installation.sources:
+            raise StopTurn("reference_scope_unavailable")
+        self._permit(principal, (source,))
+        spec = self.installation.sources[source]
+        table = f"[{spec['schema']}].[{spec['table']}]"
+        where, params = "", {}
+        if state:
+            states = [int(code) for code, label in _state_labels(spec.get("codes", {}).get("StateCode")).items()
+                      if label == state]
+            if len(states) != 1:
+                raise StopTurn("reference_scope_unavailable")
+            where = " WHERE [StateCode] = @state"
+            params["state"] = states[0]
+        count_sql = f"SELECT COUNT_BIG(*) AS [TotalCount] FROM {table}{where}"
+        if operation == "list":
+            fields = ", ".join(f"[{field}]" for field in detail_fields(source, spec["columns"]))
+            sql = f"SELECT TOP ({self.list_limit}) {fields} FROM {table}{where}"
+        else:
+            sql = count_sql
+        query = compile_engine(sql, params, self.installation, (source,), None, "query",
+                               ordered_list=operation == "list")
+        _record_sql(trace, "query", query)
+        result = self.reader.execute(query, trace["request_id"])
+        if operation == "list":
+            count = compile_engine(count_sql, params, self.installation, (source,), None, "query")
+            _record_sql(trace, "query_total", count)
+            tally = self.reader.execute(count, trace["request_id"], stage="query_total")
+            title = f"تیکت‌های {state or 'ثبت‌شده'} (نمایش {len(result.rows):,} از {tally.rows[0][0]:,})"
+        else:
+            title = count_answer(source, result.rows[0][0], state=state)
+        self._permit(principal, (source,))
+        session.previous_result = remember(source, spec, query, result, operation)
+        display = self._present_result(query, result, principal, trace, source)
+        return self._reply(trace, "done", trace["session_id"], table=display, sql=query.sql,
+                           execution_path="prepared", answer=title)
+
     def _remember_result(self, session, plan, query, result):
         if len(plan.get("sources", ())) == 1 and plan.get("scope") == "global":
             source = plan["sources"][0]
@@ -113,7 +176,7 @@ class BoundEngine(Engine):
                                    "query", ordered_list=True)
             if previous.identity:
                 fixed = self._bindings(previous.request, previous.identity)
-                extra = (fixed["OpenState"],) if "OpenState" in fixed else ()
+                extra = tuple(fixed[key] for key in ("OpenState", "ClosedState") if key in fixed)
                 prove_entity_filter(query, spec, previous.identity, extra=extra)
         except (InvalidQuery, SqlglotError):
             return self._reply(trace, "entity_filter", session_id, answer=FILTER_REFUSAL)
@@ -141,7 +204,9 @@ class BoundEngine(Engine):
                                                   sql=reply.get("sql"))
             rows = table["rows"]
             if plan.get("kind") == "count" and len(rows) == 1 and len(rows[0]) == 1 and type(rows[0][0]) is int:
-                reply["answer"] = count_answer(source, rows[0][0], opened="باز" in normalize_text(question).split())
+                words = normalize_text(question).split()
+                state = next((name for name in ("باز", "بسته") if name in words), None)
+                reply["answer"] = count_answer(source, rows[0][0], state=state)
         return reply
 
     def _bound_query(self, sql, params, request, identity, *, ordered_list=False):
@@ -161,19 +226,24 @@ class BoundEngine(Engine):
             if detailed != sql:
                 query = compile_engine(detailed, {**params, **values}, self.installation, (request.source,), None,
                                        "query", ordered_list=True)
-        extra = (fixed["OpenState"],) if "OpenState" in fixed else ()
+        extra = tuple(fixed[key] for key in ("OpenState", "ClosedState") if key in fixed)
         prove_entity_filter(query, source, identity, extra=extra)
         return query
 
     def _bindings(self, request, identity):
         fixed = binding(identity)
-        if request.opened:
+        if request.opened or request.closed:
+            from app.text2sql.entity_display import _state_labels
+
             spec = self.installation.sources[request.source]
             choices = spec.get("codes", {}).get("StateCode", {})
-            codes = [int(code) for code, label in choices.items() if label == "باز"]
+            if request.source == "incident":
+                choices = _state_labels(choices)
+            status = "باز" if request.opened else "بسته"
+            codes = [int(code) for code, label in choices.items() if label == status]
             if "StateCode" not in spec["columns"] or len(codes) != 1:
                 raise StopTurn("reference_scope_unavailable")
-            fixed["OpenState"] = ("StateCode", codes[0])
+            fixed["OpenState" if request.opened else "ClosedState"] = ("StateCode", codes[0])
         return fixed
 
     def _fast_query(self, request, identity, trace):
@@ -221,6 +291,9 @@ class BoundEngine(Engine):
             return self._named_reply(trace, query, result, identity, request, principal, path="prepared", total=total)
         clauses = " AND ".join(f"[{field}] = @{name}" for name, (field, _) in self._bindings(request, identity).items())
         request_for_model = normalize_text(question).replace(request.name, identity.role, 1)
+        bounds, date_sources = self._date_fields(question)
+        if bounds and request.source not in date_sources:
+            raise StopTurn("date_basis")
         previous = None
         for _ in range(2):
             payload = {
@@ -234,6 +307,10 @@ class BoundEngine(Engine):
                 "list_fields": detail_fields(request.source, self.installation.sources[request.source]["columns"]),
                 "previous_failure": previous,
             }
+            if bounds:
+                payload["period"] = dict(zip(("period_start", "period_end"), bounds))
+                payload["task"] += (" Require CreatedOn >= @period_start AND CreatedOn < @period_end "
+                                    "and omit those keys from params because the server binds them.")
             sql = None
             try:
                 proposal = self._model(model, payload, "engine", trace)
@@ -247,8 +324,22 @@ class BoundEngine(Engine):
                 if names != [request.source]:
                     raise InvalidQuery("entity_filter")
                 sql = proposal["sql"]
-                query = self._bound_query(sql, proposal["params"], request, identity,
+                params = proposal["params"]
+                if bounds:
+                    if not isinstance(params, dict) or params.keys() & payload["period"].keys():
+                        raise InvalidQuery("date_parameter")
+                    params = {**params, **payload["period"]}
+                query = self._bound_query(sql, params, request, identity,
                                           ordered_list=proposal["answer_kind"] == "list")
+                if bounds:
+                    from app.sql_agent.semantic_request import validate_date_range
+                    from app.sql_agent.validator import SqlValidationError
+                    from sqlglot import parse_one
+
+                    try:
+                        validate_date_range(parse_one(query.sql, read="tsql"), "CreatedOn", *bounds, parameters=query.params)
+                    except SqlValidationError:
+                        raise InvalidQuery("date_parameter") from None
             except (InvalidQuery, SqlglotError) as exc:
                 from app.sql_agent.record_analysis import clean_text
 
@@ -270,7 +361,8 @@ class BoundEngine(Engine):
         answer = title
         if (request.operation == "count" and len(result.rows) == 1 and len(result.rows[0]) == 1
                 and type(result.rows[0][0]) is int):
-            answer = count_answer(request.source, result.rows[0][0], identity=identity, opened=request.opened)
+            answer = count_answer(request.source, result.rows[0][0], identity=identity,
+                                  state="باز" if request.opened else "بسته" if request.closed else None)
         return self._reply(trace, "done", trace["session_id"],
             table=table, sql=query.sql, answer=answer,
             execution_path=path)

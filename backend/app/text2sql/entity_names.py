@@ -14,7 +14,7 @@ LIST_SUFFIX = re.compile(r"\s+(?:(?:را|رو)\s+)?(?:نشان بده|نشون �
 ENTITY_WORDS = r"تیکت|فاکتور"
 DOMAIN = {"تیکت": "incident", "فاکتور": "invoice"}
 AFTER_DOMAIN = re.compile(rf"^(?P<metric>تعداد|جمع|مجموع|فهرست|لیست)?\s*(?P<domain>{ENTITY_WORDS})(?:\s*ها(?:ی)?)?\s+(.+)$")
-BEFORE_DOMAIN = re.compile(rf"^(.+?)\s+چند(?:\s+تا)?\s+({ENTITY_WORDS})(?:\s+باز)?\s*(?:دارد|داره|زده|ثبت کرده|ثبت کرده است)?$")
+BEFORE_DOMAIN = re.compile(rf"^(.+?)\s+چند(?:\s+تا)?\s+({ENTITY_WORDS})(?:\s+(باز|بسته))?\s*(?:دارد|داره|زده|ثبت کرده|ثبت کرده است)?$")
 FOLLOWUP = re.compile(r"^(.+?)\s+(?:چی|چطور|چطوره)$")
 CHOICE = re.compile(r"^گزینه\s+([1-5۱-۵١-٥])$")
 QUALIFIER = re.compile(r"\s+(?:در|از|تا|با|بدون|براساس|بر اساس|به تفکیک|بیش از|کمتر از|و چند|و فاکتور|و فرصت|و سرنخ)\s+")
@@ -23,6 +23,7 @@ NON_NAMES = frozenset({
     "چند", "چندتا", "چندتاست", "شماره", "نشان", "نشون", "نمایش", "بیشترین", "کمترین",
     "مشتریان", "مشتریانی", "مالکان", "هر", "بدون", "بر", "به", "در", "از", "تا", "رو", "را",
     "تیکت", "فاکتور", "فرصت", "سرنخ", "کدام", "کی", "چرا", "چطور", "چند", "مالکش",
+    "ثبت", "تعداد", "جمع", "مجموع", "میانگین", "ترتیب", "اولویت", "شماره‌های", "عنوان",
 })
 
 
@@ -33,6 +34,7 @@ class NamedRequest:
     operation: str
     opened: bool = False
     simple: bool = False
+    closed: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,12 +73,13 @@ def named_request(question, previous=None):
     text = LIST_SUFFIX.sub("", text)
     if before := BEFORE_DOMAIN.fullmatch(text):
         if name := _name(before[1]):
-            return NamedRequest(name, DOMAIN[before[2]], "count", "باز" in text.split(), True)
+            return NamedRequest(name, DOMAIN[before[2]], "count", before[3] == "باز", True, before[3] == "بسته")
     if after := AFTER_DOMAIN.fullmatch(text):
         metric, domain, subject = after.groups()
         opened = subject.startswith("باز ")
-        if opened:
-            subject = subject[len("باز "):]
+        closed = subject.startswith("بسته ")
+        if opened or closed:
+            subject = subject.split(" ", 1)[1]
         if domain == "فاکتور" and metric in ("جمع", "مجموع"):
             subject = re.sub(r"^ثبت\s+شده(?:\s+ی)?\s+", "", subject)
         split = QUALIFIER.split(subject, maxsplit=1)
@@ -84,7 +87,7 @@ def named_request(question, previous=None):
         if name := _name(candidate):
             operation = "count" if metric == "تعداد" or "چند" in subject[len(candidate):] else (
                 "sum" if metric in ("جمع", "مجموع") else "list")
-            return NamedRequest(name, DOMAIN[domain], operation, opened, len(split) == 1)
+            return NamedRequest(name, DOMAIN[domain], operation, opened, len(split) == 1, closed)
     if PREFIX.match(text) and (name := _name(text)):
         return NamedRequest(name, None, "list")
     return None

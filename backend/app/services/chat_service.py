@@ -3510,11 +3510,13 @@ class ChatService:
         return policy
 
     def _named_owner_result(self, engine, question, session_id, rid, principal, policy, turn_version):
-        from app.sql_agent.unified_chat import engine_response, ordinary_table
+        from app.sql_agent.unified_chat import analytics_request, basic_ticket_request, engine_response, ordinary_table
         from app.text2sql.entity_names import choice_index, named_request
         from app.text2sql.list_followup import followup
 
-        if named_request(question) is None and choice_index(question) is None and not followup(question):
+        analytics = analytics_request(question, engine.list_limit)
+        if (not basic_ticket_request(question) and not analytics and named_request(question) is None
+                and choice_index(question) is None and not followup(question)):
             return None
         context = _snapshot_context(self._sessions.get_conversation_context(session_id))
         previous = context.get('entity_session') or {}
@@ -3866,7 +3868,7 @@ class ChatService:
                         sources=[], session_id=session_id, table=ordinary_table(reply),
                         provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
                         meta=dict(status=status, reason=reply['code'], route='SQL_AGENT', intent='DATA',
-                                  execution_path='text2sql', response_source='text2sql', source_type='sql_agent',
+                                  execution_path=reply.get('execution_path', 'text2sql'), response_source='text2sql', source_type='sql_agent',
                                   query_executed=bool(reply.get('sql') or related_tables),
                                   row_count=len((reply.get('table') or {}).get('rows', ())), related_tables=related_tables,
                                   executed_sql=reply.get('executed_sql', []),
