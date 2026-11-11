@@ -6,7 +6,8 @@ from sqlglot.errors import SqlglotError
 from app.text2sql.engine import BIND, FIELDS, KINDS, Engine, compile_engine
 from app.core.text_normalization import normalize_text
 from app.text2sql.entity_guard import binding, prove_entity_filter, prove_named_parameters
-from app.text2sql.entity_display import filtered_title, presentation
+from app.text2sql.display_labels import display_table
+from app.text2sql.entity_display import count_answer, detail_fields, detail_projection, filtered_title, presentation
 from app.text2sql.entity_names import candidates, choice_index, named_request
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.validation import InvalidQuery, MAX_ROWS
@@ -80,8 +81,12 @@ class BoundEngine(Engine):
             return self._reply(trace, "entity_filter", trace["session_id"], answer=FILTER_REFUSAL)
         reply = super()._complete_turn(model, principal, question, plan, session, chosen, trace)
         if table := (reply.get("display_table") or reply.get("table")):
-            codes = self._state_labels("incident") if plan.get("sources") == ["incident"] else None
-            reply["display_table"] = presentation(table, codes=codes)
+            source = plan["sources"][0] if len(plan.get("sources", ())) == 1 else None
+            reply["display_table"] = presentation(table, source=source, spec=self.installation.sources.get(source),
+                                                  sql=reply.get("sql"))
+            rows = table["rows"]
+            if plan.get("kind") == "count" and len(rows) == 1 and len(rows[0]) == 1 and type(rows[0][0]) is int:
+                reply["answer"] = count_answer(source, rows[0][0], opened="باز" in normalize_text(question).split())
         return reply
 
     def _bound_query(self, sql, params, request, identity, *, ordered_list=False):
@@ -96,6 +101,11 @@ class BoundEngine(Engine):
         values = {key: value for key, (_, value) in fixed.items() if key in BIND.findall(sql)}
         query = compile_engine(sql, {**params, **values}, self.installation, (request.source,), None,
                                "query", ordered_list=ordered_list)
+        if ordered_list:
+            detailed = detail_projection(sql, request.source, source)
+            if detailed != sql:
+                query = compile_engine(detailed, {**params, **values}, self.installation, (request.source,), None,
+                                       "query", ordered_list=True)
         extra = (fixed["OpenState"],) if "OpenState" in fixed else ()
         prove_entity_filter(query, source, identity, extra=extra)
         return query
@@ -129,11 +139,7 @@ class BoundEngine(Engine):
             sql = (f"SELECT [TransactionCurrencyId], SUM([TotalAmount]) AS [TotalAmount] {base} "
                    "GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]")
         else:
-            wanted = {
-                "incident": ("IncidentId", "TicketNumber", "Title", "CreatedOn", "CustomerIdName", "OwnerIdName", "StateCode"),
-                "invoice": ("InvoiceNumber", "CreatedOn", "TotalAmount", "TransactionCurrencyId"),
-            }[request.source]
-            projection = ", ".join(f"[{field}]" for field in wanted if field in columns)
+            projection = ", ".join(f"[{field}]" for field in detail_fields(request.source, columns))
             if not projection:
                 return None
             order = (["[CreatedOn] DESC"] if "CreatedOn" in columns else []) + [f"[{source['key']}] DESC"]
@@ -154,7 +160,7 @@ class BoundEngine(Engine):
         if prepared is not None:
             query, result, total = prepared
             self._permit(principal, (request.source,))
-            return self._named_reply(trace, query, result, identity, request, path="prepared", total=total)
+            return self._named_reply(trace, query, result, identity, request, principal, path="prepared", total=total)
         clauses = " AND ".join(f"[{field}] = @{name}" for name, (field, _) in self._bindings(request, identity).items())
         request_for_model = normalize_text(question).replace(request.name, identity.role, 1)
         previous = None
@@ -163,9 +169,11 @@ class BoundEngine(Engine):
                 "task": ("Return exactly tables, sql, params, answer_kind as JSON. Produce a single T-SQL SELECT "
                          "on the supplied source. The outer WHERE must include the following exact bind predicates: "
                          f"{clauses}. Do not supply values for these server parameters. Bind other values with "
-                         "@name, provide them in params, and use TOP for lists. Use only the allowed columns."),
+                         "@name, provide them in params, and use TOP for lists. For record lists, include the "
+                         "approved descriptive columns in list_fields. Use only the allowed columns."),
                 "question": request_for_model,
                 "catalog": self.installation.engine_context(question, (request.source,)),
+                "list_fields": detail_fields(request.source, self.installation.sources[request.source]["columns"]),
                 "previous_failure": previous,
             }
             sql = None
@@ -192,21 +200,21 @@ class BoundEngine(Engine):
             _record_sql(trace, "query", query)
             result = self.reader.execute(query, trace["request_id"])
             self._permit(principal, (request.source,))
-            return self._named_reply(trace, query, result, identity, request, path="text2sql")
+            return self._named_reply(trace, query, result, identity, request, principal, path="text2sql")
         raise InvalidQuery("entity_filter")
 
-    def _named_reply(self, trace, query, result, identity, request, *, path, total=None):
+    def _named_reply(self, trace, query, result, identity, request, principal, *, path, total=None):
         title = filtered_title(request, identity, len(result.rows), total)
-        codes = self._state_labels(request.source)
-        table = presentation({"columns": result.columns, "rows": result.rows}, codes=codes, identity=identity, title=title)
+        table = {"columns": result.columns, "rows": result.rows}
+        if self.labels is not None:
+            table = display_table(query, result, self.labels, principal, self.reader, trace, self.entity_codes,
+                                  identity=identity)
+        table = presentation(table, spec=self.installation.sources[request.source], source=request.source,
+                             sql=query.sql, identity=identity, title=title)
         answer = title
-        if request.operation == "count" and len(result.rows) == 1 and len(result.rows[0]) == 1:
-            answer += f" · {result.rows[0][0]}"
+        if (request.operation == "count" and len(result.rows) == 1 and len(result.rows[0]) == 1
+                and type(result.rows[0][0]) is int):
+            answer = count_answer(request.source, result.rows[0][0], identity=identity, opened=request.opened)
         return self._reply(trace, "done", trace["session_id"],
             table=table, sql=query.sql, answer=answer,
             execution_path=path)
-
-    def _state_labels(self, source):
-        if source == "incident":
-            return self.installation.sources[source].get("codes", {}).get("StateCode", {})
-        return None

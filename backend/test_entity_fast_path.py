@@ -15,6 +15,7 @@ class FastEntityPath(TestCase):
         engine.installation = load_installation(Path(__file__).parent /
             "app/text2sql/installations/lunatech-review.json", environment="live")
         engine.list_limit = 50
+        engine.labels = None
         engine._model = Mock()
         engine._permit = Mock()
         engine.reader = Mock()

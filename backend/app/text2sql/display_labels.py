@@ -36,7 +36,7 @@ def guid(value):
         return None
 
 
-def display_table(query, result, catalog, principal, reader, trace, types):
+def display_table(query, result, catalog, principal, reader, trace, types, *, identity=None):
     tree = parse_one(query.sql, read="tsql")
     semantic = [part.unalias() for part in tree.expressions]
     fields = [(part.name if isinstance(part, exp.Column) else name).casefold()
@@ -55,6 +55,12 @@ def display_table(query, result, catalog, principal, reader, trace, types):
         for row in rows:
             ident = guid(row[j])
             if not ident:
+                continue
+            if (identity is not None and ident == identity.id.casefold()
+                    and field == ("ownerid" if identity.role == "owner" else "customerid")
+                    and (field == "ownerid" or types_index is not None
+                         and row[types_index] == identity.customer_type)):
+                row[j] = identity.name
                 continue
             key = {"ownerid": "incident", "transactioncurrencyid": "transactioncurrency",
                    "accountid": "account", "contactid": "contact"}.get(field)

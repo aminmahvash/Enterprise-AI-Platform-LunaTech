@@ -286,9 +286,15 @@ class Engine(Service):
         return reply
 
     def _proposal(self, model, question, context, current, trace, *, repair=None):
+        from app.text2sql.entity_display import detail_fields
+
         payload = {"task": SYSTEM_TASK, **context, "question": question,
                    "has_current_company": bool(current),
                    "format": {"tables": [], "sql": None, "params": {}, "answer_kind": "list"}}
+        payload["list_fields"] = {source: detail_fields(source, self.installation.sources[source]["columns"])
+                                  for source in context["columns"] if source in ("incident", "invoice")}
+        payload["task"] += (" For a list of individual records include the descriptive columns in list_fields "
+                            "for its source. Do not add these columns to aggregates.")
         parts = self._question_parts(question)
         if repair is None and len(parts) == 2:
             payload["parts"] = list(parts)
@@ -553,6 +559,13 @@ class Engine(Service):
                     values = {**params, **dict(zip(("period_start", "period_end"), plan["bounds"]))}
                 query = compile_engine(sql, values, self.installation, names, company, plan["purpose"],
                                        ordered_list=plan["kind"] == "list", row_limit=limit[0] if limit else None)
+                if plan["kind"] == "list" and len(names) == 1 and plan["purpose"] == "query":
+                    from app.text2sql.entity_display import detail_projection
+
+                    detailed = detail_projection(sql, names[0], self.installation.sources[names[0]])
+                    if detailed != sql:
+                        query = compile_engine(detailed, values, self.installation, names, company, plan["purpose"],
+                                               ordered_list=True, row_limit=limit[0] if limit else None)
                 self._verify_intent(question, query, plan)
                 _record_sql(trace, "query" if not attempt else "repair_query", query)
                 result = self.reader.execute(query, trace["request_id"])

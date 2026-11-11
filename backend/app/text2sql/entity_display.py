@@ -1,15 +1,61 @@
 """Shared presentation for prepared and model-generated CRM result tables."""
+from decimal import Decimal
+
+from sqlglot import exp, parse_one
+
 from app.core.text_normalization import normalize_text
+from app.sql_agent.formatter import field_label
 from app.sql_agent.incident_states import LABELS
+from app.sql_agent.temporal_contract import format_temporal_display
+from app.text2sql.display_labels import guid
 
 
-HIDE = {"incidentid", "customeridtype"}
+HIDE = {"incidentid", "accountid", "contactid", "invoiceid", "opportunityid", "leadid", "customeridtype"}
 HEADINGS = {
     "ownerid": "نام مالک", "owneridname": "نام مالک", "مالک": "نام مالک", "نام مالک": "نام مالک",
     "customerid": "نام مشتری", "customeridname": "نام مشتری", "نام مشتری": "نام مشتری",
-    "statecode": "وضعیت",
+    "statecode": "وضعیت", "statuscode": "دلیل وضعیت",
+    "ticketnumber": "شماره تیکت", "title": "عنوان", "createdon": "تاریخ ثبت",
+    "invoicenumber": "شماره فاکتور", "totalamount": "مبلغ کل",
+    "transactioncurrencyid": "ارز", "currencyname": "ارز", "isocurrencycode": "کد ارز",
+    "name": "نام شرکت", "نام شرکت": "نام شرکت", "customername": "نام مشتری",
+    "count": "تعداد", "totalcount": "تعداد", "ticketcount": "تعداد تیکت",
+    "opencount": "تعداد باز", "closedcount": "تعداد بسته",
 }
 UNAVAILABLE = (None, "", "نام در دسترس نیست")
+DETAIL_FIELDS = {
+    "incident": ("TicketNumber", "Title", "CustomerIdName", "CustomerId", "CustomerIdType",
+                 "OwnerIdName", "StateCode", "CreatedOn"),
+    "invoice": ("InvoiceNumber", "CustomerIdName", "CustomerId", "CustomerIdType",
+                "TotalAmount", "TransactionCurrencyId", "CreatedOn"),
+}
+
+
+def detail_fields(source, columns):
+    return tuple(field for field in DETAIL_FIELDS.get(source, ()) if field in columns)
+
+
+def detail_projection(sql, source, spec):
+    """Add approved display fields to a validated, one-table record list."""
+    if source not in DETAIL_FIELDS:
+        return sql
+    tree = parse_one(sql, read="tsql")
+    if not isinstance(tree, exp.Select) or any(tree.args.get(key) for key in
+            ("with_", "joins", "group", "having", "distinct")):
+        return sql
+    origin = tree.args.get("from_")
+    table = origin.this if origin else None
+    if not isinstance(table, exp.Table) or (table.db.casefold(), table.name.casefold()) != (
+            spec["schema"].casefold(), spec["table"].casefold()):
+        return sql
+    if not all(isinstance(item.unalias(), exp.Column) for item in tree.expressions):
+        return sql
+    physical = {item.unalias().name.casefold() for item in tree.expressions}
+    output = {item.alias_or_name.casefold() for item in tree.expressions}
+    for field in detail_fields(source, spec["columns"]):
+        if field.casefold() not in physical | output:
+            tree.append("expressions", exp.column(field, table=table.alias_or_name, quoted=True))
+    return tree.sql(dialect="tsql")
 
 
 def _state_labels(codes):
@@ -18,19 +64,37 @@ def _state_labels(codes):
     return {str(code): aliases.get(normalize_text(label), label) for code, label in (codes or {}).items()}
 
 
-def presentation(table, *, codes=None, identity=None, title=None):
+def presentation(table, *, codes=None, identity=None, title=None, spec=None, source=None, sql=None):
     columns = table["columns"]
     rows = table["rows"]
     mappings = {}
     raw = [list(row) if not isinstance(row, dict) else [row.get(column) for column in columns] for row in rows]
     as_dict = bool(rows and isinstance(rows[0], dict))
-    states = _state_labels(codes)
+    spec = spec or {}
+    options = spec.get("codes", {})
+    states = _state_labels(codes or options.get("StateCode")) if source in (None, "incident") else {
+        str(code): label for code, label in options.get("StateCode", {}).items()}
+    statuses = {str(code): label for code, label in options.get("StatusCode", {}).items()}
+    fields = [column.casefold() for column in columns]
+    if sql:
+        tree = parse_one(sql, read="tsql")
+        if isinstance(tree, exp.Select) and len(tree.expressions) == len(columns):
+            fields = [item.unalias().name.casefold() if isinstance(item.unalias(), exp.Column)
+                      else "count" if len(columns) == 1 and isinstance(item.unalias(), exp.Count)
+                      else field for item, field in zip(tree.expressions, fields)]
     source_to_heading = {}
-    for index, column in enumerate(columns):
-        key = column.casefold()
+    for index, (column, key) in enumerate(zip(columns, fields)):
+        # A display lookup has already replaced the physical identifier with a name.
+        if column in ("نام مشتری", "نام مالک", "نام شرکت", "نام مخاطب", "ارز"):
+            key = column
         if key in HIDE or key == "شناسه" and all(row[index] in UNAVAILABLE for row in raw):
             continue
-        heading = HEADINGS.get(key, column)
+        if key not in ("customerid", "ownerid", "transactioncurrencyid") and any(guid(row[index]) for row in raw):
+            continue
+        heading = HEADINGS.get(key, field_label(key) if key != column.casefold() else field_label(column))
+        if key == "createdon" and spec:
+            heading += (" (تهران)" if spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC"
+                        else " (مبنای زمان تأیید نشده)")
         source_to_heading[column] = heading
         mappings.setdefault(heading, []).append((key, index))
     display = []
@@ -43,8 +107,22 @@ def presentation(table, *, codes=None, identity=None, title=None):
                 cell = row[index]
                 if identity and key in ("ownerid", "customerid") and str(cell).casefold() == identity.id.casefold():
                     cell = identity.name
-                if key == "statecode" and str(cell) in states:
-                    cell = states[str(cell)]
+                if guid(cell):
+                    cell = "نام در دسترس نیست"
+                if key in ("statecode", "statuscode") and type(cell) is int:
+                    labels = states if key == "statecode" else statuses
+                    existing = table.get("value_labels", {}).get(columns[index], {}).get(str(cell))
+                    label = labels.get(str(cell))
+                    if label:
+                        cell = f"{label} (کد {cell})"
+                    elif isinstance(existing, str) and existing.endswith(f"(کد {cell})"):
+                        cell = existing
+                    else:
+                        cell = f"کد {cell} (معادل تأیید نشده)"
+                if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
+                    cell = format_temporal_display(cell)
+                if key == "totalamount" and type(cell) in (Decimal, int, float):
+                    cell = format(cell, ",")
                 if cell not in UNAVAILABLE:
                     value = cell
                     break
@@ -60,6 +138,14 @@ def presentation(table, *, codes=None, identity=None, title=None):
     if title:
         result["title"] = title
     return result
+
+
+def count_answer(source, value, *, identity=None, opened=False):
+    noun = {"incident": "تیکت", "invoice": "فاکتور", "account": "شرکت",
+            "contact": "مخاطب", "opportunity": "فرصت", "lead": "سرنخ"}.get(source, "مورد")
+    status = " باز" if opened else ""
+    subject = f" برای {identity.name}" if identity else ""
+    return f"{value:,} {noun}{status}{subject} ثبت شده است."
 
 
 def filtered_title(request, identity, visible, total):

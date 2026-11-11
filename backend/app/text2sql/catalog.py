@@ -169,6 +169,8 @@ def _edge_identity(edge):
 
 def bind_owner_installation(installation, snapshot, grant):
     """Narrow the reviewed projection to the existing immutable owner grant."""
+    from app.sql_agent.formatter import approved_option_labels
+
     if installation.environment != "live":
         raise ValueError("Owner runtime requires a live catalog")
     require_pilot_data_access(replace(snapshot, access_grant=grant))
@@ -185,8 +187,13 @@ def bind_owner_installation(installation, snapshot, grant):
             columns["CreatedOn"] = {**columns["CreatedOn"], "timezone": "UTC"}
         if spec["key"] not in columns or name == "account" and "Name" not in columns:
             continue
-        sources[name] = {**spec, "columns": columns,
-                         "codes": {k: v for k, v in spec.get("codes", {}).items() if k in columns}}
+        codes = {k: v for k, v in spec.get("codes", {}).items() if k in columns}
+        for field in ("StateCode", "StatusCode"):
+            if field in columns:
+                observed = approved_option_labels(approved, field)
+                if observed:
+                    codes[field] = {str(code): label for code, label in observed.items()}
+        sources[name] = {**spec, "columns": columns, "codes": codes}
 
     for spec in sources.values():
         if "CustomerIdType" in spec["columns"]:
@@ -205,7 +212,7 @@ def bind_owner_installation(installation, snapshot, grant):
         except CatalogConfigError:
             pass
         else:
-            incident["codes"]["StateCode"] = {str(open_code): "باز"}
+            incident["codes"]["StateCode"] = {**incident["codes"].get("StateCode", {}), str(open_code): "باز"}
 
     edges = tuple(edge for edge in installation.relationships
                   if _edge_identity(edge) in approved_edges
