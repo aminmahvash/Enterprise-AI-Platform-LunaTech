@@ -66,7 +66,7 @@ def _state_labels(codes):
     return {str(code): aliases.get(normalize_text(label), label) for code, label in (codes or {}).items()}
 
 
-def presentation(table, *, codes=None, identity=None, title=None, spec=None, source=None, sql=None):
+def presentation(table, *, codes=None, identity=None, title=None, spec=None, source=None, sql=None, whole_amounts=False):
     columns = table["columns"]
     rows = table["rows"]
     mappings = {}
@@ -124,7 +124,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                 if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
                     cell = format_temporal_display(cell)
                 if key in ("totalamount", "averageamount") and DECIMAL_TEXT.fullmatch(str(cell)):
-                    cell = format(Decimal(str(cell)), ",f")
+                    cell = format(Decimal(str(cell)), ",.0f" if whole_amounts else ",f")
                     if "." in cell:
                         cell = cell.rstrip("0").rstrip(".")
                 if cell not in UNAVAILABLE:

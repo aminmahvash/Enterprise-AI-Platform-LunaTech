@@ -373,4 +373,5 @@ class BoundEngine(Engine):
             table = display_table(query, result, self.labels, principal, self.reader, trace, self.entity_codes,
                                   identity=identity)
         return presentation(table, spec=self.installation.sources[source], source=source,
-                            sql=query.sql, identity=identity, title=title)
+                            sql=query.sql, identity=identity, title=title,
+                            whole_amounts=getattr(self, "model_first", False))

@@ -55,6 +55,8 @@ class DataRequest(StrictModel):
     date_field: Literal["created", "closed"]
     limit: Positive | None
     order: Literal["default", "asc", "desc", "oldest", "newest"]
+    metric: Literal["none", "sum", "average", "min", "max", "count"]
+    group: Literal["none", "customer", "owner", "state", "status_reason", "currency"]
 
 
 class Understanding(StrictModel):
@@ -84,7 +86,7 @@ INSTRUCTION = (
     "Use the literal time phrase from the user as period, not a calculated date. State is a user-level label, "
     "not a number. Set date_field=closed only if the user is filtering by when tickets were closed, "
     "not for closed tickets registered in a period. Use empty strings for inapplicable text and null for "
-    "inapplicable numbers. For followups set keep_filters=true. Return a request only if it adds a structured "
+    "inapplicable numbers. For aggregates specify metric and group. For followups set keep_filters=true. Return a request only if it adds a structured "
     "filter or explicit row limit. A request adding a filter must not repeat names or dates already in state. "
     "Use action=record and ordinal for a numbered displayed row, owner to show the selected row's owner, "
     "list to turn a count into a list (ordinal=null), count to count the prior filtered set, next to move the page "
@@ -101,6 +103,8 @@ EXAMPLES = (
      "source": "incident", "operation": "aggregate"},
     {"question": "فقط موارد کارشناس «نام»", "kind": "followup", "action": "list", "keep_filters": True,
      "add_filter": "owner named by the user"},
+    {"question": "بسته‌هاش چندتاست؟", "kind": "followup", "action": "count", "keep_filters": True,
+     "add_filter": "state بسته on the prior filtered set"},
     {"question": "تیکت‌هایی که باز هستند را نشان بده", "kind": "data", "names": [],
      "source": "incident", "state": "باز", "intent": "INCIDENT_OPEN_LIST_SQL", "operation": "list"},
 )

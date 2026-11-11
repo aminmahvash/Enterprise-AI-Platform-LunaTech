@@ -1,0 +1,449 @@
+"""Execute an owner turn admitted by the selected model's typed understanding."""
+from dataclasses import dataclass, replace
+from uuid import uuid4
+
+from pydantic import ValidationError
+from sqlglot import exp, parse_one
+from sqlglot.errors import SqlglotError
+
+from app.sql_agent.concept_scope import missing_reference
+from app.sql_agent.readonly_policy import policy_reason, policy_message
+from app.text2sql.analytics_contract import verify_invoice_average
+from app.text2sql.bound_engine import BoundEngine
+from app.text2sql.engine import FIELDS
+from app.text2sql.entity_display import count_answer
+from app.text2sql.entity_names import NamedRequest, candidates
+from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
+from app.text2sql.service import StopTurn, _record_sql
+from app.text2sql.understanding import Understanding, corrected_name, grounded, payload, safe_text
+from app.text2sql.understood_sql import (
+    compile_scope, display_fields, filter_sql, merge_filters, next_page, pilot_sql, replay_scope, verified_filters,
+)
+from app.text2sql.validation import MAX_ROWS, InvalidQuery
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    request: object
+    query: object
+    filters: tuple
+    identities: tuple
+    display: dict
+    page_size: int
+    offset: int = 0
+    total: int | None = None
+    selected: int | None = None
+
+
+@dataclass(frozen=True)
+class PendingIdentity:
+    plan: object
+    question: str
+    options: dict
+
+
+class UnderstoodEngine(BoundEngine):
+    model_first = True
+
+    def _turn(self, principal, question, session_id, choice, trace, selection, *, history=(), is_current=None):
+        model, session = self._open_turn(principal, session_id, choice, trace, selection)
+        trace["execution_path"] = "understand"
+        if is_current is not None and not is_current():
+            raise StopTurn("cancelled")
+        if choice:
+            pending = session.understood_pending
+            index = next((i for i, token in enumerate(pending.options, 1) if token == choice), None) if pending else None
+            if index is None:
+                raise StopTurn("company_context")
+            question = f"گزینهٔ {index}"
+        if reason := policy_reason(question):
+            return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
+        recent = self._recent(history or session.understood_history)
+        try:
+            proposed = self._model(model, payload(question, recent, self._state_summary(session),
+                                                 self._catalog_summary()), "understand", trace)
+            plan = Understanding.model_validate(proposed)
+        except (InvalidQuery, ValidationError):
+            raise StopTurn("understanding_invalid") from None
+        trace["understanding_model"] = trace.get("executed_model")
+        trace["corrected_question"] = safe_text(plan.corrected)
+        if is_current is not None and not is_current():
+            raise StopTurn("cancelled")
+        try:
+            reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
+        except (InvalidQuery, SqlglotError):
+            reply = self._reply(trace, "validation", trace["session_id"])
+        assistant = reply["answer"] if reply.get("execution_path") == "chitchat" else (
+            "گزینه برای انتخاب نمایش داده شد." if reply.get("choices") else
+            "نتیجهٔ داده در وضعیت ساختاری آمده است." if reply["code"] == "done" else
+            "برای ادامه، درخواست نیاز به روشن‌سازی یا دسترسی مصوب دارد.")
+        session.understood_history = [*recent, {"role": "user", "content": safe_text(question)[:600]},
+                                      {"role": "assistant", "content": safe_text(assistant)[:600]}][-6:]
+        return reply
+
+    def _reply(self, trace, code, session_id, **fields):
+        return super()._reply(trace, code, session_id,
+            **{"execution_path": trace.get("execution_path", "understand"),
+               "corrected_question": trace.get("corrected_question"),
+               "understanding_model": trace.get("understanding_model"), **fields})
+
+    @staticmethod
+    def _recent(history):
+        recent = []
+        for message in history[-6:]:
+            role = message.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            value = message.get("content", "")
+            if role == "assistant" and message.get("meta", {}).get("source_type") != "general_chat":
+                value = "پاسخ قبلی در وضعیت ساختاری گفتگو ثبت شده است."
+            recent.append({"role": role, "content": safe_text(value)[:600]})
+        return recent
+
+    def _catalog_summary(self):
+        return {key: {"meaning": spec["meaning"], "columns": list(spec["columns"]),
+                      "states": spec.get("codes", {}).get("StateCode", {}),
+                      "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
+                for key, spec in self.installation.sources.items()}
+
+    @staticmethod
+    def _state_summary(session):
+        prior = session.understood_result
+        pending = session.understood_pending
+        return {
+            "result": None if not prior else {
+                "source": prior.request.source, "operation": prior.request.operation,
+                "filters": [{"column": item.column, "meaning": safe_text(item.label)} for item in prior.filters],
+                "page_start": prior.offset + 1, "page_size": prior.page_size, "total": prior.total,
+                "rows": list(range(1, len(prior.display["rows"]) + 1)) if prior.request.operation == "list" else [],
+                "selected": prior.selected + 1 if prior.selected is not None else None,
+            },
+            "pending": None if not pending else {
+                "question": safe_text(pending.question),
+                "options": [{"number": index, "role": item.role}
+                            for index, item in enumerate(pending.options.values(), 1)],
+            },
+        }
+
+    def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
+        if plan.kind == "followup" and plan.action == "select":
+            return self._choose(model, principal, plan, session, trace, is_current)
+        if chosen is None:
+            session.understood_pending = None
+        if plan.kind == "chitchat":
+            if not plan.answer or plan.requests:
+                raise StopTurn("understanding_invalid")
+            return self._reply(trace, "done", trace["session_id"], answer=safe_text(plan.answer), execution_path="chitchat")
+        if plan.kind in ("clarify", "out_of_scope"):
+            if any(item.date_field == "closed" for item in plan.requests):
+                raise StopTurn("closed_date_unavailable")
+            code = "ambiguity" if plan.kind == "clarify" else "reference_scope_unavailable"
+            return self._reply(trace, code, trace["session_id"],
+                               answer=safe_text(plan.answer) or "لطفاً منبع یا دامنهٔ سؤال را مشخص کنید.")
+        if plan.kind == "followup":
+            trace["execution_path"] = "followup"
+            return self._follow(model, principal, plan, question, session, trace, is_current, chosen)
+        if not plan.requests or plan.action != "none" or plan.keep_filters:
+            raise StopTurn("understanding_invalid")
+        replies = []
+        for index, request in enumerate(plan.requests):
+            try:
+                reply = self._data(model, principal, plan, request, question, session, trace, is_current,
+                                   chosen=chosen if len(plan.requests) == 1 else None)
+            except (StopTurn, InvalidQuery, ReadError) as exc:
+                if len(plan.requests) == 1:
+                    raise
+                reply = self._reply(trace, exc.code, trace["session_id"])
+            if reply.get("choices") or len(plan.requests) == 1:
+                return reply
+            replies.append({"label": safe_text(request.question), **reply})
+        paths = {part["execution_path"] for part in replies}
+        path = "text2sql" if "text2sql" in paths else "pilot" if paths == {"pilot"} else "understand"
+        if not any(part["code"] == "done" for part in replies):
+            return self._reply(trace, "ambiguity", trace["session_id"], queries=replies,
+                               answer="برای بخش‌های سؤال پاسخ قابل اجرا دریافت نشد.", execution_path=path)
+        return self._reply(trace, "done", trace["session_id"], queries=replies,
+                           answer="نتیجهٔ هر بخش جداگانه آمده است.", execution_path=path)
+
+    def _choose(self, model, principal, plan, session, trace, is_current):
+        pending = session.understood_pending
+        if not pending:
+            raise StopTurn("company_context")
+        available = tuple(pending.options.values())
+        selected = available[plan.ordinal - 1] if plan.ordinal and plan.ordinal <= len(available) else None
+        if selected is None and plan.choice_role != "unknown":
+            matches = [item for item in available if item.role == plan.choice_role]
+            if len(matches) == 1:
+                selected = matches[0]
+        if selected is None:
+            return self._choices(trace, pending)
+        session.understood_pending = None
+        trace["corrected_question"] = safe_text(f"{pending.plan.corrected} — {selected.name}")
+        return self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
+
+    def _choices(self, trace, pending):
+        return self._reply(trace, "entity_choose", trace["session_id"],
+            answer="چند گزینهٔ مجاز پیدا شد. یکی را انتخاب کنید.",
+            choices=[{"id": token, "label": item.label, "role": item.role}
+                     for token, item in pending.options.items()])
+
+    def _resolve(self, plan, request, question, session, principal, trace, is_current, chosen):
+        identities = []
+        for hint in request.names:
+            if chosen is not None and len(request.names) == 1:
+                return (chosen,), None
+            name = corrected_name(hint, question)
+            if not name:
+                raise StopTurn("company_name")
+
+            def read(query, sources, timeout, limit):
+                return self._read(query, principal, sources, trace, is_current, stage="entity_lookup",
+                                  timeout=timeout, limit=limit)
+
+            types = {source: int(code) for code, source in self.entity_codes.items()}
+            found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
+                                           self.installation, types, read)
+            if incomplete:
+                return (), self._reply(trace, "entity_choose", trace["session_id"],
+                                      answer="نام کامل‌تری وارد کنید تا جست‌وجو محدود شود.")
+            if not found:
+                return (), self._reply(trace, "entity_missing", trace["session_id"],
+                                      answer=f"«{safe_text(name)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
+            if len(found) > 1:
+                if len(request.names) != 1 or len(plan.requests) != 1:
+                    raise StopTurn("ambiguity")
+                pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found})
+                session.understood_pending = pending
+                return (), self._choices(trace, pending)
+            identities.append(found[0])
+        return tuple(identities), None
+
+    def _read(self, query, principal, sources, trace, is_current, *, stage="query", limit=MAX_ROWS, timeout=15):
+        if is_current is not None and not is_current():
+            raise StopTurn("cancelled")
+        self._permit(principal, sources)
+        _record_sql(trace, stage, query)
+        result = self.reader.execute(query, trace["request_id"], stage=stage, limit=limit, timeout=timeout)
+        self._permit(principal, sources)
+        if is_current is not None and not is_current():
+            raise StopTurn("cancelled")
+        return result
+
+    def _data(self, model, principal, plan, request, question, session, trace, is_current, *, chosen):
+        trace["execution_path"] = "understand"
+        source = request.source
+        spec = self.installation.sources.get(source)
+        if (not spec or policy_reason(request.question)
+                or missing_reference(question, self.installation.sources, self.installation.relationships)
+                or missing_reference(request.question, self.installation.sources, self.installation.relationships)):
+            raise StopTurn("reference_scope_unavailable")
+        if request.date_field == "closed" and spec["columns"].get("ClosedOn", {}).get("timezone") != "UTC":
+            raise StopTurn("closed_date_unavailable")
+        identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
+        if clarification:
+            return clarification
+        filters = verified_filters(request, spec, question, identities)
+        limit = min(request.limit or self.list_limit, self.list_limit)
+        statement = pilot_sql(request, spec, filters, limit, identities)
+        if statement:
+            trace["execution_path"] = "pilot"
+            if request.intent in ("INCIDENT_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL"):
+                limit = 1
+            query = compile_scope(statement, {item.name: item.value for item in filters}, self.installation,
+                                  source, request.operation, filters, limit, request.order)
+            result = self._read(query, principal, (source,), trace, is_current, limit=limit)
+        else:
+            trace["execution_path"] = "text2sql"
+            query, result = self._generate(model, principal, request, question, filters, limit, trace, is_current)
+        return self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current)
+
+    def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
+        source = request.source
+        spec = self.installation.sources[source]
+        query_prompt = {
+            "task": ("Write a single bounded T-SQL SELECT using the approved source. Return only tables, sql, "
+                     "params, answer_kind. tables is the logical source as a one-element list. "
+                     "Use exactly the requested answer_kind. Use named @binds for values and no SQL literals "
+                     "except TOP. Use all mandatory predicates together in the outer WHERE with their exact "
+                     "named binds. Never return values for server binds. Do not add name comparisons when "
+                     "an identity was resolved. Use COUNT_BIG(*) for simple counts. Use the requested grouping, "
+                     "measure and sort. For record lists include approved display fields. "
+                     "If the requested measure is unavailable, return sql=null."),
+            "catalog": self.installation.engine_context(request.question, (source,)),
+            "question": safe_text(self._without_names(request.question, request.names)),
+            "answer_kind": request.operation, "metric": request.metric, "group": request.group, "limit": limit,
+            "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
+        }
+        invoice_customer = source == "invoice" and request.group == "customer"
+        if invoice_customer and request.metric in ("sum", "average"):
+            codes = spec.get("codes", {}).get("CustomerIdType", {})
+            if len(codes) != 2:
+                raise StopTurn("reference_scope_unavailable")
+            query_prompt["customer_types"] = [int(code) for code in codes]
+            query_prompt["task"] += (" Project and group by CustomerId, CustomerIdType and TransactionCurrencyId. "
+                                     "Exclude NULL CustomerId and use CustomerIdType IN with the two approved "
+                                     "types as separate binds. Do not mix currencies or add other predicates.")
+            if request.metric == "sum" and request.limit is not None:
+                self._check_invoice_currency(principal, trace)
+        supplied = {item.name: item.value for item in filters}
+        for attempt in range(2):
+            sql = None
+            try:
+                if is_current is not None and not is_current():
+                    raise StopTurn("cancelled")
+                response = self._model(model, query_prompt, "engine", trace)
+                if not isinstance(response, dict) or set(response) != FIELDS:
+                    raise InvalidQuery("model_json")
+                sql, values = response["sql"], response["params"]
+                if sql is None:
+                    raise StopTurn("reference_scope_unavailable")
+                if (response["tables"] != [source] or response["answer_kind"] != request.operation
+                        or not isinstance(values, dict) or supplied.keys() & values.keys()
+                        or any(isinstance(value, str) and not grounded(value.strip("%_"), question)
+                               for value in values.values())):
+                    raise InvalidQuery("query_contract")
+                query = compile_scope(sql, {**values, **supplied}, self.installation, source,
+                                      request.operation, filters, limit, request.order)
+                self._verify_measure(query, request, spec)
+                return query, self._read(query, principal, (source,), trace, is_current, limit=limit)
+            except (InvalidQuery, SqlglotError, ReadError) as error:
+                if isinstance(error, ReadError) and error.code != "execution":
+                    raise
+                reason = getattr(error, "code", "parse")
+                trace.setdefault("query_rejections", []).append(reason)
+                if attempt:
+                    raise StopTurn("validation") from None
+                query_prompt["repair"] = {"error": reason, "prior_sql": safe_text(sql) if isinstance(sql, str) else ""}
+        raise StopTurn("validation")
+
+    @staticmethod
+    def _without_names(question, hints):
+        for hint in hints:
+            for spelling in (hint.literal, hint.corrected):
+                if spelling:
+                    question = question.replace(spelling, "«نام حل‌شده»")
+        return question
+
+    @staticmethod
+    def _verify_measure(query, request, spec):
+        if request.operation != "aggregate":
+            return
+        tree = parse_one(query.sql, read="tsql")
+        aggregates = {"sum": exp.Sum, "average": exp.Avg, "min": exp.Min, "max": exp.Max, "count": exp.Count}
+        expected = aggregates.get(request.metric)
+        if expected and not any(isinstance(item.unalias(), expected) for item in tree.expressions):
+            raise InvalidQuery("aggregate_measure")
+        if request.source == "invoice" and request.group == "customer":
+            group = tree.args.get("group")
+            fields = {item.name.casefold() for item in group.expressions if isinstance(item, exp.Column)} if group else set()
+            if fields != {"customerid", "customeridtype", "transactioncurrencyid"}:
+                raise InvalidQuery("invoice_currency_scope")
+            if request.metric == "average":
+                verify_invoice_average(query, spec)
+
+    def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
+                *, offset=0, total=None, base=None):
+        source = request.source
+        base = base or query
+        if request.operation == "list" and total is None:
+            if len(result.rows) >= limit:
+                count = replay_scope(base, self.installation, source, "count", filters, (), limit)
+                tally = self._read(count, principal, (source,), trace, is_current, stage="query_total", limit=1)
+                total = self._scalar(tally)
+            else:
+                total = len(result.rows)
+        identity = identities[0] if len(identities) == 1 else None
+        display = self._present_result(query, result, principal, trace, source, identity=identity)
+        if request.operation == "count":
+            answer = count_answer(source, self._scalar(result), identity=identity, state=request.state or None)
+        elif request.operation == "list":
+            if offset and result.rows:
+                answer = f"ردیف‌های {offset + 1:,} تا {offset + len(result.rows):,} از {total:,}"
+            else:
+                answer = f"نمایش {len(result.rows):,} از {total:,} مورد"
+            if identities:
+                answer = "، ".join(item.name for item in identities) + " · " + answer
+            display["title"] = answer
+        else:
+            answer = f"{len(result.rows):,} ردیف در جدول"
+        session.understood_result = TurnResult(request, base, filters, identities, display, limit, offset, total)
+        return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql)
+
+    @staticmethod
+    def _scalar(result):
+        if len(result.rows) != 1 or len(result.rows[0]) != 1 or type(result.rows[0][0]) is not int:
+            raise StopTurn("validation")
+        return result.rows[0][0]
+
+    def _follow(self, model, principal, plan, question, session, trace, is_current, chosen):
+        prior = session.understood_result
+        if prior is None or not plan.keep_filters or plan.action == "none":
+            raise StopTurn("previous_scope")
+        source = prior.request.source
+        spec = self.installation.sources[source]
+        if plan.action in ("owner", "record"):
+            return self._selected_row(plan, principal, prior, session, trace)
+        if plan.action == "next":
+            if prior.request.operation != "list" or prior.total is None:
+                raise StopTurn("previous_scope")
+            offset = prior.offset + len(prior.display["rows"])
+            remaining = prior.total - offset
+            if remaining <= 0:
+                return self._reply(trace, "done", trace["session_id"], answer="ردیف دیگری در این فهرست باقی نمانده است.")
+            # Keep explicitly requested page sizes. A short final continuation
+            # of a default page can be shown together within the Reader cap.
+            limit = min(prior.page_size, remaining)
+            if not prior.request.limit and remaining <= min(MAX_ROWS, prior.page_size * 2):
+                limit = remaining
+            query = next_page(prior.query, spec, offset, limit)
+            result = self._read(query, principal, (source,), trace, is_current, limit=limit)
+            return self._finish(prior.request, query, result, prior.filters, prior.identities, limit, principal, session,
+                                trace, is_current, offset=offset, total=prior.total, base=prior.query)
+        if plan.action not in ("list", "count") or len(plan.requests) > 1:
+            raise StopTurn("previous_scope")
+        additions, identities = (), ()
+        modification = plan.requests[0] if plan.requests else None
+        if modification:
+            if modification.source not in ("", source):
+                raise StopTurn("previous_scope")
+            modification = modification.model_copy(update={"source": source})
+            identities, clarification = self._resolve(plan, modification, question, session, principal, trace,
+                                                       is_current, chosen)
+            if clarification:
+                return clarification
+            additions = verified_filters(modification, spec, question, identities)
+        filters = merge_filters(prior.filters, additions)
+        new_filters = tuple(item for item in additions if item not in prior.filters)
+        limit = min((modification.limit if modification else None) or prior.request.limit or self.list_limit,
+                    self.list_limit)
+        request = prior.request.model_copy(update={
+            "operation": plan.action,
+            "state": (modification.state if modification else "") or prior.request.state,
+            "limit": (modification.limit if modification else None) or prior.request.limit,
+        })
+        query = replay_scope(prior.query, self.installation, source, plan.action, filters, new_filters, limit)
+        result = self._read(query, principal, (source,), trace, is_current, limit=limit)
+        combined = tuple(dict.fromkeys((*prior.identities, *identities)))
+        total = prior.total if plan.action == "list" and not additions else None
+        return self._finish(request, query, result, filters, combined, limit, principal, session, trace, is_current,
+                            total=total)
+
+    def _selected_row(self, plan, principal, prior, session, trace):
+        self._permit(principal, (prior.request.source,))
+        if prior.request.operation != "list":
+            raise StopTurn("previous_scope")
+        index = plan.ordinal - 1 if plan.ordinal else prior.selected
+        if index is None or not 0 <= index < len(prior.display["rows"]):
+            raise StopTurn("previous_scope")
+        row = prior.display["rows"][index]
+        if plan.action == "owner":
+            owner = dict(zip(prior.display["columns"], row)).get("نام مالک")
+            if not owner or owner == "نام در دسترس نیست":
+                raise StopTurn("reference_scope_unavailable")
+            answer = f"مالک این ردیف {owner} است."
+            display = None
+        else:
+            answer = f"جزئیات مجاز ردیف {prior.offset + index + 1:,}"
+            display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
+        session.understood_result = replace(prior, selected=index)
+        return self._reply(trace, "done", trace["session_id"], answer=answer, table=display)

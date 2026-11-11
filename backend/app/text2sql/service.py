@@ -26,6 +26,7 @@ MESSAGES = {
     "source": "منبع، ستون یا رابطهٔ لازم در کاتالوگ این نصب فعال نیست.",
     "reference_scope_unavailable": MISSING_REFERENCE,
     "date_basis": "مبنای زمانی این فیلد تأیید نشده است. بازهٔ زمانی بر اساس مقدار ذخیره‌شده را مشخص کنید.",
+    "closed_date_unavailable": "تاریخ بسته‌شدن در دادهٔ مجاز نیست؛ تیکت‌های بستهٔ ثبت‌شده در آبان را بیاورم؟",
     "phone_contract": "فهرست کامل تلفن و فکس شرکت و تلفن‌های مخاطبان یا رابطهٔ لازم تأیید نشده است.",
     "company_missing": "شرکتی مطابق نام واردشده در محدودهٔ مجاز پیدا نشد.",
     "company_name": "لطفاً نام دقیق‌تری برای شرکت وارد کنید.",
@@ -41,7 +42,11 @@ MESSAGES = {
     "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
-    "provider_temporary": "Gemini موقتاً پاسخ نداد، دوباره بپرسید.",
+    "provider_temporary": "مدل الان در دسترس نیست. لطفاً دوباره تلاش کنید.",
+    "understanding_invalid": "مدل نتوانست ساختار سؤال را کامل مشخص کند. لطفاً سؤال را دوباره بیان کنید.",
+    "previous_scope": "این پیگیری به فهرست یا شمارش قابل‌استفاده‌ای وصل نشد. لطفاً دامنه را مشخص کنید.",
+    "conflicting_followup": "شرط جدید با فیلتر فعلی ناسازگار است. مشخص کنید کدام فیلتر باید اعمال شود.",
+    "cancelled": "درخواست متوقف شد.",
     "model_selection": "مدل انتخاب‌شده در پروفایل‌های فعلی مالک برای این مسیر تأیید نشده است.",
     "budget_exhausted": "سقف عملیات SQL یا درخواست مدل برای این مأموریت به پایان رسید.",
     "budget_unavailable": "دفتر بودجهٔ این مأموریت قابل تأیید نیست.",
@@ -53,7 +58,8 @@ MESSAGES = {
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
 CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "company_missing", "company_name", "company_context",
                            "company_many", "company_choose", "company_unavailable", "entity_choose",
-                           "entity_missing", "entity_filter"}
+                           "entity_missing", "entity_filter", "closed_date_unavailable", "understanding_invalid",
+                           "previous_scope", "conflicting_followup"}
 REFERENCE = re.compile(r"(?:این|آن|همین|همان|اون)\s*(?:شرکت|مشتری)|"
                        r"(?:شماره|مخاطب|فاکتور|تیکت)(?:‌?ها)?(?:یش|ش)(?:\W|$)")
 GLOBAL = re.compile(r"(?:همه[ٔ‌ی\s]+|تمام\s+|کل\s+)(?:شرکت|مشتری|تیکت|فرصت|فاکتور|مخاطب)|"
@@ -78,6 +84,9 @@ class Session:
     entity_pending: dict = field(default_factory=dict)
     named_request: object = None
     previous_result: object = None
+    understood_result: object = None
+    understood_pending: object = None
+    understood_history: list = field(default_factory=list)
 
 
 class StopTurn(Exception):
@@ -346,7 +355,8 @@ class Service:
                 trace["steps"][-1]["rejection"] = repair
         raise StopTurn("execution")
 
-    def turn(self, principal, question, session_id, choice, *, selection=None, request_id=None):
+    def turn(self, principal, question, session_id, choice, *, selection=None, request_id=None,
+             history=(), is_current=None):
         trace = {"request_id": request_id or str(uuid4()), "environment": self.installation.environment,
                  "model_calls": 0, "steps": [], "sql_attempts": []}
         started = perf_counter()
@@ -354,7 +364,8 @@ class Service:
             return self._reply(trace, "busy", session_id)
         try:
             try:
-                reply = self._turn(principal, question, session_id, choice, trace, selection)
+                reply = self._turn(principal, question, session_id, choice, trace, selection,
+                                   history=history, is_current=is_current)
             except (StopTurn, ReadError) as exc:
                 reply = self._reply(trace, exc.code, trace.get("session_id", session_id))
             except BudgetError as exc:
@@ -374,7 +385,7 @@ class Service:
         finally:
             self.lock.release()
 
-    def _turn(self, principal, question, session_id, choice, trace, selection):
+    def _open_turn(self, principal, session_id, choice, trace, selection):
         # Only include a reviewed installation whose full active projection
         # is covered by this grant. Avoid exposing metadata of other scopes.
         self._permit(principal, tuple(self.installation.sources))
@@ -401,6 +412,11 @@ class Service:
             session = self.sessions[session_id] = Session(owner, now)
         session.touched = now
         trace["session_id"] = session_id
+        return model, session
+
+    def _turn(self, principal, question, session_id, choice, trace, selection, *, history=(), is_current=None):
+        model, session = self._open_turn(principal, session_id, choice, trace, selection)
+        session_id = trace["session_id"]
         named_reply = self._named_turn(model, principal, question, choice, session, trace)
         if named_reply is not None:
             return named_reply
