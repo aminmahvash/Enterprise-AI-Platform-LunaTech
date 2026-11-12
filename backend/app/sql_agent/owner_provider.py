@@ -5,6 +5,7 @@ The normal agent's repair budget/validation are unchanged for other entrypoints.
 """
 from threading import Lock
 import json
+import os
 from app.providers.base import ModelServiceError
 from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
 
@@ -169,7 +170,11 @@ class OwnerProviderFactory:
         if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance") or not self.catalog_llm
                                          or not self._approved_language_destination() or dict(profile) != self.profile):
             raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','پروفایل فهم درخواست تأیید نشده است.',403)
-        delegate=self.factory.create_from_profile(profile)
+        provider_profile = profile
+        if (self.selected_model_only and profile.get("provider") == "gemini"
+                and os.environ.get("GEMINI_KEY_FROM_ENV") == "true" and self.settings.gemini_api_key):
+            provider_profile = {**profile, "api_key": self.settings.gemini_api_key}
+        delegate = self.factory.create_from_profile(provider_profile)
         policy=self
         snapshot=request_snapshot if request_snapshot is not None else self.catalog_snapshot
         class Guarded:
