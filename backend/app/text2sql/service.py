@@ -414,6 +414,15 @@ class Service:
                 reply["executed_sql"] = [part["sql"] for part in parts if part["code"] == "done" and part.get("sql")]
                 reply["executed_sql"] += [attempt["sql"] for attempt in trace["sql_attempts"]
                                           if attempt["stage"] == "query_total"]
+            fluent = getattr(self, "fluent_answers", None)
+            if fluent is not None:
+                parts = reply.get("queries", (reply,))
+                evidence = [part.pop("_fluent") for part in parts if "_fluent" in part]
+                sql = reply.get("executed_sql", [])
+                if conversation_id and selection and evidence and sql and reply["code"] == "done":
+                    result_id = str(uuid4())
+                    if fluent.capture(principal, result_id, selection, question or "", sql, evidence):
+                        reply["fluent_id"] = result_id
             reply["elapsed_ms"] = trace["elapsed_ms"]
             return reply
         finally:

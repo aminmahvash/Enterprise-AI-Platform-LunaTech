@@ -3581,7 +3581,7 @@ class ChatService:
         general = path in ('chitchat', 'general')
         source_type = ('general_chat' if general else 'scope_refusal' if refusal else
                        'result_followup' if path == 'followup' and not sql else 'sql_agent')
-        return self._persist_policy_history(question, ChatResult(
+        result = self._persist_policy_history(question, ChatResult(
             answer=answer, kind='general' if general else 'sql_agent' if status == 'done' else 'clarification',
             sources=[], session_id=session_id, table=table,
             provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
@@ -3592,7 +3592,11 @@ class ChatService:
                       row_count=len((table or {}).get('rows', ())), executed_sql=sql,
                       related_tables=tables, record_detail=reply.get('record_detail'), candidate_options=reply.get('choices', []),
                       status_distribution=reply.get('status_distribution'),
+                      **({'fluent_id': reply['fluent_id']} if reply.get('fluent_id') else {}),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
+        if reply.get('fluent_id'):
+            result.answer = ''
+        return result
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,

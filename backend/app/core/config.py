@@ -231,6 +231,7 @@ class Settings(BaseSettings):
     text2sql_enabled: bool = False
     unified_chat_enabled: bool = False
     offline_rules_enabled: bool = False
+    fluent_answer_enabled: bool = False
     # Provider/model selection is delegated to HybridRouter (provider_mode is
     # forwarded from the caller); these settings only bound token/attempt
     # budgets so CPU inference stays predictable.

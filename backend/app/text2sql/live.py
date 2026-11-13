@@ -78,6 +78,31 @@ class OwnerModel:
     def __init__(self, policy, ledger):
         self.policy, self.ledger = policy, ledger
 
+    def followup(self, selection, payload, stage, request_id, system):
+        from time import monotonic
+
+        profile = self.policy.select_profile(*selection)
+        policy = self.policy.for_profile(profile)
+        delegate = policy.create_from_profile(profile, owner_schema=stage)
+        lifetime = current()
+        started = monotonic()
+        local = profile["provider"] == "local"
+        for attempt in range(1 if local else 2):
+            timeout = None if local else (45 if attempt == 0 else 90 - (monotonic() - started))
+            if lifetime is not None and not local:
+                timeout = min(timeout, lifetime.remaining())
+            meter = DispatchMeter(self.ledger, stage, request_id)
+            try:
+                with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
+                    result = delegate.generate(json.dumps(payload, ensure_ascii=False, default=str), system=system,
+                                               json_mode=True, max_tokens=4096, timeout_seconds=timeout)
+                return json.loads(result.content)
+            except ModelServiceError as error:
+                if meter.error:
+                    raise meter.error from None
+                if local or attempt or error.status_code not in (429, 502, 503, 504):
+                    raise
+
     def select(self, selection):
         provider, model = selection or (None, None)
         if not provider or not model or not self.policy.catalog_llm:
@@ -148,6 +173,11 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
                       authorization_check=authorized, select_model=model.select,
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes,
                       list_limit=settings.sql_agent_max_rows)
+    if getattr(settings, "fluent_answer_enabled", False) and getattr(service, "model_first", False) and settings.unified_chat_enabled:
+        from app.text2sql.fluent_answer import FluentAnswers, install as install_fluent
+
+        service.fluent_answers = FluentAnswers(model, authorized)
+        install_fluent(app, service.fluent_answers)
     install(app, settings, service, owner_session=True)
     if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
         chat_service._unified_sql = service

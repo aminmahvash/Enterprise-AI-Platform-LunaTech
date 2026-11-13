@@ -229,6 +229,13 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
   }
 }
 
+export async function explainSqlResult(resultId, cancel = false) {
+  const suffix = cancel ? '/cancel' : ''
+  return handle(await fetch(API_BASE + '/chat/fluent/' + encodeURIComponent(resultId) + suffix, {
+    method: 'POST', credentials: 'same-origin',
+  }))
+}
+
 export async function cancelLocalStream(requestId) {
   const res = await fetch(`${API_BASE}/chat/stream/${encodeURIComponent(requestId)}/cancel`, { method: 'POST' })
   return handle(res)
