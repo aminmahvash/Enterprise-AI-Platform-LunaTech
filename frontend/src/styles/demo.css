@@ -328,3 +328,49 @@
   .chat-input .send-btn { transition: none; }
   .demo-send-wait > span { animation: none; }
 }
+
+.schema-builder {
+  display: grid;
+  gap: 0.8rem;
+}
+.schema-builder label {
+  display: grid;
+  gap: 0.25rem;
+}
+.schema-builder input:not([type="checkbox"]), .schema-builder textarea, .schema-builder select {
+  min-width: 0;
+  padding: 0.3rem;
+  font: inherit;
+}
+.schema-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.schema-object-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.schema-fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.65rem;
+}
+.schema-column-list {
+  max-height: 18rem;
+  overflow: auto;
+}
+.schema-column-list label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.schema-token {
+  margin-inline-end: 0.5rem;
+}

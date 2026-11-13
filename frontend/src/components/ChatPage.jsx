@@ -8,6 +8,7 @@ import OwnerModelPanel from './OwnerModelPanel.jsx'
 import FilesPanel from './FilesPanel.jsx'
 import SourceDetail from './SourceDetail.jsx'
 import CatalogAdminPanel from './CatalogAdminPanel.jsx'
+import SchemaBuilderPanel from './SchemaBuilderPanel.jsx'
 import { useFiles } from '../hooks/useFiles.js'
 import { useChat } from '../hooks/useChat.js'
 import { selectionKey } from '../utils/selection.js'
@@ -21,6 +22,7 @@ const DETAIL_TABS = [
   { id: 'files', label: 'فایل‌ها' },
   { id: 'env', label: 'اطلاعات محیط' },
   { id: 'catalog', label: 'کاتالوگ ادمین' },
+  { id: 'schema', label: 'مدیریت اسکیما' },
 ]
 
 export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
@@ -180,6 +182,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
     <div className="crm-layout">
       <AppSidebar
         catalogAdmin={pilotInfo?.catalog_admin === true}
+        schemaBuilder={pilotInfo?.schema_builder === true}
         collapsed={sidebarCollapsed}
         onToggleCollapse={onToggleSidebar}
         sessions={serverSessions}
@@ -257,7 +260,8 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
       )}
       <aside className={`detail-drawer ${detailOpen ? 'open' : ''}`} aria-label="پنل جزئیات">
         <div className="detail-tabs" role="tablist">
-          {DETAIL_TABS.filter(t => t.id !== 'catalog' || pilotInfo?.catalog_admin === true).map((t) => (
+          {DETAIL_TABS.filter(t => (t.id !== 'catalog' || pilotInfo?.catalog_admin === true)
+            && (t.id !== 'schema' || pilotInfo?.schema_builder === true)).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -273,6 +277,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         </div>
         <div className="detail-body">
           {detailTab === 'catalog' && pilotInfo?.catalog_admin === true && <CatalogAdminPanel />}
+          {detailTab === 'schema' && pilotInfo?.schema_builder === true && <SchemaBuilderPanel provider={providerMode} model={model} />}
           {detailTab === 'filters' && (
             <FilterPanel
               ownerPilot={!!pilotInfo?.owner_session}

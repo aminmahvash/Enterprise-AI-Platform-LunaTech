@@ -83,7 +83,7 @@ function Knowledge({ status }) {
 }
 
 export default function AppSidebar({
-  catalogAdmin, collapsed, onToggleCollapse, sessions = [], activeSessionId, onNewChat,
+  catalogAdmin, schemaBuilder, collapsed, onToggleCollapse, sessions = [], activeSessionId, onNewChat,
   onSwitchChat, onDeleteChat, onOpenDetail, onSample, busy, modelPanel, modelLabel,
   groups = [], info, messages = [], openSection, onSectionChange,
 }) {
@@ -127,6 +127,9 @@ export default function AppSidebar({
           {section('flow', 'flow', 'نحوهٔ کار', <Flow />)}
           {section('usage', 'meter', 'مصرف', <Usage messages={messages} today={info?.today} />)}
           {section('knowledge', 'book', 'پایگاه دانش', <Knowledge status={info?.knowledge} />)}
+          {schemaBuilder && <button className="demo-nav-button" type="button" onClick={() => onOpenDetail('schema')}>
+            <Icon name="table" size={18} /><span>مدیریت اسکیما</span>
+          </button>}
           {catalogAdmin && <button className="demo-nav-button" type="button" onClick={() => onOpenDetail('catalog')}>
             <Icon name="table" size={18} /><span>کاتالوگ · ادمین</span>
           </button>}

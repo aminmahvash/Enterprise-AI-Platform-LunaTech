@@ -229,6 +229,14 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
   }
 }
 
+export async function schemaRequest(path, { body, signal } = {}) {
+  return handle(await fetch(API_BASE + '/schema/' + path, {
+    credentials: 'same-origin',
+    signal,
+    ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  }))
+}
+
 export async function explainSqlResult(resultId, cancel = false) {
   const suffix = cancel ? '/cancel' : ''
   return handle(await fetch(API_BASE + '/chat/fluent/' + encodeURIComponent(resultId) + suffix, {
