@@ -106,6 +106,10 @@ class UnderstoodEngine(BoundEngine):
             if getattr(self, "fluent_answers", None) is not None:
                 model_input["row_explanation"] = ("A request to explain the displayed row itself uses record. "
                                                   "Advice requires troubleshooting or suggested actions.")
+            manager = getattr(self, "schema_manager", None)
+            if manager is not None and (hints := manager.hints(self.installation)):
+                model_input["owner_reviewed_schema_hints"] = hints
+                model_input["schema_hint_policy"] = "Use these labels as vocabulary only. Existing scope, columns, and business rules control."
             proposed = self._model(model, model_input, "understand", trace)
             plan = validate_understanding(proposed, question)
         except ValidationError as error:

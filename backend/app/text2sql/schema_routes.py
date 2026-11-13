@@ -1,0 +1,65 @@
+"""Isolated owner-only schema administration."""
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+
+from app.core.auth import get_authorized_principal
+from app.core.request_lifetime import Lifetime, active_lifetime
+from app.sql_agent.trace import bind_http_trace, event
+from app.text2sql.schema_manager import Activate, BuildDraft, Rollback
+from app.text2sql.schema_metadata import SchemaError, UNAVAILABLE
+from app.text2sql.reader import ReadError
+
+
+def install(app, manager, principal, authorize):
+    router = APIRouter(prefix="/api/schema")
+
+    def owner(request: Request, current=Depends(get_authorized_principal)):
+        if current != principal or not authorize(current) or getattr(request.state, "authenticated_principal", None) != current:
+            raise HTTPException(403, "نشست مالک یا ادمین لازم است.")
+        return current
+
+    def run(action, work, *, local=False):
+        rid = uuid4().hex
+        bind_http_trace(rid)
+        try:
+            with active_lifetime(Lifetime(local=local)):
+                result = work(rid)
+        except PermissionError:
+            raise HTTPException(403, "مجوز خواندن متادیتا تأیید نشد.") from None
+        except ReadError as error:
+            raise HTTPException(403 if error.code == "permission" else 503, UNAVAILABLE) from None
+        except SchemaError as error:
+            raise HTTPException(409, str(error)) from None
+        except (OSError, RuntimeError, ValueError, KeyError):
+            raise HTTPException(503, "عملیات اسکیما کامل نشد.") from None
+        event(rid, "schema_operation", status="done", stage=action)
+        return {**result, "request_id": rid}
+
+    @router.get("/discover")
+    def discover(q: str = Query("", max_length=128), offset: int = Query(0, ge=0, le=20000),
+                 limit: int = Query(20, ge=1, le=50), current=Depends(owner)):
+        return run("discover", lambda rid: manager.metadata.discover(q.strip(), offset, limit, rid))
+
+    @router.get("/columns")
+    def columns(schema: str = Query(min_length=1, max_length=128), table: str = Query(min_length=1, max_length=128),
+                current=Depends(owner)):
+        return run("columns", lambda rid: {"columns": manager.metadata.columns(schema, table, rid)[0]})
+
+    @router.get("/versions")
+    def versions(current=Depends(owner)):
+        return run("versions", lambda _: manager.state())
+
+    @router.post("/build-draft")
+    def build(body: BuildDraft, current=Depends(owner)):
+        return run("build_draft", lambda rid: manager.build(current, body, rid), local=body.provider == "local")
+
+    @router.post("/activate")
+    def activate(body: Activate, current=Depends(owner)):
+        return run("activate", lambda rid: manager.activate(current, body, rid))
+
+    @router.post("/rollback")
+    def rollback(body: Rollback, current=Depends(owner)):
+        return run("rollback", lambda rid: manager.rollback(body, rid))
+
+    app.include_router(router)

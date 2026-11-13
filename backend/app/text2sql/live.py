@@ -178,6 +178,15 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
 
         service.fluent_answers = FluentAnswers(model, authorized)
         install_fluent(app, service.fluent_answers)
+    if getattr(settings, "schema_builder_enabled", False):
+        from app.text2sql.schema_manager import SchemaManager
+        from app.text2sql.schema_metadata import SchemaMetadata
+        from app.text2sql.schema_routes import install as install_schema
+
+        folder = Path(__file__).resolve().parents[3] / "data"
+        manager = SchemaManager(folder, SchemaMetadata(service.reader), model)
+        service.schema_manager = manager
+        install_schema(app, manager, principal, authorized)
     install(app, settings, service, owner_session=True)
     if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
         chat_service._unified_sql = service

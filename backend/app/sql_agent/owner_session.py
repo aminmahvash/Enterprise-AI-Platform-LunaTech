@@ -137,18 +137,23 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
                 try:check()
                 except PermissionError:return denied(403,'Owner authorization revoked or changed')
             authenticated = sessions.authenticate(request.cookies.get(COOKIE))
-            if authenticated is None: return denied(401,'Local owner session required or expired; relaunch the launcher')
+            if authenticated is None:
+                if path.startswith('/api/schema/'):return denied(403,'Local owner or admin session required')
+                return denied(401,'Local owner session required or expired; relaunch the launcher')
             request.state.authenticated_principal = authenticated
             allowed = path in (get_routes if request.method=='GET' else post_routes)
             allowed = allowed or (request.method=='POST' and path.startswith('/api/chat/stream/') and path.endswith('/cancel'))
             allowed = allowed or (request.method=='POST' and path.startswith('/api/chat/fluent/')
                 and text2sql_path is not None and getattr(settings, 'fluent_answer_enabled', False))
+            allowed = allowed or (path.startswith('/api/schema/') and text2sql_path is not None
+                and getattr(settings, 'schema_builder_enabled', False))
             if not allowed:return denied(403,'Outside the local owner pilot')
             if (getattr(container,'catalog_frozen',False) and request.method=='POST'
                     and path.startswith('/api/catalog/') and path!='/api/catalog/check-data'):
                 return denied(403,'Catalog is pinned to the approved owner scope; explicit scope review is required' if continuous else
                     'Catalog is pinned for this enrollment; review and re-enroll after expiry')
-            if request.method=='POST' and path in ('/api/chat','/api/chat/stream',text2sql_path):
+            if request.method=='POST' and (path in ('/api/chat','/api/chat/stream',text2sql_path)
+                    or path.startswith('/api/schema/')):
                 try: declared=int(request.headers.get('content-length','0'))
                 except ValueError:return denied(400,'Invalid request length')
                 if declared > 65536:return denied(413,'Request too large')
@@ -245,6 +250,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         active_prof = getattr(container, 'owner_default_profile', None) or (choices[0] if choices else profile)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':active_prof['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
+                **({'schema_builder': True} if current == principal and text2sql_path is not None
+                    and getattr(settings, 'schema_builder_enabled', False) else {}),
                 'provider':active_prof['provider'],'profile_id':active_prof['id'],'expires_at':None if continuous else expires_at.isoformat(),
                 'authorization_mode':'continuous' if continuous else 'pilot','quota_enforced':not continuous,
                 'build_id':(getattr(container,'owner_build',None) or {}).get('build_id'),

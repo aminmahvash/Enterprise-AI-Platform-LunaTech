@@ -167,7 +167,7 @@ class OwnerProviderFactory:
         if self.authorization_check is not None:self.authorization_check()
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
-        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance", "fluent_answer") or not self.catalog_llm
+        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance", "fluent_answer", "schema_semantics") or not self.catalog_llm
                                          or not self._approved_language_destination() or dict(profile) != self.profile):
             raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','پروفایل فهم درخواست تأیید نشده است.',403)
         provider_profile = profile
@@ -191,6 +191,13 @@ class OwnerProviderFactory:
                         if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
                         policy.calls+=1
                     options = dict(kwargs, system=clean_text(kwargs['system']))
+                    if owner_schema == "schema_semantics":
+                        document = json.loads(prompt)
+                        if (not policy.selected_model_only or not policy.settings.schema_builder_enabled
+                                or not isinstance(document, dict) or set(document) != {"metadata"}
+                                or not isinstance(document["metadata"], dict)):
+                            raise ModelServiceError("CATALOG_PAYLOAD_BLOCKED", "درخواست معنای اسکیما معتبر نیست.", 403)
+                        return delegate.generate(prompt, **options)
                     if owner_schema == "fluent_answer":
                         document = json.loads(prompt)
                         if (not policy.selected_model_only or not policy.settings.fluent_answer_enabled
