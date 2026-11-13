@@ -143,8 +143,6 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
             request.state.authenticated_principal = authenticated
             allowed = path in (get_routes if request.method=='GET' else post_routes)
             allowed = allowed or (request.method=='POST' and path.startswith('/api/chat/stream/') and path.endswith('/cancel'))
-            allowed = allowed or (request.method=='POST' and path.startswith('/api/chat/fluent/')
-                and text2sql_path is not None and getattr(settings, 'fluent_answer_enabled', False))
             allowed = allowed or (path.startswith('/api/schema/') and text2sql_path is not None
                 and getattr(settings, 'schema_builder_enabled', False))
             if not allowed:return denied(403,'Outside the local owner pilot')

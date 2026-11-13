@@ -173,11 +173,6 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
                       authorization_check=authorized, select_model=model.select,
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes,
                       list_limit=settings.sql_agent_max_rows)
-    if getattr(settings, "fluent_answer_enabled", False) and getattr(service, "model_first", False) and settings.unified_chat_enabled:
-        from app.text2sql.fluent_answer import FluentAnswers, install as install_fluent
-
-        service.fluent_answers = FluentAnswers(model, authorized)
-        install_fluent(app, service.fluent_answers)
     if getattr(settings, "schema_builder_enabled", False):
         from app.text2sql.schema_manager import SchemaManager
         from app.text2sql.schema_metadata import SchemaMetadata

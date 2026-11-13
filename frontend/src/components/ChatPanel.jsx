@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import FluentAnswer from './FluentAnswer.jsx'
 import { cellDisplay, displayAnswer, routeBadge, tableCsv, tableSummary, visibleColumns } from '../utils/demoDisplay.js'
 import { dateFilterLabel } from '../hooks/useChat.js'
 import { renderSafeText } from '../utils/markdown.jsx'
@@ -309,7 +308,7 @@ export default function ChatPanel({
                 <span><Icon name="brand" size={18} /> دستیار CRM</span>
                 {route && !isLive && <span className="demo-route" dir="auto">{route}</span>}
               </div>}
-              {!m.meta?.fluent_id && <div className={'bubble' + (isError ? ' bubble-error' : '')} role={isError ? 'alert' : undefined}>
+              <div className={'bubble' + (isError ? ' bubble-error' : '')} role={isError ? 'alert' : undefined}>
                 {status === STATUS.PENDING && !m.content
                   ? <TypingIndicator elapsed={waiting} isLocal={m.requestSnapshot?.providerMode === 'local'} />
                   : isError
@@ -317,25 +316,16 @@ export default function ChatPanel({
                         ? answer.text : 'پاسخ این درخواست آماده نشد.'}</strong>
                         <p>می‌توانید دوباره تلاش کنید یا کد پیگیری را برای بررسی کپی کنید.</p></div></>
                     : renderSafeText(answer.text)}
-              </div>}
+              </div>
               {status === STATUS.INCOMPLETE && <div className="warn-note" role="status">
                 پاسخ ناتمام است؛ برای ادامهٔ همین پاسخ «ادامه بده» بنویسید. ادامه خودکار اجرا نمی‌شود.
               </div>}
               {tables.map(({ table, title, meta }, index) =>
                 <DataTable key={index} table={table} title={title} meta={meta} />)}
-              {m.meta?.fluent_id && <details className="answer-reason">
-                <summary>SQL اجراشده</summary>
-                {m.meta.executed_sql.map((sql, index) => <pre dir="ltr" key={index}><code>{sql}</code></pre>)}
-                <button type="button" className="demo-action" onClick={() => copy(m.meta.executed_sql.join('\n\n'), 'sql')}>
-                  <Icon name="copy" size={16} /> {copiedId === 'sql:' + (m.id || i) ? 'کپی شد' : 'کپی SQL'}
-                </button>
-              </details>}
               {m.meta?.record_detail && <section dir="rtl">
                 <h4>عنوان</h4><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.meta.record_detail.Title ?? 'ثبت نشده'}</p>
                 <h4>شرح تیکت</h4><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.meta.record_detail.Description ?? 'ثبت نشده'}</p>
               </section>}
-              {m.meta?.fluent_id && <FluentAnswer key={m.meta.fluent_id} resultId={m.meta.fluent_id}
-                local={m.requestSnapshot?.providerMode === 'local'} />}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.entity_options) && (
                 <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">
@@ -418,7 +408,7 @@ export default function ChatPanel({
                       {filtApp.text}
                     </span>
                   )}
-                  {!isError && !m.meta?.fluent_id && answer.text && <button type="button" className="demo-action" onClick={() => copy(answer.text, 'answer')}>
+                  {!isError && answer.text && <button type="button" className="demo-action" onClick={() => copy(answer.text, 'answer')}>
                     <Icon name={copiedId === 'answer:' + (m.id || i) ? 'check' : 'copy'} size={16} />
                     {copiedId === 'answer:' + (m.id || i) ? 'کپی شد' : 'کپی پاسخ'}
                   </button>}
@@ -459,7 +449,7 @@ export default function ChatPanel({
                       )}
                     </div>
                   </details>
-                  {!m.meta?.fluent_id && Array.isArray(m.meta?.executed_sql) && m.meta.executed_sql.length > 0 && (
+                  {Array.isArray(m.meta?.executed_sql) && m.meta.executed_sql.length > 0 && (
                     <details className="answer-reason">
                       <summary>SQL اجراشده</summary>
                       {m.meta.executed_sql.map((sql, index) => <pre dir="ltr" key={index}><code>{sql}</code></pre>)}

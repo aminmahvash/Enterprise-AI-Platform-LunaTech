@@ -103,9 +103,6 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
-            if getattr(self, "fluent_answers", None) is not None:
-                model_input["row_explanation"] = ("A request to explain the displayed row itself uses record. "
-                                                  "Advice requires troubleshooting or suggested actions.")
             manager = getattr(self, "schema_manager", None)
             if manager is not None and (hints := manager.hints(self.installation)):
                 model_input["owner_reviewed_schema_hints"] = hints
@@ -405,8 +402,7 @@ class UnderstoodEngine(BoundEngine):
             distribution = [{"code": code, "count": amount} for code, amount in result.rows]
             return self._reply(trace, "done", trace["session_id"], answer=f"{count:,} فرصت باز · {basis}",
                                execution_path="pilot", status_distribution=distribution, sql=sql.sql,
-                               table={"columns": ["تعداد"], "rows": [[count]]},
-                               **self._fluent(result, displayed=[[count]]))
+                               table={"columns": ["تعداد"], "rows": [[count]]})
         required = {"Name", "CustomerIdName", "EstimatedValue"}
         if not required <= spec["columns"].keys():
             raise StopTurn("reference_scope_unavailable")
@@ -426,8 +422,7 @@ class UnderstoodEngine(BoundEngine):
                 row.append("ارز ثبت نشده")
         return self._reply(trace, "done", trace["session_id"],
                            answer=(f"بزرگ‌ترین فرصت باز · {basis}" if result.rows else f"فرصت باز با مبلغ ثبت‌شده یافت نشد · {basis}"),
-                           execution_path="pilot", table=display, sql=sql.sql,
-                           **self._fluent(result, spec=spec, total=len(result.rows), displayed=display["rows"]))
+                           execution_path="pilot", table=display, sql=sql.sql)
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
@@ -550,17 +545,6 @@ class UnderstoodEngine(BoundEngine):
             if request.metric in ("sum", "average"):
                 verify_invoice_average(query, spec, expected)
 
-    def _fluent(self, result, *, spec=None, total=None, displayed=None):
-        if getattr(self, "fluent_answers", None) is None:
-            return {}
-        from app.text2sql.fluent_answer import result_evidence
-
-        numeric_types = {"tinyint", "smallint", "int", "bigint", "decimal", "numeric", "money", "smallmoney", "float", "real"}
-        numeric_columns = {name for name, column in (spec or {}).get("columns", {}).items()
-                           if column["type"].split("(", 1)[0].casefold() in numeric_types}
-        return {"_fluent": result_evidence(result.columns, result.rows, numeric_columns, total,
-                                          displayed=displayed, capped=result.capped)}
-
     def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
                 *, offset=0, total=None, scope=None):
         source = request.source
@@ -597,9 +581,7 @@ class UnderstoodEngine(BoundEngine):
         detail = self._ticket_detail(session.understood_result, selected, principal, trace, is_current) if (
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
-                           record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None,
-                           **self._fluent(result, spec=self.installation.sources[source], total=total,
-                                          displayed=display["rows"]))
+                           record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
 
     def _single_company(self, result, display):
         fields = {str(name).casefold(): i for i, name in enumerate(result.columns)}
@@ -788,15 +770,8 @@ class UnderstoodEngine(BoundEngine):
             display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
         session.understood_result = replace(prior, selected=index)
         record = self._ticket_detail(prior, index, principal, trace, is_current) if display else None
-        fields = {}
-        if record and getattr(self, "fluent_answers", None) is not None:
-            from app.text2sql.reader import Result
-
-            fields = self._fluent(Result(list(record), [list(record.values())]), displayed=display["rows"])
-            fields["sql"] = trace["sql_attempts"][-1]["sql"]
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
-                           record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None,
-                           **fields)
+                           record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
 
 
 def opportunity_open_codes(spec):
