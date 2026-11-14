@@ -237,6 +237,18 @@ export async function schemaRequest(path, { body, signal } = {}) {
   }))
 }
 
+export async function explainDisplayResult(result, cancel = false) {
+  const response = await fetch(API_BASE + '/chat', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question: '', session_id: result.session, provider_mode: result.provider, model: result.model,
+      fluent_result_id: result.id, cancel_fluent: cancel,
+    }),
+  })
+  const data = await handle(response)
+  return { ...data.meta, answer: data.answer }
+}
+
 export async function cancelLocalStream(requestId) {
   const res = await fetch(`${API_BASE}/chat/stream/${encodeURIComponent(requestId)}/cancel`, { method: 'POST' })
   return handle(res)

@@ -3581,7 +3581,14 @@ class ChatService:
         general = path in ('chitchat', 'general')
         source_type = ('general_chat' if general else 'scope_refusal' if refusal else
                        'result_followup' if path == 'followup' and not sql else 'sql_agent')
-        return self._persist_policy_history(question, ChatResult(
+        fluent = getattr(engine, "fluent_answers", None)
+        if fluent is not None and status == "done" and sql and (table or tables):
+            from app.text2sql.fluent_display import display_projection
+
+            if table:
+                table = {**table, **display_projection(table)}
+            tables = [{**item, **display_projection(item)} for item in tables]
+        result = self._persist_policy_history(question, ChatResult(
             answer=answer, kind='general' if general else 'sql_agent' if status == 'done' else 'clarification',
             sources=[], session_id=session_id, table=table,
             provider=reply.get('executed_provider', 'system'), model=reply.get('executed_model', ''),
@@ -3594,6 +3601,15 @@ class ChatService:
                       status_distribution=reply.get('status_distribution'),
                       scope_label=reply.get('scope_label'), source_alternative=reply.get('source_alternative'),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
+        if fluent is not None and result.meta.get("status") == "done" and sql and (result.table or tables):
+            shown = ([result.table] if result.table else []) + result.meta.get("related_tables", [])
+            result_id = fluent.capture(principal, session_id, (profile["provider"], profile["model"]),
+                                       question, sql, shown)
+            if result_id:
+                result.meta["fluent_result"] = {"id": result_id, "session": session_id,
+                                                "provider": profile["provider"], "model": profile["model"]}
+                result.answer = result.meta.get("scope_label") or ""
+        return result
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,
                              provider_mode, model_override, cancel_event, date_filter=None, time_filter=None,

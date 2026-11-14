@@ -103,6 +103,43 @@ class OwnerModel:
                 if local or attempt or error.status_code not in (429, 502, 503, 504):
                     raise
 
+    def explain_table(self, selection, payload, request_id, system):
+        from time import monotonic
+        import os
+
+        profile = self.policy.select_profile(*selection)
+        policy = self.policy.for_profile(profile)
+        if not (policy.selected_model_only and policy.settings.fluent_answer_enabled
+                and policy.catalog_llm and policy._approved_language_destination()):
+            raise ModelServiceError("PROFILE_UNAVAILABLE", "پروفایل برای توضیح نتیجه مجاز نیست.", 403)
+        if profile["provider"] == "gemini" and os.environ.get("GEMINI_KEY_FROM_ENV") == "true" and policy.settings.gemini_api_key:
+            profile = {**profile, "api_key": policy.settings.gemini_api_key}
+        delegate = policy.factory.create_from_profile(profile)
+        local = profile["provider"] == "local"
+        lifetime = current()
+        started = monotonic()
+        for index in range(1 if local else 2):
+            if policy.authorization_check is not None:
+                policy.authorization_check()
+            with policy._lock:
+                if policy.max_calls is not None and policy.calls >= policy.max_calls:
+                    raise ModelServiceError("LOCAL_PROVIDER_LIMIT", "سقف فراخوانی مدل پایان یافته است.", 429)
+                policy.calls += 1
+            timeout = None if local else min(lifetime.remaining(), 25 if index == 0 else 90 - (monotonic() - started))
+            meter = DispatchMeter(self.ledger, "fluent_display", request_id)
+            try:
+                with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
+                    reply = delegate.generate(json.dumps(payload, ensure_ascii=False), system=system, json_mode=True,
+                                              max_tokens=2048, timeout_seconds=timeout)
+                return json.loads(reply.content)
+            except ModelServiceError as error:
+                if meter.error:
+                    raise meter.error from None
+                if local or index or error.status_code not in (429, 502, 503, 504):
+                    raise
+                if error.status_code in (429, 503):
+                    lifetime.wait(60)
+
     def select(self, selection):
         provider, model = selection or (None, None)
         if not provider or not model or not self.policy.catalog_llm:
@@ -182,6 +219,10 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
         manager = SchemaManager(folder, SchemaMetadata(service.reader), model)
         service.schema_manager = manager
         install_schema(app, manager, principal, authorized)
+    if getattr(settings, "fluent_answer_enabled", False) and settings.unified_chat_enabled and getattr(service, "model_first", False):
+        from app.text2sql.fluent_display import FluentAnswers
+
+        service.fluent_answers = FluentAnswers(model.explain_table, authorized)
     install(app, settings, service, owner_session=True)
     if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
         chat_service._unified_sql = service

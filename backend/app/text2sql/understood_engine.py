@@ -109,6 +109,9 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if getattr(self, "fluent_answers", None) is not None and session.understood_list is not None:
+                model_input["task"] += (" For an ordinal asking to explain a row of the displayed list, use record. "
+                                        "Use advice for requests to diagnose or propose a solution.")
             manager = getattr(self, "schema_manager", None)
             if manager is not None and (hints := manager.hints(self.installation)):
                 model_input["owner_reviewed_schema_hints"] = hints
@@ -819,8 +822,10 @@ class UnderstoodEngine(BoundEngine):
             display = {"columns": prior.display["columns"], "rows": [row], "title": answer}
         session.understood_result = replace(prior, selected=index)
         record = self._ticket_detail(prior, index, principal, trace, is_current) if display else None
+        sql = ({"sql": trace["sql_attempts"][-1]["sql"]}
+               if record and getattr(self, "fluent_answers", None) is not None else {})
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
-                           scope_label=self._scope_label(prior.request.source, prior.filters) if display else None,
+                           scope_label=self._scope_label(prior.request.source, prior.filters) if display else None, **sql,
                            record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
 
 

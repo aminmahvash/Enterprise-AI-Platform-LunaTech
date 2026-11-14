@@ -367,6 +367,26 @@ async def chat(
     settings: Settings = Depends(get_settings),
 ):
     engine = getattr(container.chat_service, "_unified_sql", None)
+    if payload.fluent_result_id is not None:
+        answers = getattr(engine, "fluent_answers", None)
+        if (getattr(principal, "auth_source", "") != "local_owner_session" or answers is None
+                or not payload.session_id or not payload.model
+                or not container.chat_service.session_store.check_ownership(
+                    payload.session_id, principal.organization_id, principal.user_id)):
+            raise HTTPException(404, "نتیجهٔ توضیح در این نشست پیدا نشد.")
+        from app.sql_agent.trace import bind_http_trace
+
+        profile = _connection_profile(payload, principal, settings, container, False)
+        request_id = new_request_id()
+        bind_http_trace(request_id)
+        explanation = await asyncio.to_thread(
+            answers.request, principal, payload.session_id, payload.fluent_result_id,
+            (profile["provider"], profile["model"]), request_id, cancel=payload.cancel_fluent)
+        if explanation is None:
+            raise HTTPException(404, "نتیجهٔ توضیح در این نشست پیدا نشد.")
+        return ChatResponse(answer=explanation.get("answer", ""), kind="fluent_explanation",
+                            meta={key: value for key, value in explanation.items() if key != "answer"},
+                            request_id=request_id, session_id=payload.session_id)
     if getattr(principal, "auth_source", "") != "local_owner_session" or not getattr(engine, "model_first", False):
         from anyio import to_thread
 
