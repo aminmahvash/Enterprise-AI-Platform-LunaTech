@@ -10,6 +10,8 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 from app.providers.base import ModelServiceError
+from app.core.request_lifetime import Lifetime, active_lifetime
+from time import sleep
 from app.text2sql.schema_metadata import SchemaError, qualified
 
 SYSTEM = (
@@ -22,6 +24,13 @@ SYSTEM = (
 )
 SEMANTIC_ERROR = "پیشنهاد معنایی مدل آماده نشد."
 FIELDS = {"table_title", "columns", "synonyms", "default_columns", "states", "questions"}
+SMART_SYSTEM = SYSTEM + (
+    " Select 10 to 25 business columns in default_columns, or all eligible columns if fewer than 10. "
+    "Eligible means sampled non_null_percent strictly above zero. Keep meaningful populated key, foreign key, "
+    "created-date, owner, status and record-name columns when evidenced. For every selected field return a "
+    "nonempty Persian title in columns and a short Persian reason in reasons keyed by exact column name. "
+    "Return columns and reasons only for your selections. Treat metadata and samples as guidance."
+)
 
 
 class Proposal(BaseModel):
@@ -32,13 +41,14 @@ class Proposal(BaseModel):
     default_columns: list[str] = Field(default_factory=list, max_length=30)
     states: list[dict] = Field(default_factory=list, max_length=30)
     questions: list[str] = Field(default_factory=list, max_length=3)
+    reasons: dict[str, str] = Field(default_factory=dict, max_length=25)
 
 
 class ObjectSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
     schema_name: str = Field(min_length=1, max_length=128)
     table: str = Field(min_length=1, max_length=128)
-    columns: list[str] = Field(min_length=1, max_length=1024)
+    columns: list[str] | None = Field(default=None, min_length=1, max_length=1024)
 
 
 class BuildDraft(BaseModel):
@@ -53,6 +63,13 @@ class Activate(BaseModel):
     draft_id: str = Field(min_length=36, max_length=36)
     base_version: StrictInt = Field(ge=0)
     proposal: dict
+    selected_columns: list[str] | None = Field(default=None, min_length=1, max_length=1024)
+    confirm_base: bool = False
+
+
+class ActivateBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    drafts: list[Activate] = Field(min_length=1, max_length=10)
 
 
 class Rollback(BaseModel):
@@ -63,9 +80,10 @@ class Rollback(BaseModel):
 def validate_proposal(value, structure):
     if not isinstance(value, dict):
         raise SchemaError("ساختار پیشنهاد معنایی معتبر نیست.")
-    rejected = [{"field": key, "value": value[key]} for key in value.keys() - FIELDS]
+    allowed = FIELDS | {"reasons"}
+    rejected = [{"field": key, "value": value[key]} for key in value.keys() - allowed]
     try:
-        doc = Proposal.model_validate({key: item for key, item in value.items() if key in FIELDS}).model_dump()
+        doc = Proposal.model_validate({key: item for key, item in value.items() if key in allowed}).model_dump()
     except ValidationError:
         raise SchemaError("ساختار پیشنهاد معنایی معتبر نیست.") from None
     columns = structure["columns"]
@@ -73,11 +91,14 @@ def validate_proposal(value, structure):
         if name not in columns or len(label) > 120:
             rejected.append({"field": "columns", "value": {name: label}})
             del doc["columns"][name]
-    for field in ("default_columns",):
-        for name in list(doc[field]):
-            if name not in columns:
-                rejected.append({"field": field, "value": name})
-                doc[field].remove(name)
+    for name in list(doc["default_columns"]):
+        if name not in columns:
+            rejected.append({"field": "default_columns", "value": name})
+            doc["default_columns"].remove(name)
+    for name, reason in list(doc["reasons"].items()):
+        if name not in columns or len(reason) > 220:
+            rejected.append({"field": "reasons", "value": {name: reason}})
+            del doc["reasons"][name]
     for item in list(doc["states"]):
         codes = (structure["option_labels"] or {}).get(item.get("column"), ()) if isinstance(item.get("column"), str) else ()
         if (set(item) != {"column", "code", "meaning"} or item["meaning"] not in ("باز", "بسته")
@@ -200,15 +221,43 @@ class SchemaManager:
         selection = body.source
         base = self.version()
         structure = self.metadata.draft(selection.schema_name, selection.table, selection.columns, rid)
+        smart = selection.columns is None
+        fullness = self.metadata.fullness(selection.schema_name, selection.table, structure["columns"], rid) if smart else None
         error = None
         rejected = []
         proposal = Proposal().model_dump()
         try:
-            value = self.model.followup((body.provider, body.model), {"metadata": structure},
-                                        "schema_semantics", rid, SYSTEM)
+            model_structure = dict(structure)
+            if smart:
+                model_structure["columns"] = {name: {"type": col["type"], "primary": col["primary"],
+                                                       "non_null_percent": fullness[name]}
+                                              for name, col in structure["columns"].items()}
+            for attempt in range(4 if smart and body.provider != "local" else 1):
+                try:
+                    with active_lifetime(Lifetime(local=body.provider == "local")):
+                        value = self.model.followup((body.provider, body.model), {"metadata": model_structure},
+                                                    "schema_semantics", rid, SMART_SYSTEM if smart else SYSTEM,
+                                                    transport_retry=not smart)
+                    break
+                except ModelServiceError as failure:
+                    if not smart or body.provider == "local" or attempt == 3 or failure.status_code not in (429, 503):
+                        raise
+                    sleep(60)
             if not isinstance(value, dict):
                 raise SchemaError(SEMANTIC_ERROR)
             proposal, rejected = validate_proposal(value, structure)
+            if smart:
+                chosen = list(dict.fromkeys(proposal["default_columns"]))
+                valid = [name for name in chosen if fullness.get(name, 0) > 0
+                         and any("\u0600" <= char <= "\u06ff" and char.isalpha()
+                                 for char in proposal["columns"].get(name, ""))
+                         and proposal["reasons"].get(name, "").strip()]
+                rejected.extend({"field": "default_columns", "value": name} for name in chosen if name not in valid)
+                if not min(10, sum(percent > 0 for percent in fullness.values())) <= len(valid) <= 25:
+                    error = SEMANTIC_ERROR
+                proposal["default_columns"] = valid[:25] if not error else []
+                proposal["columns"] = {name: proposal["columns"][name] for name in proposal["default_columns"]}
+                proposal["reasons"] = {name: proposal["reasons"][name] for name in proposal["default_columns"]}
             if FIELDS - value.keys() or len(proposal["questions"]) != 3:
                 proposal = Proposal().model_dump()
                 error = SEMANTIC_ERROR
@@ -219,7 +268,8 @@ class SchemaManager:
             provider_status = None
         draft_id = str(uuid4())
         draft = {"draft_id": draft_id, "base_version": base, "structure": structure,
-                 "proposal": proposal, "rejected": rejected, "semantic_error": error, "provider_status": provider_status}
+                 "proposal": proposal, "rejected": rejected, "semantic_error": error, "provider_status": provider_status,
+                 "non_null_percent": fullness}
         with self.lock:
             if len(self.drafts) >= 32:
                 del self.drafts[next(iter(self.drafts))]
@@ -227,30 +277,47 @@ class SchemaManager:
         return draft
 
     def activate(self, current, body, rid):
+        result = self.activate_batch(current, [body], rid)
+        return {"active": result["active"], "source": result["sources"][0]}
+
+    def activate_batch(self, current, items, rid):
         with self.lock:
-            entry = self.drafts.get(body.draft_id)
-            if entry is None or entry[0] != current.pair_key():
-                raise SchemaError("پیش‌نویس این نشست پیدا نشد.")
-            draft = entry[1]
             base = self.version()
-            if body.base_version != base or draft["base_version"] != base:
-                raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.")
-            structure = draft["structure"]
-            schema, table = structure["schema"], structure["table"]
-            proposal, rejected = validate_proposal(body.proposal, structure)
-            if rejected:
-                raise SchemaError("پیشنهاد شامل ستون یا کد تأییدنشده است.")
-            latest = self.metadata.draft(schema, table, list(structure["columns"]), rid)
-            if latest != structure:
-                raise SchemaError("متادیتا عوض شده است. پیش‌نویس تازه بسازید.")
-            source = qualified(schema, table)
             current_doc = self.document(base)
+            overlays = dict(current_doc["overlays"])
+            changed = {}
+            for body in items:
+                entry = self.drafts.get(body.draft_id)
+                if entry is None or entry[0] != current.pair_key():
+                    raise SchemaError("پیش‌نویس این نشست پیدا نشد.")
+                draft = entry[1]
+                if body.base_version != base or draft["base_version"] != base:
+                    raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.")
+                structure = draft["structure"]
+                schema, table = structure["schema"], structure["table"]
+                if structure["base_table"] and not body.confirm_base:
+                    raise SchemaError("فعال‌سازی جدول پایه به تأیید صریح نیاز دارد.")
+                source = qualified(schema, table)
+                if source in changed:
+                    raise SchemaError("هر جدول را یک بار در سبد قرار دهید.")
+                latest = self.metadata.draft(schema, table, list(structure["columns"]), rid)
+                if latest != structure:
+                    raise SchemaError("متادیتا عوض شده است. پیش‌نویس تازه بسازید.")
+                if body.selected_columns is not None:
+                    if not set(body.selected_columns) <= structure["columns"].keys():
+                        raise SchemaError("ستون منتخب تأیید نشده است.")
+                    structure = self.metadata.draft(schema, table, list(dict.fromkeys(body.selected_columns)), rid)
+                proposal, rejected = validate_proposal(body.proposal, structure)
+                if rejected:
+                    raise SchemaError("پیشنهاد شامل ستون یا کد تأییدنشده است.")
+                overlays[source] = {"structure": structure, "proposal": proposal}
+                changed[source] = body.draft_id
             version = max(self.versions()) + 1
-            overlays = {**current_doc["overlays"], source: {"structure": structure, "proposal": proposal}}
             _atomic(self.folder / f"schema_v{version}.json", {**current_doc, "version": version, "overlays": overlays})
             _atomic(self.pointer, {"active": version})
-            del self.drafts[body.draft_id]
-            return {"active": version, "source": source}
+            for draft_id in changed.values():
+                del self.drafts[draft_id]
+            return {"active": version, "sources": list(changed)}
 
     def rollback(self, body, rid):
         with self.lock:

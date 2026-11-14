@@ -78,7 +78,7 @@ class OwnerModel:
     def __init__(self, policy, ledger):
         self.policy, self.ledger = policy, ledger
 
-    def followup(self, selection, payload, stage, request_id, system):
+    def followup(self, selection, payload, stage, request_id, system, *, transport_retry=True):
         from time import monotonic
 
         profile = self.policy.select_profile(*selection)
@@ -87,7 +87,7 @@ class OwnerModel:
         lifetime = current()
         started = monotonic()
         local = profile["provider"] == "local"
-        for attempt in range(1 if local else 2):
+        for attempt in range(2 if transport_retry and not local else 1):
             timeout = None if local else (45 if attempt == 0 else 90 - (monotonic() - started))
             if lifetime is not None and not local:
                 timeout = min(timeout, lifetime.remaining())
@@ -100,7 +100,7 @@ class OwnerModel:
             except ModelServiceError as error:
                 if meter.error:
                     raise meter.error from None
-                if local or attempt or error.status_code not in (429, 502, 503, 504):
+                if not transport_retry or local or attempt or error.status_code not in (429, 502, 503, 504):
                     raise
 
     def select(self, selection):

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.core.auth import get_authorized_principal
 from app.core.request_lifetime import Lifetime, active_lifetime
 from app.sql_agent.trace import bind_http_trace, event
-from app.text2sql.schema_manager import Activate, BuildDraft, Rollback
+from app.text2sql.schema_manager import Activate, ActivateBatch, BuildDraft, Rollback
 from app.text2sql.schema_metadata import SchemaError, UNAVAILABLE
 from app.text2sql.reader import ReadError
 
@@ -57,6 +57,10 @@ def install(app, manager, principal, authorize):
     @router.post("/activate")
     def activate(body: Activate, current=Depends(owner)):
         return run("activate", lambda rid: manager.activate(current, body, rid))
+
+    @router.post("/activate-batch")
+    def activate_batch(body: ActivateBatch, current=Depends(owner)):
+        return run("activate_batch", lambda rid: manager.activate_batch(current, body.drafts, rid))
 
     @router.post("/rollback")
     def rollback(body: Rollback, current=Depends(owner)):
