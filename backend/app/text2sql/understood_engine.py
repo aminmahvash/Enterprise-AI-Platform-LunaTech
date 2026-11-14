@@ -127,8 +127,10 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("cancelled")
         try:
             reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
-        except (InvalidQuery, SqlglotError):
-            reply = self._reply(trace, "validation", trace["session_id"])
+        except (InvalidQuery, SqlglotError) as error:
+            code = getattr(error, "code", "")
+            reply = self._reply(trace, code if code in {"PROJECTION_STAR", "COLUMN_NOT_ALLOWED"} else "validation",
+                                trace["session_id"])
         assistant = reply["answer"] if reply.get("execution_path") in ("chitchat", "general") else (
             "گزینه برای انتخاب نمایش داده شد." if reply.get("choices") else
             "نتیجهٔ داده در وضعیت ساختاری آمده است." if reply["code"] == "done" else
@@ -503,6 +505,8 @@ class UnderstoodEngine(BoundEngine):
                     raise
                 reason = getattr(error, "code", "parse")
                 trace.setdefault("query_rejections", []).append(reason)
+                if reason in {"PROJECTION_STAR", "COLUMN_NOT_ALLOWED"}:
+                    raise StopTurn(reason) from None
                 if attempt:
                     raise StopTurn("validation") from None
                 query_prompt["repair"] = {"error": reason, "prior_sql": safe_text(sql) if isinstance(sql, str) else ""}

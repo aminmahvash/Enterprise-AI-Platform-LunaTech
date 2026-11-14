@@ -97,6 +97,8 @@ def _validate_nodes(tree, edges):
     if not tree.args.get("from_"):
         raise InvalidQuery("source")
     for select in tree.find_all(exp.Select):
+        if any(item.unalias().is_star for item in select.expressions):
+            raise InvalidQuery("PROJECTION_STAR")
         labels = [item.alias_or_name.lower() for item in select.expressions]
         if not all(labels) or len(labels) > 20 or len(set(labels)) != len(labels):
             raise InvalidQuery("projection")

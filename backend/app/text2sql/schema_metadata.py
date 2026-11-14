@@ -10,18 +10,27 @@ SOURCE_ENTITY = "MetadataSchema.Entity"
 SOURCE_RELATIONSHIP = "MetadataSchema.Relationship"
 EXCLUDED = ("Annotation", "AnnotationBase")
 PERM = "SELECT HAS_PERMS_BY_NAME(?, 'OBJECT', 'SELECT') AS permitted"
-INVENTORY = """SELECT s.name AS [schema], o.name AS [name], o.type AS [kind]
+# sys.columns may list denied columns too. Ask SQL Server about each
+# subentity in one statement under the Reader's existing identity.
+COLUMN_SELECT = """HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(o.name),
+    'OBJECT', 'SELECT', c.name, 'COLUMN') = 1"""
+OBJECT_SELECT = "HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(o.name), 'OBJECT', 'SELECT')"
+READABLE = f"""{OBJECT_SELECT} = 1 OR EXISTS (
+    SELECT 1 FROM sys.columns c WHERE c.object_id = o.object_id AND {COLUMN_SELECT}
+)"""
+READABLE_COLUMNS = COLUMNS.replace(
+    "    ORDER BY c.column_id",
+    f"    AND o.is_ms_shipped = 0 AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)\n"
+    f"    AND {COLUMN_SELECT}\n    ORDER BY c.column_id",
+)
+INVENTORY = f"""SELECT s.name AS [schema], o.name AS [name], RTRIM(o.type) AS [kind],
+CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' ELSE 'column' END AS access
 FROM sys.objects AS o JOIN sys.schemas AS s ON o.schema_id = s.schema_id
 WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
 AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)
 AND (CHARINDEX(?, o.name) > 0 OR ? = '')
-AND HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(o.name), 'OBJECT', 'SELECT') = 1
+AND ({READABLE})
 ORDER BY s.name, o.name OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"""
-IDENTITY = """SELECT o.type AS kind FROM sys.objects AS o
-JOIN sys.schemas AS s ON o.schema_id = s.schema_id
-WHERE s.name = ? AND o.name = ? AND o.is_ms_shipped = 0 AND o.type IN ('U', 'V')
-AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)
-AND HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(o.name), 'OBJECT', 'SELECT') = 1"""
 
 
 class SchemaError(ValueError):
@@ -53,11 +62,9 @@ class SchemaMetadata:
         return {"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None}
 
     def object(self, schema, table, rid):
-        if not self.rows(IDENTITY, (schema, table, *EXCLUDED), rid):
-            raise PermissionError("مجوز SELECT برای این شیء تأیید نشد.")
-        columns = self.rows(COLUMNS, (schema, table), rid)
+        columns = self.rows(READABLE_COLUMNS, (schema, table, *EXCLUDED), rid)
         if not columns:
-            raise SchemaError("ستون‌های شیء در متادیتای Reader در دسترس نیست.")
+            raise PermissionError("هیچ ستون خوانایی برای این شیء تأیید نشد.")
         return columns
 
     def available(self, source, rid):
@@ -86,8 +93,9 @@ class SchemaMetadata:
             FROM MetadataSchema.Attribute AS a JOIN MetadataSchema.Entity AS e ON e.EntityId = a.EntityId
             WHERE e.Name = ? OR e.PhysicalName = ?""", (table, table), rid)
 
-    def columns(self, schema, table, rid):
-        raw = self.object(schema, table, rid)
+    def columns(self, schema, table, rid, *, raw=None):
+        if raw is None:
+            raw = self.object(schema, table, rid)
         attributes = self.attributes(table, rid)
         attribute_by_name = {item["PhysicalName"].casefold(): item for item in (attributes or [])
                              if isinstance(item["PhysicalName"], str)}
@@ -156,7 +164,8 @@ class SchemaMetadata:
         return options
 
     def draft(self, schema, table, selected, rid):
-        available, attributes = self.columns(schema, table, rid)
+        raw = self.object(schema, table, rid)
+        available, attributes = self.columns(schema, table, rid, raw=raw)
         if not selected or not set(selected) <= available.keys():
             raise SchemaError("ستون‌های منتخب در متادیتای فعلی وجود ندارند.")
         columns = {name: available[name] for name in selected}
@@ -171,7 +180,7 @@ class SchemaMetadata:
             regarding = {"lookup": "RegardingObjectId", "discriminator": "RegardingObjectTypeCode"}
         currency = next((rel["source_column"] for rel in (relations or [])
                          if rel["target_table"].casefold() in {"transactioncurrency", "transactioncurrencybase"}), None)
-        return {"schema": schema, "table": table, "columns": columns,
+        return {"schema": schema, "table": table, "columns": columns, "readable_columns": sorted(available),
                 "keys": {"indexes": keys, "primary_attributes": [name for name, col in columns.items() if col["primary"]]},
                 "relationships": relations, "regarding": regarding, "option_labels": options,
                 "money": {name: currency for name, col in columns.items() if col["type"] in {"money", "smallmoney"}},

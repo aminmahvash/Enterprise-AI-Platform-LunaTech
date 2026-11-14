@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from dataclasses import replace
 from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
@@ -142,6 +143,43 @@ class SchemaManager:
             return {"active": active, "versions": self.versions(),
                     "sources": list(self.document(active)["overlays"])}
 
+    def installation_for(self, installation, request_id):
+        active = self.version()
+        if active == 0:
+            return installation
+        overlays = self.document(active)["overlays"]
+        sources = dict(installation.sources)
+        for key, spec in installation.sources.items():
+            schema, table = spec["schema"], spec["table"]
+            if qualified(schema, table) not in overlays:
+                continue
+            readable = {col["name"] for col in self.metadata.object(schema, table, request_id)}
+            columns = {name: column for name, column in spec["columns"].items() if name in readable}
+            if columns.keys() == spec["columns"].keys():
+                continue
+            company = spec.get("company", {})
+            required = {spec["key"], *(company[field] for field in ("id", "type") if field in company)}
+            if not required <= columns.keys() or key == "account" and "Name" not in columns:
+                raise PermissionError("ستون‌های لازم برای حفظ دامنهٔ داده در دسترس نیستند.")
+            sources[key] = {**spec, "columns": columns,
+                            "codes": {name: codes for name, codes in spec.get("codes", {}).items() if name in columns}}
+        relationships = tuple(edge for edge in installation.relationships
+                              if edge["from_column"] in sources[edge["from"]]["columns"]
+                              and edge["to_column"] in sources[edge["to"]]["columns"]
+                              and (not edge.get("polymorphic") or edge["polymorphic"]["from_type_column"]
+                                   in sources[edge["from"]]["columns"]))
+        for key, spec in sources.items():
+            company = spec.get("company", {})
+            if "type" in company and not any(
+                edge["from"] == key and edge["to"] == "account"
+                and edge["from_column"] == company["id"]
+                and edge.get("polymorphic", {}).get("from_type_column") == company["type"]
+                and edge.get("polymorphic", {}).get("to_type_value") == company["value"]
+                for edge in relationships
+            ):
+                raise PermissionError("رابطهٔ لازم برای حفظ دامنهٔ داده در دسترس نیست.")
+        return replace(installation, sources=sources, relationships=relationships)
+
     def hints(self, installation):
         active = self.version()
         if active == 0:
@@ -219,6 +257,8 @@ class SchemaManager:
             target = self.document(body.version)
             for item in target["overlays"].values():
                 structure = item["structure"]
-                self.metadata.object(structure["schema"], structure["table"], rid)
+                available = self.metadata.object(structure["schema"], structure["table"], rid)
+                if not structure["columns"].keys() <= {item["name"] for item in available}:
+                    raise PermissionError("مجوز ستون‌های نسخهٔ انتخابی دیگر برقرار نیست.")
             _atomic(self.pointer, {"active": body.version})
             return {"active": body.version}

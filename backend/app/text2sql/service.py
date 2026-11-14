@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from copy import deepcopy
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from threading import Lock
@@ -45,6 +46,8 @@ MESSAGES = {
     "company_lookup_error": "جست‌وجوی نام یا بررسی دوبارهٔ هویت شرکت انجام نشد.",
     "reader_error": "خواندن نتیجه از Reader ناموفق بود.",
     "validation": "SQL تولیدشده با شکل یا دامنهٔ مجاز سازگار نبود.",
+    "COLUMN_NOT_ALLOWED": "SQL به ستونی خارج از فهرست مجاز اشاره می‌کند. پرس‌وجو اجرا نشد.",
+    "PROJECTION_STAR": "SELECT * مجاز نیست. ستون‌های مجاز باید صریح انتخاب شوند.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
     "provider_temporary": "مدل الان در دسترس نیست. لطفاً دوباره تلاش کنید.",
     "understanding_invalid": "مدل نتوانست ساختار سؤال را کامل مشخص کند. لطفاً سؤال را دوباره بیان کنید.",
@@ -186,12 +189,22 @@ class Service:
         self.authorization_check = authorization_check
         self.select_model = select_model
         self.installation, self.model, self.reader = installation, model, reader
+        self._turn_installation = ContextVar("text2sql_turn_installation", default=None)
         self.ledger, self.audit_path = ledger, audit_path
         self.sessions = {}
         self.lock = Lock()
         self._session_guard = Lock()
         self._active_turns = {}
         self._audit_guard = Lock()
+
+    @property
+    def installation(self):
+        context = getattr(self, "_turn_installation", None)
+        return (context.get() if context is not None else None) or self._installation
+
+    @installation.setter
+    def installation(self, value):
+        self._installation = value
 
     def _permit(self, principal, names):
         if not _approved(self.installation, principal, names):
@@ -386,11 +399,21 @@ class Service:
                 self._active_turns[key] = lifetime
         elif not self.lock.acquire(blocking=False):
             return self._reply(trace, "busy", session_id)
+        installation_token = None
         try:
             with active_lifetime(lifetime or outer):
                 try:
                     if lifetime:
                         lifetime.check()
+                    manager = getattr(self, "schema_manager", None)
+                    if manager is not None:
+                        if not self.authorization_check(principal):
+                            raise StopTurn("permission")
+                        try:
+                            selected = manager.installation_for(self._installation, trace["request_id"])
+                        except PermissionError:
+                            raise StopTurn("permission") from None
+                        installation_token = self._turn_installation.set(selected)
                     reply = self._turn(principal, question, session_id, choice, trace, selection,
                                        history=history, is_current=is_current)
                     if lifetime:
@@ -417,6 +440,8 @@ class Service:
             reply["elapsed_ms"] = trace["elapsed_ms"]
             return reply
         finally:
+            if installation_token is not None:
+                self._turn_installation.reset(installation_token)
             if online:
                 with self._session_guard:
                     if self._active_turns.get(key) is lifetime:
