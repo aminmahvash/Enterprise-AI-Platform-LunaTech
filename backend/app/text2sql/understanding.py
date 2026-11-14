@@ -77,8 +77,15 @@ class Refinement(StrictModel):
     limit: Positive | None
 
 
+class UnsupportedConcept(StrictModel):
+    concept: Short
+    nearest_source: Short | None
+    alternative_question: Sentence | None = None
+
+
 class Understanding(StrictModel):
-    kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope"]
+    kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope", "unsupported_concept"]
+    unsupported_concept: UnsupportedConcept | None = None
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
     action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice", "advice_reply", "registered_reply"]
@@ -91,6 +98,11 @@ class Understanding(StrictModel):
 
     @model_validator(mode="after")
     def require_filter_shape(self):
+        missing = self.unsupported_concept
+        if (self.kind == "unsupported_concept") != (missing is not None):
+            raise ValueError("unsupported_concept must match kind")
+        if missing is not None and (not missing.concept.strip() or self.requests or self.action != "none"):
+            raise ValueError("unsupported concept cannot request SQL")
         if (self.kind == "followup" and self.action in ("list", "count") and self.refinement is None
                 or self.kind == "data" and self.keep_filters and self.refinement is None):
             raise ValueError("filter-bearing follow-ups require refinement")
@@ -125,6 +137,17 @@ INSTRUCTION = (
     "Do not write SQL, IDs, date boundaries, phone numbers, or report CRM data in a general answer. "
     "For every message write corrected as an unambiguous standalone Persian question, resolving references "
     "from the server state where possible. For data, produce one request per independent result. "
+    "First identify the main metric and event concept, before picking a table. If the catalog does not expose "
+    "that concept for this operation, return kind=unsupported_concept, requests=[], action=none, and "
+    "unsupported_concept={concept: the Persian plural name of the missing concept, nearest_source: a listed "
+    "catalog key or null, alternative_question: a complete Persian question explicitly about only the nearest "
+    "source or null}. Do not silently substitute another table. Organizational activity, meetings, calls and "
+    "emails are not tickets. A table approved solely for activities on one selected ticket cannot answer global "
+    "activity ranking. For example, 'کدام کاربر بیشترین فعالیت را داشته؟' is unsupported if general activity "
+    "is unavailable. When incident is present, that example must set nearest_source=incident and "
+    "alternative_question=کدام کاربر بیشترین تیکت را دارد؟. Now that alternative explicitly asks for incident "
+    "grouped by owner. Select a nearest_source whenever the active catalog offers an independently useful "
+    "related measure. Do not filter out incident as an alternative merely because it is not activity. "
     "Never combine a ranked subset with a second metric over a different scope. A ranking and a metric "
     "for all customers require two requests even if they use the same source. "
     "Each request uses one logical source, an operation and the exact pilot intent only when the entire "
@@ -178,6 +201,10 @@ INSTRUCTION = (
 )
 
 EXAMPLES = (
+    {"question": "کدام کاربر بیشترین فعالیت را داشته؟", "kind": "unsupported_concept",
+     "action": "none", "requests": [],
+     "unsupported_concept": {"concept": "فعالیت‌ها", "nearest_source": "incident",
+                             "alternative_question": "کدام کاربر بیشترین تیکت را دارد؟"}},
     {"question": "رتبه‌بندی مشتری‌ها با مجموع فاکتور", "kind": "data", "intent": "free_sql",
      "source": "invoice", "operation": "aggregate", "order": "desc"},
     {"question": "تعداد تیکت هر کارشناس به تفکیک وضعیت", "kind": "data", "intent": "free_sql",

@@ -51,6 +51,12 @@ class PendingIdentity:
 EMAIL_ACTIVITY_TYPE = 4202  # Dynamics CRM Email activity type.
 
 
+SOURCE_LABELS = {
+    "incident": "تیکت‌ها", "account": "شرکت‌ها", "contact": "مخاطبان",
+    "opportunity": "فرصت‌ها", "lead": "سرنخ‌ها", "invoice": "فاکتورها",
+    "activitypointer": "فعالیت‌های تیکت", "transactioncurrency": "ارزها",
+}
+
 ADVICE_FIELDS = {"شماره تیکت", "عنوان", "نام مشتری", "نام مالک", "وضعیت", "تاریخ ثبت", "تاریخ ثبت (تهران)"}
 
 
@@ -140,10 +146,29 @@ class UnderstoodEngine(BoundEngine):
         return reply
 
     def _reply(self, trace, code, session_id, **fields):
+        if scope := fields.get("scope_label"):
+            fields["answer"] = scope + "\n" + fields.get("answer", "")
         return super()._reply(trace, code, session_id,
             **{"execution_path": trace.get("execution_path", "understand"),
                "corrected_question": trace.get("corrected_question"),
                "understanding_model": trace.get("understanding_model"), **fields})
+
+    def _scope_label(self, source, filters=(), *, query=None):
+        spec = self.installation.sources[source]
+        date_filter = next((item.label for item in filters if item.name == "period_start"), None)
+        if date_filter:
+            period = date_filter
+        elif query:
+            tree = parse_one(query.sql, read="tsql")
+            predicates = tree.args.get("where")
+            dates = {name.casefold() for name, column in spec["columns"].items()
+                     if column["type"].casefold().startswith(("date", "smalltime", "smalldatetime"))}
+            period = ("بازهٔ محدود طبق SQL" if predicates and any(
+                node.name.casefold() in dates for node in predicates.find_all(exp.Column)
+            ) else "کل دوره")
+        else:
+            period = "کل دوره"
+        return f"{SOURCE_LABELS.get(source, spec['table'])} · {period}"
 
     @staticmethod
     def _recent(history):
@@ -204,6 +229,18 @@ class UnderstoodEngine(BoundEngine):
             fields = selected_fields(session.understood_result)
             answer = public_guidance(plan.answer, fields)
             return self._reply(trace, "done", trace["session_id"], answer=answer, execution_path="general")
+        if plan.kind == "unsupported_concept":
+            missing = plan.unsupported_concept
+            source = missing.nearest_source
+            spec = self.installation.sources.get(source)
+            alternative = None
+            if spec and source != "activitypointer" and missing.alternative_question:
+                label = SOURCE_LABELS.get(source, spec["table"])
+                alternative = {"label": f"بر اساس {label} حساب کن",
+                               "question": safe_text(missing.alternative_question)}
+            return self._reply(trace, "unsupported_concept", trace["session_id"],
+                               answer=f"دادهٔ {safe_text(missing.concept)} هنوز در اسکیمای فعال نیست.",
+                               source_alternative=alternative)
         if plan.kind in ("clarify", "out_of_scope"):
             if any(item.date_field == "closed" for item in plan.requests):
                 raise StopTurn("closed_date_unavailable")
@@ -404,7 +441,8 @@ class UnderstoodEngine(BoundEngine):
             distribution = [{"code": code, "count": amount} for code, amount in result.rows]
             return self._reply(trace, "done", trace["session_id"], answer=f"{count:,} فرصت باز · {basis}",
                                execution_path="pilot", status_distribution=distribution, sql=sql.sql,
-                               table={"columns": ["تعداد"], "rows": [[count]]})
+                               table={"columns": ["تعداد"], "rows": [[count]]},
+                               scope_label=self._scope_label("opportunity"))
         required = {"Name", "CustomerIdName", "EstimatedValue"}
         if not required <= spec["columns"].keys():
             raise StopTurn("reference_scope_unavailable")
@@ -424,7 +462,8 @@ class UnderstoodEngine(BoundEngine):
                 row.append("ارز ثبت نشده")
         return self._reply(trace, "done", trace["session_id"],
                            answer=(f"بزرگ‌ترین فرصت باز · {basis}" if result.rows else f"فرصت باز با مبلغ ثبت‌شده یافت نشد · {basis}"),
-                           execution_path="pilot", table=display, sql=sql.sql)
+                           execution_path="pilot", table=display, sql=sql.sql,
+                           scope_label=self._scope_label("opportunity"))
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
@@ -459,6 +498,9 @@ class UnderstoodEngine(BoundEngine):
                 f" Return the invoice row, using TOP (1) and ORDER BY TotalAmount {request.order.upper()}, "
                 f"{spec['key']} DESC. Add TotalAmount IS NOT NULL to WHERE, even for maximum. "
                 "Do not use MAX, MIN or GROUP BY. Project the approved display fields.")
+        if source == "incident" and request.group == "owner":
+            query_prompt["task"] += (" Project the approved owner identifier and COUNT_BIG, group by that identifier, "
+                                     "and order by the count. The server resolves the owner's display name.")
         if source == "incident" and request.group == "customer":
             query_prompt["task"] += (" Project CustomerId and CustomerIdType and group by both approved columns. "
                                      "Exclude NULL CustomerId, count the ticket rows and rank by that count.")
@@ -585,6 +627,7 @@ class UnderstoodEngine(BoundEngine):
         detail = self._ticket_detail(session.understood_result, selected, principal, trace, is_current) if (
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
+                           scope_label=self._scope_label(source, filters, query=query),
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
 
     def _single_company(self, result, display):
@@ -704,7 +747,8 @@ class UnderstoodEngine(BoundEngine):
                     return self._reply(trace, "done", trace["session_id"], execution_path="followup",
                                        answer="ایمیل مرتبطی برای این تیکت پیدا نشد.")
                 return self._reply(trace, "done", trace["session_id"], execution_path="followup",
-                                   answer="ایمیل‌های مرتبط با تیکت (موضوع و تاریخ ثبت)", table=entries)
+                                   answer="ایمیل‌های مرتبط با تیکت (موضوع و تاریخ ثبت)", table=entries,
+                                   scope_label=self._scope_label("activitypointer"))
         record = {label: detail.get(key) for label, key in (
             ("title", "Title"), ("description", "Description"), ("state", "StateCode"), ("owner", "OwnerIdName"))}
         try:
@@ -735,6 +779,7 @@ class UnderstoodEngine(BoundEngine):
             fields = {
                 "table": {"columns": prior.display["columns"], "rows": [prior.display["rows"][index]]},
                 "record_detail": record_fields,
+                "scope_label": self._scope_label("incident", prior.filters),
             }
         return self._reply(trace, "done", trace["session_id"], answer=text,
                            execution_path="general", **fields)
@@ -775,6 +820,7 @@ class UnderstoodEngine(BoundEngine):
         session.understood_result = replace(prior, selected=index)
         record = self._ticket_detail(prior, index, principal, trace, is_current) if display else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
+                           scope_label=self._scope_label(prior.request.source, prior.filters) if display else None,
                            record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
 
 

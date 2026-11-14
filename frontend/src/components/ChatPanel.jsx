@@ -335,6 +335,12 @@ export default function ChatPanel({
                   ))}
                 </div>
               )}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && m.meta?.source_alternative && (
+                <div className="clarification-options">
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                    onClick={() => submit(m.meta.source_alternative.question)}>{m.meta.source_alternative.label}</button>
+                </div>
+              )}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.clarification_options) && (
                 <div className="clarification-options" aria-label="گزینه‌های روشن‌سازی">
                   {m.meta.clarification_options.filter(v => m.meta?.execution_path || ['مشتری','مالک','نام رکورد'].includes(v)).map((value, index) => (

@@ -3569,7 +3569,7 @@ class ChatService:
         path = reply.get('execution_path', 'understand')
         status = {'done': 'done', 'clarification': 'clarify'}.get(reply['status'], 'execution_failed')
         refusal = reply['code'] in ('policy', 'reference_scope_unavailable', 'closed_date_unavailable',
-                                    'opportunity_state_unavailable')
+                                    'opportunity_state_unavailable', 'unsupported_concept')
         if refusal:
             status = 'unsupported'
             path = 'scope_refusal'
@@ -3592,6 +3592,7 @@ class ChatService:
                       row_count=len((table or {}).get('rows', ())), executed_sql=sql,
                       related_tables=tables, record_detail=reply.get('record_detail'), candidate_options=reply.get('choices', []),
                       status_distribution=reply.get('status_distribution'),
+                      scope_label=reply.get('scope_label'), source_alternative=reply.get('source_alternative'),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,

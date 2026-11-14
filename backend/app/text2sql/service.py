@@ -64,7 +64,7 @@ MESSAGES = {
     "unavailable": "اتصال و محدودهٔ مجاز برای حالت SQL آزاد تنظیم نشده است.",
 }
 REFUSALS = {"ambiguity", "definition", "source", "date_basis", "phone_contract"}
-CLARIFICATIONS = REFUSALS | {"reference_scope_unavailable", "opportunity_state_unavailable",
+CLARIFICATIONS = REFUSALS | {"unsupported_concept", "reference_scope_unavailable", "opportunity_state_unavailable",
                            "company_missing", "company_name", "company_context",
                            "company_many", "company_choose", "company_unavailable", "entity_choose",
                            "entity_missing", "entity_name", "entity_filter", "closed_date_unavailable", "understanding_invalid",

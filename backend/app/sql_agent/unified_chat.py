@@ -175,5 +175,10 @@ def compound_display(reply):
         table = ordinary_table(part)
         if table:
             tables.append({"title": label, **table})
-        answers.append(f"{label} — {part['answer']}")
+        answer = part["answer"]
+        if scope := part.get("scope_label"):
+            answer = f"{scope}\n{label} — {answer.removeprefix(scope).lstrip()}"
+        else:
+            answer = f"{label} — {answer}"
+        answers.append(answer)
     return "\n".join(answers), tables
