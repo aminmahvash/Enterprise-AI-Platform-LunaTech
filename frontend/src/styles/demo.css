@@ -374,5 +374,3 @@
 .schema-token {
   margin-inline-end: 0.5rem;
 }
-
-.schema-builder .schema-object-check { display: flex; gap: 0.4rem; align-items: baseline; }
