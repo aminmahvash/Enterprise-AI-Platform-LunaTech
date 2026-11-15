@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { schemaRequest } from '../services/api'
 
 const unavailable = 'منبع متادیتا در دسترس نیست'
-const baseWarning = 'جدول پایه (بدون نام رابطه‌ها)'
 const sourceName = item => item.schema + '.' + item.name
 
 export default function SchemaBuilderPanel({ provider, model }) {
@@ -10,16 +9,17 @@ export default function SchemaBuilderPanel({ provider, model }) {
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
   const [inventory, setInventory] = useState(null)
-  const [basket, setBasket] = useState([])
-  const [reviews, setReviews] = useState([])
-  const [activeTab, setActiveTab] = useState('')
+  const [source, setSource] = useState(null)
+  const [columns, setColumns] = useState(null)
+  const [selected, setSelected] = useState([])
+  const [draft, setDraft] = useState(null)
+  const [proposal, setProposal] = useState(null)
   const [versions, setVersions] = useState(null)
   const [targetVersion, setTargetVersion] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [searchError, setSearchError] = useState('')
-  const operation = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,8 +41,6 @@ export default function SchemaBuilderPanel({ provider, model }) {
   }, [search, offset])
 
   async function run(work) {
-    if (operation.current) return
-    operation.current = true
     setBusy(true)
     setError('')
     setStatus('')
@@ -52,61 +50,44 @@ export default function SchemaBuilderPanel({ provider, model }) {
       setError(error.message)
     } finally {
       setBusy(false)
-      operation.current = false
     }
   }
 
-  function toggle(item) {
-    const key = sourceName(item)
-    setBasket(current => current.some(other => sourceName(other) === key)
-      ? current.filter(other => sourceName(other) !== key)
-      : current.length < 10 ? [...current, item] : current)
+  function open(item) {
+    setSource(item)
+    setDraft(null)
+    setProposal(null)
+    setColumns(null)
+    setSelected([])
+    return run(async () => {
+      const params = new URLSearchParams({ schema: item.schema, table: item.name })
+      const data = await schemaRequest('columns?' + params)
+      setColumns(data.columns)
+      setSelected(Object.keys(data.columns).filter(name => data.columns[name].selected))
+    })
   }
 
   function build() {
     return run(async () => {
-      setReviews([])
-      setActiveTab(sourceName(basket[0]))
-      for (const [index, item] of basket.entries()) {
-        setStatus('پیش‌نویس ' + (index + 1) + ' از ' + basket.length + ' · ' + sourceName(item))
-        let review
-        try {
-          const data = await schemaRequest('build-draft', { body: {
-            source: { schema_name: item.schema, table: item.name },
-            provider,
-            model,
-          } })
-          review = { item, draft: data, proposal: data.proposal, selected: data.proposal.default_columns, confirmBase: false }
-        } catch (error) {
-          review = { item, error: error.message }
-        }
-        setReviews(current => [...current, review])
-      }
-      setStatus('ساخت پیش‌نویس‌ها پایان یافت.')
+      setDraft(null)
+      setProposal(null)
+      const data = await schemaRequest('build-draft', { body: {
+        source: { schema_name: source.schema, table: source.name, columns: selected },
+        provider,
+        model,
+      } })
+      setDraft(data)
+      setProposal(data.proposal)
     })
   }
 
-  const eligible = reviews.filter(review => review.draft && review.selected.length
-    && (!review.item.base_table || review.confirmBase))
-  const review = reviews.find(item => sourceName(item.item) === activeTab)
-
   function activate() {
     return run(async () => {
-      const drafts = eligible.map(({ draft, proposal, selected, confirmBase }) => {
-        const allowed = new Set(selected)
-        return {
-          draft_id: draft.draft_id, base_version: draft.base_version, selected_columns: selected, confirm_base: confirmBase,
-          proposal: {
-            ...proposal,
-            columns: Object.fromEntries(Object.entries(proposal.columns).filter(([name]) => allowed.has(name))),
-            reasons: Object.fromEntries(Object.entries(proposal.reasons || {}).filter(([name]) => allowed.has(name))),
-            default_columns: proposal.default_columns.filter(name => allowed.has(name)),
-            states: proposal.states.filter(item => allowed.has(item.column)),
-          },
-        }
-      })
-      const data = await schemaRequest('activate-batch', { body: { drafts } })
-      setReviews([])
+      const data = await schemaRequest('activate', { body: {
+        draft_id: draft.draft_id, base_version: draft.base_version, proposal,
+      } })
+      setDraft(null)
+      setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
     })
@@ -115,14 +96,11 @@ export default function SchemaBuilderPanel({ provider, model }) {
   function rollback() {
     return run(async () => {
       const data = await schemaRequest('rollback', { body: { version: Number(targetVersion) } })
-      setReviews([])
+      setDraft(null)
+      setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
     })
-  }
-
-  function updateReview(update) {
-    setReviews(current => current.map(item => sourceName(item.item) === activeTab ? update(item) : item))
   }
 
   return (
@@ -154,11 +132,10 @@ export default function SchemaBuilderPanel({ provider, model }) {
           : inventory.items.length === 0 ? <p>شیء خوانایی با این نام پیدا نشد.</p>
             : <ul className="schema-object-list">
               {inventory.items.map(item => <li key={sourceName(item)}>
-                <label className="schema-object-check">
-                  <input type="checkbox" disabled={busy || (basket.length >= 10 && !basket.some(other => sourceName(other) === sourceName(item)))}
-                    checked={basket.some(other => sourceName(other) === sourceName(item))} onChange={() => toggle(item)} />
-                  <bdi>{sourceName(item)}</bdi> · {item.base_table ? baseWarning : item.kind === 'V' ? 'نما' : 'جدول'}
-                </label>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                  onClick={() => open(item)} aria-pressed={source && sourceName(source) === sourceName(item)}>
+                  <bdi>{sourceName(item)}</bdi> · {item.kind === 'V' ? 'نما' : 'جدول'}
+                </button>
               </li>)}
             </ul>}
       {(offset > 0 || inventory?.next_offset != null) && <div className="schema-toolbar">
@@ -167,86 +144,41 @@ export default function SchemaBuilderPanel({ provider, model }) {
         <button type="button" className="btn btn-secondary btn-sm" disabled={inventory?.next_offset == null}
           onClick={() => setOffset(inventory.next_offset)}>صفحهٔ بعد</button>
       </div>}
-      <fieldset className="schema-fieldset" disabled={busy}>
-        <legend>سبد انتخاب ({basket.length})</legend>
-        {basket.map(item => <div className="schema-toolbar" key={sourceName(item)}>
-          <bdi>{sourceName(item)}</bdi>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggle(item)}>حذف از سبد</button>
-        </div>)}
-        <button type="button" className="btn btn-primary" disabled={!basket.length || !model || model === 'auto'}
-          onClick={build}>ساخت پیش‌نویس برای همه</button>
-      </fieldset>
-      {!!reviews.length && <div role="tablist" aria-label="پیش‌نویس‌ها" className="schema-toolbar">
-        {reviews.map(({ item }) => <button type="button" role="tab" key={sourceName(item)}
-          className="btn btn-secondary btn-sm" aria-selected={sourceName(item) === activeTab}
-          onClick={() => setActiveTab(sourceName(item))}><bdi>{sourceName(item)}</bdi></button>)}
-      </div>}
-      {review && <div role="tabpanel" key={activeTab}>
-        {review.error ? <p role="alert">{review.error}</p> : <>
-          <ReviewColumns review={review} update={updateReview} busy={busy} />
-          <Structure structure={review.draft.structure} />
-          <Suggestions proposal={review.proposal}
-            setProposal={change => updateReview(current => ({ ...current, proposal: change(current.proposal) }))}
-            structure={{ ...review.draft.structure, columns: Object.fromEntries(review.selected.map(name => [name, review.draft.structure.columns[name]])) }}
-            busy={busy} />
-          {review.draft.semantic_error && <p role="alert" className="warn-note">{review.draft.semantic_error}</p>}
-          {!!review.draft.rejected.length && <details>
-            <summary>پیشنهادهای ردشده ({review.draft.rejected.length})</summary>
-            <ul>{review.draft.rejected.map((item, index) => <li key={index}><bdi>{item.field}</bdi> · <bdi>{JSON.stringify(item.value)}</bdi></li>)}</ul>
-          </details>}
-          {!!review.item.base_table && <label className="schema-object-check">
-            <input type="checkbox" disabled={busy} checked={review.confirmBase}
-              onChange={event => updateReview(current => ({ ...current, confirmBase: event.target.checked }))} />
-            فعال‌سازی {baseWarning} را تأیید می‌کنم
-          </label>}
-        </>}
-      </div>}
-      {!!reviews.length && <button type="button" className="btn btn-primary"
-        disabled={busy || !eligible.length || reviews.some(item => item.draft && item.selected.length
-          && item.item.base_table && !item.confirmBase)}
-        onClick={activate}>تأیید و فعال‌سازی همه ({eligible.length})</button>}
+      {source && columns && <>
+        <fieldset className="schema-fieldset" disabled={busy}>
+          <legend>ستون‌های <bdi>{sourceName(source)}</bdi></legend>
+          <div className="schema-column-list">
+            {Object.entries(columns).map(([name, column]) => <label key={name}>
+              <input type="checkbox" checked={selected.includes(name)} onChange={event => {
+                const checked = event.target.checked
+                setSelected(current => checked ? [...current, name] : current.filter(value => value !== name))
+                setDraft(null)
+                setProposal(null)
+              }} />
+              <bdi>{name}</bdi> <code dir="ltr">{column.type}</code>
+              {column.system && <small>سیستمی</small>}
+              {column.long_text && <small>متن بلند</small>}
+            </label>)}
+          </div>
+        </fieldset>
+        <button type="button" className="btn btn-primary" disabled={busy || !selected.length || !model || model === 'auto'}
+          onClick={build}>ساخت پیش‌نویس</button>
+      </>}
+      {busy && <p role="status">در حال اجرای درخواست</p>}
+      {draft && proposal && <>
+        <Structure structure={draft.structure} />
+        <Suggestions proposal={proposal} setProposal={setProposal} structure={draft.structure} busy={busy} />
+        {draft.semantic_error && <p role="alert" className="warn-note">{draft.semantic_error}</p>}
+        {draft.rejected.length > 0 && <details>
+          <summary>پیشنهادهای ردشده ({draft.rejected.length})</summary>
+          <ul>{draft.rejected.map((item, index) => <li key={index}>
+            <bdi>{item.field}</bdi> · <bdi>{JSON.stringify(item.value)}</bdi>
+          </li>)}</ul>
+        </details>}
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={activate}>تأیید و فعال‌سازی</button>
+      </>}
     </section>
   )
-}
-
-function ReviewColumns({ review, update, busy }) {
-  const [filter, setFilter] = useState('')
-  const { draft, proposal, selected } = review
-  const important = draft.proposal.default_columns
-  function column(name) {
-    const field = draft.structure.columns[name]
-    const percent = draft.non_null_percent?.[name]
-    return <label key={name}>
-      <input type="checkbox" checked={selected.includes(name)} onChange={event => {
-        const checked = event.target.checked
-        update(current => ({
-          ...current,
-          selected: checked ? [...current.selected, name] : current.selected.filter(value => value !== name),
-          proposal: { ...current.proposal, default_columns: checked
-            ? current.proposal.default_columns
-            : current.proposal.default_columns.filter(value => value !== name) },
-        }))
-      }} />
-      <bdi>{name}</bdi>
-      {proposal.columns[name] && <strong>{proposal.columns[name]}</strong>}
-      <code dir="ltr">{field.type}</code>
-      {percent != null && <small>{percent}٪ پر</small>}
-      {proposal.reasons?.[name] && <small>{proposal.reasons[name]}</small>}
-    </label>
-  }
-  return <fieldset className="schema-fieldset" disabled={busy}>
-    <legend>ستون‌های پیشنهادی ({selected.length})</legend>
-    <div className="schema-column-list">{important.map(column)}</div>
-    <details>
-      <summary>سایر ستون‌ها (کم‌کاربرد / خالی)</summary>
-      <label>جستجوی ستون <input value={filter} onChange={event => setFilter(event.target.value)} /></label>
-      <div className="schema-column-list">
-        {Object.keys(draft.structure.columns)
-          .filter(name => !important.includes(name) && name.toLowerCase().includes(filter.trim().toLowerCase()))
-          .map(column)}
-      </div>
-    </details>
-  </fieldset>
 }
 
 function Structure({ structure }) {
@@ -307,7 +239,7 @@ function Suggestions({ proposal, setProposal, structure, busy }) {
         onChange={event => update('synonyms', event.target.value.split('\n').map(line => line.trim()).filter(Boolean))} />
     </label>
     <label>ستون‌های پیش‌فرض
-      <select multiple value={proposal.default_columns.filter(name => name in structure.columns)}
+      <select multiple value={proposal.default_columns}
         onChange={event => update('default_columns', Array.from(event.target.selectedOptions, option => option.value))}>
         {Object.keys(structure.columns).map(name => <option key={name}>{name}</option>)}
       </select>

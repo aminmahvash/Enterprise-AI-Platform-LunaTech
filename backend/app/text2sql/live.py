@@ -78,7 +78,7 @@ class OwnerModel:
     def __init__(self, policy, ledger):
         self.policy, self.ledger = policy, ledger
 
-    def followup(self, selection, payload, stage, request_id, system, *, transport_retry=True):
+    def followup(self, selection, payload, stage, request_id, system):
         from time import monotonic
 
         profile = self.policy.select_profile(*selection)
@@ -87,7 +87,7 @@ class OwnerModel:
         lifetime = current()
         started = monotonic()
         local = profile["provider"] == "local"
-        for attempt in range(2 if transport_retry and not local else 1):
+        for attempt in range(1 if local else 2):
             timeout = None if local else (45 if attempt == 0 else 90 - (monotonic() - started))
             if lifetime is not None and not local:
                 timeout = min(timeout, lifetime.remaining())
@@ -100,7 +100,7 @@ class OwnerModel:
             except ModelServiceError as error:
                 if meter.error:
                     raise meter.error from None
-                if not transport_retry or local or attempt or error.status_code not in (429, 502, 503, 504):
+                if local or attempt or error.status_code not in (429, 502, 503, 504):
                     raise
 
     def explain_table(self, selection, payload, request_id, system):
@@ -140,7 +140,7 @@ class OwnerModel:
                 if error.status_code in (429, 503):
                     lifetime.wait(60)
 
-    def select(self, selection, *, transport_retry=True):
+    def select(self, selection):
         provider, model = selection or (None, None)
         if not provider or not model or not self.policy.catalog_llm:
             raise ModelServiceError("PROFILE_UNAVAILABLE", "انتخاب مدل مصوب لازم است.", 403)
@@ -155,7 +155,7 @@ class OwnerModel:
             def generate(self, payload, stage, request_id):
                 active = (policy.create_from_profile(profile, owner_schema=stage)
                           if stage in ("understand", "understood_sql", "record_guidance") else delegate)
-                for delay in ((0, 2) if transport_retry and provider != 'local' else (0,)):
+                for delay in ((0,) if provider == 'local' else (0, 2)):
                     lifetime = current()
                     if delay:
                         lifetime.wait(delay) if lifetime else sleep(delay)
@@ -170,7 +170,7 @@ class OwnerModel:
                             raise meter.error from None
                         transient = (isinstance(exc, ModelServiceError) and
                                      (exc.status_code == 503 or exc.code in {'GEMINI_TIMEOUT', 'OPENAI_TIMEOUT'}))
-                        if not transport_retry or not transient or delay or provider == 'local':
+                        if not transient or delay or provider == 'local':
                             raise
 
         return Selected()
@@ -211,17 +211,12 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
                       labels=display_catalog(installation, snapshot), entity_codes=snapshot.entity_codes,
                       list_limit=settings.sql_agent_max_rows)
     if getattr(settings, "schema_builder_enabled", False):
-        from app.text2sql.schema_compile_check import validate_activation
         from app.text2sql.schema_manager import SchemaManager
         from app.text2sql.schema_metadata import SchemaMetadata
         from app.text2sql.schema_routes import install as install_schema
 
         folder = Path(__file__).resolve().parents[3] / "data"
-        def compile_candidate(current, installation, hints, selection):
-            return validate_activation(service, current, installation, hints, selection,
-                                       select_model=lambda selected: model.select(selected, transport_retry=False))
-
-        manager = SchemaManager(folder, SchemaMetadata(service.reader), model, installation, compile_candidate)
+        manager = SchemaManager(folder, SchemaMetadata(service.reader), model)
         service.schema_manager = manager
         install_schema(app, manager, principal, authorized)
     if getattr(settings, "fluent_answer_enabled", False) and settings.unified_chat_enabled and getattr(service, "model_first", False):
