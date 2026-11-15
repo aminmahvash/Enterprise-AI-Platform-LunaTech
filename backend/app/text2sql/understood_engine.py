@@ -109,6 +109,8 @@ class UnderstoodEngine(BoundEngine):
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         if choice:
+            if choice in session.understood_rows:
+                return self._choose_row(model, principal, session.understood_rows[choice], session, trace, is_current)
             if choice in session.understood_choices:
                 return self._use_choice(model, principal, session.understood_choices[choice], session, trace, is_current)
             pending = session.understood_pending
@@ -122,6 +124,11 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if session.understood_result is not None and session.understood_result.request.operation == "list":
+                model_input["task"] += (" Treat a request for explanation or next steps on a displayed ticket without "
+                                        "an ordinal as a followup with action=advice_reply and ordinal=null. "
+                                        "Do not invent an ordinal. If the user selects a pending "
+                                        "row from the current choices, use followup action=select with ordinal.")
             if getattr(self, "fluent_answers", None) is not None and session.understood_list is not None:
                 model_input["task"] += (" For an ordinal asking to explain a row of the displayed list, use record. "
                                         "Use advice for requests to diagnose or propose a solution.")
@@ -256,6 +263,7 @@ class UnderstoodEngine(BoundEngine):
                 "selected_fields": selected_fields(prior),
             },
             "last_list": None if not listed else {"source": listed.request.source, "rows": len(listed.display["rows"])},
+            "pending_rows": [item[0] for item in session.understood_rows.values()],
             "company": safe_text(session.understood_company.name) if session.understood_company else None,
             "pending": None if not pending else {
                 "question": safe_text(pending.question),
@@ -307,7 +315,12 @@ class UnderstoodEngine(BoundEngine):
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
         if plan.action == "select" and not plan.requests and plan.kind in ("followup", "data"):
+            if session.understood_rows and plan.ordinal is not None:
+                choice = next((item for item in session.understood_rows.values() if item[0] == plan.ordinal), None)
+                if choice:
+                    return self._choose_row(model, principal, choice, session, trace, is_current)
             return self._choose(model, principal, plan, session, trace, is_current)
+        session.understood_rows.clear()
         if chosen is None:
             session.understood_pending = None
         if plan.kind == "followup" and plan.action in ("advice", "advice_reply", "registered_reply"):
@@ -780,6 +793,13 @@ class UnderstoodEngine(BoundEngine):
                 raise StopTurn("previous_scope")
             if uncovered_entity(question, target.request):
                 raise StopTurn("ambiguity")
+            if plan.ordinal is None:
+                size = len(target.display["rows"])
+                if target.request.operation == "list" and size == 1 and plan.action == "record" and target.request.source == "incident":
+                    return self._record_help(model, principal, plan.model_copy(update={"action": "advice_reply"}),
+                                             question, session, trace, is_current, prior=target, index=0)
+                if target.selected is None and size != 1:
+                    return self._row_choices(plan, question, target, session, trace)
             return self._selected_row(plan, principal, target, session, trace, is_current)
         if prior is None or not plan.keep_filters or plan.action == "none":
             raise StopTurn("previous_scope")
@@ -871,17 +891,44 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("previous_scope")
         return dict(zip(fields, result.rows[0]))
 
-    def _record_help(self, model, principal, plan, question, session, trace, is_current):
+    def _row_choices(self, plan, question, prior, session, trace):
+        if prior.request.operation != "list" or not prior.display["rows"]:
+            raise StopTurn("previous_scope")
+        choices = []
+        for ordinal in range(1, len(prior.display["rows"]) + 1):
+            token = str(uuid4())
+            session.understood_rows[token] = (ordinal, plan, question, prior)
+            choices.append({"id": token, "label": f"ردیف {prior.offset + ordinal}"})
+        return self._reply(trace, "entity_choose", trace["session_id"],
+                           answer="کدام ردیف را می‌خواهید؟", choices=choices)
+
+    def _choose_row(self, model, principal, choice, session, trace, is_current):
+        ordinal, plan, question, prior = choice
+        session.understood_rows.clear()
+        session.understood_pending = None
+        session.understood_choices.clear()
+        plan = plan.model_copy(update={"ordinal": ordinal})
+        if plan.action in {"advice", "advice_reply", "registered_reply"}:
+            return self._record_help(model, principal, plan, question, session, trace, is_current,
+                                     prior=prior, index=ordinal - 1)
+        return self._selected_row(plan, principal, prior, session, trace, is_current)
+
+    def _record_help(self, model, principal, plan, question, session, trace, is_current, *, prior=None, index=None):
         ordinal = plan.ordinal
-        prior = session.understood_list if ordinal is not None else session.understood_result
-        index = ordinal - 1 if ordinal is not None else prior.selected if prior else None
+        if prior is None:
+            prior = session.understood_list if ordinal is not None else session.understood_result
+        if index is None and prior is not None:
+            index = (ordinal - 1 if ordinal is not None else prior.selected if prior.selected is not None
+                     else 0 if prior.request.operation == "list" and len(prior.display["rows"]) == 1 else None)
+        if index is None and prior is not None and prior.request.source == "incident":
+            return self._row_choices(plan, question, prior, session, trace)
         detail = self._ticket_detail(prior, index, principal, trace, is_current) if prior and index is not None else None
         if not detail:
             raise StopTurn("previous_scope")
         session.understood_result = replace(prior, selected=index)
         record_fields = {key: detail[key] for key in ("Title", "Description") if key in detail}
         registered = plan.action == "registered_reply"
-        wants_draft = registered or plan.action == "advice_reply"
+        wants_draft = registered or plan.action == "advice_reply" or ordinal is None
         unavailable = "پاسخ‌ها و یادداشت‌های تیکت هنوز به دستیار وصل نشده‌ان."
         if registered:
             entries = self._registered_activity(detail, principal, trace, is_current)
@@ -918,11 +965,11 @@ class UnderstoodEngine(BoundEngine):
         if wants_draft:
             text += "\n\nپاسخ پیشنهادی (تولید مدل)\n" + answer["draft"]
         fields = {}
-        if ordinal is not None and not registered:
+        if not registered:
             fields = {
                 "table": {"columns": prior.display["columns"], "rows": [prior.display["rows"][index]]},
                 "record_detail": record_fields,
-                "scope_label": self._scope_label("incident", prior.filters),
+                "scope_label": self._scope_label("incident", prior.filters, identities=prior.identities),
             }
         return self._reply(trace, "done", trace["session_id"], answer=text,
                            execution_path="general", **fields)
@@ -946,6 +993,8 @@ class UnderstoodEngine(BoundEngine):
         if prior.request.operation != "list":
             raise StopTurn("previous_scope")
         index = plan.ordinal - 1 if plan.ordinal else prior.selected
+        if index is None and len(prior.display["rows"]) == 1:
+            index = 0
         if index is None or not 0 <= index < len(prior.display["rows"]):
             raise StopTurn("previous_scope")
         row = prior.display["rows"][index]

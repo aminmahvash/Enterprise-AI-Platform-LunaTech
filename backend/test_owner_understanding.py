@@ -176,6 +176,32 @@ class ModelFirstSqlTest(TestCase):
         self.assertEqual(engine.reader.execute.call_count, 2)
         self.assertEqual(engine.reader.execute.call_args.args[0].params, ("T-4",))
 
+    def test_single_row_followup_can_offer_advice_without_an_ordinal(self):
+        engine = object.__new__(UnderstoodEngine)
+        engine.installation = self.installation
+        session = Session(("o", "u", "owner"), 0)
+        request = dict(question="فهرست تیکت‌های باز", source="incident", operation="list",
+                       intent="INCIDENT_OPEN_LIST_SQL", names=[], state="باز", period="", date_field="created",
+                       limit=None, order="default", metric="none", group="none")
+        typed = Understanding.model_validate({**plan(), "kind": "data", "requests": [request]}).requests[0]
+        from app.text2sql.understood_engine import TurnResult
+        prior = TurnResult(typed, None, (), (), {"columns": ["شماره تیکت"], "rows": [["SYNTHETIC"]]}, 50)
+        session.understood_result = prior
+        engine._ticket_detail = Mock(return_value={"Title": "عنوان نمونه", "Description": "شرح نمونه"})
+        engine._model = Mock(return_value={"answer": "تنظیمات را بررسی کنید.", "draft": "پیگیری می‌کنیم."})
+        follow = Understanding.model_validate({**plan(), "action": "advice", "ordinal": None})
+        trace = {"request_id": "fixture", "session_id": "fixture", "sql_attempts": []}
+        reply = engine._record_help(None, None, follow, "چیکارش بکنیم؟", session, trace, None)
+        self.assertEqual(session.understood_result.selected, 0)
+        self.assertEqual(reply["record_detail"]["Title"], "عنوان نمونه")
+        self.assertIn("پاسخ پیشنهادی", reply["answer"])
+        from dataclasses import replace
+        session.understood_result = replace(prior, display={"columns": ["شماره تیکت"], "rows": [["A"], ["B"]]})
+        reply = engine._record_help(None, None, follow, "چیکارش بکنیم؟", session, trace, None)
+        self.assertEqual(reply["code"], "entity_choose")
+        self.assertEqual([option["label"] for option in reply["choices"]], ["ردیف 1", "ردیف 2"])
+        self.assertEqual(engine._ticket_detail.call_count, 1)
+
     def test_fuzzy_names_search_only_after_exact_lookup_misses(self):
         execute = Mock(side_effect=[Result([], []), Result([], [["account", self.identity.id, "آزمایشی"]])])
         found, incomplete = candidates(NamedRequest("آزمایشپ", "incident", "list"),
