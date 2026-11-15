@@ -344,6 +344,12 @@ export default function ChatPanel({
                   ))}
                 </div>
               )}
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && m.meta?.scope_remove && (
+                <div className="clarification-options">
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                    onClick={() => submit(m.meta.scope_remove.label, m.meta.scope_remove.id)}>{m.meta.scope_remove.label}</button>
+                </div>
+              )}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && m.meta?.source_alternative && (
                 <div className="clarification-options">
                   <button type="button" className="btn btn-secondary btn-sm" disabled={busy}

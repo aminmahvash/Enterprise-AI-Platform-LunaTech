@@ -83,6 +83,13 @@ class UnsupportedConcept(StrictModel):
     alternative_question: Sentence | None = None
 
 
+class InheritScope(StrictModel):
+    decision: Literal["inherit", "clarify"]
+    target: Literal["company", "owner", "previous_result"]
+    reference: Annotated[str, StringConstraints(min_length=1, max_length=120)]
+    reason: Annotated[str, StringConstraints(min_length=1, max_length=120)]
+
+
 class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope", "unsupported_concept"]
     unsupported_concept: UnsupportedConcept | None = None
@@ -93,6 +100,7 @@ class Understanding(StrictModel):
     choice_role: Literal["customer", "owner", "unknown"]
     choice_text: Short = ""
     keep_filters: bool
+    inherit_scope: InheritScope | None = None
     refinement: Refinement | None = None
     answer: Sentence
 
@@ -164,7 +172,15 @@ INSTRUCTION = (
     "A contact record needs a grounded person name. "
     "Closed ticket counts use state=بسته and date_field=created; use a closing date only if the user explicitly asks for a closing-date period. "
     "For open opportunities use state=باز when the catalog confirms open_status_reason. For the biggest, use metric=max and one list request. "
-    "If the user refers to the remembered company, including its latest ticket or its phone, use kind=data, company_context=true and no name hints. "
+    "A complete question stands alone even after the user selected a company. After a company profile, "
+    "'تیکت‌های باز چند تاست؟' is a global open incident count with no names, keep_filters=false and inherit_scope=null. "
+    "Inherit only when current words refer to earlier state. Return inherit_scope with decision=inherit, "
+    "target=company, owner or previous_result, reference an exact short quote from the current question, "
+    "and reason explaining the reference. 'تیکت‌های باز این شرکت چند تاست؟' uses target=company and reference=این شرکت "
+    "without name hints. 'لیست کن' after a count uses target=previous_result and reference=لیست کن. "
+    "A name explicitly written in the current question is a new name hint. For genuine uncertainty between "
+    "all records and the saved company or owner, return kind=data with standalone filters and "
+    "inherit_scope.decision=clarify and the target. Topic similarity alone does not justify inheritance. "
     "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
@@ -175,7 +191,8 @@ INSTRUCTION = (
     "Use the literal time phrase from the user as period, not a calculated date. State is a user-level label, "
     "not a number. Set date_field=closed only if the user is filtering by when tickets were closed, "
     "not for closed tickets registered in a period. Use empty strings for inapplicable text and null for "
-    "inapplicable numbers. For aggregates specify metric and group. For followups set keep_filters=true "
+    "inapplicable numbers. For aggregates specify metric and group. A ranked count by group is an aggregate, "
+    "even when the user asks for the top few. For followups set keep_filters=true "
     "and requests=[]. Put all newly requested filters and the numeric list limit in refinement. "
     "Refinement contains only new parameters, not names or dates already in state. "
     "A list request with an explicit number always sets refinement.limit to that number, never ordinal. "

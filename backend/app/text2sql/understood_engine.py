@@ -23,7 +23,7 @@ from app.text2sql.understanding import (
 )
 from app.text2sql.understood_sql import (
     RecordScope, capture_scope, compile_scope, current_jalali_year, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
-    verified_filters,
+    verified_filters, marked_query,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
 
@@ -42,6 +42,14 @@ class TurnResult:
 
 
 @dataclass(frozen=True)
+class ScopeChoice:
+    plan: Understanding
+    question: str
+    identity: Identity | None = None
+    remove: bool = False
+
+
+@dataclass(frozen=True)
 class PendingIdentity:
     plan: object
     question: str
@@ -56,6 +64,8 @@ SOURCE_LABELS = {
     "opportunity": "فرصت‌ها", "lead": "سرنخ‌ها", "invoice": "فاکتورها",
     "activitypointer": "فعالیت‌های تیکت", "transactioncurrency": "ارزها",
 }
+
+ENTITY_FILTERS = {"subject_id", "subject_type", "owner_id"}
 
 ADVICE_FIELDS = {"شماره تیکت", "عنوان", "نام مشتری", "نام مالک", "وضعیت", "تاریخ ثبت", "تاریخ ثبت (تهران)"}
 
@@ -99,6 +109,8 @@ class UnderstoodEngine(BoundEngine):
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         if choice:
+            if choice in session.understood_choices:
+                return self._use_choice(model, principal, session.understood_choices[choice], session, trace, is_current)
             pending = session.understood_pending
             selected = pending.options.get(choice) if pending else None
             if selected is None:
@@ -106,6 +118,7 @@ class UnderstoodEngine(BoundEngine):
             return self._use_candidate(model, principal, pending, selected, session, trace, is_current)
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
+        session.understood_choices.clear()
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
@@ -124,9 +137,13 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("understanding_invalid") from None
         except InvalidQuery:
             raise StopTurn("understanding_invalid") from None
+        if plan.inherit_scope and (not plan.inherit_scope.reason.strip()
+                                   or not grounded(plan.inherit_scope.reference, question)):
+            plan = plan.model_copy(update={"inherit_scope": None})
         trace["understanding_model"] = trace.get("executed_model")
         trace["corrected_question"] = safe_text(plan.corrected or question)
         trace["interpreted"] = {"kind": plan.kind, "action": plan.action, "ordinal": plan.ordinal,
+                               "inherit_scope": plan.inherit_scope.target if plan.inherit_scope else None,
                                "refinement_limit": plan.refinement.limit, "refinement_state": bool(plan.refinement.state),
                                "refinement_names": len(plan.refinement.names),
                                "requests": [{"source": item.source, "operation": item.operation, "intent": item.intent,
@@ -156,22 +173,50 @@ class UnderstoodEngine(BoundEngine):
                "corrected_question": trace.get("corrected_question"),
                "understanding_model": trace.get("understanding_model"), **fields})
 
-    def _scope_label(self, source, filters=(), *, query=None):
+    def _scope_label(self, source, filters=(), *, query=None, identities=(), extra=()):
+        from app.sql_agent.formatter import field_label
+
         spec = self.installation.sources[source]
-        date_filter = next((item.label for item in filters if item.name == "period_start"), None)
-        if date_filter:
-            period = date_filter
-        elif query:
-            tree = parse_one(query.sql, read="tsql")
-            predicates = tree.args.get("where")
-            dates = {name.casefold() for name, column in spec["columns"].items()
-                     if column["type"].casefold().startswith(("date", "smalltime", "smalldatetime"))}
-            period = ("بازهٔ محدود طبق SQL" if predicates and any(
-                node.name.casefold() in dates for node in predicates.find_all(exp.Column)
-            ) else "کل دوره")
+        parts = [SOURCE_LABELS.get(source, spec["table"]), *extra]
+        dates = {name.casefold() for name, column in spec["columns"].items()
+                 if column["type"].casefold().startswith(("date", "smalldatetime"))}
+        labels = {item.column.casefold(): item.label for item in filters}
+        period = next((item.label for item in filters if item.name == "period_start"), None)
+        if query:
+            tree, binds = marked_query(query)
+            for predicate in (*tree.find_all(exp.Where), *tree.find_all(exp.Having)):
+                for clause in _conjuncts(predicate.this):
+                    names = {node.name for node in clause.find_all(exp.Column)}
+                    if names and all(name.casefold() in dates for name in names):
+                        period = period or "بازهٔ محدود طبق SQL"
+                        continue
+                    values = [binds.get(node.name) for node in clause.find_all(exp.Parameter)]
+                    identity = next((item for item in identities if any(
+                        str(v).casefold() == str(item.id).casefold() for v in values)), None)
+                    if identity:
+                        role = "کارشناس" if identity.role == "owner" else "مشتری"
+                        parts.append(f"{role}: {safe_text(identity.name)}")
+                    elif len(names) == 1:
+                        name, = names
+                        key = name.casefold()
+                        if key in labels:
+                            parts.append(safe_text(labels[key]))
+                        else:
+                            heading = field_label(name)
+                            if isinstance(clause, (exp.Is, exp.Not)):
+                                parts.append(f"{heading}: {'دارای مقدار' if isinstance(clause, exp.Not) else 'تهی'}")
+                            else:
+                                codes = spec.get("codes", {}).get(name, {})
+                                value = "، ".join(safe_text(str(codes.get(str(v), v))) for v in values if not guid(v))
+                                parts.append(f"{heading}: {value}" if value else f"شرط {heading}")
+                    else:
+                        parts.append("شرط " + "، ".join(field_label(name) for name in sorted(names)) if names else "شرط نتیجه")
         else:
-            period = "کل دوره"
-        return f"{SOURCE_LABELS.get(source, spec['table'])} · {period}"
+            parts.extend(safe_text(item.label) for item in filters
+                         if item.name not in ENTITY_FILTERS | {"period_start", "period_end"})
+            parts.extend(("کارشناس" if item.role == "owner" else "مشتری") + ": " + safe_text(item.name)
+                         for item in identities)
+        return " · ".join(dict.fromkeys([*parts, period or "کل دوره"]))
 
     @staticmethod
     def _recent(history):
@@ -219,6 +264,47 @@ class UnderstoodEngine(BoundEngine):
             },
         }
 
+    def _use_choice(self, model, principal, choice, session, trace, is_current):
+        session.understood_choices.clear()
+        trace["corrected_question"] = safe_text(choice.question)
+        prior = session.understood_result
+        if choice.remove and prior is not None and prior.scope is not None:
+            return self._without_entity(principal, session, trace, is_current)
+        return self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
+                              chosen=choice.identity)
+
+    @staticmethod
+    def _scope_identity(session, target):
+        if target == "company":
+            return session.understood_company
+        if target == "owner" and session.understood_result:
+            owners = [item for item in session.understood_result.identities if item.role == "owner"]
+            return owners[0] if len(owners) == 1 else None
+        return None
+
+    def _scope_choices(self, plan, question, session, trace):
+        identity = self._scope_identity(session, plan.inherit_scope.target)
+        if identity is None or plan.kind != "data" or len(plan.requests) != 1 or plan.requests[0].names:
+            raise StopTurn("company_context")
+        standalone = plan.model_copy(update={"inherit_scope": None, "keep_filters": False})
+        options = []
+        for label, selected in ((f"فقط {safe_text(identity.name)}", identity), ("همه", None)):
+            token = str(uuid4())
+            session.understood_choices[token] = ScopeChoice(standalone, question, selected)
+            options.append({"id": token, "label": label})
+        return self._reply(trace, "entity_choose", trace["session_id"], answer="دامنهٔ پرس‌وجو را انتخاب کنید.",
+                           choices=options)
+
+    def _remove_option(self, reply, plan, question, session):
+        token = str(uuid4())
+        standalone = plan.model_copy(update={"inherit_scope": None, "keep_filters": False})
+        if standalone.requests:
+            request = standalone.requests[0].model_copy(update={"names": [], "entity_text": "", "company_context": False})
+            standalone = standalone.model_copy(update={"requests": [request]})
+        session.understood_choices[token] = ScopeChoice(standalone, question, remove=True)
+        reply["scope_remove"] = {"id": token, "label": "بدون این فیلتر"}
+        return reply
+
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
         if plan.action == "select" and not plan.requests and plan.kind in ("followup", "data"):
             return self._choose(model, principal, plan, session, trace, is_current)
@@ -250,7 +336,11 @@ class UnderstoodEngine(BoundEngine):
             code = "ambiguity" if plan.kind == "clarify" else "reference_scope_unavailable"
             return self._reply(trace, code, trace["session_id"],
                                answer=safe_text(plan.answer) or "لطفاً منبع یا دامنهٔ سؤال را مشخص کنید.")
-        if plan.keep_filters and plan.kind == "data" and len(plan.requests) == 1:
+        inheritance = plan.inherit_scope
+        if chosen is None and inheritance and inheritance.decision == "clarify":
+            return self._scope_choices(plan, question, session, trace)
+        if (inheritance and inheritance.decision == "inherit" and inheritance.target == "previous_result" and plan.keep_filters
+                and plan.kind == "data" and len(plan.requests) == 1):
             request = plan.requests[0]
             prior = session.understood_result
             if prior and request.source == prior.request.source and request.operation in ("list", "count"):
@@ -266,7 +356,7 @@ class UnderstoodEngine(BoundEngine):
         if plan.kind == "followup":
             trace["execution_path"] = "followup"
             return self._follow(model, principal, plan, question, session, trace, is_current, chosen)
-        if not plan.requests or plan.action != "none" or plan.keep_filters:
+        if not plan.requests or plan.action != "none":
             raise StopTurn("understanding_invalid")
         replies = []
         for request in plan.requests:
@@ -399,8 +489,13 @@ class UnderstoodEngine(BoundEngine):
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
+        inherited_identity = False
         if chosen is None:
-            chosen = contextual_company(request, question, session.understood_company)
+            inherit = plan.inherit_scope
+            identity = self._scope_identity(session, inherit.target) if inherit else None
+            request = drop_echoed_identity(request, question, identity or session.understood_company, inherit)
+            chosen = contextual_company(request, question, identity, inherit=inherit)
+            inherited_identity = chosen is not None
             if chosen is None:
                 validate_declared_names(request, question)
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
@@ -428,6 +523,8 @@ class UnderstoodEngine(BoundEngine):
             reply["answer"] += " · بر اساس تاریخ ثبت"
         if request.jalali_days and request.jalali_days.year is None:
             reply["answer"] += f" · با فرض سال {current_jalali_year()} شمسی"
+        if inherited_identity and reply["code"] == "done" and len(plan.requests) == 1:
+            return self._remove_option(reply, plan, question, session)
         return reply
 
     def _opportunity_open(self, request, spec, codes, principal, trace, is_current):
@@ -445,7 +542,7 @@ class UnderstoodEngine(BoundEngine):
             return self._reply(trace, "done", trace["session_id"], answer=f"{count:,} فرصت باز · {basis}",
                                execution_path="pilot", status_distribution=distribution, sql=sql.sql,
                                table={"columns": ["تعداد"], "rows": [[count]]},
-                               scope_label=self._scope_label("opportunity"))
+                               scope_label=self._scope_label("opportunity", extra=("باز",)))
         required = {"Name", "CustomerIdName", "EstimatedValue"}
         if not required <= spec["columns"].keys():
             raise StopTurn("reference_scope_unavailable")
@@ -466,7 +563,7 @@ class UnderstoodEngine(BoundEngine):
         return self._reply(trace, "done", trace["session_id"],
                            answer=(f"بزرگ‌ترین فرصت باز · {basis}" if result.rows else f"فرصت باز با مبلغ ثبت‌شده یافت نشد · {basis}"),
                            execution_path="pilot", table=display, sql=sql.sql,
-                           scope_label=self._scope_label("opportunity"))
+                           scope_label=self._scope_label("opportunity", extra=("باز",)))
 
     def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
         source = request.source
@@ -535,6 +632,7 @@ class UnderstoodEngine(BoundEngine):
                     trace.setdefault("ignored_server_binds", []).extend(echoed)
                 query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order)
+                self._prove_entity_admission(query, filters, spec)
                 self._verify_measure(query, request, spec)
                 if invoice_total:
                     verify_invoice_total(query)
@@ -556,6 +654,26 @@ class UnderstoodEngine(BoundEngine):
                     raise StopTurn("validation") from None
                 query_prompt["repair"] = {"error": reason, "prior_sql": safe_text(sql) if isinstance(sql, str) else ""}
         raise StopTurn("validation")
+
+    @staticmethod
+    def _prove_entity_admission(query, filters, spec):
+        """SQL generation cannot independently reintroduce a saved identity."""
+        tree, values = marked_query(query)
+        permitted = {(item.column.casefold(), str(item.value).casefold()) for item in filters
+                     if item.name in ENTITY_FILTERS}
+        guarded = {"customerid", "ownerid", spec["key"].casefold()}
+        for where in tree.find_all(exp.Where):
+            for expr in where.find_all(exp.Column):
+                if expr.name.casefold() not in guarded:
+                    continue
+                predicate = expr.parent
+                if isinstance(predicate, exp.Is) and isinstance(predicate.expression, exp.Null):
+                    continue
+                if isinstance(predicate, exp.EQ):
+                    bound = predicate.expression if predicate.this is expr else predicate.this
+                    if isinstance(bound, exp.Parameter) and (expr.name.casefold(), str(values[bound.name]).casefold()) in permitted:
+                        continue
+                raise InvalidQuery("entity_filter")
 
     @staticmethod
     def _without_names(question, hints):
@@ -630,7 +748,7 @@ class UnderstoodEngine(BoundEngine):
         detail = self._ticket_detail(session.understood_result, selected, principal, trace, is_current) if (
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
-                           scope_label=self._scope_label(source, filters, query=query),
+                           scope_label=self._scope_label(source, filters, query=query, identities=identities),
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
 
     def _single_company(self, result, display):
@@ -667,6 +785,10 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("previous_scope")
         source = prior.request.source
         spec = self.installation.sources[source]
+        entity_scoped = any(item.name in ENTITY_FILTERS for item in prior.filters)
+        if entity_scoped and (not plan.inherit_scope or plan.inherit_scope.decision != "inherit"
+                              or plan.inherit_scope.target != "previous_result"):
+            raise StopTurn("previous_scope")
         if plan.action == "next":
             if uncovered_entity(question, prior.request):
                 raise StopTurn("ambiguity")
@@ -683,8 +805,9 @@ class UnderstoodEngine(BoundEngine):
                 limit = remaining
             query = record_query(prior.scope, self.installation, "list", prior.filters, limit, offset=offset)
             result = self._read(query, principal, (source,), trace, is_current, limit=limit)
-            return self._finish(prior.request, query, result, prior.filters, prior.identities, limit, principal, session,
-                                trace, is_current, offset=offset, total=prior.total, scope=prior.scope)
+            reply = self._finish(prior.request, query, result, prior.filters, prior.identities, limit, principal, session,
+                                 trace, is_current, offset=offset, total=prior.total, scope=prior.scope)
+            return self._remove_option(reply, plan, question, session) if entity_scoped else reply
         if plan.action not in ("list", "count") or plan.requests or prior.scope is None:
             raise StopTurn("previous_scope")
         refinement = plan.refinement
@@ -710,8 +833,25 @@ class UnderstoodEngine(BoundEngine):
         result = self._read(query, principal, (source,), trace, is_current, limit=limit)
         combined = tuple(dict.fromkeys((*prior.identities, *identities)))
         total = prior.total if plan.action == "list" and not additions else None
-        return self._finish(request, query, result, filters, combined, limit, principal, session, trace, is_current,
-                            total=total, scope=scope if plan.action == "count" else None)
+        reply = self._finish(request, query, result, filters, combined, limit, principal, session, trace, is_current,
+                             total=total, scope=scope if plan.action == "count" else None)
+        return self._remove_option(reply, plan, question, session) if entity_scoped else reply
+
+    def _without_entity(self, principal, session, trace, is_current):
+        prior = session.understood_result
+        if prior is None or prior.scope is None:
+            raise StopTurn("previous_scope")
+        request, source = prior.request, prior.request.source
+        entity = [item for item in prior.filters if item.name in ENTITY_FILTERS]
+        filters = tuple(item for item in prior.filters if item not in entity)
+        predicates = tuple(item for item in prior.scope.predicates if not any(
+            (item.column, item.operator, item.values) == (f.column, f.op, (f.value,)) for f in entity))
+        scope = replace(prior.scope, predicates=predicates)
+        require_contact_identity(source, request.operation, filters, self.installation.sources[source])
+        query = record_query(scope, self.installation, request.operation, filters, prior.page_size)
+        result = self._read(query, principal, (source,), trace, is_current, limit=prior.page_size)
+        return self._finish(request, query, result, filters, (), prior.page_size, principal, session, trace,
+                            is_current, scope=scope)
 
     def _ticket_detail(self, prior, index, principal, trace, is_current):
         spec = self.installation.sources.get("incident", {})
@@ -825,7 +965,7 @@ class UnderstoodEngine(BoundEngine):
         sql = ({"sql": trace["sql_attempts"][-1]["sql"]}
                if record and getattr(self, "fluent_answers", None) is not None else {})
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display,
-                           scope_label=self._scope_label(prior.request.source, prior.filters) if display else None, **sql,
+                           scope_label=self._scope_label(prior.request.source, prior.filters, identities=prior.identities) if display else None, **sql,
                            record_detail={key: record[key] for key in ("Title", "Description") if key in record} if record else None)
 
 
@@ -839,18 +979,36 @@ def opportunity_open_codes(spec):
                      and all(type(code) is int and str(code) in observed for code in codes)) else ()
 
 
-def contextual_company(request, question, remembered):
-    copied_from_context = request.names and all(not grounded(hint.literal, question) for hint in request.names)
-    if not request.company_context and not copied_from_context:
+def drop_echoed_identity(request, question, remembered, inherit):
+    """Model echoes of selected state cannot become newly declared filters."""
+    echoed = set()
+    if remembered:
+        echoed.add(normalize_name(remembered.name))
+    if inherit and inherit.decision == "inherit":
+        echoed.add(normalize_name(inherit.reference))
+    def echoed_only(value):
+        value_key = normalize_name(value)
+        if inherit and inherit.decision == "inherit" and value_key == normalize_name(inherit.reference):
+            return True
+        return value_key in echoed and not grounded(value, question)
+
+    names = [hint for hint in request.names if not echoed_only(hint.literal)]
+    entity = request.entity_text
+    if entity and (echoed_only(entity) or not names and request.intent == "INCIDENT_OPEN_COUNT_SQL"
+                   and remembered and not grounded(entity, question)):
+        entity = ""
+    return request.model_copy(update={"names": names, "entity_text": entity})
+
+
+def contextual_company(request, question, remembered, *, inherit=None):
+    if (not inherit or inherit.decision != "inherit" or inherit.target not in {"company", "owner"}
+            or not grounded(inherit.reference, question) or request.names):
         return None
-    declared = [hint.literal for hint in request.names]
-    if request.entity_text:
-        declared.append(request.entity_text)
-    if remembered and all(normalize_name(name) == normalize_name(remembered.name) for name in declared):
-        return remembered
-    if request.company_context:
+    if remembered is None:
         raise StopTurn("company_context")
-    return None
+    if request.entity_text and normalize_name(request.entity_text) != normalize_name(remembered.name):
+        raise StopTurn("entity_name")
+    return remembered
 
 
 def validate_declared_names(request, question):

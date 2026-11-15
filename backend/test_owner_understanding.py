@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.text2sql.understanding import NameHint, SqlProposal, Understanding, corrected_name, safe_text
+from app.text2sql.understanding import InheritScope, NameHint, SqlProposal, Understanding, corrected_name, safe_text
 from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
@@ -51,14 +51,19 @@ class OwnerUnderstandingTest(TestCase):
             with self.assertRaisesRegex(StopTurn, "date_basis"):
                 verified_filters(request, spec, period, ())
 
-    def test_contextual_name_copied_by_model_can_only_bind_the_remembered_account(self):
+    def test_contextual_identity_requires_explicit_grounded_scope(self):
         from types import SimpleNamespace
         account = SimpleNamespace(name="Synthetic Company")
-        request = SimpleNamespace(company_context=False, entity_text="Synthetic Company",
-                                  names=[SimpleNamespace(literal="Synthetic Company")])
-        self.assertIs(contextual_company(request, "How many tickets does this company have?", account), account)
-        self.assertIsNone(contextual_company(request, "How many tickets does this company have?",
-                                           SimpleNamespace(name="Other Company")))
+        global_question = "تیکت‌های باز چند تاست؟"
+        contextual_question = "تیکت‌های باز این شرکت چند تاست؟"
+        request = SimpleNamespace(company_context=True, entity_text="", names=[])
+        inherit = InheritScope(decision="inherit", target="company", reference="این شرکت",
+                               reason="ارجاع به شرکت انتخاب‌شده")
+        self.assertIsNone(contextual_company(request, global_question, account))
+        self.assertIsNone(contextual_company(request, global_question, account, inherit=inherit))
+        self.assertIs(contextual_company(request, contextual_question, account, inherit=inherit), account)
+        request.names = [SimpleNamespace(literal="Synthetic Company")]
+        self.assertIsNone(contextual_company(request, contextual_question, account, inherit=inherit))
 
     def test_name_correction_requires_literal_in_user_message(self):
         hint = NameHint(literal="نیمو", corrected="نیما", role="unknown")
@@ -200,14 +205,26 @@ class ModelFirstSqlTest(TestCase):
         engine._finish(baseline.requests[0], compiled, Result(["TotalCount"], [[37]]), company_filters,
                        (self.identity,), 50, None, session, trace, None)
         list_plan = Understanding.model_validate({**plan(), "action": "list", "ordinal": None,
+            "inherit_scope": {"decision": "inherit", "target": "previous_result", "reference": "تاش",
+                              "reason": "پیگیری نتیجهٔ قبلی"},
             "refinement": {**plan()["refinement"], "limit": 10}})
         engine.reader.execute.return_value = Result(["TicketNumber"], [["T-1"]])
         engine._follow(None, None, list_plan, "۱۰ تاش رو لیست کن", session, trace, None, None)
         self.assertIn("TOP 10", engine.reader.execute.call_args.args[0].sql)
         count_plan = Understanding.model_validate({**plan(), "action": "count", "ordinal": None,
+            "inherit_scope": {"decision": "inherit", "target": "previous_result", "reference": "بسته‌هاش",
+                              "reason": "پیگیری نتیجهٔ قبلی"},
             "refinement": {**plan()["refinement"], "state": "بسته"}})
         engine.reader.execute.return_value = Result(["TotalCount"], [[3]])
         engine._follow(None, None, count_plan, "بسته‌هاش چندتاست؟", session, trace, None, None)
         query = engine.reader.execute.call_args.args[0]
         self.assertIn("StateCode", query.sql)
         self.assertEqual(query.params, (self.identity.id, self.identity.customer_type, 1))
+
+        reply = engine._remove_option({}, baseline, baseline.requests[0].question, session)
+        choice = session.understood_choices[reply["scope_remove"]["id"]]
+        engine._use_choice(None, None, choice, session, trace, None)
+        query = engine.reader.execute.call_args.args[0]
+        self.assertIn("StateCode", query.sql)
+        self.assertNotIn("CustomerId", query.sql)
+        self.assertEqual(query.params, (1,))
