@@ -23,13 +23,22 @@ READABLE_COLUMNS = COLUMNS.replace(
     f"    AND o.is_ms_shipped = 0 AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)\n"
     f"    AND {COLUMN_SELECT}\n    ORDER BY c.column_id",
 )
+BASE_TABLE = "o.type = 'U' AND RIGHT(o.name, 4) = 'Base'"
+BASE_VIEW = f"""NOT EXISTS (
+    SELECT 1 FROM sys.views v WHERE v.schema_id = o.schema_id
+    AND v.name + 'Base' = o.name
+    AND (HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(v.name), 'OBJECT', 'SELECT') = 1
+        OR EXISTS (SELECT 1 FROM sys.columns vc WHERE vc.object_id = v.object_id
+        AND HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(v.name), 'OBJECT', 'SELECT', vc.name, 'COLUMN') = 1))
+)"""
 INVENTORY = f"""SELECT s.name AS [schema], o.name AS [name], RTRIM(o.type) AS [kind],
-CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' ELSE 'column' END AS access
+CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' ELSE 'column' END AS access,
+CASE WHEN {BASE_TABLE} THEN 1 ELSE 0 END AS base_table
 FROM sys.objects AS o JOIN sys.schemas AS s ON o.schema_id = s.schema_id
 WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
 AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)
 AND (CHARINDEX(?, o.name) > 0 OR ? = '')
-AND ({READABLE})
+AND ({READABLE}) AND (NOT ({BASE_TABLE}) OR {BASE_VIEW})
 ORDER BY s.name, o.name OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"""
 
 
@@ -66,6 +75,21 @@ class SchemaMetadata:
         if not columns:
             raise PermissionError("هیچ ستون خوانایی برای این شیء تأیید نشد.")
         return columns
+
+    def fullness(self, schema, table, columns, rid):
+        fields = list(columns.items())
+        projection = ", ".join(quote(name) for name, _ in fields)
+        measures = ", ".join(
+            f"COUNT(CASE WHEN {quote(name)} IS NOT NULL THEN 1 END) AS c{index}"
+            if info["type"] in {"text", "ntext", "image"} else f"COUNT({quote(name)}) AS c{index}"
+            for index, (name, info) in enumerate(fields)
+        )
+        statement = (f"SELECT COUNT(*) AS sample_rows, {measures} "
+                     f"FROM (SELECT TOP (5000) {projection} FROM {qualified(schema, table)}) AS sample")
+        row, = self.rows(statement, (), rid, 1)
+        total = row["sample_rows"]
+        return {name: round(100 * row[f"c{index}"] / total, 2) if total else 0
+                for index, (name, _) in enumerate(fields)}
 
     def available(self, source, rid):
         result = self.rows(PERM, (source,), rid, 1)
@@ -166,6 +190,8 @@ class SchemaMetadata:
     def draft(self, schema, table, selected, rid):
         raw = self.object(schema, table, rid)
         available, attributes = self.columns(schema, table, rid, raw=raw)
+        if selected is None:
+            selected = list(available)
         if not selected or not set(selected) <= available.keys():
             raise SchemaError("ستون‌های منتخب در متادیتای فعلی وجود ندارند.")
         columns = {name: available[name] for name in selected}
@@ -181,6 +207,7 @@ class SchemaMetadata:
         currency = next((rel["source_column"] for rel in (relations or [])
                          if rel["target_table"].casefold() in {"transactioncurrency", "transactioncurrencybase"}), None)
         return {"schema": schema, "table": table, "columns": columns, "readable_columns": sorted(available),
+                "base_table": raw[0]["Kind"].strip() == "U" and table.casefold().endswith("base"),
                 "keys": {"indexes": keys, "primary_attributes": [name for name, col in columns.items() if col["primary"]]},
                 "relationships": relations, "regarding": regarding, "option_labels": options,
                 "money": {name: currency for name, col in columns.items() if col["type"] in {"money", "smallmoney"}},
