@@ -92,10 +92,23 @@ class InheritScope(StrictModel):
     reason: Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 
+class ClarificationOption(StrictModel):
+    label: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    fields: Annotated[dict[Short, list[Short]], Field(max_length=4)]
+    intent: DataRequest
+
+
+class Clarification(StrictModel):
+    question: Sentence
+    reason: Literal["person", "metric", "period", "source", "reference", "unavailable"]
+    options: Annotated[list[ClarificationOption], Field(min_length=2, max_length=4)]
+
+
 class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope", "unsupported_concept"]
     primary_source: Short | None = None
     unsupported_concept: UnsupportedConcept | None = None
+    clarification: Clarification | None = None
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
     action: Literal["none", "list", "count", "record", "owner", "customer", "next", "select", "advice", "advice_reply", "registered_reply"]
@@ -114,6 +127,8 @@ class Understanding(StrictModel):
             raise ValueError("unsupported_concept must match kind")
         if missing is not None and (not missing.concept.strip() or self.requests or self.action != "none"):
             raise ValueError("unsupported concept cannot request SQL")
+        if self.clarification is not None and (self.kind != "clarify" or self.requests or self.action != "none"):
+            raise ValueError("clarification is separate from an immediately executable intent")
         if (self.kind == "followup" and self.action in ("list", "count") and self.refinement is None
                 or self.kind == "data" and self.keep_filters and self.refinement is None):
             raise ValueError("filter-bearing follow-ups require refinement")
