@@ -7,7 +7,7 @@ from sqlglot import exp, parse_one
 from sqlglot.errors import SqlglotError
 
 from app.core.text_normalization import normalize_text
-from app.sql_agent.concept_scope import missing_reference
+from app.sql_agent.concept_scope import CONCEPTS, missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message, ungrounded_action_claim
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
@@ -124,6 +124,18 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            panel_sources = {key for key, spec in self.installation.sources.items() if spec.get("panel_columns")}
+            if panel_sources:
+                model_input["approved_schema_panel_edges"] = [edge for edge in self.installation.relationships
+                    if panel_sources.intersection((edge["from"], edge["to"]))]
+                model_input["task"] += (
+                    " Set related_sources to the exact other catalog keys required by an approved join, otherwise []. "
+                    "Use free_sql for joins. On systemuser, represent active/inactive in state as فعال/غیرفعال. "
+                    "A request for a field of the owner with the most tickets is an incident aggregate grouped by "
+                    "owner, metric=count, limit=1, related_sources=[systemuser] when the approved edge is listed. "
+                    "For contacts of a named company use contact list with related_sources=[account] when that edge "
+                    "is listed and a grounded customer name. For a count of contacts in a date range use contact count "
+                    "without a company unless the user supplied one.")
             if session.understood_result is not None and session.understood_result.request.operation == "list":
                 model_input["task"] += (" Treat a request for explanation or next steps on a displayed ticket without "
                                         "an ordinal as a followup with action=advice_reply and ordinal=null. "
@@ -240,7 +252,7 @@ class UnderstoodEngine(BoundEngine):
 
     def _catalog_summary(self):
         return {key: {"meaning": spec["meaning"], "columns": list(spec["columns"]),
-                      "states": spec.get("codes", {}).get("StateCode", {}),
+                      "states": spec.get("codes", {}).get("IsDisabled" if key == "systemuser" else "StateCode", {}),
                       "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
                 for key, spec in self.installation.sources.items() if key != "activitypointer"}
@@ -421,7 +433,7 @@ class UnderstoodEngine(BoundEngine):
             if request.source == "account":
                 allowed = ("account",)
             elif request.source == "contact":
-                allowed = ("contact",)
+                allowed = ("account",) if "account" in request.related_sources else ("contact",)
             if not name:
                 raise StopTurn("entity_name")
 
@@ -478,8 +490,18 @@ class UnderstoodEngine(BoundEngine):
                 raise StopTurn("reference_scope_unavailable")
             if request.operation == "count" or request.metric == "max":
                 return self._opportunity_open(request, spec, status_codes, principal, trace, is_current)
-        unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships)
-                       or missing_reference(request.question, self.installation.sources, self.installation.relationships))
+        related = tuple(dict.fromkeys(request.related_sources))
+        if related and (source in related or request.intent != "free_sql" or not all(
+                key in self.installation.sources and any(
+                    {edge["from"], edge["to"]} == {key, source}
+                    and any(self.installation.sources[member].get("panel_columns") for member in (key, source))
+                    for edge in self.installation.relationships) for key in related)):
+            raise StopTurn("reference_scope_unavailable")
+        rules = CONCEPTS
+        if source == "contact" and spec and spec.get("panel_columns"):
+            rules = tuple(rule for rule in rules if "contact" not in rule[1])
+        unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships, rules=rules)
+                       or missing_reference(request.question, self.installation.sources, self.installation.relationships, rules=rules))
         if (source == "opportunity" and "StateCode" not in (spec or {}).get("columns", {})
                 and (request.state or unavailable)):
             raise StopTurn("opportunity_state_unavailable")
@@ -517,7 +539,7 @@ class UnderstoodEngine(BoundEngine):
         filters = verified_filters(request, spec, question, identities)
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
-        statement = pilot_sql(request, spec, filters, limit, identities)
+        statement = None if related else pilot_sql(request, spec, filters, limit, identities)
         if statement:
             trace["execution_path"] = "pilot"
             if request.intent in ("INCIDENT_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL"):
@@ -527,7 +549,7 @@ class UnderstoodEngine(BoundEngine):
             result = self._read(query, principal, (source,), trace, is_current, limit=limit)
         else:
             trace["execution_path"] = "text2sql"
-            query, result = self._generate(model, principal, request, question, filters, limit, trace, is_current)
+            query, result = self._generate(model, principal, request, question, filters, limit, trace, is_current, related=related)
         reply = self._finish(request, query, result, filters, identities, limit, principal, session, trace, is_current,
                              total=len(result.rows) if invoice_extreme(request) else None)
         if ordinal is not None:
@@ -578,7 +600,7 @@ class UnderstoodEngine(BoundEngine):
                            execution_path="pilot", table=display, sql=sql.sql,
                            scope_label=self._scope_label("opportunity", extra=("باز",)))
 
-    def _generate(self, model, principal, request, question, filters, limit, trace, is_current):
+    def _generate(self, model, principal, request, question, filters, limit, trace, is_current, *, related=()):
         source = request.source
         spec = self.installation.sources[source]
         query_prompt = {
@@ -594,11 +616,19 @@ class UnderstoodEngine(BoundEngine):
                      "measure and sort. For record lists include approved display fields. "
                      "If the requested measure is unavailable, return sql=null."),
             "schema": SQL_SCHEMA, "physical_source": f"[{spec['schema']}].[{spec['table']}]",
-            "catalog": self.installation.engine_context(request.question, (source,)),
+            "catalog": self.installation.engine_context(request.question, (source, *related)),
             "question": safe_text(self._without_names(request.question, request.names)),
             "answer_kind": request.operation, "metric": request.metric, "group": request.group, "limit": limit,
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
+        if related:
+            query_prompt["task"] += (
+                " Use the exact approved joins in the catalog, include all related tables, and qualify "
+                "every column with its table alias. Required WHERE predicates belong only to the anchor. "
+                "For an owner ranking project the joined owner field requested, group by the owner key "
+                "and any nonaggregated selected field, and count the anchor records.")
+        if spec.get("panel_columns"):
+            query_prompt["task"] += " Include the explicitly requested display fields from the active source."
         invoice_customer = source == "invoice" and request.group == "customer"
         invoice_total = source == "invoice" and request.metric == "sum" and request.group == "none" and not filters
         if invoice_total:
@@ -644,7 +674,7 @@ class UnderstoodEngine(BoundEngine):
                 if echoed:
                     trace.setdefault("ignored_server_binds", []).extend(echoed)
                 query = compile_scope(sql, values, self.installation, source,
-                                      request.operation, filters, limit, request.order)
+                                      request.operation, filters, limit, request.order, related=related)
                 self._prove_entity_admission(query, filters, spec)
                 self._verify_measure(query, request, spec)
                 if invoice_total:
@@ -655,7 +685,7 @@ class UnderstoodEngine(BoundEngine):
                     if (not ordered or not isinstance(ordered[0].this, exp.Column)
                             or ordered[0].this.name.casefold() != "createdon" or not ordered[0].args.get("desc")):
                         raise InvalidQuery("record_order")
-                return query, self._read(query, principal, (source,), trace, is_current, limit=limit)
+                return query, self._read(query, principal, (source, *related), trace, is_current, limit=limit)
             except (InvalidQuery, SqlglotError, ReadError, ValidationError) as error:
                 if isinstance(error, ReadError) and error.code != "execution":
                     raise
@@ -1071,7 +1101,8 @@ def validate_declared_names(request, question):
 
 def require_contact_identity(source, operation, filters, spec):
     if source == "contact" and operation in ("list", "value") and not any(
-        item.column == spec["key"] and item.name == "subject_id" and item.op == "="
+        (item.column == spec["key"] or spec.get("panel_columns") and item.column == "ParentCustomerId")
+        and item.name == "subject_id" and item.op == "="
         for item in filters
     ):
         raise StopTurn("entity_name")

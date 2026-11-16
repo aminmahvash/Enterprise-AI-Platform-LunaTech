@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.core.auth import get_authorized_principal
 from app.core.request_lifetime import Lifetime, active_lifetime
 from app.sql_agent.trace import bind_http_trace, event
-from app.text2sql.schema_manager import Activate, BuildDraft, Rollback
+from app.text2sql.schema_manager import Activate, BuildDraft, Deactivate, ObjectSelection, Rollback
 from app.text2sql.schema_metadata import SchemaError, UNAVAILABLE
 from app.text2sql.reader import ReadError
 
@@ -51,7 +51,7 @@ def install(app, manager, principal, authorize):
     @router.get("/discover")
     def discover(q: str = Query("", max_length=128), offset: int = Query(0, ge=0, le=20000),
                  limit: int = Query(20, ge=1, le=50), current=Depends(owner)):
-        return run("discover", lambda rid: manager.metadata.discover(q.strip(), offset, limit, rid))
+        return run("discover", lambda rid: manager.discover(q.strip(), offset, limit, rid))
 
     @router.get("/columns")
     def columns(schema: str = Query(min_length=1, max_length=128), table: str = Query(min_length=1, max_length=128),
@@ -69,6 +69,14 @@ def install(app, manager, principal, authorize):
     @router.post("/activate")
     def activate(body: Activate, current=Depends(owner)):
         return run("activate", lambda rid: manager.activate(current, body, rid))
+
+    @router.post("/preview")
+    def preview(body: ObjectSelection, current=Depends(owner)):
+        return run("preview", lambda rid: manager.metadata.preview(body.schema_name, body.table, body.columns, rid))
+
+    @router.post("/deactivate")
+    def deactivate(body: Deactivate, current=Depends(owner)):
+        return run("deactivate", lambda rid: manager.deactivate(body, rid))
 
     @router.post("/rollback")
     def rollback(body: Rollback, current=Depends(owner)):

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 from dataclasses import replace
+from datetime import datetime, timezone
 from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
@@ -12,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 from app.providers.base import ModelServiceError
 from app.text2sql.reader import ReadError
 from app.text2sql.schema_metadata import SchemaError, qualified
+from app.text2sql.schema_projection import compile_installation
 
 SYSTEM = (
     "Use only the supplied metadata. Return a JSON object with table_title (Persian string), "
@@ -47,6 +49,7 @@ class BuildDraft(BaseModel):
     source: ObjectSelection
     provider: str = Field(min_length=1, max_length=30)
     model: str = Field(min_length=1, max_length=128)
+    use_model: bool = True
 
 
 class Activate(BaseModel):
@@ -59,6 +62,10 @@ class Activate(BaseModel):
 class Rollback(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: StrictInt = Field(ge=0)
+
+
+class Deactivate(ObjectSelection):
+    columns: list[str] = Field(default_factory=list, max_length=1024)
 
 
 def validate_proposal(value, structure):
@@ -107,11 +114,12 @@ def _atomic(path, value):
 
 
 class SchemaManager:
-    def __init__(self, folder, metadata, model, *, installation=None):
+    def __init__(self, folder, metadata, model, *, installation=None, snapshot=None):
         self.folder = folder
         self.metadata = metadata
         self.model = model
         self.installation = installation
+        self.snapshot = snapshot
         self.lock = Lock()
         self.pointer = folder / "schema_active.json"
         self.drafts = {}
@@ -146,13 +154,27 @@ class SchemaManager:
                        for spec in self.installation.sources.values()} if self.installation else set()
             sources.update(self.document(active)["overlays"])
             return {"active": active, "versions": self.versions(),
-                    "sources": sorted(sources)}
+                    "sources": sorted(sources), "panel_sources": list(self.document(active)["overlays"]),
+                    "history": [{"version": version, **(self.document(version).get("change") or {})}
+                                for version in reversed(self.versions())]}
+
+    def discover(self, search, offset, limit, rid):
+        result = self.metadata.discover(search, offset, limit, rid)
+        state = self.state()
+        approved = {qualified(spec["schema"], spec["physical_name"]) for spec in self.snapshot.sources.values()}
+        for item in result["items"]:
+            name = qualified(item["schema"], item["name"])
+            item["active"] = name in state["sources"]
+            item["approved"] = name in approved
+        return result
 
     def installation_for(self, installation, request_id):
         active = self.version()
         if active == 0:
             return installation
         overlays = self.document(active)["overlays"]
+        if self.snapshot is not None:
+            return compile_installation(installation, self.snapshot, overlays)
         sources = dict(installation.sources)
         for key, spec in installation.sources.items():
             schema, table = spec["schema"], spec["table"]
@@ -207,20 +229,20 @@ class SchemaManager:
         error = None
         rejected = []
         proposal = Proposal().model_dump()
+        provider_status = None
         try:
-            value = self.model.followup((body.provider, body.model), {"metadata": structure},
-                                        "schema_semantics", rid, SYSTEM)
-            if not isinstance(value, dict):
-                raise SchemaError(SEMANTIC_ERROR)
-            proposal, rejected = validate_proposal(value, structure)
-            if FIELDS - value.keys() or len(proposal["questions"]) != 3:
-                proposal = Proposal().model_dump()
-                error = SEMANTIC_ERROR
+            if body.use_model:
+                value = self.model.followup((body.provider, body.model), {"metadata": structure},
+                                            "schema_semantics", rid, SYSTEM)
+                if not isinstance(value, dict):
+                    raise SchemaError(SEMANTIC_ERROR)
+                proposal, rejected = validate_proposal(value, structure)
+                if FIELDS - value.keys() or len(proposal["questions"]) != 3:
+                    proposal = Proposal().model_dump()
+                    error = SEMANTIC_ERROR
         except (ModelServiceError, RuntimeError, ValueError, PermissionError) as failure:
             error = SEMANTIC_ERROR
             provider_status = getattr(failure, "status_code", None)
-        else:
-            provider_status = None
         draft_id = str(uuid4())
         draft = {"draft_id": draft_id, "base_version": base, "structure": structure,
                  "proposal": proposal, "rejected": rejected, "semantic_error": error, "provider_status": provider_status}
@@ -257,7 +279,8 @@ class SchemaManager:
                 self.verify_base_projection(schema, table, rid)
                 current_doc = self.document(base)
                 overlays = {**current_doc["overlays"], source: {"structure": latest, "proposal": proposal}}
-                version = self.publish(overlays)
+                previous = current_doc["overlays"].get(source, {}).get("structure", {}).get("columns", {})
+                version = self.publish(overlays, source, set(names) - previous.keys(), previous.keys() - set(names))
             except SchemaError as error:
                 raise SchemaError(str(error) if str(error).startswith(source) else f"{source} · {error}") from None
             except (PermissionError, ReadError):
@@ -276,13 +299,17 @@ class SchemaManager:
             if missing:
                 raise SchemaError(f"ستون‌های کاتالوگ پایه خوانا نیستند: {', '.join(sorted(missing))}")
 
-    def publish(self, overlays):
+    def publish(self, overlays, source, added, removed):
+        if self.snapshot is not None:
+            compile_installation(self.installation, self.snapshot, overlays)
         base_doc = self.document(0)
         numbers = (file.stem.removeprefix("schema_v").split(".", 1)[0]
                    for file in self.folder.glob("schema_v*.json"))
         version = max(int(number) for number in numbers if number.isdigit()) + 1
         path = self.folder / f"schema_v{version}.json"
-        _atomic(path, {**base_doc, "version": version, "overlays": overlays})
+        change = dict(source=source, added=sorted(added), removed=sorted(removed),
+                      utc=datetime.now(timezone.utc).isoformat())
+        _atomic(path, {**base_doc, "version": version, "overlays": overlays, "change": change})
         try:
             _atomic(self.pointer, {"active": version})
         except OSError:
@@ -290,13 +317,43 @@ class SchemaManager:
             raise
         return version
 
+    def deactivate(self, body, rid):
+        with self.lock:
+            source = qualified(body.schema_name, body.table)
+            overlays = dict(self.document(self.version())["overlays"])
+            previous = overlays.get(source)
+            if previous is None:
+                raise SchemaError(f"{source} · کاتالوگ پایه از این پنل حذف نمی‌شود.")
+            names = set(previous["structure"]["columns"])
+            if body.columns:
+                removed = set(body.columns)
+                if not removed <= names or not names - removed:
+                    raise SchemaError(f"{source} · ستون منتخب فعال نیست یا هیچ ستون دیگری باقی نمی‌ماند.")
+                proposed = previous["proposal"]
+                kept = [name for name in previous["structure"]["columns"] if name not in removed]
+                structure = self.metadata.draft(body.schema_name, body.table, kept, rid)
+                proposal = {**proposed, "columns": {k: v for k, v in proposed["columns"].items() if k in kept},
+                            "default_columns": [name for name in proposed["default_columns"] if name in kept],
+                            "states": [item for item in proposed["states"] if item["column"] in kept]}
+                overlays[source] = {"structure": structure, "proposal": proposal}
+            else:
+                removed = names
+                del overlays[source]
+            if self.installation is not None:
+                base = next((spec for spec in self.installation.sources.values()
+                             if qualified(spec["schema"], spec["table"]) == source), None)
+                if base and ((not body.columns and base["table"].casefold() in {"incident", "account", "opportunity"})
+                             or body.columns and removed & base["columns"].keys()):
+                    raise SchemaError(f"{source} · جدول یا ستون‌های کاتالوگ پایه محافظت می‌شوند.")
+            return {"active": self.publish(overlays, source, (), removed)}
+
     def rollback(self, body, rid):
         with self.lock:
             target = self.document(body.version)
             for item in target["overlays"].values():
                 structure = item["structure"]
-                available = self.metadata.object(structure["schema"], structure["table"], rid)
-                if not structure["columns"].keys() <= {item["name"] for item in available}:
-                    raise PermissionError("مجوز ستون‌های نسخهٔ انتخابی دیگر برقرار نیست.")
+                self.metadata.verify_projection(structure["schema"], structure["table"], list(structure["columns"]), rid)
+            if self.snapshot is not None:
+                compile_installation(self.installation, self.snapshot, target["overlays"])
             _atomic(self.pointer, {"active": body.version})
             return {"active": body.version}

@@ -64,20 +64,23 @@ def verified_filters(request, spec, question, identities):
             filters.append(Filter("OwnerId", "owner_id", "=", identity.id, "کارشناس"))
         elif request.source == identity.source:
             filters.append(Filter(spec["key"], "subject_id", "=", identity.id, "مشتری"))
+        elif spec.get("panel_columns") and request.source == "contact" and identity.source == "account" and "ParentCustomerId" in spec["columns"]:
+            filters.append(Filter("ParentCustomerId", "subject_id", "=", identity.id, "مشتری"))
         elif identity.customer_type is not None:
             filters += [Filter("CustomerId", "subject_id", "=", identity.id, "مشتری"),
                         Filter("CustomerIdType", "subject_type", "=", identity.customer_type, "نوع مشتری")]
         else:
             raise StopTurn("reference_scope_unavailable")
     if request.state:
-        options = spec.get("codes", {}).get("StateCode", {})
+        state_field = "IsDisabled" if request.source == "systemuser" and spec.get("panel_columns") else "StateCode"
+        options = spec.get("codes", {}).get(state_field, {})
         if request.source == "incident":
             options = _state_labels(options)
         codes = {int(code) for code, label in options.items()
                  if normalize_text(label) == normalize_text(request.state)}
         if len(codes) != 1:
             raise StopTurn("reference_scope_unavailable")
-        filters.append(Filter("StateCode", "state_id", "=", codes.pop(), request.state))
+        filters.append(Filter(state_field, "state_id", "=", codes.pop(), request.state))
     if request.period:
         if not grounded(request.period, question):
             raise StopTurn("date_basis")
@@ -129,21 +132,21 @@ def marked_query(query):
     return parse_one(sql, read="tsql"), params
 
 
-def direct_anchor(tree, spec):
+def direct_anchor(tree, spec, *, allow_joins=False):
     origin = tree.args.get("from_") if isinstance(tree, exp.Select) else None
     table = origin.this if origin else None
     if (not isinstance(table, exp.Table)
             or (table.db.casefold(), table.name.casefold()) != (spec["schema"].casefold(), spec["table"].casefold())
-            or tree.args.get("joins") or tree.args.get("with_") or len(list(tree.find_all(exp.Select))) != 1):
+            or (tree.args.get("joins") and not allow_joins) or tree.args.get("with_") or len(list(tree.find_all(exp.Select))) != 1):
         raise InvalidQuery("entity_filter")
     return table
 
 
-def prove_filters(query, spec, required):
+def prove_filters(query, spec, required, *, allow_joins=False):
     if not required:
         return
     tree, params = marked_query(query)
-    table = direct_anchor(tree, spec)
+    table = direct_anchor(tree, spec, allow_joins=allow_joins)
     where = tree.args.get("where")
     confirmed = set()
     for predicate in _conjuncts(where.this if where else None):
@@ -154,7 +157,7 @@ def prove_filters(query, spec, required):
             if item.op == "=" and isinstance(column, exp.Parameter):
                 column, bind = bind, column
             if (not isinstance(column, exp.Column) or column.name.casefold() != item.column.casefold()
-                    or column.table.casefold() not in ("", table.alias_or_name.casefold())
+                    or column.table.casefold() not in ((table.alias_or_name.casefold(),) if allow_joins else ("", table.alias_or_name.casefold()))
                     or not isinstance(bind, exp.Parameter)):
                 continue
             actual = params.get(bind.name)
@@ -173,6 +176,8 @@ def display_fields(source, spec):
     fields = detail_fields(source, spec["columns"])
     if fields:
         return fields
+    if spec.get("panel_columns"):
+        return tuple(name for name in spec["panel_columns"] if spec["columns"][name]["type"] != "uniqueidentifier")[:12]
     descriptive = ("Name", "FullName", "CompanyName", "StateCode", "StatusCode", "CreatedOn",
                    "OwnerIdName", "InvoiceNumber", "EstimatedValue")
     return tuple(field for field in descriptive if field in spec["columns"])
@@ -243,7 +248,7 @@ def _record_projections(tree):
         isinstance(item.unalias(), exp.Column) for item in tree.expressions)
 
 
-def compile_scope(sql, values, installation, source, kind, filters, limit, order):
+def compile_scope(sql, values, installation, source, kind, filters, limit, order, *, related=()):
     """Validate the entire proposal before adding display fields or a stable order."""
     spec = installation.sources[source]
     if kind == "count" and isinstance(sql, str) and len(sql) <= MAX_LENGTH and ";" not in sql and not BANNED.search(sql):
@@ -254,9 +259,17 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
         if isinstance(tree, exp.Select) and len(tree.expressions) == 1 and isinstance(tree.expressions[0], exp.Count):
             tree.set("expressions", [exp.alias_(tree.expressions[0], "TotalCount")])
             sql = tree.sql(dialect="tsql")
-    query = compile_engine(sql, values, installation, (source,), None, "query")
-    prove_filters(query, spec, filters)
+    allowed = (source, *related)
+    query = compile_engine(sql, values, installation, allowed, None, "query")
+    prove_filters(query, spec, filters, allow_joins=bool(related))
     tree, values = marked_query(query)
+    if related:
+        direct_anchor(tree, spec, allow_joins=True)
+        used_joins = {(join.this.db.casefold(), join.this.name.casefold()) for join in tree.args.get("joins", ())
+                      if isinstance(join.this, exp.Table)}
+        if used_joins != {(installation.sources[key]["schema"].casefold(), installation.sources[key]["table"].casefold())
+                          for key in related}:
+            raise InvalidQuery("join_scope")
     if kind == "count":
         if (tree.args.get("group") or tree.args.get("having") or len(tree.expressions) != 1
                 or not isinstance(tree.expressions[0].unalias(), exp.Count)):
@@ -266,12 +279,12 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
                 or isinstance(counted, exp.Column) and counted.name.casefold() == spec["key"].casefold()):
             raise InvalidQuery("count_shape")
         if isinstance(counted, exp.Star):
-            table = direct_anchor(tree, spec)
+            table = direct_anchor(tree, spec, allow_joins=bool(related))
             tree.expressions[0].unalias().set("this", exp.column(spec["key"], table=table.alias_or_name, quoted=True))
     elif kind == "list":
         if not _record_projections(tree):
             raise InvalidQuery("list_shape")
-        table = direct_anchor(tree, spec)
+        table = direct_anchor(tree, spec, allow_joins=bool(related))
         existing = {item.unalias().name.casefold() for item in tree.expressions}
         output = {item.alias_or_name.casefold() for item in tree.expressions}
         for field in display_fields(source, spec):
@@ -297,8 +310,8 @@ def compile_scope(sql, values, installation, source, kind, filters, limit, order
     rewritten = tree.sql(dialect="tsql")
     used = set(BIND.findall(rewritten))
     query = compile_engine(rewritten, {key: value for key, value in values.items() if key in used},
-                           installation, (source,), None, "query")
-    prove_filters(query, spec, filters)
+                           installation, allowed, None, "query")
+    prove_filters(query, spec, filters, allow_joins=bool(related))
     return query
 
 

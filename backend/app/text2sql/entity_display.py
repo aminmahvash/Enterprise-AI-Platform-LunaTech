@@ -96,6 +96,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                       and part.this.name.casefold() == "totalamount"):
                     fields[index] = "totalamount" if isinstance(part, exp.Sum) else "averageamount"
     source_to_heading = {}
+    panel_labels = {name.casefold(): value for name, value in spec.get("panel_labels", {}).items()}
     for index, (column, key) in enumerate(zip(columns, fields)):
         # A display lookup has already replaced the physical identifier with a name.
         if column in ("نام مشتری", "نام مالک", "نام شرکت", "نام مخاطب", "ارز"):
@@ -104,7 +105,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
             continue
         if key not in ("customerid", "ownerid", "transactioncurrencyid") and any(guid(row[index]) for row in raw):
             continue
-        heading = HEADINGS.get(key, field_label(key) if key != column.casefold() else field_label(column))
+        heading = panel_labels.get(key) or HEADINGS.get(key, field_label(key) if key != column.casefold() else field_label(column))
         if source == "opportunity":
             heading = {"name": "نام فرصت", "estimatedvalue": "مبلغ تخمینی"}.get(key, heading)
         if key == "createdon" and spec:
@@ -125,7 +126,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                     cell = identity.name
                 if guid(cell):
                     cell = "نام در دسترس نیست"
-                if key in ("statecode", "statuscode") and type(cell) is int:
+                if key in ("statecode", "statuscode") and type(cell) is int and not spec.get("panel_columns"):
                     labels = states if key == "statecode" else statuses
                     existing = table.get("value_labels", {}).get(columns[index], {}).get(str(cell))
                     label = labels.get(str(cell))
@@ -135,6 +136,11 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                         cell = existing
                     else:
                         cell = f"کد {cell} (معادل تأیید نشده)"
+                if spec.get("panel_columns") and type(cell) in (bool, int):
+                    option_field = next((name for name in options if name.casefold() == key), None)
+                    label = (options.get(option_field) or {}).get(str(int(cell)))
+                    if label:
+                        cell = label
                 if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
                     cell = format_temporal_display(cell)
                 elif key == "createdon" and cell and source == "invoice" and whole_amounts:
@@ -143,6 +149,11 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                     cell = format(Decimal(str(cell)), ",.0f" if whole_amounts else ",f")
                     if "." in cell:
                         cell = cell.rstrip("0").rstrip(".")
+                elif spec.get("panel_columns"):
+                    field = next((name for name in spec.get("panel_columns", ()) if name.casefold() == key), None)
+                    info = spec["columns"].get(field, {})
+                    if info.get("type") in {"money", "smallmoney"} and DECIMAL_TEXT.fullmatch(str(cell)):
+                        cell = format(Decimal(str(cell)), ",f")
                 if cell not in UNAVAILABLE:
                     value = cell
                     break

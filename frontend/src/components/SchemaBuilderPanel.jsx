@@ -12,6 +12,8 @@ export default function SchemaBuilderPanel({ provider, model }) {
   const [source, setSource] = useState(null)
   const [columns, setColumns] = useState(null)
   const [selected, setSelected] = useState([])
+  const [titles, setTitles] = useState({})
+  const [preview, setPreview] = useState(null)
   const [draft, setDraft] = useState(null)
   const [proposal, setProposal] = useState(null)
   const [versions, setVersions] = useState(null)
@@ -38,7 +40,7 @@ export default function SchemaBuilderPanel({ provider, model }) {
       if (!controller.signal.aborted) setSearchError(error.message)
     })
     return () => controller.abort()
-  }, [search, offset])
+  }, [search, offset, versions?.active])
 
   async function run(work) {
     setBusy(true)
@@ -59,11 +61,13 @@ export default function SchemaBuilderPanel({ provider, model }) {
     setProposal(null)
     setColumns(null)
     setSelected([])
+    setPreview(null)
     return run(async () => {
       const params = new URLSearchParams({ schema: item.schema, table: item.name })
       const data = await schemaRequest('columns?' + params)
       setColumns(data.columns)
       setSelected(Object.keys(data.columns).filter(name => data.columns[name].selected))
+      setTitles(Object.fromEntries(Object.entries(data.columns).map(([name, info]) => [name, info.title || name])))
     })
   }
 
@@ -74,10 +78,11 @@ export default function SchemaBuilderPanel({ provider, model }) {
       const data = await schemaRequest('build-draft', { body: {
         source: { schema_name: source.schema, table: source.name, columns: selected },
         provider,
-        model,
+        model: model || 'auto',
+        use_model: false,
       } })
       setDraft(data)
-      setProposal(data.proposal)
+      setProposal({ ...data.proposal, columns: Object.fromEntries(selected.map(name => [name, titles[name].trim()])) })
     })
   }
 
@@ -93,9 +98,29 @@ export default function SchemaBuilderPanel({ provider, model }) {
     })
   }
 
-  function rollback() {
+  function rollback(version = Number(targetVersion)) {
     return run(async () => {
-      const data = await schemaRequest('rollback', { body: { version: Number(targetVersion) } })
+      const data = await schemaRequest('rollback', { body: { version } })
+      setDraft(null)
+      setProposal(null)
+      setPreview(null)
+      setStatus('نسخهٔ ' + data.active + ' فعال شد.')
+      setVersions(await schemaRequest('versions'))
+    })
+  }
+
+  const selection = source && { schema_name: source.schema, table: source.name, columns: selected }
+  const titled = selected.every(name => titles[name]?.trim())
+  const panelSource = source && versions?.panel_sources?.includes(`[${source.schema}].[${source.name}]`)
+
+  function readPreview() {
+    return run(async () => setPreview(await schemaRequest('preview', { body: selection })))
+  }
+
+  function deactivate(columns) {
+    return run(async () => {
+      const data = await schemaRequest('deactivate', { body: { ...selection, columns } })
+      setPreview(null)
       setDraft(null)
       setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
@@ -115,7 +140,7 @@ export default function SchemaBuilderPanel({ provider, model }) {
         </label>
         <button type="button" className="btn btn-secondary btn-sm"
           disabled={busy || targetVersion === '' || Number(targetVersion) === versions.active}
-          onClick={rollback}>بازگشت به نسخه</button>
+          onClick={() => rollback()}>بازگشت به نسخه</button>
       </div>}
       {versions && <div aria-label="اشیای فعال">
         <strong>اشیای فعال</strong>
@@ -123,6 +148,17 @@ export default function SchemaBuilderPanel({ provider, model }) {
           {versions.sources.map(name => <li key={name}><bdi>{name}</bdi></li>)}
         </ul>
       </div>}
+      {versions?.history && <details>
+        <summary>تاریخچهٔ نسخه‌ها</summary>
+        <ul>{versions.history.map(version => <li key={version.version}>
+          <bdi>v{version.version}</bdi>
+          {version.utc && <> · {new Date(version.utc).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })} · <bdi>{version.source}</bdi>
+            {' · افزوده '}{version.added.join('، ') || '—'}{' · حذف '}{version.removed.join('، ') || '—'}
+          </>}
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || version.version === versions.active}
+            onClick={() => rollback(version.version)}>بازگشت به این نسخه</button>
+        </li>)}</ul>
+      </details>}
       {error && <p role="alert" className="warn-note">{error}</p>}
       {status && <p role="status">{status}</p>}
       <form className="schema-toolbar" onSubmit={event => {
@@ -138,10 +174,13 @@ export default function SchemaBuilderPanel({ provider, model }) {
           : inventory.items.length === 0 ? <p>شیء خوانایی با این نام پیدا نشد.</p>
             : <ul className="schema-object-list">
               {inventory.items.map(item => <li key={sourceName(item)}>
-                <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                <button type="button" className="btn btn-secondary btn-sm" disabled={busy || item.access === 'none'}
                   onClick={() => open(item)} aria-pressed={source && sourceName(source) === sourceName(item)}>
-                  <bdi>{sourceName(item)}</bdi> · {item.kind === 'V' ? 'نما' : 'جدول'}
+                  <bdi>{sourceName(item)}</bdi> {item.title && <span>{item.title}</span>}
+                  {' · '}{item.active ? 'فعال' : item.access === 'none' ? 'نیاز به مجوز' : 'قابل افزودن'}
                 </button>
+                {item.access === 'none' && <small>Reader مجوز خواندن ندارد، از DBA بخواهید.</small>}
+                {item.access !== 'none' && !item.approved && <small>افزودن به چت به دامنهٔ مصوب مالک نیاز دارد.</small>}
               </li>)}
             </ul>}
       {(offset > 0 || inventory?.next_offset != null) && <div className="schema-toolbar">
@@ -154,22 +193,47 @@ export default function SchemaBuilderPanel({ provider, model }) {
         <fieldset className="schema-fieldset" disabled={busy}>
           <legend>ستون‌های <bdi>{sourceName(source)}</bdi></legend>
           <div className="schema-column-list">
-            {Object.entries(columns).map(([name, column]) => <label key={name}>
+            {Object.entries(columns).map(([name, column]) => <div key={name} className="schema-column">
+              <label>
               <input type="checkbox" checked={selected.includes(name)} onChange={event => {
                 const checked = event.target.checked
                 setSelected(current => checked ? [...current, name] : current.filter(value => value !== name))
                 setDraft(null)
                 setProposal(null)
+                setPreview(null)
               }} />
               <bdi>{name}</bdi> <code dir="ltr">{column.type}</code>
               {column.system && <small>سیستمی</small>}
               {column.long_text && <small>متن بلند</small>}
-            </label>)}
+              {column.sensitive && <small>هشدار · ستون حساس</small>}
+              </label>
+              <input aria-label={'عنوان ' + name} value={titles[name] ?? name} maxLength={120}
+                onChange={event => {
+                  setTitles(current => ({ ...current, [name]: event.target.value }))
+                  setDraft(null)
+                  setProposal(null)
+                }} />
+              {!column.title_verified && titles[name] === name && <small>بدون عنوان CRM</small>}
+            </div>)}
           </div>
         </fieldset>
-        <button type="button" className="btn btn-primary" disabled={busy || !selected.length || !model || model === 'auto'}
+        <button type="button" className="btn btn-secondary" disabled={busy || !selected.length} onClick={readPreview}>پیش‌نمایش ۵ ردیف</button>
+        <button type="button" className="btn btn-primary" disabled={busy || !selected.length || !titled || !source.approved}
           onClick={build}>ساخت پیش‌نویس</button>
+        {panelSource && <>
+          <button type="button" className="btn btn-secondary" disabled={busy || !selected.length}
+            onClick={() => deactivate(selected)}>غیرفعال‌کردن ستون‌های منتخب</button>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => deactivate([])}>غیرفعال‌کردن نما</button>
+        </>}
       </>}
+      {preview && <div className="schema-preview">
+        <table><caption>پیش‌نمایش Reader</caption>
+          <thead><tr>{preview.columns.map(name => <th key={name}>{titles[name] || name}</th>)}</tr></thead>
+          <tbody>{preview.rows.map((row, index) => <tr key={index}>
+            {preview.columns.map(name => <td key={name}>{row[name] == null ? '—' : String(row[name])}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>}
       {busy && <p role="status">در حال اجرای درخواست</p>}
       {draft && proposal && <>
         <Structure structure={draft.structure} />
@@ -181,7 +245,8 @@ export default function SchemaBuilderPanel({ provider, model }) {
             <bdi>{item.field}</bdi> · <bdi>{JSON.stringify(item.value)}</bdi>
           </li>)}</ul>
         </details>}
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={activate}>تأیید و فعال‌سازی</button>
+        <button type="button" className="btn btn-primary" disabled={busy || selected.some(name => !proposal.columns[name]?.trim())}
+          onClick={activate}>تأیید و فعال‌سازی</button>
       </>}
     </section>
   )

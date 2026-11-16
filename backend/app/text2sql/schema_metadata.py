@@ -3,6 +3,7 @@ from app.text2sql.metadata import COLUMNS, KEYS
 from app.sql_agent.sql_budget import sql_category
 from app.text2sql.reader import ReadError
 from app.text2sql.validation import Query
+from app.sql_agent.temporal_contract import format_temporal_display
 
 UNAVAILABLE = "منبع متادیتا در دسترس نیست"
 SOURCE_COLUMNS = "MetadataSchema.Attribute"
@@ -24,12 +25,11 @@ READABLE_COLUMNS = COLUMNS.replace(
     f"    AND {COLUMN_SELECT}\n    ORDER BY c.column_id",
 )
 INVENTORY = f"""SELECT s.name AS [schema], o.name AS [name], RTRIM(o.type) AS [kind],
-CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' ELSE 'column' END AS access
+CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' WHEN {READABLE} THEN 'column' ELSE 'none' END AS access
 FROM sys.objects AS o JOIN sys.schemas AS s ON o.schema_id = s.schema_id
-WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
-AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)
+WHERE o.type = 'V' AND o.is_ms_shipped = 0
+AND s.name = 'dbo' AND o.name NOT IN (?, ?) AND o.name <> 'FilteredAnnotation' AND RIGHT(o.name, 4) <> 'Base'
 AND (CHARINDEX(?, o.name) > 0 OR ? = '')
-AND ({READABLE})
 ORDER BY s.name, o.name OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"""
 
 
@@ -46,8 +46,27 @@ def qualified(schema, table):
 
 
 class SchemaMetadata:
-    def __init__(self, reader):
+    def __init__(self, reader, *, catalog=None, entity_codes=None):
         self.reader = reader
+        self.catalog = catalog or {}
+        self.entity_codes = dict(entity_codes or {})
+        self.labels = {}
+        self.observed_attributes = {}
+        self.known_views = {"ActivityPointer", "StringMap"}
+        for key, info in self.catalog.get("metadata_only_entities", {}).items():
+            codes = {entry.get("ObjectTypeCode") for entry in info.get("entity_metadata", ())
+                     if type(entry.get("ObjectTypeCode")) is int}
+            if len(codes) == 1:
+                self.entity_codes.setdefault(key, codes.pop())
+            attributes = {a["PhysicalName"].casefold(): a for a in info.get("attributes", ())
+                          if isinstance(a.get("PhysicalName"), str)}
+            self.observed_attributes[key] = attributes
+            for physical, variant in info.get("variants", {}).items():
+                schema, _, name = physical.partition(".")
+                if schema == "dbo" and name.casefold() not in {"annotation", "filteredannotation"} and not name.casefold().endswith("base") and variant.get("sql_object_kind") == "VIEW":
+                    self.known_views.add(name)
+                    if title := info.get("description_fa"):
+                        self.labels[name.casefold()] = title
 
     def rows(self, statement, args, request_id, limit=2048):
         with sql_category("metadata"):
@@ -59,6 +78,15 @@ class SchemaMetadata:
 
     def discover(self, search, offset, limit, request_id):
         items = self.rows(INVENTORY, (*EXCLUDED, search, search, offset, limit + 1), request_id, limit + 1)
+        if offset == 0 and search:
+            visible = {item["name"].casefold() for item in items}
+            for name in sorted(self.known_views):
+                if search.casefold() != name.casefold() or name.casefold() in visible:
+                    continue
+                access = "object" if self.available("dbo." + name, request_id) else "none"
+                items.insert(0, dict(schema="dbo", name=name, access=access, kind="V"))
+        for item in items:
+            item["title"] = self.labels.get(item["name"].casefold(), "")
         return {"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None}
 
     def object(self, schema, table, rid):
@@ -69,7 +97,7 @@ class SchemaMetadata:
 
     def verify_projection(self, schema, table, names, rid):
         source = qualified(schema, table)
-        if schema.casefold() != "dbo" or table.casefold().endswith("base") or table.casefold() in {"annotation", "annotationbase"}:
+        if schema.casefold() != "dbo" or table.casefold().endswith("base") or table.casefold() in {"annotation", "filteredannotation"}:
             raise SchemaError(f"{source} · فعال‌سازی این شیء مجاز نیست.")
         readable = {row["name"] for row in self.object(schema, table, rid) if row["Kind"].strip() == "V"}
         missing = set(names) - readable
@@ -97,10 +125,9 @@ class SchemaMetadata:
         return bool(result and result[0]["permitted"] == 1)
 
     def optional(self, source, required, query, params, rid):
-        if not self.available(source, rid):
-            return None
         schema, table = source.split(".")
-        columns = {item["name"] for item in self.rows(COLUMNS, (schema, table), rid)}
+        statement = COLUMNS.replace("    ORDER BY c.column_id", f"    AND {COLUMN_SELECT}\n    ORDER BY c.column_id")
+        columns = {item["name"] for item in self.rows(statement, (schema, table), rid)}
         if not set(required) <= columns:
             return None
         try:
@@ -122,6 +149,7 @@ class SchemaMetadata:
         if raw is None:
             raw = self.object(schema, table, rid)
         attributes = self.attributes(table, rid)
+        titles = self.attribute_labels(table, rid) if attributes is not None else {}
         attribute_by_name = {item["PhysicalName"].casefold(): item for item in (attributes or [])
                              if isinstance(item["PhysicalName"], str)}
         columns = {}
@@ -129,14 +157,35 @@ class SchemaMetadata:
             data_type, length = item["DataType"].casefold(), item["max_length"]
             attribute = attribute_by_name.get(item["name"].casefold())
             system = bool(attribute and (attribute["IsCustomField"] == 0 and attribute["IsLogical"] == 1))
-            columns[item["name"]] = dict(
+            name = item["name"]
+            observed = self.observed_attributes.get(table.casefold(), {}).get(name.casefold(), {})
+            sensitive = (observed.get("IsDataSourceSecret") in (True, 1) or observed.get("IsEncrypted") in (True, 1)
+                         or any(fragment in name.casefold() for fragment in ("description", "notetext", "password", "secret", "token", "passwd", "credential")))
+            title = titles.get(name.casefold())
+            columns[name] = dict(
                 type=data_type, length=length, precision=item["precision"], scale=item["scale"],
-                nullable=bool(item["is_nullable"]), system=system, selected=not system,
+                nullable=bool(item["is_nullable"]), system=system, selected=not system and not sensitive,
+                sensitive=sensitive, title=title or name, title_verified=bool(title),
                 long_text=data_type in {"text", "ntext"} or data_type in {"varchar", "nvarchar"}
                 and (length == -1 or length > (2000 if data_type == "varchar" else 4000)),
                 primary=bool(attribute and attribute["IsPrimaryKey"] == 1),
             )
         return columns, attributes
+
+    def attribute_labels(self, table, rid):
+        if not self.available("MetadataSchema.LocalizedLabel", rid):
+            return {}
+        rows = self.optional("MetadataSchema.LocalizedLabel", ("ObjectId", "ObjectColumnName", "LanguageId", "Label"),
+            """SELECT a.PhysicalName, l.Label FROM MetadataSchema.LocalizedLabel AS l
+            JOIN MetadataSchema.Attribute AS a ON a.AttributeId = l.ObjectId
+            JOIN MetadataSchema.Entity AS e ON e.EntityId = a.EntityId
+            WHERE l.LanguageId = 1065 AND l.ObjectColumnName = 'DisplayName' AND (e.Name = ? OR e.PhysicalName = ?)""",
+            (table, table), rid)
+        grouped = {}
+        for row in rows or ():
+            if isinstance(row["PhysicalName"], str) and isinstance(row["Label"], str) and row["Label"].strip():
+                grouped.setdefault(row["PhysicalName"].casefold(), set()).add(row["Label"].strip())
+        return {col: next(iter(values)) for col, values in grouped.items() if len(values) == 1}
 
     def relationships(self, table, rid):
         if not self.available(SOURCE_ENTITY, rid) or not self.available(SOURCE_COLUMNS, rid):
@@ -154,26 +203,31 @@ class SchemaMetadata:
             (table, table, *EXCLUDED), rid)
 
     def option_labels(self, table, columns, attributes, rid):
-        if attributes is None or not self.available(SOURCE_ENTITY, rid):
-            return None
-        entities = self.optional(SOURCE_ENTITY, ("ObjectTypeCode", "Name", "PhysicalName"),
-            "SELECT ObjectTypeCode FROM MetadataSchema.Entity WHERE Name = ? OR PhysicalName = ?", (table, table), rid)
-        if not entities or len(entities) != 1:
-            return None
-        names = {item["Name"].casefold(): column for item in attributes for column in columns
+        entity_code = self.entity_codes.get(table.casefold())
+        if entity_code is None:
+            entities = self.optional(SOURCE_ENTITY, ("ObjectTypeCode", "Name", "PhysicalName"),
+                "SELECT ObjectTypeCode FROM MetadataSchema.Entity WHERE Name = ? OR PhysicalName = ?", (table, table), rid)
+            if not entities or len(entities) != 1:
+                return None
+            entity_code = entities[0]["ObjectTypeCode"]
+        names = {name.casefold(): name for name, info in columns.items()
+                 if info["type"] in {"tinyint", "smallint", "int", "bigint", "bit"}}
+        names.update({item["Name"].casefold(): column for item in (attributes or ()) for column in columns
                  if isinstance(item["Name"], str) and isinstance(item["PhysicalName"], str)
-                 and item["PhysicalName"].casefold() == column.casefold()}
-        for source in ("dbo.StringMap", "dbo.StringMapBase"):
+                 and item["PhysicalName"].casefold() == column.casefold()})
+        for source in ("dbo.StringMapBase", "dbo.StringMap"):
             records = self.optional(source, ("ObjectTypeCode", "AttributeName", "AttributeValue", "Value", "LangId"),
                 f"""SELECT AttributeName, AttributeValue, Value, LangId FROM {source}
                 WHERE ObjectTypeCode = ? AND LangId IN (1065,1033)""",
-                (entities[0]["ObjectTypeCode"],), rid)
+                (entity_code,), rid)
             if records is not None:
                 break
         else:
             return None
         grouped = {}
         for item in records:
+            if not isinstance(item["AttributeName"], str) or not isinstance(item["Value"], str):
+                continue
             field = names.get(item["AttributeName"].casefold())
             if field:
                 key = (field, item["AttributeValue"])
@@ -187,6 +241,21 @@ class SchemaMetadata:
                 options.setdefault(field, []).append({"code": code, "label": next(iter(choices)),
                                                       "language": "فارسی" if language == 1065 else "انگلیسی"})
         return options
+
+    def preview(self, schema, table, names, rid):
+        self.verify_projection(schema, table, names, rid)
+        columns, _ = self.columns(schema, table, rid)
+        projection = ", ".join(quote(name) for name in names)
+        rows = self.rows(f"SELECT TOP (5) {projection} FROM {qualified(schema, table)}", (), rid, 5)
+        for row in rows:
+            for name in names:
+                if row[name] is None:
+                    continue
+                if columns[name]["type"] in {"money", "smallmoney"}:
+                    row[name] = format(row[name], ",")
+                elif name in {"CreatedOn", "ModifiedOn"} and columns[name]["type"] in {"datetime", "datetime2"}:
+                    row[name] = format_temporal_display(row[name])
+        return {"columns": names, "rows": rows}
 
     def draft(self, schema, table, selected, rid):
         raw = self.object(schema, table, rid)

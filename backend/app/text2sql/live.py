@@ -214,9 +214,11 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
         from app.text2sql.schema_manager import SchemaManager
         from app.text2sql.schema_metadata import SchemaMetadata
         from app.text2sql.schema_routes import install as install_schema
+        from app.sql_agent.catalog import load_catalog
 
         folder = Path(__file__).resolve().parents[3] / "data"
-        manager = SchemaManager(folder, SchemaMetadata(service.reader), model, installation=installation)
+        manager = SchemaManager(folder, SchemaMetadata(service.reader, catalog=load_catalog(),
+                                entity_codes=snapshot.entity_codes), model, installation=installation, snapshot=snapshot)
         service.schema_manager = manager
         install_schema(app, manager, principal, authorized)
     if getattr(settings, "fluent_answer_enabled", False) and settings.unified_chat_enabled and getattr(service, "model_first", False):

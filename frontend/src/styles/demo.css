@@ -333,6 +333,10 @@
   display: grid;
   gap: 0.8rem;
 }
+
+.schema-column { display: grid; gap: .25rem; padding-block: .45rem; }
+.schema-preview { max-width: 100%; overflow: auto; }
+.schema-preview :is(th, td) { padding: .45rem; white-space: nowrap; }
 .schema-builder label {
   display: grid;
   gap: 0.25rem;

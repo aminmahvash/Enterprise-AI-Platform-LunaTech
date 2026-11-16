@@ -54,6 +54,7 @@ class JalaliDays(StrictModel):
 class DataRequest(StrictModel):
     question: Sentence
     source: Short
+    related_sources: Annotated[list[Short], Field(max_length=3)] = Field(default_factory=list)
     operation: Literal["list", "count", "aggregate", "value"]
     intent: Short
     names: Annotated[list[NameHint], Field(max_length=2)]
