@@ -49,7 +49,7 @@ MESSAGES = {
     "COLUMN_NOT_ALLOWED": "SQL به ستونی خارج از فهرست مجاز اشاره می‌کند. پرس‌وجو اجرا نشد.",
     "PROJECTION_STAR": "SELECT * مجاز نیست. ستون‌های مجاز باید صریح انتخاب شوند.",
     "provider": "مدل پاسخ قابل استفاده‌ای برای این مرحله برنگرداند.",
-    "provider_temporary": "مدل الان در دسترس نیست. لطفاً دوباره تلاش کنید.",
+    "provider_temporary": "سرویس هوش مصنوعی الان شلوغ است",
     "understanding_invalid": "مدل نتوانست ساختار سؤال را کامل مشخص کند. لطفاً سؤال را دوباره بیان کنید.",
     "previous_scope": "این پیگیری به فهرست یا شمارش قابل‌استفاده‌ای وصل نشد. لطفاً دامنه را مشخص کنید.",
     "conflicting_followup": "شرط جدید با فیلتر فعلی ناسازگار است. مشخص کنید کدام فیلتر باید اعمال شود.",
@@ -245,8 +245,8 @@ class Service:
                 "GEMINI_INVALID_JSON", "GEMINI_REQUEST_REJECTED", "GEMINI_EMPTY", "GEMINI_QUOTA",
             } else "provider_error"
             trace["provider_error"] = safe_code
-            temporary = (exc.status_code in {429, 503, 504}
-                         or safe_code in {"GEMINI_SERVICE_ERROR", "GEMINI_TIMEOUT", "GEMINI_UNAVAILABLE", "GEMINI_QUOTA"})
+            from app.text2sql.model_retry import transient
+            temporary = transient(exc)
             raise StopTurn("provider_temporary" if temporary else "provider") from None
         except Exception:
             raise StopTurn("provider") from None
@@ -425,7 +425,8 @@ class Service:
                 except BudgetError as exc:
                     reply = self._reply(trace, str(exc), trace.get("session_id", session_id))
             proposed_session = trace.pop("_session", None)
-            if online and proposed_session is not None and not lifetime.reason():
+            keep_context = session_id is None or reply["code"] != "provider_temporary"
+            if online and proposed_session is not None and keep_context and not lifetime.reason():
                 with self._session_guard:
                     if self._active_turns.get(key) is lifetime and not lifetime.reason():
                         self.sessions[trace["session_id"]] = proposed_session

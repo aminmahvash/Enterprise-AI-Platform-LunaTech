@@ -191,6 +191,7 @@ export default function ChatPanel({
     setHasNewBelow(false)
     onAsk(snap.question, {
       visibleResultId: snap.visibleResultId,
+      candidateId: snap.candidateId,
       fileIds: (snap.fileIds || []).slice(),
       allFiles: snap.allFiles,
       providerMode: snap.providerMode,
@@ -314,10 +315,14 @@ export default function ChatPanel({
               </div>}
               {(!m.meta?.fluent_result || answer.text) && <div className={'bubble' + (isError ? ' bubble-error' : '')} role={isError ? 'alert' : undefined}>
                 {status === STATUS.PENDING && !m.content
-                  ? <TypingIndicator elapsed={waiting} isLocal={m.requestSnapshot?.providerMode === 'local'} />
+                  ? m.providerRetry
+                    ? <span role="status">سرویس شلوغ است، در حال تلاش دوباره…</span>
+                    : <TypingIndicator elapsed={waiting} isLocal={m.requestSnapshot?.providerMode === 'local'} />
                   : isError
-                    ? <><Icon name="alert" /><div><strong>{['model_timeout', 'PROJECTION_STAR', 'COLUMN_NOT_ALLOWED'].includes(m.meta?.reason)
+                    ? <><Icon name="alert" /><div><strong>{['provider_temporary', 'model_timeout', 'PROJECTION_STAR', 'COLUMN_NOT_ALLOWED'].includes(m.meta?.reason)
                         ? answer.text : 'پاسخ این درخواست آماده نشد.'}</strong>
+                        {m.meta?.reason === 'provider_temporary' && m.requestId &&
+                          <p>کد پیگیری <bdi>{m.meta.trace_id || m.requestId}</bdi></p>}
                         <p>می‌توانید دوباره تلاش کنید یا کد پیگیری را برای بررسی کپی کنید.</p></div></>
                     : renderSafeText(answer.text)}
               </div>}
@@ -490,8 +495,10 @@ export default function ChatPanel({
               {isError && (
                 <div className="error-box" role="alert">
                   <div className="error-actions">
-                    <button type="button" className="btn btn-primary" disabled={busy || !m.requestSnapshot?.question} onClick={() => retry(m)}>
-                      <Icon name="refresh" size={17} /> تلاش مجدد
+                    <button type="button" className="btn btn-primary"
+                      disabled={busy || !m.requestSnapshot?.question || (m.meta?.reason === 'provider_temporary' && i !== messages.length - 1)}
+                      onClick={() => retry(m)}>
+                      <Icon name="refresh" size={17} /> تلاش دوباره
                     </button>
                     {m.requestId && (
                       <button

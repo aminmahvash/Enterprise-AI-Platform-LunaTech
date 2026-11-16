@@ -17,6 +17,7 @@ class ChatRequest(BaseModel):
     question: str
     fluent_result_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     cancel_fluent: bool = False
+    fluent_status_only: bool = False
     candidate_id: str | None = Field(default=None, max_length=36)
     visible_result_id: str | None = Field(default=None,max_length=32,pattern=r'^[a-f0-9]{32}$')
     # file_id is retained for clients using the original single-file API.

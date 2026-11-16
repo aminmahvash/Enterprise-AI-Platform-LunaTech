@@ -22,6 +22,25 @@ function render(component, props, child) {
   return holder.exports.default(props, child)
 }
 
+test('exhausted provider retries show the busy message, trace and retry action', async () => {
+  const { createPending, applyMeta, applyChunk, applyDone } = await import('../src/utils/messageState.js')
+  const busy = 'سرویس هوش مصنوعی الان شلوغ است'
+  const requestId = 'synthetic-retry'
+  let msg = createPending({ requestId, requestSnapshot: { question: 'تعداد' } })
+  const props = { selected: [], dateFilter: 'all', providerMode: 'gemini', model: 'fixture' }
+  const waiting = render('ChatPanel.jsx', { ...props, messages: [{ ...msg, providerRetry: true }] })
+  assert.match(waiting, /سرویس شلوغ است، در حال تلاش دوباره/)
+  msg = applyMeta(msg, { request_id: requestId, kind: 'clarification',
+    meta: { status: 'execution_failed', reason: 'provider_temporary', trace_id: 'abcdef123456' } })
+  msg = applyChunk(msg, busy)
+  msg = applyDone(msg, { request_id: requestId })
+  const failed = render('ChatPanel.jsx', { ...props, messages: [msg] })
+  assert.match(failed, new RegExp(busy))
+  assert.match(failed, /تلاش دوباره/)
+  assert.match(failed, /abcdef123456/)
+  assert.doesNotMatch(failed, /پاسخ این درخواست آماده نشد/)
+})
+
 test('owner gate renders no protected content before session validation', () => {
   const html = render('LocalOwnerGate.jsx', {}, 'SYNTHETIC_PRIVATE_CHILD')
   assert.match(html, /بررسی نشست/)

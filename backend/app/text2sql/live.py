@@ -2,15 +2,15 @@
 from pathlib import Path
 from dataclasses import replace
 import json
-from time import sleep
 
 from app.core.request_lifetime import TurnEnded, current
 from app.providers.base import ModelServiceError
-from app.providers.json_output import allow_wrapped_json
+from app.providers.json_output import allow_wrapped_json, first_object
 from app.sql_agent.acceptance_budget import reserve, runtime_ledger_active
 from app.sql_agent.trace import additional_dispatch_meter, measured_request
 from app.text2sql.catalog import bind_owner_installation, load_installation
 from app.text2sql.ledger import BudgetError, open_wire_ledger
+from app.text2sql.model_retry import run_model_stage
 from app.text2sql.reader import ReadError, Result
 from app.text2sql.routes import install
 from app.text2sql.bound_engine import BoundEngine
@@ -78,33 +78,45 @@ class OwnerModel:
     def __init__(self, policy, ledger):
         self.policy, self.ledger = policy, ledger
 
-    def followup(self, selection, payload, stage, request_id, system):
-        from time import monotonic
+    def _generate(self, delegate, profile, payload, stage, request_id, system, *,
+                  tokens=4096, before_send=None, wrapped=False, timeout_limit=45):
+        prompt = json.dumps(payload, ensure_ascii=False, default=str)
+        cloud = profile["provider"] != "local"
 
+        def send(repair):
+            if before_send is not None:
+                before_send()
+            lifetime = current()
+            timeout = None if not cloud else min(timeout_limit, lifetime.remaining()) if lifetime else timeout_limit
+            meter = DispatchMeter(self.ledger, stage, request_id)
+            instruction = system
+            if repair:
+                instruction += " Return exactly one valid JSON object with all required fields and no surrounding text."
+            try:
+                with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
+                    result = delegate.generate(prompt, system=instruction, json_mode=True,
+                                               max_tokens=tokens, timeout_seconds=timeout)
+            except Exception:
+                if meter.error:
+                    raise meter.error from None
+                raise
+            try:
+                value = first_object(result.content) if wrapped else json.loads(result.content)
+                if not isinstance(value, dict) or len(result.content) > 12000:
+                    raise ValueError("invalid JSON object")
+            except (TypeError, ValueError):
+                raise ModelServiceError("MODEL_JSON_INVALID", "قالب پاسخ مدل معتبر نبود.", 502) from None
+            return result, value
+
+        return run_model_stage(send, stage=stage, request_id=request_id, cloud=cloud)
+
+    def followup(self, selection, payload, stage, request_id, system):
         profile = self.policy.select_profile(*selection)
         policy = self.policy.for_profile(profile)
         delegate = policy.create_from_profile(profile, owner_schema=stage)
-        lifetime = current()
-        started = monotonic()
-        local = profile["provider"] == "local"
-        for attempt in range(1 if local else 2):
-            timeout = None if local else (45 if attempt == 0 else 90 - (monotonic() - started))
-            if lifetime is not None and not local:
-                timeout = min(timeout, lifetime.remaining())
-            meter = DispatchMeter(self.ledger, stage, request_id)
-            try:
-                with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
-                    result = delegate.generate(json.dumps(payload, ensure_ascii=False, default=str), system=system,
-                                               json_mode=True, max_tokens=4096, timeout_seconds=timeout)
-                return json.loads(result.content)
-            except ModelServiceError as error:
-                if meter.error:
-                    raise meter.error from None
-                if local or attempt or error.status_code not in (429, 502, 503, 504):
-                    raise
+        return self._generate(delegate, profile, payload, stage, request_id, system)[1]
 
     def explain_table(self, selection, payload, request_id, system):
-        from time import monotonic
         import os
 
         profile = self.policy.select_profile(*selection)
@@ -115,30 +127,17 @@ class OwnerModel:
         if profile["provider"] == "gemini" and os.environ.get("GEMINI_KEY_FROM_ENV") == "true" and policy.settings.gemini_api_key:
             profile = {**profile, "api_key": policy.settings.gemini_api_key}
         delegate = policy.factory.create_from_profile(profile)
-        local = profile["provider"] == "local"
-        lifetime = current()
-        started = monotonic()
-        for index in range(1 if local else 2):
+
+        def authorized():
             if policy.authorization_check is not None:
                 policy.authorization_check()
             with policy._lock:
                 if policy.max_calls is not None and policy.calls >= policy.max_calls:
                     raise ModelServiceError("LOCAL_PROVIDER_LIMIT", "سقف فراخوانی مدل پایان یافته است.", 429)
                 policy.calls += 1
-            timeout = None if local else min(lifetime.remaining(), 25 if index == 0 else 90 - (monotonic() - started))
-            meter = DispatchMeter(self.ledger, "fluent_display", request_id)
-            try:
-                with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
-                    reply = delegate.generate(json.dumps(payload, ensure_ascii=False), system=system, json_mode=True,
-                                              max_tokens=2048, timeout_seconds=timeout)
-                return json.loads(reply.content)
-            except ModelServiceError as error:
-                if meter.error:
-                    raise meter.error from None
-                if local or index or error.status_code not in (429, 502, 503, 504):
-                    raise
-                if error.status_code in (429, 503):
-                    lifetime.wait(60)
+
+        return self._generate(delegate, profile, payload, "fluent_display", request_id, system,
+                              tokens=2048, before_send=authorized, timeout_limit=25)[1]
 
     def select(self, selection):
         provider, model = selection or (None, None)
@@ -149,29 +148,14 @@ class OwnerModel:
         if not policy._approved_language_destination():
             raise ModelServiceError("PROFILE_UNAVAILABLE", "مقصد پروفایل برای SQL تأیید نشده است.", 403)
         delegate = policy.create_from_profile(profile)
-        ledger = self.ledger
+        owner_model = self
 
         class Selected:
             def generate(self, payload, stage, request_id):
                 active = (policy.create_from_profile(profile, owner_schema=stage)
                           if stage in ("understand", "understood_sql", "record_guidance") else delegate)
-                for delay in ((0,) if provider == 'local' else (0, 2)):
-                    lifetime = current()
-                    if delay:
-                        lifetime.wait(delay) if lifetime else sleep(delay)
-                    timeout = None if provider == 'local' else min(45, lifetime.remaining()) if lifetime else 45
-                    meter = DispatchMeter(ledger, stage, request_id)
-                    try:
-                        with measured_request(request_id), additional_dispatch_meter(meter), allow_wrapped_json():
-                            return active.generate(json.dumps(payload, ensure_ascii=False), system=SYSTEM,
-                                                   json_mode=True, max_tokens=4096, timeout_seconds=timeout)
-                    except Exception as exc:
-                        if meter.error:
-                            raise meter.error from None
-                        transient = (isinstance(exc, ModelServiceError) and
-                                     (exc.status_code == 503 or exc.code in {'GEMINI_TIMEOUT', 'OPENAI_TIMEOUT'}))
-                        if not transient or delay or provider == 'local':
-                            raise
+                return owner_model._generate(active, profile, payload, stage, request_id, SYSTEM,
+                                             wrapped=stage in ("engine", "understood_sql"))[0]
 
         return Selected()
 

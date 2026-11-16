@@ -225,6 +225,7 @@ export async function streamLocalQuestion(question, options, handlers = {}) {
       else if (event.type === 'error') throw new ApiError(event.message || event.detail || 'خطا در streaming', Number.isInteger(event.status) ? event.status : 502, event.request_id)
       else if (event.type === 'done') handlers.onDone?.(event)
       else if (event.type === 'heartbeat') handlers.onHeartbeat?.(event)
+      else if (event.type === 'provider_retry') handlers.onProviderRetry?.(event)
     }
   }
 }
@@ -237,16 +238,16 @@ export async function schemaRequest(path, { body, signal } = {}) {
   }))
 }
 
-export async function explainDisplayResult(result, cancel = false) {
+export async function explainDisplayResult(result, cancel = false, statusOnly = false) {
   const response = await fetch(API_BASE + '/chat', {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       question: '', session_id: result.session, provider_mode: result.provider, model: result.model,
-      fluent_result_id: result.id, cancel_fluent: cancel,
+      fluent_result_id: result.id, cancel_fluent: cancel, fluent_status_only: statusOnly,
     }),
   })
   const data = await handle(response)
-  return { ...data.meta, answer: data.answer }
+  return { ...data.meta, answer: data.answer, trace: response.headers.get('x-trace-id') || data.request_id }
 }
 
 export async function cancelLocalStream(requestId) {

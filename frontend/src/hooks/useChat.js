@@ -119,6 +119,7 @@ export function useChat() {
     const requestSnapshot = {
       question: q,
       visibleResultId: context.visibleResultId,
+      candidateId: context.candidateId,
       fileIds: (context.fileIds || []).slice(),
       allFiles: !!context.allFiles,
       providerMode: context.providerMode || 'auto',
@@ -180,6 +181,11 @@ export function useChat() {
                 ...m,
                 heartbeat: { model: event.model, elapsedSeconds: event.elapsed_seconds },
               }))
+            },
+            onProviderRetry: (event) => {
+              if (event.request_id === requestId) {
+                patchMessage(targetSessionId, pendingId, (m) => ({ ...m, providerRetry: true }))
+              }
             },
           },
         )

@@ -45,6 +45,8 @@ class TraceSink:
         self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed','stop','length','content_filter','tool_calls'))
         self.tags.update(('json_absent','json_parse','json_keys','json_type','json_enum','json_length','json_items','json_valid_unknown_rejection'))
         self.tags.update(('activate', 'TypeError', 'AttributeError', 'KeyError', 'OSError', 'RuntimeError', 'ValueError', 'Exception'))
+        self.tags.update(('understand', 'understood_sql', 'record_guidance', 'schema_semantics', 'fluent_display',
+                          'json_format', 'provider_temporary', 'provider_error'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]

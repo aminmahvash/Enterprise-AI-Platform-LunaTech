@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 import httpx
 from app.core.config import get_settings
 from app.core.request_lifetime import model_request
-from app.providers.base import ModelProvider, ModelResponse, ModelServiceError
+from app.providers.base import ModelProvider, ModelResponse, ModelServiceError, parse_retry_after
 from app.providers.gemini_egress import authorize
 
 logger = logging.getLogger(__name__)
@@ -78,8 +78,12 @@ class GeminiProvider(ModelProvider):
                             429: ('GEMINI_QUOTA', 'سهمیه یا ظرفیت Gemini کافی نیست.', 429),
                         }.get(status, ('GEMINI_SERVICE_ERROR', 'سرویس Gemini درخواست را کامل نکرد.', 503))
                         error = ModelServiceError(code, message, public_status)
+                        error.retry_after_seconds = parse_retry_after(response.headers.get('retry-after'))
                     else:
-                        data = response.json()
+                        try:
+                            data = response.json()
+                        except ValueError:
+                            error = ModelServiceError('GEMINI_INVALID_RESPONSE', 'ساختار پاسخ Gemini معتبر نیست.', 502)
             except httpx.TimeoutException:
                 error = ModelServiceError('GEMINI_TIMEOUT', 'مهلت پاسخ Gemini تمام شد.', 504)
             except httpx.TransportError:

@@ -7,6 +7,9 @@ interface and registering it in the factory.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import isfinite
 from typing import Any, Iterator
 
 
@@ -16,6 +19,20 @@ class ModelServiceError(RuntimeError):
         super().__init__(message)
         self.code = code
         self.status_code = status_code
+
+
+def parse_retry_after(value):
+    if not value:
+        return None
+    try:
+        delay = float(value)
+    except (ValueError, TypeError):
+        try:
+            when = parsedate_to_datetime(value)
+            delay = (when - datetime.now(timezone.utc)).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return None
+    return max(0.0, delay) if isfinite(delay) else None
 
 
 @dataclass

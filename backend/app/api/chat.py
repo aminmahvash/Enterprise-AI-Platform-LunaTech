@@ -381,7 +381,8 @@ async def chat(
         bind_http_trace(request_id)
         explanation = await asyncio.to_thread(
             answers.request, principal, payload.session_id, payload.fluent_result_id,
-            (profile["provider"], profile["model"]), request_id, cancel=payload.cancel_fluent)
+            (profile["provider"], profile["model"]), request_id, cancel=payload.cancel_fluent,
+            status_only=payload.fluent_status_only)
         if explanation is None:
             raise HTTPException(404, "نتیجهٔ توضیح در این نشست پیدا نشد.")
         return ChatResponse(answer=explanation.get("answer", ""), kind="fluent_explanation",
@@ -655,35 +656,14 @@ def chat_stream(
                     owner_turn_plan=owner_turn_plan,
                     **({'candidate_id': payload.candidate_id} if payload.candidate_id else {}),
                 )
-                stalled_since = None
-                for event in it:
-                    # No early break on cancel: stream_ask itself emits the
-                    # authoritative terminal done(cancelled) event, which the
-                    # consumer must still receive.
-                    while not _put_event(event, queue_slice):
-                        # Momentary Full is not a disconnect: the SAME event
-                        # is retried until the sustained-stall window ends.
-                        # Only a consumer that stopped draining fails.
-                        now = time.monotonic()
-                        if stalled_since is None:
-                            stalled_since = now
-                        if now - stalled_since >= stall_timeout:
-                            try:
-                                it.close()
-                            except Exception:  # noqa: BLE001 - cooperative close only
-                                pass
-                            logger.error("[STREAM] consumer_stalled request_id=%s", request_id)
-                            cancel_event.set()
-                            # One bounded attempt to report the stall; the
-                            # channel is full by definition, so delivery is
-                            # not guaranteed (terminal depends on writability).
-                            _put_event({"type": "error",
-                                        "message": "مصرف‌کننده پاسخ را دریافت نکرد.",
-                                        "code": "consumer_stalled",
-                                        "request_id": request_id},
-                                       terminal_timeout)
-                            return
-                    stalled_since = None
+                from app.text2sql.model_retry import retry_progress
+
+                def progress(attempt):
+                    if is_owner_stream:
+                        _put_event({"type": "provider_retry", "attempt": attempt, "request_id": request_id}, queue_slice)
+
+                with retry_progress(progress):
+                    forward(it)
             except Exception as exc:  # noqa: BLE001
                 _put_event(exc, queue_slice)
             finally:
@@ -697,6 +677,37 @@ def chat_stream(
                 # Terminal marker: one attempt with the transport timeout,
                 # never an unbounded retry.
                 _put_event(None, terminal_timeout)
+
+        def forward(it):
+            stalled_since = None
+            for event in it:
+                # No early break on cancel: stream_ask itself emits the
+                # authoritative terminal done(cancelled) event, which the
+                # consumer must still receive.
+                while not _put_event(event, queue_slice):
+                    # Momentary Full is not a disconnect: the SAME event
+                    # is retried until the sustained-stall window ends.
+                    # Only a consumer that stopped draining fails.
+                    now = time.monotonic()
+                    if stalled_since is None:
+                        stalled_since = now
+                    if now - stalled_since >= stall_timeout:
+                        try:
+                            it.close()
+                        except Exception:  # noqa: BLE001 - cooperative close only
+                            pass
+                        logger.error("[STREAM] consumer_stalled request_id=%s", request_id)
+                        cancel_event.set()
+                        # One bounded attempt to report the stall; the
+                        # channel is full by definition, so delivery is
+                        # not guaranteed (terminal depends on writability).
+                        _put_event({"type": "error",
+                                    "message": "مصرف‌کننده پاسخ را دریافت نکرد.",
+                                    "code": "consumer_stalled",
+                                    "request_id": request_id},
+                                   terminal_timeout)
+                        return
+                stalled_since = None
 
         logger.info("[STREAM] request_started request_id=%s", request_id)
         yield _sse({"type": "stream_started", "request_id": request_id,

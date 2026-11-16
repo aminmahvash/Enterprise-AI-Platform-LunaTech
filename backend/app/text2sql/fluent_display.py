@@ -142,6 +142,7 @@ class Explanation:
     created: float = field(default_factory=monotonic)
     pending: Event | None = None
     outcome: dict | None = None
+    retrying: bool = False
 
 
 class FluentAnswers:
@@ -177,7 +178,7 @@ class FluentAnswers:
                                                {"question": question, "sql": sql, "results": results}, numbers)
         return result_id
 
-    def request(self, principal, session, result_id, profile, request_id, *, cancel=False):
+    def request(self, principal, session, result_id, profile, request_id, *, cancel=False, status_only=False):
         if not self.authorize(principal):
             return None
         with self.lock:
@@ -186,6 +187,8 @@ class FluentAnswers:
                     or monotonic() - job.created >= 1800):
                 return None
             local = job.profile[0] == "local"
+            if status_only:
+                return {"status": "retrying" if job.retrying else "pending"}
             if cancel:
                 if job.pending is None or not local:
                     return None
@@ -196,10 +199,17 @@ class FluentAnswers:
             if job.pending:
                 return {"status": "pending"}
             stopped = job.pending = Event()
+            job.retrying = False
         outcome = None
         try:
             lifetime = Lifetime(lambda: not stopped.is_set(), local=local)
-            with active_lifetime(lifetime):
+            from app.text2sql.model_retry import retry_progress
+
+            def on_retry(_):
+                with self.lock:
+                    job.retrying = True
+
+            with active_lifetime(lifetime), retry_progress(on_retry):
                 output = self.generate(job.profile, job.payload, request_id, SYSTEM)
                 lifetime.check()
                 if not self.authorize(principal):
@@ -214,11 +224,15 @@ class FluentAnswers:
         except TurnEnded as error:
             outcome = {"status": error.code, "message": "تولید توضیح متوقف شد."}
         except (RuntimeError, ValueError, PermissionError) as error:
-            outcome = {"status": "provider_error", "message": "توضیح مدل آماده نشد.",
+            from app.text2sql.model_retry import BUSY_MESSAGE, transient
+            busy = isinstance(error, ModelServiceError) and transient(error)
+            outcome = {"status": "provider_temporary" if busy else "provider_error",
+                       "message": BUSY_MESSAGE if busy else "توضیح مدل آماده نشد.",
                        "provider_status": error.status_code if isinstance(error, ModelServiceError) else None}
         finally:
             with self.lock:
                 job.pending = None
+                job.retrying = False
                 if outcome and outcome["status"] == "accepted":
                     job.outcome = outcome
         event(request_id, "fluent_answer_guard", status=outcome["status"])
