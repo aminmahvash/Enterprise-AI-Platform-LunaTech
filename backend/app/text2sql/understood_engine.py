@@ -62,7 +62,7 @@ EMAIL_ACTIVITY_TYPE = 4202  # Dynamics CRM Email activity type.
 SOURCE_LABELS = {
     "incident": "تیکت‌ها", "account": "شرکت‌ها", "contact": "مخاطبان",
     "opportunity": "فرصت‌ها", "lead": "سرنخ‌ها", "invoice": "فاکتورها",
-    "activitypointer": "فعالیت‌های تیکت", "transactioncurrency": "ارزها",
+    "activitypointer": "فعالیت‌های تیکت", "transactioncurrency": "ارزها", "systemuser": "کاربران",
 }
 
 ENTITY_FILTERS = {"subject_id", "subject_type", "owner_id"}
@@ -124,6 +124,20 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if getattr(self, "schema_manager", None) is not None:
+                model_input["task"] += (
+                    " Choose primary_source for the actual population referred to in the user message, "
+                    "even when it is absent from the active catalog. System users, active or disabled user "
+                    "accounts and users' job titles belong to systemuser. Customers' contacts belong to contact "
+                    "and cannot substitute for user accounts.")
+                if "systemuser" in self.installation.sources:
+                    model_input["task"] += (
+                        " SystemUser is ACTIVE in this request. User-account counts and listings are data "
+                        "requests with primary_source=systemuser and source=systemuser. Do not refuse those requests.")
+                else:
+                    model_input["task"] += (
+                        " SystemUser is INACTIVE in this request. If the question is about user accounts, "
+                        "return primary_source=systemuser and kind=unsupported_concept. Do not count contacts.")
             panel_sources = {key for key, spec in self.installation.sources.items() if spec.get("panel_columns")}
             if panel_sources:
                 model_input["approved_schema_panel_edges"] = [edge for edge in self.installation.relationships
@@ -326,6 +340,10 @@ class UnderstoodEngine(BoundEngine):
         return reply
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
+        if (getattr(self, "schema_manager", None) is not None and plan.kind == "data"
+                and plan.primary_source == "systemuser" and "systemuser" not in self.installation.sources):
+            return self._reply(trace, "unsupported_concept", trace["session_id"],
+                               answer="دادهٔ کاربران هنوز در اسکیمای فعال نیست.")
         if plan.action == "select" and not plan.requests and plan.kind in ("followup", "data"):
             if session.understood_rows and plan.ordinal is not None:
                 choice = next((item for item in session.understood_rows.values() if item[0] == plan.ordinal), None)
@@ -622,9 +640,15 @@ class UnderstoodEngine(BoundEngine):
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
         if related:
+            required_edges = [edge for edge in self.installation.edges((source, *related))
+                              if source in (edge["from"], edge["to"])]
+            query_prompt["required_join_edges"] = required_edges
             query_prompt["task"] += (
-                " Use the exact approved joins in the catalog, include all related tables, and qualify "
-                "every column with its table alias. Required WHERE predicates belong only to the anchor. "
+                " Include an explicit JOIN for every required related source. Use the required_join_edges "
+                "to form each ON equality. Keep the JOIN even if all projected columns are from the anchor "
+                "and an anchor predicate already restricts the related identity. A direct filter alone does "
+                "not satisfy the join contract. Qualify every column with its table alias. Required WHERE "
+                "predicates belong only to the anchor. "
                 "For an owner ranking project the joined owner field requested, group by the owner key "
                 "and any nonaggregated selected field, and count the anchor records.")
         if spec.get("panel_columns"):
@@ -696,6 +720,8 @@ class UnderstoodEngine(BoundEngine):
                 if attempt:
                     raise StopTurn("validation") from None
                 query_prompt["repair"] = {"error": reason, "prior_sql": safe_text(sql) if isinstance(sql, str) else ""}
+                if reason == "join_scope":
+                    query_prompt["repair"]["instruction"] = "Include each required related table with an explicit JOIN and its approved ON equality."
         raise StopTurn("validation")
 
     @staticmethod

@@ -93,6 +93,7 @@ class InheritScope(StrictModel):
 
 class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope", "unsupported_concept"]
+    primary_source: Short | None = None
     unsupported_concept: UnsupportedConcept | None = None
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]
