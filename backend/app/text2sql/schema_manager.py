@@ -106,10 +106,11 @@ def _atomic(path, value):
 
 
 class SchemaManager:
-    def __init__(self, folder, metadata, model):
+    def __init__(self, folder, metadata, model, *, installation=None):
         self.folder = folder
         self.metadata = metadata
         self.model = model
+        self.installation = installation
         self.lock = Lock()
         self.pointer = folder / "schema_active.json"
         self.drafts = {}
@@ -140,8 +141,11 @@ class SchemaManager:
     def state(self):
         with self.lock:
             active = self.version()
+            sources = {qualified(spec["schema"], spec["table"])
+                       for spec in self.installation.sources.values()} if self.installation else set()
+            sources.update(self.document(active)["overlays"])
             return {"active": active, "versions": self.versions(),
-                    "sources": list(self.document(active)["overlays"])}
+                    "sources": sorted(sources)}
 
     def installation_for(self, installation, request_id):
         active = self.version()

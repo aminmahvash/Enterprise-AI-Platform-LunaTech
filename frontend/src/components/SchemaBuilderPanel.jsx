@@ -117,6 +117,12 @@ export default function SchemaBuilderPanel({ provider, model }) {
           disabled={busy || targetVersion === '' || Number(targetVersion) === versions.active}
           onClick={rollback}>بازگشت به نسخه</button>
       </div>}
+      {versions && <div aria-label="اشیای فعال">
+        <strong>اشیای فعال</strong>
+        <ul className="schema-object-list">
+          {versions.sources.map(name => <li key={name}><bdi>{name}</bdi></li>)}
+        </ul>
+      </div>}
       {error && <p role="alert" className="warn-note">{error}</p>}
       {status && <p role="status">{status}</p>}
       <form className="schema-toolbar" onSubmit={event => {

@@ -53,7 +53,7 @@ function downloadTable(table) {
 export default function ChatPanel({
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
   providerMode, model, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot,
-  starterQuestions = [], submitSample, canStop, connection, build,
+  starterQuestions = [], submitSample, canStop, connection, build, schemaBuilder,
 }) {
   const [question, setQuestion] = useState('')
   const [copiedId, setCopiedId] = useState(null)
@@ -230,6 +230,9 @@ export default function ChatPanel({
           </div>
         </div>
         <div className="chat-header-actions">
+          {schemaBuilder && <button type="button" className="btn btn-secondary" onClick={() => onOpenDetail('schema')}>
+            <Icon name="table" size={17} /> مدیریت اسکیما
+          </button>}
           <button type="button" className="btn btn-ghost" onClick={() => onOpenDetail('env')} title="اطلاعات محیط و اتصال داده">
             <Icon name="info" size={17} /> محیط
           </button>

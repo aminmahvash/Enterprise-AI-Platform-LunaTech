@@ -4,6 +4,6 @@ STARTUP_DEFAULTS = {
     "TEXT2SQL_ENABLED": "true",
     "UNIFIED_CHAT_ENABLED": "true",
     "OFFLINE_RULES_ENABLED": "false",
-    "SCHEMA_BUILDER_ENABLED": "false",
+    "SCHEMA_BUILDER_ENABLED": "true",
     "FLUENT_ANSWER_ENABLED": "false",
 }
