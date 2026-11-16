@@ -67,6 +67,31 @@ class SchemaMetadata:
             raise PermissionError("هیچ ستون خوانایی برای این شیء تأیید نشد.")
         return columns
 
+    def verify_projection(self, schema, table, names, rid):
+        source = qualified(schema, table)
+        if schema.casefold() != "dbo" or table.casefold().endswith("base") or table.casefold() in {"annotation", "annotationbase"}:
+            raise SchemaError(f"{source} · فعال‌سازی این شیء مجاز نیست.")
+        readable = {row["name"] for row in self.object(schema, table, rid) if row["Kind"].strip() == "V"}
+        missing = set(names) - readable
+        if missing:
+            raise SchemaError(f"{source} · ستون‌های بدون دسترسی یا خارج از نما: {', '.join(sorted(missing))}")
+
+        def probe(fields):
+            projection = ", ".join(quote(name) for name in fields)
+            self.rows(f"SELECT TOP (1) {projection} FROM {source}", (), rid, 1)
+
+        try:
+            probe(names)
+        except ReadError as error:
+            if error.code not in {"permission", "execution"}:
+                raise
+            for name in names:
+                try:
+                    probe([name])
+                except ReadError:
+                    raise SchemaError(f"{source} · خواندن ستون {name} با Reader تأیید نشد.") from None
+            raise SchemaError(f"{source} · خواندن ستون‌های منتخب در یک SELECT تأیید نشد.") from None
+
     def available(self, source, rid):
         result = self.rows(PERM, (source,), rid, 1)
         return bool(result and result[0]["permitted"] == 1)

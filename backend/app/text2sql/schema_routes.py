@@ -1,5 +1,6 @@
 """Isolated owner-only schema administration."""
 from uuid import uuid4
+from traceback import extract_tb
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
@@ -31,7 +32,18 @@ def install(app, manager, principal, authorize):
             raise HTTPException(403 if error.code == "permission" else 503, UNAVAILABLE) from None
         except SchemaError as error:
             raise HTTPException(409, str(error)) from None
-        except (OSError, RuntimeError, ValueError, KeyError):
+        except Exception as error:
+            if action == "activate":
+                # Record only application frames and a class, never exception text or SQL values.
+                frames = [[frame.name, frame.lineno] for frame in extract_tb(error.__traceback__)
+                          if frame.filename.endswith(("schema_routes.py", "schema_manager.py", "schema_metadata.py"))]
+                kinds = {"TypeError", "AttributeError", "KeyError", "OSError", "RuntimeError", "ValueError"}
+                kind = type(error).__name__
+                event(rid, "schema_operation_failed", stage="activate",
+                      schema_frames=frames, error_type=kind if kind in kinds else "Exception")
+                raise HTTPException(503, "فعال‌سازی کامل نشد و نسخهٔ فعال تغییر نکرد. کد پیگیری را بررسی کنید.") from None
+            if not isinstance(error, (OSError, RuntimeError, ValueError, KeyError)):
+                raise
             raise HTTPException(503, "عملیات اسکیما کامل نشد.") from None
         event(rid, "schema_operation", status="done", stage=action)
         return {**result, "request_id": rid}

@@ -10,6 +10,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 from app.providers.base import ModelServiceError
+from app.text2sql.reader import ReadError
 from app.text2sql.schema_metadata import SchemaError, qualified
 
 SYSTEM = (
@@ -196,8 +197,7 @@ class SchemaManager:
                 continue
             fields = spec["columns"]
             hints[key] = {"table_title": proposal["table_title"], "synonyms": proposal["synonyms"],
-                          "columns": {name: label for name, label in proposal["columns"].items() if name in fields},
-                          "default_columns": [name for name in proposal["default_columns"] if name in fields]}
+                          "columns": {name: label for name, label in proposal["columns"].items() if name in fields}}
         return hints
 
     def build(self, current, body, rid):
@@ -241,20 +241,54 @@ class SchemaManager:
                 raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.")
             structure = draft["structure"]
             schema, table = structure["schema"], structure["table"]
-            proposal, rejected = validate_proposal(body.proposal, structure)
-            if rejected:
-                raise SchemaError("پیشنهاد شامل ستون یا کد تأییدنشده است.")
-            latest = self.metadata.draft(schema, table, list(structure["columns"]), rid)
-            if latest != structure:
-                raise SchemaError("متادیتا عوض شده است. پیش‌نویس تازه بسازید.")
             source = qualified(schema, table)
-            current_doc = self.document(base)
-            version = max(self.versions()) + 1
-            overlays = {**current_doc["overlays"], source: {"structure": structure, "proposal": proposal}}
-            _atomic(self.folder / f"schema_v{version}.json", {**current_doc, "version": version, "overlays": overlays})
-            _atomic(self.pointer, {"active": version})
+            try:
+                proposal, rejected = validate_proposal(body.proposal, structure)
+                if rejected:
+                    fields = "، ".join(sorted({item["field"] for item in rejected}))
+                    raise SchemaError(f"پیشنهاد نامعتبر است ({fields}). ستون‌ها و کدهای پیش‌نویس را بازبینی کنید.")
+                names = list(structure["columns"])
+                self.metadata.verify_projection(schema, table, names, rid)
+                latest = self.metadata.draft(schema, table, names, rid)
+                if latest != structure:
+                    changed = [name for name in names if latest["columns"].get(name) != structure["columns"].get(name)]
+                    reason = "، ".join(changed) if changed else "کلید، رابطه یا برچسب"
+                    raise SchemaError(f"متادیتا تغییر کرد ({reason}). پیش‌نویس تازه بسازید.")
+                self.verify_base_projection(schema, table, rid)
+                current_doc = self.document(base)
+                overlays = {**current_doc["overlays"], source: {"structure": latest, "proposal": proposal}}
+                version = self.publish(overlays)
+            except SchemaError as error:
+                raise SchemaError(str(error) if str(error).startswith(source) else f"{source} · {error}") from None
+            except (PermissionError, ReadError):
+                raise SchemaError(f"{source} · خواندن متادیتا یا ستون‌ها با Reader تأیید نشد.") from None
             del self.drafts[body.draft_id]
             return {"active": version, "source": source}
+
+    def verify_base_projection(self, schema, table, rid):
+        if self.installation is None:
+            return
+        for spec in self.installation.sources.values():
+            if (spec["schema"], spec["table"]) != (schema, table):
+                continue
+            readable = {item["name"] for item in self.metadata.object(schema, table, rid)}
+            missing = spec["columns"].keys() - readable
+            if missing:
+                raise SchemaError(f"ستون‌های کاتالوگ پایه خوانا نیستند: {', '.join(sorted(missing))}")
+
+    def publish(self, overlays):
+        base_doc = self.document(0)
+        numbers = (file.stem.removeprefix("schema_v").split(".", 1)[0]
+                   for file in self.folder.glob("schema_v*.json"))
+        version = max(int(number) for number in numbers if number.isdigit()) + 1
+        path = self.folder / f"schema_v{version}.json"
+        _atomic(path, {**base_doc, "version": version, "overlays": overlays})
+        try:
+            _atomic(self.pointer, {"active": version})
+        except OSError:
+            path.unlink(missing_ok=True)
+            raise
+        return version
 
     def rollback(self, body, rid):
         with self.lock:

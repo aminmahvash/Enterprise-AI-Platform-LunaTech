@@ -44,6 +44,7 @@ class TraceSink:
         self.model=model;self.tags={'other','Groq','REQUEST','DATA','ROW_DETAIL','GENERAL_CHAT','CLARIFY','SQL','LOCAL','passed','denied','unknown','http'}
         self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed','stop','length','content_filter','tool_calls'))
         self.tags.update(('json_absent','json_parse','json_keys','json_type','json_enum','json_length','json_items','json_valid_unknown_rejection'))
+        self.tags.update(('activate', 'TypeError', 'AttributeError', 'KeyError', 'OSError', 'RuntimeError', 'ValueError', 'Exception'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         app=Path(__file__).resolve().parents[1]
@@ -89,7 +90,10 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if key=='missing_fields' and isinstance(value,list):
+            if event=='schema_operation_failed' and key=='schema_frames' and isinstance(value,list):
+                record[key]=[[name,line] for name,line in value[:8]
+                             if isinstance(name,str) and re.fullmatch(r'[a-z_]{1,60}',name) and type(line) is int]
+            elif key=='missing_fields' and isinstance(value,list):
                 allowed={'route','entity','operation','status','priority','sort','reference','mode','limit','relationships','name','role','topic_action','clarification','requested_field','date_period','pending_action','date_start','date_end'}
                 record[key]=[x for x in value if x in allowed]
             elif key=='contract_field':
