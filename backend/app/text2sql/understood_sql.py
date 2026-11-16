@@ -20,8 +20,16 @@ class Filter:
     column: str
     name: str
     op: str
-    value: str | int
+    value: str | int | tuple[int, ...]
     label: str
+
+    def values(self):
+        return self.value if self.op == "IN" else (self.value,)
+
+    def parameters(self):
+        if self.op == "IN":
+            return {f"{self.name}_{index}": value for index, value in enumerate(self.values())}
+        return {self.name: self.value}
 
 
 OPS = {"=": exp.EQ, ">=": exp.GTE, "<": exp.LT}
@@ -48,7 +56,7 @@ class RecordScope:
     order: tuple[SortColumn, ...]
 
     def with_filters(self, filters):
-        additions = (RecordPredicate(item.column, item.op, (item.value,)) for item in filters)
+        additions = (RecordPredicate(item.column, item.op, item.values()) for item in filters)
         return RecordScope(self.source, tuple(dict.fromkeys((*self.predicates, *additions))), self.order)
 
 
@@ -57,7 +65,7 @@ def current_jalali_year():
     return _gregorian_to_jalali(today.year, today.month, today.day)[0]
 
 
-def verified_filters(request, spec, question, identities):
+def verified_filters(request, spec, question, identities, *, open_status_codes=()):
     filters = []
     for identity in identities:
         if identity.role == "owner":
@@ -71,7 +79,9 @@ def verified_filters(request, spec, question, identities):
                         Filter("CustomerIdType", "subject_type", "=", identity.customer_type, "نوع مشتری")]
         else:
             raise StopTurn("reference_scope_unavailable")
-    if request.state:
+    if open_status_codes:
+        filters.append(Filter("StatusCode", "open_status", "IN", tuple(open_status_codes), request.state))
+    elif request.state:
         state_field = "IsDisabled" if request.source == "systemuser" and spec.get("panel_columns") else "StateCode"
         options = spec.get("codes", {}).get(state_field, {})
         if request.source == "incident":
@@ -151,13 +161,24 @@ def prove_filters(query, spec, required, *, allow_joins=False):
     confirmed = set()
     for predicate in _conjuncts(where.this if where else None):
         for item in required:
+            aliases = (table.alias_or_name.casefold(),) if allow_joins else ("", table.alias_or_name.casefold())
+            if item.op == "IN":
+                if (isinstance(predicate, exp.In) and isinstance(predicate.this, exp.Column)
+                        and predicate.this.name.casefold() == item.column.casefold()
+                        and predicate.this.table.casefold() in aliases):
+                    values = [params.get(node.name) for node in predicate.expressions if isinstance(node, exp.Parameter)]
+                    if (len(values) == len(predicate.expressions) == len(item.values())
+                            and all(type(value) is int for value in values)
+                            and set(values) == set(item.values())):
+                        confirmed.add(item.name)
+                continue
             if not isinstance(predicate, OPS[item.op]):
                 continue
             column, bind = predicate.this, predicate.expression
             if item.op == "=" and isinstance(column, exp.Parameter):
                 column, bind = bind, column
             if (not isinstance(column, exp.Column) or column.name.casefold() != item.column.casefold()
-                    or column.table.casefold() not in ((table.alias_or_name.casefold(),) if allow_joins else ("", table.alias_or_name.casefold()))
+                    or column.table.casefold() not in aliases
                     or not isinstance(bind, exp.Parameter)):
                 continue
             actual = params.get(bind.name)
@@ -168,8 +189,15 @@ def prove_filters(query, spec, required, *, allow_joins=False):
 
 
 def filter_sql(filters, alias=None):
-    return " AND ".join(f"{'[' + alias + '].' if alias else ''}[{item.column}] {item.op} @{item.name}"
-                        for item in filters)
+    conditions = []
+    for item in filters:
+        field = f"[{alias}].[{item.column}]" if alias else f"[{item.column}]"
+        if item.op == "IN":
+            marks = ", ".join("@" + name for name in item.parameters())
+            conditions.append(f"{field} IN ({marks})")
+        else:
+            conditions.append(f"{field} {item.op} @{item.name}")
+    return " AND ".join(conditions)
 
 
 def display_fields(source, spec):

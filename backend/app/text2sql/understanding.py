@@ -59,6 +59,7 @@ class DataRequest(StrictModel):
     intent: Short
     names: Annotated[list[NameHint], Field(max_length=2)]
     entity_text: Short = ""
+    entity_scope: Literal["all", "named", "reference"] | None = None
     company_context: bool = False
     state: Short
     period: Short
@@ -184,6 +185,10 @@ INSTRUCTION = (
     "all records and the saved company or owner, return kind=data with standalone filters and "
     "inherit_scope.decision=clarify and the target. Topic similarity alone does not justify inheritance. "
     "Do not use inventory or availability phrasing, quantity words, or open/closed states as a name. "
+    "List commands (لیست کن، فهرست کن، نمایش بده) describe the operation and never a person. "
+    "For population-level listings set entity_scope=all, names=[], entity_text empty, and keep_filters=false "
+    "unless the message actually refers to the previous result. Preserve conditions such as open or active "
+    "in the state field. A specific customer or person sets entity_scope=named and a verbatim name hint. "
     "role is a guess, not authority. Never put grammar, pronouns, status, dates or 'our customers' into names. "
     "A general list of customers uses account when account is listed in catalog. It is data/free_sql/list "
     "with no name or state unless specified. An available catalog source must not be refused just because "
@@ -236,6 +241,10 @@ EXAMPLES = (
      "refinement": {"state": "بسته"}},
     {"question": "تیکت‌هایی که باز هستند را نشان بده", "kind": "data", "names": [],
      "source": "incident", "state": "باز", "intent": "INCIDENT_OPEN_LIST_SQL", "operation": "list"},
+    {"question": "تیکت های باز را لیست کن", "kind": "data", "names": [], "entity_scope": "all",
+     "source": "incident", "state": "باز", "intent": "INCIDENT_OPEN_LIST_SQL", "operation": "list"},
+    {"question": "لیست فرصت‌های باز", "kind": "data", "names": [], "entity_scope": "all",
+     "source": "opportunity", "state": "باز", "intent": "free_sql", "operation": "list"},
     {"question": "مشتری‌های ما را فهرست کن", "kind": "data", "names": [],
      "source": "account", "intent": "free_sql", "operation": "list"},
     {"question": "داینامیکس را توضیح بده", "kind": "general", "action": "none", "requests": []},

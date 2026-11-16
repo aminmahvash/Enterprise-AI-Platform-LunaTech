@@ -107,6 +107,16 @@ class ModelFirstSqlTest(TestCase):
         self.filters = (Filter("CustomerId", "customer_id", "=", self.identity.id, "مشتری"),
                         Filter("StateCode", "state", "=", 0, "باز"))
 
+    def test_status_membership_requires_the_complete_approved_set(self):
+        filters = (Filter("StateCode", "target_state", "IN", (0, 1), "وضعیت‌های منتخب"),)
+        statement = "SELECT TOP (9) TicketNumber FROM dbo.Incident WHERE StateCode IN (@first, @second)"
+        query = compile_scope(statement, {"first": 1, "second": 0}, self.installation,
+                              "incident", "list", filters, 9, "newest")
+        self.assertEqual(query.params, (1, 0))
+        with self.assertRaises(InvalidQuery):
+            compile_scope(statement, {"first": 1, "second": 2}, self.installation,
+                          "incident", "list", filters, 9, "newest")
+
     def test_read_requires_both_parameters_as_outer_where_conjuncts(self):
         valid = ("SELECT TOP 10 TicketNumber FROM dbo.Incident "
                  "WHERE CustomerId = @customer_id AND StateCode = @state")
