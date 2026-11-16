@@ -173,6 +173,11 @@ class UnderstoodEngine(BoundEngine):
         if plan.inherit_scope and (not plan.inherit_scope.reason.strip()
                                    or not grounded(plan.inherit_scope.reference, question)):
             plan = plan.model_copy(update={"inherit_scope": None})
+        if plan.inherit_scope and any(
+            grounded(hint.literal, question) and not grounded(hint.literal, plan.inherit_scope.reference)
+            for request in plan.requests for hint in request.names
+        ):
+            plan = plan.model_copy(update={"inherit_scope": None, "keep_filters": False})
         trace["understanding_model"] = trace.get("executed_model")
         trace["corrected_question"] = safe_text(plan.corrected or question)
         trace["interpreted"] = {"kind": plan.kind, "action": plan.action, "ordinal": plan.ordinal,
@@ -452,7 +457,9 @@ class UnderstoodEngine(BoundEngine):
                 allowed = ("account",)
             elif request.source == "contact":
                 allowed = ("account",) if "account" in request.related_sources else ("contact",)
-            if not name:
+            named_scope = request.source in {"incident", "invoice", "opportunity"} and not person
+            requested_name = hint.literal if named_scope and grounded(hint.literal, question) else name
+            if not requested_name:
                 raise StopTurn("entity_name")
 
             def read(query, sources, timeout, limit):
@@ -460,7 +467,11 @@ class UnderstoodEngine(BoundEngine):
                                   timeout=timeout, limit=limit)
 
             types = {source: int(code) for code, source in self.entity_codes.items()}
-            found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
+            found, incomplete = candidates(NamedRequest(requested_name, request.source, request.operation),
+                                           self.installation, types, read, exact_first=not person and not named_scope,
+                                           fuzzy=not person and not named_scope, sources=allowed)
+            if named_scope and name and name != requested_name and not found and not incomplete:
+                found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
                                            self.installation, types, read, exact_first=not person, fuzzy=not person,
                                            sources=allowed)
             if incomplete:
@@ -468,7 +479,7 @@ class UnderstoodEngine(BoundEngine):
                                       answer="نام کامل‌تری وارد کنید تا جست‌وجو محدود شود.")
             if not found:
                 return (), self._reply(trace, "entity_missing", trace["session_id"],
-                                      answer=f"«{safe_text(name)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
+                                      answer=f"«{safe_text(requested_name)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
             if len(found) > 1:
                 if len(request.names) != 1 or len(plan.requests) > 1:
                     raise StopTurn("ambiguity")
@@ -551,6 +562,8 @@ class UnderstoodEngine(BoundEngine):
             inherited_identity = chosen is not None
             if chosen is None:
                 validate_declared_names(request, question)
+                if any(hint.role != "owner" for hint in request.names):
+                    session.understood_company = None
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -1097,10 +1110,14 @@ def drop_echoed_identity(request, question, remembered, inherit):
             return True
         return value_key in echoed and not grounded(value, question)
 
-    names = [hint for hint in request.names if not echoed_only(hint.literal)]
+    scoped = inherit and inherit.decision == "inherit" and inherit.target in {"company", "owner"}
+    explicit = [hint for hint in request.names if grounded(hint.literal, question)
+                and (not scoped or not grounded(hint.literal, inherit.reference))]
+    names = explicit if scoped or explicit else [hint for hint in request.names if not echoed_only(hint.literal)]
     entity = request.entity_text
-    if entity and (echoed_only(entity) or not names and request.intent == "INCIDENT_OPEN_COUNT_SQL"
-                   and remembered and not grounded(entity, question)):
+    if entity and (echoed_only(entity) or scoped and not names or names and not grounded(entity, question)
+                   or not names and request.intent == "INCIDENT_OPEN_COUNT_SQL" and remembered
+                   and not grounded(entity, question)):
         entity = ""
     return request.model_copy(update={"names": names, "entity_text": entity})
 
