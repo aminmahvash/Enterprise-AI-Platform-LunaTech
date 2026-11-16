@@ -124,6 +124,16 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if session.understood_company:
+                model_input["company_scope_contract"] = (
+                    "A company named verbatim in the new question replaces the remembered company. "
+                    "For a named or referenced company in a ticket count or list, use an incident request. "
+                    "Set related_sources=[] when the company only identifies the ticket customer; "
+                    "the server resolves the company and binds CustomerId and CustomerIdType. "
+                    "For 'این شرکت' without a new name use inherit_scope.target=company, "
+                    "kind=data for a different source, and keep names and entity_text empty. "
+                    "An independent population question or ranking uses no saved company and no name hint."
+                )
             if getattr(self, "schema_manager", None) is not None:
                 model_input["task"] += (
                     " Choose primary_source for the actual population referred to in the user message, "
@@ -182,6 +192,7 @@ class UnderstoodEngine(BoundEngine):
                                "refinement_limit": plan.refinement.limit, "refinement_state": bool(plan.refinement.state),
                                "refinement_names": len(plan.refinement.names),
                                "requests": [{"source": item.source, "operation": item.operation, "intent": item.intent,
+                                             "related_count": len(item.related_sources),
                                              "metric": item.metric, "group": item.group, "limit": item.limit}
                                             for item in plan.requests]}
         if is_current is not None and not is_current():
@@ -388,7 +399,8 @@ class UnderstoodEngine(BoundEngine):
                 and plan.kind == "data" and len(plan.requests) == 1):
             request = plan.requests[0]
             prior = session.understood_result
-            if prior and request.source == prior.request.source and request.operation in ("list", "count"):
+            if (prior and request.source == prior.request.source and request.operation in ("list", "count")
+                    and not any(grounded(hint.literal, question) for hint in request.names)):
                 refinement = plan.refinement.model_copy(update={
                     "names": plan.refinement.names or request.names,
                     "state": plan.refinement.state or request.state,
@@ -454,7 +466,10 @@ class UnderstoodEngine(BoundEngine):
                 allowed = ("account",)
             elif request.source == "contact":
                 allowed = ("account",) if "account" in request.related_sources else ("contact",)
-            if not name:
+            ticket_customer = (request.source == "incident" and hint.role != "owner" and not person
+                               and grounded(hint.literal, question))
+            lookup = hint.literal if ticket_customer else name
+            if not lookup:
                 raise StopTurn("entity_name")
 
             def read(query, sources, timeout, limit):
@@ -462,15 +477,18 @@ class UnderstoodEngine(BoundEngine):
                                   timeout=timeout, limit=limit)
 
             types = {source: int(code) for code, source in self.entity_codes.items()}
-            found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
-                                           self.installation, types, read, exact_first=not person, fuzzy=not person,
-                                           sources=allowed)
+            found, incomplete = candidates(NamedRequest(lookup, request.source, request.operation),
+                                           self.installation, types, read, exact_first=not person and not ticket_customer,
+                                           fuzzy=not person and not ticket_customer, sources=allowed)
+            if ticket_customer and name and name != lookup and not found and not incomplete:
+                found, incomplete = candidates(NamedRequest(name, request.source, request.operation),
+                                               self.installation, types, read, exact_first=False, sources=allowed)
             if incomplete:
                 return (), self._reply(trace, "entity_choose", trace["session_id"],
                                       answer="نام کامل‌تری وارد کنید تا جست‌وجو محدود شود.")
             if not found:
                 return (), self._reply(trace, "entity_missing", trace["session_id"],
-                                      answer=f"«{safe_text(name)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
+                                      answer=f"«{safe_text(lookup)}» در مشتریان یا کارشناسان مجاز پیدا نشد.")
             if len(found) > 1:
                 if len(request.names) != 1 or len(plan.requests) > 1:
                     raise StopTurn("ambiguity")
@@ -515,7 +533,24 @@ class UnderstoodEngine(BoundEngine):
                 open_status_list = True
                 request = request.model_copy(update={"intent": "free_sql",
                     "order": "newest" if request.order == "default" else request.order})
+        inherit = plan.inherit_scope
+        if chosen is None:
+            remembered = self._scope_identity(session, inherit.target) if inherit else None
+            request = drop_echoed_identity(request, question, remembered or session.understood_company, inherit)
+            if request.entity_scope == "all" and not request.names and not inherit:
+                request = request.model_copy(update={"entity_text": "", "company_context": False})
+            chosen = contextual_company(request, question, remembered, inherit=inherit)
+            if chosen is None:
+                validate_declared_names(request, question)
+                if any(hint.role != "owner" for hint in request.names):
+                    session.understood_company = None
         related = tuple(dict.fromkeys(request.related_sources))
+        scoped_customer = ((chosen is not None and chosen.role == "customer")
+                           or any(hint.role != "owner" for hint in request.names))
+        if (source == "incident" and related == ("account",) and scoped_customer
+                and (request.operation == "count" or request.intent == "INCIDENT_COMPANY_LIST_SQL")):
+            related = ()
+            request = request.model_copy(update={"related_sources": []})
         if related and (source in related or request.intent != "free_sql" or not all(
                 key in self.installation.sources and any(
                     {edge["from"], edge["to"]} == {key, source}
@@ -551,17 +586,6 @@ class UnderstoodEngine(BoundEngine):
         if invoice_extreme(request):
             request = request.model_copy(update={"operation": "list", "intent": "free_sql", "limit": 1,
                                                  "order": "desc" if request.metric == "max" else "asc"})
-        inherited_identity = False
-        if chosen is None:
-            inherit = plan.inherit_scope
-            identity = self._scope_identity(session, inherit.target) if inherit else None
-            request = drop_echoed_identity(request, question, identity or session.understood_company, inherit)
-            if request.entity_scope == "all" and not request.names and not inherit:
-                request = request.model_copy(update={"entity_text": "", "company_context": False})
-            chosen = contextual_company(request, question, identity, inherit=inherit)
-            inherited_identity = chosen is not None
-            if chosen is None:
-                validate_declared_names(request, question)
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
@@ -588,7 +612,7 @@ class UnderstoodEngine(BoundEngine):
             reply["answer"] += " · بر اساس تاریخ ثبت"
         if request.jalali_days and request.jalali_days.year is None:
             reply["answer"] += f" · با فرض سال {current_jalali_year()} شمسی"
-        if inherited_identity and reply["code"] == "done" and len(plan.requests) == 1:
+        if identities and reply["code"] == "done" and len(plan.requests) == 1:
             return self._remove_option(reply, plan, question, session)
         return reply
 
@@ -1117,10 +1141,15 @@ def drop_echoed_identity(request, question, remembered, inherit):
             return True
         return value_key in echoed and not grounded(value, question)
 
-    names = [hint for hint in request.names if not echoed_only(hint.literal)]
+    scoped = (inherit is not None and inherit.decision == "inherit" and inherit.target in {"company", "owner"}
+              and grounded(inherit.reference, question))
+    explicit = [hint for hint in request.names if grounded(hint.literal, question)
+                and not (scoped and grounded(hint.literal, inherit.reference))]
+    names = explicit if scoped or explicit else [hint for hint in request.names if not echoed_only(hint.literal)]
     entity = request.entity_text
-    if entity and (echoed_only(entity) or not names and request.intent == "INCIDENT_OPEN_COUNT_SQL"
-                   and remembered and not grounded(entity, question)):
+    if entity and (echoed_only(entity) or (scoped and not names) or (names and not grounded(entity, question))
+                   or (not names and request.intent == "INCIDENT_OPEN_COUNT_SQL"
+                       and remembered and not grounded(entity, question))):
         entity = ""
     return request.model_copy(update={"names": names, "entity_text": entity})
 

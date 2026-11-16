@@ -5,12 +5,12 @@ from unittest.mock import Mock
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.text2sql.understanding import InheritScope, NameHint, SqlProposal, Understanding, corrected_name, safe_text
+from app.text2sql.understanding import DataRequest, InheritScope, NameHint, SqlProposal, Understanding, corrected_name, safe_text
 from app.text2sql.catalog import load_installation
 from app.text2sql.entity_names import Identity, NamedRequest, candidates
 from app.text2sql.reader import Result
 from app.text2sql.service import Session
-from app.text2sql.understood_engine import UnderstoodEngine, contextual_company, validate_understanding, verified_parameters
+from app.text2sql.understood_engine import UnderstoodEngine, contextual_company, drop_echoed_identity, validate_understanding, verified_parameters
 from app.text2sql.understood_sql import Filter, RecordPredicate, RecordScope, capture_scope, compile_scope, record_query, verified_filters
 from app.text2sql.validation import InvalidQuery
 
@@ -22,6 +22,22 @@ def plan(**fields):
 
 
 class OwnerUnderstandingTest(TestCase):
+    def test_reference_clears_partial_name_echo_and_preserves_a_new_literal(self):
+        past = Identity("customer", "account", "00000000-0000-0000-0000-000000000001", "بهین کالا", 1)
+        scope = InheritScope(decision="inherit", target="company", reference="این شرکت", reason="ارجاع")
+        q = "تیکت‌های باز این شرکت چندتاست؟"
+        request = DataRequest(question=q, source="incident", operation="count", intent="INCIDENT_CUSTOMER_COUNT_SQL",
+            names=[NameHint(literal="شرکت", corrected=past.name, role="customer")],
+            entity_text="شرکت", state="باز", period="", date_field="created", limit=None, order="default",
+            metric="none", group="none")
+        cleaned = drop_echoed_identity(request, q, past, scope)
+        self.assertEqual(contextual_company(cleaned, q, past, inherit=scope), past)
+        next_name = NameHint(literal="پویش‌افزار", corrected="پویش افزار", role="customer")
+        renamed = drop_echoed_identity(request.model_copy(update={"names": [next_name], "entity_text": past.name}),
+                                      "پویش افزار چند تیکت باز دارد؟", past, None)
+        self.assertEqual(renamed.names, [next_name])
+        self.assertFalse(renamed.entity_text)
+
     def test_schema_rejects_unknown_fields_and_coerced_ordinal(self):
         self.assertEqual(Understanding.model_validate(plan()).ordinal, 4)
         for proposed in (plan(sql="SELECT"), {**plan(), "ordinal": "4"}):
