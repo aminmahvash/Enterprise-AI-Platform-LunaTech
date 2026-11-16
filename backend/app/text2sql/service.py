@@ -100,8 +100,6 @@ class Session:
     understood_rows: dict = field(default_factory=dict)
     understood_company: object = None
     understood_history: list = field(default_factory=list)
-    understood_clarification: object = None
-    clarification_count: int = 0
 
 
 class StopTurn(Exception):

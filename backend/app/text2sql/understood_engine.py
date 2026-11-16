@@ -9,7 +9,6 @@ from sqlglot.errors import SqlglotError
 from app.core.text_normalization import normalize_text
 from app.sql_agent.concept_scope import CONCEPTS, missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message, ungrounded_action_claim
-from app.sql_agent.trace import event
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
@@ -20,7 +19,7 @@ from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.understanding import (
-    PILOT, SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
+    SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
 )
 from app.text2sql.understood_sql import (
     RecordScope, capture_scope, compile_scope, current_jalali_year, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
@@ -48,32 +47,6 @@ class ScopeChoice:
     question: str
     identity: Identity | None = None
     remove: bool = False
-
-
-@dataclass(frozen=True)
-class PendingClarification:
-    original: str
-    free_id: str
-    options: tuple[str, ...]
-
-
-CLARIFY_PERIODS = ("امروز", "دیروز", "این هفته", "هفته قبل", "این ماه", "ماه قبل", "امسال")
-CLARIFY_INSTRUCTION = (
-    "Only for a genuinely ambiguous metric, source, vague range, bare reference with missing context, "
-    "or missing data, use kind=clarify with clarification={question: one Persian sentence, reason, options}. "
-    "Return 2 to 4 ranked options, each with label, fields (source keys mapped to exact catalog columns used), "
-    "and intent (one complete DataRequest). Use only active sources, approved fields and dates with verified "
-    "time basis. A specific name can only be supplied with its verbatim evidence in the user message. "
-    "For a vague range such as اخیراً ask which concrete period the user wants. Offer today or this week "
-    "for tickets when Incident.CreatedOn is verified. For a bare pronoun in a fresh chat ask which active "
-    "population should be counted. For ambiguous monthly sales, when both the opportunity and invoice "
-    "date bases are unverified, explicitly say the month is unavailable and offer clearly labeled "
-    "whole-period alternatives (count of won opportunities, and invoice totals grouped by currency). "
-    "Use field StatusCode and state=برنده for the won-opportunity count. Use TotalAmount and "
-    "TransactionCurrencyId, operation=aggregate, group=currency, metric=sum for invoice totals. "
-    "Do not ask clarification for complete counts, explicit categories, ordered row follow-ups, "
-    "or named queries that the server can resolve. The server adds the free-text option."
-)
 
 
 @dataclass(frozen=True)
@@ -133,19 +106,9 @@ class UnderstoodEngine(BoundEngine):
     def _turn(self, principal, question, session_id, choice, trace, selection, *, history=(), is_current=None):
         model, session = self._open_turn(principal, session_id, choice, trace, selection)
         trace["execution_path"] = "understand"
-        pending_clarification = session.understood_clarification
-        if pending_clarification and choice == pending_clarification.free_id:
-            event(trace["request_id"], "clarification_selected", option_index=len(pending_clarification.options) + 1, free_text=True)
-            free_response = question
-            question = f"{pending_clarification.original}\nتوضیح کاربر: {question}"
-            choice = None
-        else:
-            free_response = None
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         if choice:
-            self._trace_option(session, trace, choice)
-            session.understood_clarification = None
             if choice in session.understood_rows:
                 return self._choose_row(model, principal, session.understood_rows[choice], session, trace, is_current)
             if choice in session.understood_choices:
@@ -158,16 +121,9 @@ class UnderstoodEngine(BoundEngine):
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         session.understood_choices.clear()
-        session.understood_clarification = None
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
-            model_input["clarification_contract"] = CLARIFY_INSTRUCTION
-            model_input["available_clarification_periods"] = CLARIFY_PERIODS
-            if free_response is not None:
-                model_input["original_question"] = safe_text(pending_clarification.original)
-                model_input["free_clarification"] = safe_text(free_response)
-                model_input["task"] += " The user's free clarification resolves or replaces the ambiguous part of the original question."
             if session.understood_company:
                 model_input["company_scope_contract"] = (
                     "A company named verbatim in the new question replaces the remembered company. "
@@ -247,8 +203,6 @@ class UnderstoodEngine(BoundEngine):
             code = getattr(error, "code", "")
             reply = self._reply(trace, code if code in {"PROJECTION_STAR", "COLUMN_NOT_ALLOWED"} else "validation",
                                 trace["session_id"])
-        if reply["code"] == "done":
-            session.clarification_count = 0
         assistant = reply["answer"] if reply.get("execution_path") in ("chitchat", "general") else (
             "گزینه برای انتخاب نمایش داده شد." if reply.get("choices") else
             "نتیجهٔ داده در وضعیت ساختاری آمده است." if reply["code"] == "done" else
@@ -363,89 +317,8 @@ class UnderstoodEngine(BoundEngine):
         prior = session.understood_result
         if choice.remove and prior is not None and prior.scope is not None:
             return self._without_entity(principal, session, trace, is_current)
-        reply = self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
-                               chosen=choice.identity)
-        if reply["code"] == "done":
-            session.clarification_count = 0
-        return reply
-
-    @staticmethod
-    def _trace_option(session, trace, option):
-        pending = session.understood_clarification
-        if pending and option in pending.options:
-            event(trace["request_id"], "clarification_selected", option_index=pending.options.index(option) + 1,
-                  free_text=False)
-
-    def _with_free_option(self, reply, options, question, session, trace):
-        if session.clarification_count >= 2:
-            return self._reply(trace, "entity_name", trace["session_id"], answer="لطفاً نام یا دامنهٔ دقیق را بنویسید.")
-        free_id = str(uuid4())
-        session.understood_clarification = PendingClarification(question, free_id, tuple(item["id"] for item in options))
-        session.clarification_count += 1
-        reply["clarification_free_id"] = free_id
-        event(trace["request_id"], "clarification_delivered", attempt=session.clarification_count,
-              rows=len(options), free_text=True)
-        return reply
-
-    def _clarification_options(self, model, principal, plan, question, session, trace, is_current):
-        clarification = plan.clarification
-        choices = []
-        for option in clarification.options:
-            request = option.intent
-            spec = self.installation.sources.get(request.source)
-            if (not spec or request.source == "activitypointer" or request.intent not in PILOT.keys() | {"free_sql"}
-                    or set(option.fields) != {request.source, *request.related_sources}
-                    or any(not fields or key not in self.installation.sources
-                           or not set(fields) <= self.installation.sources[key]["columns"].keys()
-                           for key, fields in option.fields.items())
-                    or any(not grounded(hint.literal, question) for hint in request.names)):
-                continue
-            if request.related_sources and (request.intent != "free_sql" or not all(
-                    any({edge["from"], edge["to"]} == {request.source, key}
-                        and any(self.installation.sources[member].get("panel_columns") for member in (key, request.source))
-                        for edge in self.installation.relationships) for key in request.related_sources)):
-                continue
-            evidence = question
-            if request.period:
-                if request.jalali_days is not None and not grounded(request.period, question):
-                    continue
-                if not grounded(request.period, question):
-                    if request.period not in CLARIFY_PERIODS:
-                        continue
-                    evidence += "\n" + request.period
-            try:
-                validate_declared_names(request, evidence)
-                status_codes = (opportunity_open_codes(spec) if request.source == "opportunity"
-                                and normalize_text(request.state) == "باز" else verified_opportunity_status(request, spec))
-                verified_filters(request, spec, evidence, [],
-                                 open_status_codes=status_codes)
-            except (StopTurn, InvalidQuery, ValueError):
-                continue
-            replay = plan.model_copy(update={"kind": "data", "clarification": None, "requests": [request],
-                                            "action": "none", "ordinal": None, "inherit_scope": None,
-                                            "keep_filters": False, "answer": ""})
-            label = safe_text(option.label).strip()
-            if label and label not in {item[0] for item in choices}:
-                choices.append((label, ScopeChoice(replay, evidence)))
-        if len(choices) < 2:
-            return self._reply(trace, "reference_scope_unavailable", trace["session_id"],
-                               answer="برای این سؤال دو گزینهٔ قابل اجرا در اسکیمای فعال پیدا نشد.")
-        if session.clarification_count >= 2:
-            label, choice = choices[0]
-            reply = self._use_choice(model, principal, choice, session, trace, is_current)
-            if reply["code"] == "done":
-                reply["assumption"] = f"فرض پاسخ: {label}"
-                event(trace["request_id"], "clarification_assumed", option_index=1, free_text=False)
-            return reply
-        options = []
-        for label, choice in choices:
-            token = str(uuid4())
-            session.understood_choices[token] = choice
-            options.append({"id": token, "label": label})
-        question_line = next(iter(safe_text(clarification.question).splitlines()), "").strip()
-        reply = self._reply(trace, "entity_choose", trace["session_id"],
-                           answer=question_line or "کدام گزینه را می‌خواهید؟", choices=options)
-        return self._with_free_option(reply, options, question, session, trace)
+        return self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
+                              chosen=choice.identity)
 
     @staticmethod
     def _scope_identity(session, target):
@@ -466,9 +339,8 @@ class UnderstoodEngine(BoundEngine):
             token = str(uuid4())
             session.understood_choices[token] = ScopeChoice(standalone, question, selected)
             options.append({"id": token, "label": label})
-        reply = self._reply(trace, "entity_choose", trace["session_id"], answer="دامنهٔ پرس‌وجو را انتخاب کنید.",
-                            choices=options)
-        return self._with_free_option(reply, options, question, session, trace)
+        return self._reply(trace, "entity_choose", trace["session_id"], answer="دامنهٔ پرس‌وجو را انتخاب کنید.",
+                           choices=options)
 
     def _remove_option(self, reply, plan, question, session):
         token = str(uuid4())
@@ -515,8 +387,6 @@ class UnderstoodEngine(BoundEngine):
                                answer=f"دادهٔ {safe_text(missing.concept)} هنوز در اسکیمای فعال نیست.",
                                source_alternative=alternative)
         if plan.kind in ("clarify", "out_of_scope"):
-            if plan.clarification is not None:
-                return self._clarification_options(model, principal, plan, question, session, trace, is_current)
             if any(item.date_field == "closed" for item in plan.requests):
                 raise StopTurn("closed_date_unavailable")
             code = "ambiguity" if plan.kind == "clarify" else "reference_scope_unavailable"
@@ -571,23 +441,19 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("company_context")
         options = tuple(pending.options.values())
         if plan.ordinal is None or not 1 <= plan.ordinal <= len(options):
-            return self._choices(trace, pending, session)
+            return self._choices(trace, pending)
         return self._use_candidate(model, principal, pending, options[plan.ordinal - 1], session, trace, is_current)
 
     def _use_candidate(self, model, principal, pending, selected, session, trace, is_current):
         session.understood_pending = None
         trace["corrected_question"] = safe_text(f"{pending.plan.corrected} — {selected.name}")
-        reply = self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
-        if reply["code"] == "done":
-            session.clarification_count = 0
-        return reply
+        return self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
 
-    def _choices(self, trace, pending, session):
-        options = [{"id": token, "label": item.label, "role": item.role}
-                   for token, item in pending.options.items()]
-        reply = self._reply(trace, "entity_choose", trace["session_id"],
-                           answer="چند گزینهٔ مجاز پیدا شد. یکی را انتخاب کنید.", choices=options)
-        return self._with_free_option(reply, options, pending.question, session, trace)
+    def _choices(self, trace, pending):
+        return self._reply(trace, "entity_choose", trace["session_id"],
+            answer="چند گزینهٔ مجاز پیدا شد. یکی را انتخاب کنید.",
+            choices=[{"id": token, "label": item.label, "role": item.role}
+                     for token, item in pending.options.items()])
 
     def _resolve(self, plan, request, question, session, principal, trace, is_current, chosen):
         if chosen is not None:
@@ -626,9 +492,9 @@ class UnderstoodEngine(BoundEngine):
             if len(found) > 1:
                 if len(request.names) != 1 or len(plan.requests) > 1:
                     raise StopTurn("ambiguity")
-                pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found[:4]})
+                pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found})
                 session.understood_pending = pending
-                return (), self._choices(trace, pending, session)
+                return (), self._choices(trace, pending)
             if found[0].name != name and trace.get("corrected_question"):
                 corrected = trace["corrected_question"]
                 for spelling in (hint.corrected, hint.literal):
@@ -657,7 +523,6 @@ class UnderstoodEngine(BoundEngine):
         spec = self.installation.sources.get(source)
         status_codes = opportunity_open_codes(spec) if source == "opportunity" else ()
         open_status_list = False
-        verified_status = verified_opportunity_status(request, spec) if spec else ()
         if status_codes and normalize_text(request.state) == "باز" and not policy_reason(request.question):
             if (request.names or request.entity_text or request.company_context or request.period
                     or request.group != "none" or request.date_field != "created"):
@@ -695,11 +560,11 @@ class UnderstoodEngine(BoundEngine):
         rules = CONCEPTS
         if source == "contact" and spec and spec.get("panel_columns"):
             rules = tuple(rule for rule in rules if "contact" not in rule[1])
-        if open_status_list or verified_status:
+        if open_status_list:
             rules = tuple(rule for rule in rules if "opportunity" not in rule[1])
         unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships, rules=rules)
                        or missing_reference(request.question, self.installation.sources, self.installation.relationships, rules=rules))
-        if (source == "opportunity" and not open_status_list and not verified_status and "StateCode" not in (spec or {}).get("columns", {})
+        if (source == "opportunity" and not open_status_list and "StateCode" not in (spec or {}).get("columns", {})
                 and (request.state or unavailable)):
             raise StopTurn("opportunity_state_unavailable")
         if not spec or policy_reason(request.question) or unavailable:
@@ -725,10 +590,10 @@ class UnderstoodEngine(BoundEngine):
         if clarification:
             return clarification
         filters = verified_filters(request, spec, question, identities,
-                                   open_status_codes=status_codes if open_status_list else verified_status)
+                                   open_status_codes=status_codes if open_status_list else ())
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
-        statement = None if related or verified_status else pilot_sql(request, spec, filters, limit, identities)
+        statement = None if related else pilot_sql(request, spec, filters, limit, identities)
         if statement:
             trace["execution_path"] = "pilot"
             if request.intent in ("INCIDENT_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL"):
@@ -852,9 +717,6 @@ class UnderstoodEngine(BoundEngine):
                                      "types as separate binds. Do not mix currencies or add other predicates.")
             if request.metric == "sum" and request.limit is not None:
                 self._check_invoice_currency(principal, trace)
-        if source == "invoice" and request.group == "currency" and request.metric == "sum":
-            query_prompt["task"] += (" Project TransactionCurrencyId, group by that currency key alone, "
-                                     "sum TotalAmount, and exclude NULL currency keys. Do not mix currencies.")
         supplied = {name: value for item in filters for name, value in item.parameters().items()}
         for attempt in range(2):
             sql = None
@@ -874,7 +736,7 @@ class UnderstoodEngine(BoundEngine):
                 query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order, related=related)
                 self._prove_entity_admission(query, filters, spec)
-                if any(item.name == "open_status" for item in filters) and source == "opportunity" and request.state == "باز":
+                if any(item.name == "open_status" for item in filters):
                     tree, _ = marked_query(query)
                     where = tree.args.get("where")
                     if where is None or len(tuple(_conjuncts(where.this))) != 1:
@@ -959,14 +821,6 @@ class UnderstoodEngine(BoundEngine):
                 raise InvalidQuery("invoice_currency_scope")
             if request.metric in ("sum", "average"):
                 verify_invoice_average(query, spec, expected)
-        if request.source == "invoice" and request.group == "currency" and request.metric == "sum":
-            group = tree.args.get("group")
-            grouping = [col.name.casefold() for col in group.expressions if isinstance(col, exp.Column)] if group else []
-            projected = {item.unalias().name.casefold() for item in tree.expressions if isinstance(item.unalias(), exp.Column)}
-            if (grouping != ["transactioncurrencyid"] or projected != {"transactioncurrencyid"}
-                    or len(measures) != 1 or not isinstance(measures[0].this, exp.Column)
-                    or measures[0].this.name.casefold() != "totalamount"):
-                raise InvalidQuery("invoice_currency_scope")
 
     def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
                 *, offset=0, total=None, scope=None):
@@ -1272,15 +1126,6 @@ def opportunity_open_codes(spec):
     observed = spec.get("codes", {}).get("StatusCode", {})
     return codes if (policy.get("column") == "StatusCode" and codes
                      and all(type(code) is int and str(code) in observed for code in codes)) else ()
-
-
-def verified_opportunity_status(request, spec):
-    if (request.source != "opportunity" or not request.state or normalize_text(request.state) == "باز"
-            or "StateCode" in spec["columns"] or "StatusCode" not in spec["columns"]):
-        return ()
-    matching = tuple(int(code) for code, label in spec.get("codes", {}).get("StatusCode", {}).items()
-                     if str(code).isdigit() and normalize_text(label) == normalize_text(request.state))
-    return matching if len(matching) == 1 else ()
 
 
 def drop_echoed_identity(request, question, remembered, inherit):

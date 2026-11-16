@@ -123,33 +123,6 @@ class ModelFirstSqlTest(TestCase):
         self.filters = (Filter("CustomerId", "customer_id", "=", self.identity.id, "مشتری"),
                         Filter("StateCode", "state", "=", 0, "باز"))
 
-    def test_clarification_filters_unknown_columns_and_caps_the_chain(self):
-        engine = object.__new__(UnderstoodEngine)
-        engine.installation = self.installation
-        engine._use_choice = Mock(return_value={"code": "done"})
-        body = dict(question="تعداد تیکت باز", source="incident", operation="count", intent="INCIDENT_OPEN_COUNT_SQL",
-                    names=[], state="باز", period="", date_field="created", limit=None,
-                    order="default", metric="none", group="none")
-        model = Understanding.model_validate({**plan(), "kind": "clarify", "ordinal": None, "keep_filters": False,
-            "action": "none", "requests": [], "clarification": dict(question="کدام آمار را می‌خواهید؟", reason="reference",
-                options=[
-                    dict(label="تیکت‌های باز", fields={"incident": ["StateCode"]}, intent=body),
-                    dict(label="ستون نامعتبر", fields={"incident": ["UnknownField"]}, intent=body),
-                    dict(label="تیکت‌های امروز", fields={"incident": ["CreatedOn"]},
-                         intent={**body, "state": "", "period": "امروز"}),
-                ])})
-        session, trace = Session(("org", "owner"), 0), {"request_id": "fixture", "session_id": "fixture"}
-        # The source's UTC declaration is a prerequisite for offering a time period.
-        self.source["columns"]["CreatedOn"] = {**self.source["columns"]["CreatedOn"], "timezone": "UTC"}
-        reply = engine._clarification_options(None, None, model, "اون چندتا بود؟", session, trace, None)
-        self.assertEqual([option["label"] for option in reply["choices"]], ["تیکت‌های باز", "تیکت‌های امروز"])
-        self.assertEqual(reply["clarification_free_id"], session.understood_clarification.free_id)
-        engine._use_choice.assert_not_called()
-        session.clarification_count = 2
-        decided = engine._clarification_options(None, None, model, "اون چندتا بود؟", session, trace, None)
-        self.assertEqual(decided["assumption"], "فرض پاسخ: تیکت‌های باز")
-        engine._use_choice.assert_called_once()
-
     def test_status_membership_requires_the_complete_approved_set(self):
         filters = (Filter("StateCode", "target_state", "IN", (0, 1), "وضعیت‌های منتخب"),)
         statement = "SELECT TOP (9) TicketNumber FROM dbo.Incident WHERE StateCode IN (@first, @second)"
