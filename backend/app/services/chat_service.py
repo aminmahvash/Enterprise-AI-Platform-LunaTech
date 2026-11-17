@@ -3601,8 +3601,6 @@ class ChatService:
                       status_distribution=reply.get('status_distribution'),
                       scope_label=reply.get('scope_label'), source_alternative=reply.get('source_alternative'),
                       scope_remove=reply.get('scope_remove'),
-                      clarification_free_id=reply.get('clarification_free_id'), assumption=reply.get('assumption'),
-                      clarification_note=reply.get('clarification_note'),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
         if fluent is not None and result.meta.get("status") == "done" and sql and (result.table or tables):
             shown = ([result.table] if result.table else []) + result.meta.get("related_tables", [])

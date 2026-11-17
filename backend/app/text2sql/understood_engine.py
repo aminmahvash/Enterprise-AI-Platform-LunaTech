@@ -9,7 +9,6 @@ from sqlglot.errors import SqlglotError
 from app.core.text_normalization import normalize_text
 from app.sql_agent.concept_scope import CONCEPTS, missing_reference
 from app.sql_agent.readonly_policy import policy_reason, policy_message, ungrounded_action_claim
-from app.sql_agent.trace import event
 from app.text2sql.analytics_contract import verify_invoice_average
 from app.text2sql.bound_engine import BoundEngine
 from app.text2sql.entity_display import count_answer
@@ -18,7 +17,6 @@ from app.text2sql.display_labels import guid
 from app.text2sql.entity_names import Identity, NamedRequest, candidates, normalize_name, person_name
 from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
-from app.text2sql.human_options import HumanPending, INSTRUCTION as HUMAN_INSTRUCTION, build_options
 from app.text2sql.service import StopTurn, _record_sql
 from app.text2sql.understanding import (
     SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
@@ -108,22 +106,9 @@ class UnderstoodEngine(BoundEngine):
     def _turn(self, principal, question, session_id, choice, trace, selection, *, history=(), is_current=None):
         model, session = self._open_turn(principal, session_id, choice, trace, selection)
         trace["execution_path"] = "understand"
-        human = session.human_pending
-        original_question = None
-        free_response = None
-        if human is not None and choice == human.free_id:
-            event(trace["request_id"], "clarification_selected", option_index=len(human.choices) + 1, free_text=True)
-            original_question = human.original
-            free_response = question
-            question = f"{human.original}\nتوضیح کاربر: {question}"
-            choice = None
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         if choice:
-            if human is not None and choice in human.choices:
-                event(trace["request_id"], "clarification_selected",
-                      option_index=human.choices.index(choice) + 1, free_text=False)
-            session.human_pending = None
             if choice in session.understood_rows:
                 return self._choose_row(model, principal, session.understood_rows[choice], session, trace, is_current)
             if choice in session.understood_choices:
@@ -136,23 +121,9 @@ class UnderstoodEngine(BoundEngine):
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         session.understood_choices.clear()
-        session.human_pending = None
         recent = self._recent(history or session.understood_history)
-        options = build_options(self.installation, SOURCE_LABELS, self.list_limit)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
-            model_input["clarification_policy"] = HUMAN_INSTRUCTION
-            model_input["clarification_catalog"] = [
-                {"option_id": key, "label": item.label, "purpose": item.purpose,
-                 "source": item.request.source, "period": item.request.period}
-                for key, item in options.items()]
-            if original_question is not None:
-                model_input["original_question"] = safe_text(original_question)
-                model_input["question"] = safe_text(free_response)
-                model_input["task"] += (
-                    " The user's free clarification is the current question. The original question is context. "
-                    "Apply the free clarification as the user's latest intent. Do not ask again about an ambiguity "
-                    "that this explanation has resolved.")
             if session.understood_company:
                 model_input["company_scope_contract"] = (
                     "A company named verbatim in the new question replaces the remembered company. "
@@ -227,16 +198,11 @@ class UnderstoodEngine(BoundEngine):
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         try:
-            if plan.kind == "clarify" and plan.clarify_options:
-                reply = self._offer_human(model, principal, plan, question, session, trace, is_current, options)
-            else:
-                reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
+            reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
         except (InvalidQuery, SqlglotError) as error:
             code = getattr(error, "code", "")
             reply = self._reply(trace, code if code in {"PROJECTION_STAR", "COLUMN_NOT_ALLOWED"} else "validation",
                                 trace["session_id"])
-        if reply["code"] == "done":
-            session.human_depth = 0
         assistant = reply["answer"] if reply.get("execution_path") in ("chitchat", "general") else (
             "گزینه برای انتخاب نمایش داده شد." if reply.get("choices") else
             "نتیجهٔ داده در وضعیت ساختاری آمده است." if reply["code"] == "done" else
@@ -351,58 +317,8 @@ class UnderstoodEngine(BoundEngine):
         prior = session.understood_result
         if choice.remove and prior is not None and prior.scope is not None:
             return self._without_entity(principal, session, trace, is_current)
-        reply = self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
-                               chosen=choice.identity)
-        if reply["code"] == "done":
-            session.human_depth = 0
-        return reply
-
-    def _with_free_choice(self, reply, choices, question, session, trace):
-        if session.human_depth >= 2:
-            return self._reply(trace, "entity_name", trace["session_id"],
-                               answer="لطفاً نام یا دامنهٔ دقیق را در یک پیام بنویسید.")
-        free_id = str(uuid4())
-        session.human_depth += 1
-        session.human_pending = HumanPending(question, free_id, tuple(item["id"] for item in choices))
-        event(trace["request_id"], "clarification_delivered", attempt=session.human_depth,
-              rows=len(choices), free_text=True)
-        reply["clarification_free_id"] = free_id
-        return reply
-
-    def _offer_human(self, model, principal, plan, question, session, trace, is_current, available):
-        if plan.requests or plan.action != "none":
-            raise StopTurn("understanding_invalid")
-        accepted = []
-        for selected in plan.clarify_options:
-            option = available.get(selected.option_id)
-            if (option is not None and selected.label == option.label
-                    and selected.option_id not in {key for key, _ in accepted}):
-                accepted.append((selected.option_id, option))
-        if len(accepted) < 2:
-            raise StopTurn("reference_scope_unavailable")
-        replay = plan.model_copy(update={"kind": "data", "action": "none", "ordinal": None,
-            "inherit_scope": None, "keep_filters": False, "answer": "", "clarify_question": "", "clarify_options": []})
-        if session.human_depth >= 2:
-            _, option = accepted[0]
-            choice = ScopeChoice(replay.model_copy(update={"requests": [option.request]}), option.question)
-            reply = self._use_choice(model, principal, choice, session, trace, is_current)
-            if reply["code"] == "done":
-                reply["assumption"] = f"فرض پاسخ: {option.label}"
-                event(trace["request_id"], "clarification_assumed", option_index=1, free_text=False)
-            return reply
-        choices = []
-        for token, option in accepted:
-            session.understood_choices[token] = ScopeChoice(
-                replay.model_copy(update={"requests": [option.request]}), option.question)
-            choices.append({"id": token, "label": option.label})
-        question_line = next(iter(safe_text(plan.clarify_question).splitlines()), "").strip()
-        date_uncertain = any(option.request.source in {"invoice", "opportunity"}
-                             and self.installation.sources[option.request.source]["columns"].get("CreatedOn", {}).get("timezone") != "UTC"
-                             for _, option in accepted)
-        warning = "مبنای زمانی محاسبهٔ ماهانه در این منابع تأیید نشده است و گزینه‌های «کل دوره» تمام تاریخچه را پوشش می‌دهند." if date_uncertain else ""
-        reply = self._reply(trace, "entity_choose", trace["session_id"],
-                            answer=question_line or "کدام گزینه را می‌خواهید؟", choices=choices, clarification_note=warning)
-        return self._with_free_choice(reply, choices, question, session, trace)
+        return self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
+                              chosen=choice.identity)
 
     @staticmethod
     def _scope_identity(session, target):
@@ -423,9 +339,8 @@ class UnderstoodEngine(BoundEngine):
             token = str(uuid4())
             session.understood_choices[token] = ScopeChoice(standalone, question, selected)
             options.append({"id": token, "label": label})
-        reply = self._reply(trace, "entity_choose", trace["session_id"], answer="دامنهٔ پرس‌وجو را انتخاب کنید.",
-                            choices=options)
-        return self._with_free_choice(reply, options, question, session, trace)
+        return self._reply(trace, "entity_choose", trace["session_id"], answer="دامنهٔ پرس‌وجو را انتخاب کنید.",
+                           choices=options)
 
     def _remove_option(self, reply, plan, question, session):
         token = str(uuid4())
@@ -526,22 +441,19 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("company_context")
         options = tuple(pending.options.values())
         if plan.ordinal is None or not 1 <= plan.ordinal <= len(options):
-            return self._choices(trace, pending, session)
+            return self._choices(trace, pending)
         return self._use_candidate(model, principal, pending, options[plan.ordinal - 1], session, trace, is_current)
 
     def _use_candidate(self, model, principal, pending, selected, session, trace, is_current):
         session.understood_pending = None
         trace["corrected_question"] = safe_text(f"{pending.plan.corrected} — {selected.name}")
-        reply = self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
-        if reply["code"] == "done":
-            session.human_depth = 0
-        return reply
+        return self._dispatch(model, principal, pending.plan, pending.question, session, trace, is_current, chosen=selected)
 
-    def _choices(self, trace, pending, session):
-        choices = [{"id": token, "label": item.label, "role": item.role} for token, item in pending.options.items()]
-        reply = self._reply(trace, "entity_choose", trace["session_id"],
-                            answer="چند گزینهٔ مجاز پیدا شد. یکی را انتخاب کنید.", choices=choices)
-        return self._with_free_choice(reply, choices, pending.question, session, trace)
+    def _choices(self, trace, pending):
+        return self._reply(trace, "entity_choose", trace["session_id"],
+            answer="چند گزینهٔ مجاز پیدا شد. یکی را انتخاب کنید.",
+            choices=[{"id": token, "label": item.label, "role": item.role}
+                     for token, item in pending.options.items()])
 
     def _resolve(self, plan, request, question, session, principal, trace, is_current, chosen):
         if chosen is not None:
@@ -580,9 +492,9 @@ class UnderstoodEngine(BoundEngine):
             if len(found) > 1:
                 if len(request.names) != 1 or len(plan.requests) > 1:
                     raise StopTurn("ambiguity")
-                pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found[:4]})
+                pending = PendingIdentity(plan, question, {str(uuid4()): item for item in found})
                 session.understood_pending = pending
-                return (), self._choices(trace, pending, session)
+                return (), self._choices(trace, pending)
             if found[0].name != name and trace.get("corrected_question"):
                 corrected = trace["corrected_question"]
                 for spelling in (hint.corrected, hint.literal):
@@ -610,7 +522,6 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("reference_scope_unavailable")
         spec = self.installation.sources.get(source)
         status_codes = opportunity_open_codes(spec) if source == "opportunity" else ()
-        specific_status = verified_opportunity_status(request, spec) if spec else ()
         open_status_list = False
         if status_codes and normalize_text(request.state) == "باز" and not policy_reason(request.question):
             if (request.names or request.entity_text or request.company_context or request.period
@@ -649,11 +560,11 @@ class UnderstoodEngine(BoundEngine):
         rules = CONCEPTS
         if source == "contact" and spec and spec.get("panel_columns"):
             rules = tuple(rule for rule in rules if "contact" not in rule[1])
-        if open_status_list or specific_status:
+        if open_status_list:
             rules = tuple(rule for rule in rules if "opportunity" not in rule[1])
         unavailable = (missing_reference(question, self.installation.sources, self.installation.relationships, rules=rules)
                        or missing_reference(request.question, self.installation.sources, self.installation.relationships, rules=rules))
-        if (source == "opportunity" and not open_status_list and not specific_status and "StateCode" not in (spec or {}).get("columns", {})
+        if (source == "opportunity" and not open_status_list and "StateCode" not in (spec or {}).get("columns", {})
                 and (request.state or unavailable)):
             raise StopTurn("opportunity_state_unavailable")
         if not spec or policy_reason(request.question) or unavailable:
@@ -679,10 +590,10 @@ class UnderstoodEngine(BoundEngine):
         if clarification:
             return clarification
         filters = verified_filters(request, spec, question, identities,
-                                   open_status_codes=status_codes if open_status_list else specific_status)
+                                   open_status_codes=status_codes if open_status_list else ())
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
-        statement = None if related or specific_status else pilot_sql(request, spec, filters, limit, identities)
+        statement = None if related else pilot_sql(request, spec, filters, limit, identities)
         if statement:
             trace["execution_path"] = "pilot"
             if request.intent in ("INCIDENT_LATEST_SQL", "INCIDENT_LATEST_ENTITY_SQL"):
@@ -806,9 +717,6 @@ class UnderstoodEngine(BoundEngine):
                                      "types as separate binds. Do not mix currencies or add other predicates.")
             if request.metric == "sum" and request.limit is not None:
                 self._check_invoice_currency(principal, trace)
-        if source == "invoice" and request.metric == "sum" and request.group == "currency":
-            query_prompt["task"] += (" Project TransactionCurrencyId and SUM(TotalAmount), group only by that currency key, "
-                                     "and exclude NULL currency keys. Keep amounts separated by currency.")
         supplied = {name: value for item in filters for name, value in item.parameters().items()}
         for attempt in range(2):
             sql = None
@@ -828,7 +736,7 @@ class UnderstoodEngine(BoundEngine):
                 query = compile_scope(sql, values, self.installation, source,
                                       request.operation, filters, limit, request.order, related=related)
                 self._prove_entity_admission(query, filters, spec)
-                if any(item.name == "open_status" for item in filters) and request.state == "باز":
+                if any(item.name == "open_status" for item in filters):
                     tree, _ = marked_query(query)
                     where = tree.args.get("where")
                     if where is None or len(tuple(_conjuncts(where.this))) != 1:
@@ -913,14 +821,6 @@ class UnderstoodEngine(BoundEngine):
                 raise InvalidQuery("invoice_currency_scope")
             if request.metric in ("sum", "average"):
                 verify_invoice_average(query, spec, expected)
-        if request.source == "invoice" and request.metric == "sum" and request.group == "currency":
-            group = tree.args.get("group")
-            grouping = [item.name.casefold() for item in group.expressions if isinstance(item, exp.Column)] if group else []
-            columns = {item.unalias().name.casefold() for item in tree.expressions if isinstance(item.unalias(), exp.Column)}
-            if (grouping != ["transactioncurrencyid"] or columns != {"transactioncurrencyid"}
-                    or len(measures) != 1 or not isinstance(measures[0].this, exp.Column)
-                    or measures[0].this.name.casefold() != "totalamount"):
-                raise InvalidQuery("invoice_currency_scope")
 
     def _finish(self, request, query, result, filters, identities, limit, principal, session, trace, is_current,
                 *, offset=0, total=None, scope=None):
@@ -1226,15 +1126,6 @@ def opportunity_open_codes(spec):
     observed = spec.get("codes", {}).get("StatusCode", {})
     return codes if (policy.get("column") == "StatusCode" and codes
                      and all(type(code) is int and str(code) in observed for code in codes)) else ()
-
-
-def verified_opportunity_status(request, spec):
-    if (request.source != "opportunity" or not request.state or normalize_text(request.state) == "باز"
-            or "StateCode" in spec["columns"] or "StatusCode" not in spec["columns"]):
-        return ()
-    codes = tuple(int(code) for code, label in spec.get("codes", {}).get("StatusCode", {}).items()
-                  if str(code).isdigit() and normalize_text(label) == normalize_text(request.state))
-    return codes if len(codes) == 1 else ()
 
 
 def drop_echoed_identity(request, question, remembered, inherit):

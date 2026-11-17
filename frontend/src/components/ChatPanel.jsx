@@ -313,8 +313,6 @@ export default function ChatPanel({
                 <span><Icon name="brand" size={18} /> دستیار CRM</span>
                 {route && !isLive && <span className="demo-route" dir="auto">{route}</span>}
               </div>}
-              {m.meta?.assumption && <p className="warn-note">{m.meta.assumption}</p>}
-              {m.meta?.clarification_note && <p className="warn-note">{m.meta.clarification_note}</p>}
               {(!m.meta?.fluent_result || answer.text) && <div className={'bubble' + (isError ? ' bubble-error' : '')} role={isError ? 'alert' : undefined}>
                 {status === STATUS.PENDING && !m.content
                   ? m.providerRetry
@@ -352,8 +350,6 @@ export default function ChatPanel({
                     <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
                       onClick={() => submit(`گزینه ${index + 1}`, m.meta.candidate_options?.[index]?.id)}>{label}</button>
                   ))}
-                  {m.meta.clarification_free_id && <FreeClarification key={m.meta.clarification_free_id}
-                    busy={busy} onSubmit={text => submit(text, m.meta.clarification_free_id)} />}
                 </div>
               )}
               {m.role === 'assistant' && !isLive && i === messages.length - 1 && m.meta?.scope_remove && (
@@ -617,22 +613,6 @@ export default function ChatPanel({
       {detailOpen && <span className="sr-only">پنل جزئیات باز است</span>}
     </div>
   )
-}
-
-function FreeClarification({ busy, onSubmit }) {
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  if (!open) return <button type="button" className="btn btn-secondary btn-sm"
-    onClick={() => setOpen(true)} disabled={busy}>چیز دیگری…</button>
-  return <form onSubmit={event => {
-    event.preventDefault()
-    if (text.trim() && !busy) onSubmit(text.trim())
-  }}>
-    <label>منظورتان را بنویسید
-      <input autoFocus value={text} onChange={event => setText(event.target.value)} maxLength={500} />
-    </label>
-    <button type="submit" className="btn btn-secondary btn-sm" disabled={busy || !text.trim()}>ارسال توضیح</button>
-  </form>
 }
 
 function useElapsed(busy) {

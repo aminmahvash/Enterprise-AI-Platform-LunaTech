@@ -121,7 +121,6 @@ class TraceSink:
                 record[key]=value if value in self.tags or key=='model' and value==self.model else 'other'
             elif key in ('rows','response_rows','data_reads','native_sql_attempts','llm_calls','external_model_attempts',
                          'status_code','elapsed_ms','truncated','query_executed','done_count','cancelled','native_code',
-                         'option_index','free_text',
                          'output_chars','output_tokens','reasoning_tokens','attempt','delay_seconds'):
                 if value is None or type(value) in (bool,int,float):record[key]=value
             elif key=='provider_diagnostic':
