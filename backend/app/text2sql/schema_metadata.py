@@ -10,8 +10,6 @@ SOURCE_COLUMNS = "MetadataSchema.Attribute"
 SOURCE_ENTITY = "MetadataSchema.Entity"
 SOURCE_RELATIONSHIP = "MetadataSchema.Relationship"
 EXCLUDED = ("Annotation", "AnnotationBase")
-STANDARD_VIEWS = ("ActivityPointer", "PhoneCall", "Email", "Appointment", "Task", "Lead", "Quote", "SalesOrder",
-                  "Invoice", "Product", "Contract", "Campaign", "BusinessUnit", "Team", "StringMap")
 PERM = "SELECT HAS_PERMS_BY_NAME(?, 'OBJECT', 'SELECT') AS permitted"
 # sys.columns may list denied columns too. Ask SQL Server about each
 # subentity in one statement under the Reader's existing identity.
@@ -26,11 +24,13 @@ READABLE_COLUMNS = COLUMNS.replace(
     f"    AND o.is_ms_shipped = 0 AND s.name <> 'MetadataSchema' AND o.name NOT IN (?, ?)\n"
     f"    AND {COLUMN_SELECT}\n    ORDER BY c.column_id",
 )
-VISIBLE_VIEWS = f"""SELECT s.name AS [schema], o.name AS [name], RTRIM(o.type) AS [kind],
+INVENTORY = f"""SELECT s.name AS [schema], o.name AS [name], RTRIM(o.type) AS [kind],
 CASE WHEN {OBJECT_SELECT} = 1 THEN 'object' WHEN {READABLE} THEN 'column' ELSE 'none' END AS access
 FROM sys.objects AS o JOIN sys.schemas AS s ON o.schema_id = s.schema_id
 WHERE o.type = 'V' AND o.is_ms_shipped = 0
-AND s.name = 'dbo' AND o.name NOT IN (?, ?) AND o.name <> 'FilteredAnnotation' AND RIGHT(o.name, 4) <> 'Base'"""
+AND s.name = 'dbo' AND o.name NOT IN (?, ?) AND o.name <> 'FilteredAnnotation' AND RIGHT(o.name, 4) <> 'Base'
+AND (CHARINDEX(?, o.name) > 0 OR ? = '')
+ORDER BY s.name, o.name OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"""
 
 
 class SchemaError(ValueError):
@@ -52,7 +52,7 @@ class SchemaMetadata:
         self.entity_codes = dict(entity_codes or {})
         self.labels = {}
         self.observed_attributes = {}
-        self.known_views = {name.casefold(): name for name in STANDARD_VIEWS}
+        self.known_views = {"ActivityPointer", "StringMap"}
         for key, info in self.catalog.get("metadata_only_entities", {}).items():
             codes = {entry.get("ObjectTypeCode") for entry in info.get("entity_metadata", ())
                      if type(entry.get("ObjectTypeCode")) is int}
@@ -64,7 +64,7 @@ class SchemaMetadata:
             for physical, variant in info.get("variants", {}).items():
                 schema, _, name = physical.partition(".")
                 if schema == "dbo" and name.casefold() not in {"annotation", "filteredannotation"} and not name.casefold().endswith("base") and variant.get("sql_object_kind") == "VIEW":
-                    self.known_views.setdefault(name.casefold(), name)
+                    self.known_views.add(name)
                     if title := info.get("description_fa"):
                         self.labels[name.casefold()] = title
 
@@ -77,23 +77,14 @@ class SchemaMetadata:
         return [dict(zip(result.columns, row)) for row in result.rows]
 
     def discover(self, search, offset, limit, request_id):
-        names = tuple(self.known_views.values())
-        marks = ", ".join("(CAST(? AS nvarchar(128)))" for _ in names)
-        sql = f"""SELECT views.[schema], views.[name], views.[kind], views.access FROM (
-            {VISIBLE_VIEWS}
-            UNION ALL
-            SELECT 'dbo', standard.[name], 'V',
-                CASE WHEN HAS_PERMS_BY_NAME('[dbo].' + QUOTENAME(standard.[name]), 'OBJECT', 'SELECT') = 1
-                     THEN 'object' ELSE 'none' END
-            FROM (VALUES {marks}) AS standard([name])
-            WHERE NOT EXISTS (
-                SELECT 1 FROM sys.objects AS o JOIN sys.schemas AS s ON o.schema_id = s.schema_id
-                WHERE s.name = 'dbo' AND o.name = standard.[name]
-            )
-        ) AS views
-        WHERE CHARINDEX(?, views.[name]) > 0 OR ? = ''
-        ORDER BY views.[schema], views.[name] OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"""
-        items = self.rows(sql, (*EXCLUDED, *names, search, search, offset, limit + 1), request_id, limit + 1)
+        items = self.rows(INVENTORY, (*EXCLUDED, search, search, offset, limit + 1), request_id, limit + 1)
+        if offset == 0 and search:
+            visible = {item["name"].casefold() for item in items}
+            for name in sorted(self.known_views):
+                if search.casefold() != name.casefold() or name.casefold() in visible:
+                    continue
+                access = "object" if self.available("dbo." + name, request_id) else "none"
+                items.insert(0, dict(schema="dbo", name=name, access=access, kind="V"))
         for item in items:
             item["title"] = self.labels.get(item["name"].casefold(), "")
         return {"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None}

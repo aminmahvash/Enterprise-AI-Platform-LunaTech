@@ -279,11 +279,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         </div>
         <div className="detail-body">
           {detailTab === 'catalog' && pilotInfo?.catalog_admin === true && <CatalogAdminPanel />}
-          {detailTab === 'schema' && schemaBuilder && <SchemaBuilderPanel provider={providerMode} model={model}
-            chatBusy={busy} onSample={question => {
-              setDetailOpen(false)
-              submitSample.current?.(question)
-            }} />}
+          {detailTab === 'schema' && schemaBuilder && <SchemaBuilderPanel provider={providerMode} model={model} />}
           {detailTab === 'filters' && (
             <FilterPanel
               ownerPilot={!!pilotInfo?.owner_session}

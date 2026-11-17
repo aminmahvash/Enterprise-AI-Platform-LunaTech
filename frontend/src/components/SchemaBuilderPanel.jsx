@@ -4,7 +4,7 @@ import { schemaRequest } from '../services/api'
 const unavailable = 'منبع متادیتا در دسترس نیست'
 const sourceName = item => item.schema + '.' + item.name
 
-export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample }) {
+export default function SchemaBuilderPanel({ provider, model }) {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
@@ -18,7 +18,6 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
   const [proposal, setProposal] = useState(null)
   const [versions, setVersions] = useState(null)
   const [targetVersion, setTargetVersion] = useState('')
-  const [sampleSource, setSampleSource] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
@@ -146,19 +145,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       {versions && <div aria-label="اشیای فعال">
         <strong>اشیای فعال</strong>
         <ul className="schema-object-list">
-          {versions.sources.map(name => <li key={name}>
-            <bdi>{name}</bdi>
-            {versions.samples?.[name]?.length > 0 && <>
-              <button type="button" className="btn btn-secondary btn-sm" aria-expanded={sampleSource === name}
-                onClick={() => setSampleSource(current => current === name ? null : name)}>سؤال نمونه</button>
-              {sampleSource === name && <ul aria-label={'سؤال‌های نمونه ' + name}>
-                {versions.samples[name].map(question => <li key={question}>
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={chatBusy}
-                    onClick={() => onSample?.(question)}>{question}</button>
-                </li>)}
-              </ul>}
-            </>}
-          </li>)}
+          {versions.sources.map(name => <li key={name}><bdi>{name}</bdi></li>)}
         </ul>
       </div>}
       {versions?.history && <details>
@@ -174,7 +161,6 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       </details>}
       {error && <p role="alert" className="warn-note">{error}</p>}
       {status && <p role="status">{status}</p>}
-      <p>برای دیدن همهٔ نماها، DBA مجوز <bdi>VIEW DEFINITION</bdi> روی <bdi>schema dbo</bdi> را به Reader بدهد.</p>
       <form className="schema-toolbar" onSubmit={event => {
         event.preventDefault()
         setSearch(query.trim())
