@@ -92,9 +92,16 @@ class InheritScope(StrictModel):
     reason: Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 
+class ClarifyOption(StrictModel):
+    label: Annotated[str, StringConstraints(max_length=100)]
+    option_id: Annotated[str, StringConstraints(max_length=100)]
+
+
 class Understanding(StrictModel):
     kind: Literal["data", "followup", "general", "chitchat", "clarify", "out_of_scope", "unsupported_concept"]
     primary_source: Short | None = None
+    clarify_question: Annotated[str, StringConstraints(max_length=600)] = ""
+    clarify_options: Annotated[list[ClarifyOption], Field(max_length=4)] = Field(default_factory=list)
     unsupported_concept: UnsupportedConcept | None = None
     corrected: Sentence
     requests: Annotated[list[DataRequest], Field(max_length=2)]

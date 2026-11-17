@@ -100,6 +100,8 @@ class Session:
     understood_rows: dict = field(default_factory=dict)
     understood_company: object = None
     understood_history: list = field(default_factory=list)
+    human_pending: object = None
+    human_depth: int = 0
 
 
 class StopTurn(Exception):
