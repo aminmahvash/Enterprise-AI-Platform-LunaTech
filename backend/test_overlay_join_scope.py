@@ -12,6 +12,16 @@ from app.text2sql.understood_engine import UnderstoodEngine
 
 
 class OverlayJoinScopeTest(TestCase):
+    def test_unsupported_and_invalid_understanding_have_one_generic_number_free_message(self):
+        engine = object.__new__(UnderstoodEngine)
+        engine.installation = self.catalog()[0]
+        expected = 'این نوع پرسش هنوز با داده‌های فعلی پشتیبانی نمی‌شود و در فاز بعد اضافه می‌شود.'
+        for code in ('unsupported_concept', 'understanding_invalid'):
+            reply = engine._reply({'request_id': 'fixture'}, code, 'fixture', answer='private technical answer 42', scope_label='scope 7')
+            self.assertEqual(reply['answer'], expected)
+            self.assertFalse(any(char.isdecimal() for char in reply['answer']))
+            self.assertNotIn('scope_label', reply)
+
     def catalog(self):
         columns = {"IncidentId": {"type": "uniqueidentifier", "meaning": "شناسه"},
                    "CustomerId": {"type": "uniqueidentifier", "meaning": "مشتری"},

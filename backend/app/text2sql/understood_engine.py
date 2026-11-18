@@ -17,7 +17,7 @@ from app.text2sql.display_labels import guid
 from app.text2sql.entity_names import Identity, NamedRequest, candidates, normalize_name, person_name
 from app.text2sql.entity_scope import uncovered_entity
 from app.text2sql.reader import LOOKUP_TIMEOUT, ReadError
-from app.text2sql.service import StopTurn, _record_sql
+from app.text2sql.service import MESSAGES, StopTurn, _record_sql
 from app.text2sql.understanding import (
     SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
 )
@@ -220,6 +220,9 @@ class UnderstoodEngine(BoundEngine):
         return reply
 
     def _reply(self, trace, code, session_id, **fields):
+        if code in {"unsupported_concept", "understanding_invalid"}:
+            fields["answer"] = MESSAGES[code]
+            fields.pop("scope_label", None)
         if scope := fields.get("scope_label"):
             fields["answer"] = scope + "\n" + fields.get("answer", "")
         return super()._reply(trace, code, session_id,
