@@ -19,6 +19,10 @@ class ScopeError(PermissionError):
     pass
 
 
+def normalize_confirmation(value):
+    return value.translate(str.maketrans({'ي': 'ی', 'ك': 'ک', 'أ': 'ا'})).strip()
+
+
 def sha(value):
     return hashlib.sha256(value).hexdigest()
 
@@ -334,7 +338,7 @@ def interactive(action, *, additions=(), removals=(), columns=(), metadata=None)
         relations = tuple(edge for edge in snapshot.relationships if edge['from'] in sources and edge['to'] in sources)
         authorization_fingerprint(snapshot=replace(snapshot, sources=sources, relationships=relations))
         preview_changes(changes)
-        if input('برای ثبت همین اختلاف، کلمهٔ «تأیید» را تایپ کنید: ').strip() != 'تأیید':
+        if normalize_confirmation(input('برای ثبت همین اختلاف، کلمهٔ «تأیید» را تایپ کنید: ')) != normalize_confirmation('تأیید'):
             raise ScopeError('تأیید تایپی دریافت نشد؛ دامنه ثبت نشد.')
         with BudgetStore(folder / 'scope-reapproval-lock.bin').transaction():
             if load_config() != config:

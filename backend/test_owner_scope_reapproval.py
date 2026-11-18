@@ -182,7 +182,7 @@ class ScopeReapprovalTest(TestCase):
         self.assert_original()
 
     def test_missing_typed_confirmation_does_not_write(self):
-        for value in ('', 'yes', 'تایید'):
+        for value in ('', 'yes', 'لغو'):
             self.assertEqual(self.command(additions=['dbo.FixtureView'], confirmation=value), 1)
             self.assert_original()
 
@@ -282,6 +282,15 @@ class ReaderPermissionTest(TestCase):
 
 
 class ScopeCommandLineTest(TestCase):
+    def test_confirmation_normalizes_only_the_requested_characters(self):
+        from app.sql_agent.owner_scope_reapproval import normalize_confirmation
+        expected = normalize_confirmation('تأیید')
+        for value in ('تأييد', ' تایید ', 'تایيد'):
+            self.assertEqual(normalize_confirmation(value), expected)
+        for value in ('لغو', 'yes', 'تأیید کن', 'تأیید\nتأیید', 'تا یید'):
+            self.assertNotEqual(normalize_confirmation(value), expected)
+        self.assertEqual(normalize_confirmation(' ك ي أ '), 'ک ی ا')
+
     def test_commands_dispatch_through_configure_owner_only(self):
         import run_owner_pilot
         from contextlib import redirect_stderr
