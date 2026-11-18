@@ -184,6 +184,7 @@ class UnderstoodEngine(BoundEngine):
                     "in the question's words. Keep approved state rules and temporal rules.")
             proposed = self._model(model, model_input, "understand", trace)
             plan = validate_understanding(proposed, question)
+            plan = self._repair_related_plan(model, model_input, plan, question, trace)
         except ValidationError as error:
             trace["understanding_rejections"] = [{"field": ".".join(map(str, issue["loc"])), "type": issue["type"]}
                                                   for issue in error.errors(include_input=False)[:8]]
@@ -201,6 +202,8 @@ class UnderstoodEngine(BoundEngine):
                                "refinement_names": len(plan.refinement.names),
                                "requests": [{"source": item.source, "operation": item.operation, "intent": item.intent,
                                              "related_count": len(item.related_sources),
+                                             "related_sources": [key if key in self.installation.sources else "not_in_catalog"
+                                                                 for key in item.related_sources],
                                              "metric": item.metric, "group": item.group, "limit": item.limit}
                                             for item in plan.requests]}
         if is_current is not None and not is_current():
@@ -218,6 +221,41 @@ class UnderstoodEngine(BoundEngine):
         session.understood_history = [*recent, {"role": "user", "content": safe_text(question)[:600]},
                                       {"role": "assistant", "content": safe_text(assistant)[:600]}][-6:]
         return reply
+
+    def _repair_related_plan(self, model, model_input, plan, question, trace):
+        """Reconsider an unadvertised join once, before any SQL or entity lookup.
+
+        A name already exposed by the anchor need not imply another source.
+        The model must decide that from the original question; the server must
+        not silently drop a requested dimension or grant an unapproved edge.
+        Admission in _data and SQL validation remain authoritative afterwards.
+        """
+        edges = self._query_edges()
+        invalid = [{"source": item.source, "related_sources": item.related_sources}
+                   for item in plan.requests if item.related_sources and (
+                       item.intent != "free_sql" or any(
+                           key == item.source or key not in self.installation.sources or not any(
+                               {edge["from"], edge["to"]} == {item.source, key} for edge in edges)
+                           for key in item.related_sources))]
+        if plan.kind != "data" or not invalid:
+            return plan
+        trace["related_plan_repair"] = [{
+            "source": item["source"] if item["source"] in self.installation.sources else "not_in_catalog",
+            "related_sources": [key if key in self.installation.sources else "not_in_catalog"
+                                for key in item["related_sources"]],
+        } for item in invalid]
+        corrected = {**model_input, "related_source_feedback": {
+            "reason_code": "unapproved_related_source", "rejected_requests": invalid,
+            "instruction": (
+                "Reinterpret the ORIGINAL question once with the same catalog and state. "
+                "The proposed related sources require a join not advertised for this anchor. "
+                "When the requested fields, grouping and filters are already available on the anchor "
+                "(including its display-name columns), return that request with related_sources=[]. "
+                "Do not add a join merely to resolve an identifier's display name; the server does that. "
+                "Preserve the requested measure, dimensions, names, period and all qualifiers. "
+                "If another source is actually necessary and its join is unavailable, refuse explicitly; "
+                "never replace the requested metric or remove a needed dimension to make it executable.")}}
+        return validate_understanding(self._model(model, corrected, "understand", trace), question)
 
     def _reply(self, trace, code, session_id, **fields):
         if code in {"unsupported_concept", "understanding_invalid"}:
