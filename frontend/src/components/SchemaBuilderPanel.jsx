@@ -176,7 +176,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
           </div>
         </details>
       </section>}
-      {versions && <div aria-label="اشیای فعال">
+      {versions && <div className="schema-card" aria-label="اشیای فعال">
         <strong>اشیای فعال</strong>
         <ul className="schema-object-list">
           {versions.sources.map(name => <li key={name}>
@@ -197,7 +197,9 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       </div>}
       {error && <p role="alert" className="schema-feedback schema-error">{error}</p>}
       {status && <p role="status" className="schema-feedback schema-success">{status}</p>}
-      <p>برای دیدن همهٔ نماها، DBA مجوز <bdi>VIEW DEFINITION</bdi> روی <bdi>schema dbo</bdi> را به Reader بدهد.</p>
+      <section className="schema-card" aria-label="انتخاب منبع">
+      <h3>انتخاب منبع</h3>
+      <p className="schema-hint">برای دیدن همهٔ نماها، DBA مجوز <bdi>VIEW DEFINITION</bdi> روی <bdi>schema dbo</bdi> را به Reader بدهد.</p>
       <form className="schema-toolbar" onSubmit={event => {
         event.preventDefault()
         setSearch(query.trim())
@@ -230,9 +232,11 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
           onClick={() => setOffset(inventory.next_offset)}>صفحهٔ بعد</button>
         {inventory?.next_offset == null && <small>صفحهٔ دیگری وجود ندارد.</small>}
       </div>}
+      </section>
       {source && columns && <>
         <fieldset className="schema-fieldset" disabled={busy}>
           <legend>ستون‌های <bdi>{sourceName(source)}</bdi></legend>
+          <div className="schema-column-head" aria-hidden="true"><span>ستون و نوع</span><span>عنوان فارسی</span></div>
           <div className="schema-column-list">
             {Object.entries(columns).map(([name, column]) => <div key={name} className="schema-column">
               <label>
@@ -258,6 +262,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
             </div>)}
           </div>
         </fieldset>
+        <div className="schema-actions">
         <button type="button" className="btn btn-secondary" disabled={busy || !selected.length} onClick={readPreview}>پیش‌نمایش ۵ ردیف</button>
         <button type="button" className="btn btn-primary" disabled={busy || !selected.length || !titled || !source.approved}
           aria-describedby="schema-build-reason" onClick={build}>ساخت پیش‌نویس</button>
@@ -267,6 +272,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
             onClick={() => deactivate(selected)}>غیرفعال‌کردن ستون‌های منتخب</button>
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => deactivate([])}>غیرفعال‌کردن نما</button>
         </>}
+        </div>
       </>}
       {preview && <div className="schema-preview">
         <table><caption>پیش‌نمایش Reader</caption>
