@@ -171,6 +171,11 @@ class SchemaManager:
                 installation = compile_installation(installation, self.snapshot, overlays)
             samples = {qualified(spec["schema"], spec["table"]): sample_questions(key, spec)
                        for key, spec in installation.sources.items()} if installation else {}
+            details = {qualified(spec["schema"], spec["table"]): dict(
+                schema=spec["schema"], table=spec["table"], title=spec.get("panel_title") or spec["meaning"],
+                columns=list(spec.get("panel_columns") or spec["columns"]),
+                proposal=overlays.get(qualified(spec["schema"], spec["table"]), {}).get("proposal"))
+                for spec in installation.sources.values()} if installation else {}
             versions = self.versions()
             history = []
             previous = set()
@@ -187,7 +192,7 @@ class SchemaManager:
                 previous, previous_version = names, version
             return {"active": active, "versions": versions,
                     "sources": sorted(sources), "panel_sources": list(overlays), "samples": samples,
-                    "history": list(reversed(history))}
+                    "history": list(reversed(history)), "source_details": details}
 
     def discover(self, search, offset, limit, rid):
         result = self.metadata.discover(search, offset, limit, rid)
@@ -196,6 +201,9 @@ class SchemaManager:
         for item in result["items"]:
             name = qualified(item["schema"], item["name"])
             item["active"] = name in state["sources"]
+            if name in state["source_details"]:
+                item["title"] = state["source_details"][name]["title"]
+            item["status_label"] = f"فعال در v{state['active']}" if item["active"] else "قابل افزودن"
             item["approved"] = name in approved
         return result
 
@@ -258,6 +266,9 @@ class SchemaManager:
         error = None
         rejected = []
         proposal = Proposal().model_dump()
+        previous = self.document(base)["overlays"].get(qualified(selection.schema_name, selection.table))
+        if previous and not body.use_model:
+            proposal, rejected = validate_proposal(previous["proposal"], structure)
         provider_status = None
         try:
             if body.use_model:

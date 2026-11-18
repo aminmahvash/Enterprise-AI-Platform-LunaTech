@@ -73,7 +73,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
     }
   }
 
-  function open(item) {
+  function open(item, edit = false) {
     setSource(item)
     setDraft(null)
     setProposal(null)
@@ -83,9 +83,19 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
     return run('خواندن ستون‌ها', async () => {
       const params = new URLSearchParams({ schema: item.schema, table: item.name })
       const data = await schemaRequest('columns?' + params)
+      const saved = versions?.source_details?.[`[${item.schema}].[${item.name}]`]
+      const chosen = saved?.columns || Object.keys(data.columns).filter(name => data.columns[name].selected)
       setColumns(data.columns)
-      setSelected(Object.keys(data.columns).filter(name => data.columns[name].selected))
-      setTitles(Object.fromEntries(Object.entries(data.columns).map(([name, info]) => [name, info.title || name])))
+      setSelected(chosen)
+      setTitles(Object.fromEntries(Object.entries(data.columns).map(([name, info]) => [name, saved?.proposal?.columns?.[name] || info.title || name])))
+      if (edit) {
+        const draft = await schemaRequest('build-draft', { body: {
+          source: { schema_name: item.schema, table: item.name, columns: chosen }, provider, model: model || 'auto', use_model: false,
+        } })
+        setDraft(draft)
+        setProposal(draft.proposal)
+        return draft
+      }
       return data
     })
   }
@@ -184,7 +194,10 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
         <strong>اشیای فعال</strong>
         <ul className="schema-object-list">
           {versions.sources.map(name => <li key={name}>
-            <bdi>{name}</bdi>
+            <span>{versions.source_details?.[name]?.title}</span> <bdi>{name}</bdi> <small>فعال در v{versions.active}</small>
+            {versions.source_details?.[name] && <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+              onClick={() => { const detail = versions.source_details[name]; open({ schema: detail.schema, name: detail.table, active: true, approved: true }, true) }}>
+              ویرایش پیشنهاد مدل / نسخهٔ جدید</button>}
             {versions.samples?.[name]?.length > 0 && <>
               <button type="button" className="btn btn-secondary btn-sm" aria-expanded={sampleSource === name}
                 onClick={() => setSampleSource(current => current === name ? null : name)}>سؤال نمونه</button>
@@ -222,7 +235,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
                 <button type="button" className="btn btn-secondary btn-sm" disabled={busy || item.access === 'none'}
                   onClick={() => open(item)} aria-pressed={source && sourceName(source) === sourceName(item)}>
                   <bdi>{sourceName(item)}</bdi> {item.title && <span>{item.title}</span>}
-                  {' · '}{item.active ? 'فعال' : item.access === 'none' ? 'نیاز به مجوز' : 'قابل افزودن'}
+                  {' · '}{item.active ? `فعال در v${versions?.active}` : item.access === 'none' ? 'نیاز به مجوز' : 'قابل افزودن'}
                 </button>
                 {item.access === 'none' && <small>Reader مجوز خواندن ندارد، از DBA بخواهید.</small>}
                 {item.access !== 'none' && !item.approved && <small>افزودن به چت به دامنهٔ مصوب مالک نیاز دارد.</small>}

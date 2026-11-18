@@ -122,7 +122,9 @@ export default function AppSidebar({
           </div>))}
           {section('tables', 'table', 'جدول‌های این پایلوت', info?.tables ? <>
             <p><strong>{number.format(info.tables.length)} جدول یا نما</strong> در کاتالوگ و فهرست مجاز</p>
-            <ul className="demo-table-list">{info.tables.map(table => <li key={table.name}>{table.label}<bdi>{table.name}</bdi></li>)}</ul>
+            <ul className="demo-table-list">{info.tables.map(table => <li key={table.name}>{table.label}<bdi>{table.name}</bdi>
+              <small>{table.status}</small><details><summary>جزئیات فنی</summary><bdi>{table.technical_id || table.name}</bdi></details>
+            </li>)}</ul>
           </> : <p>فهرست مجاز در دسترس نیست.</p>)}
           {section('flow', 'flow', 'نحوهٔ کار', <Flow />)}
           {section('usage', 'meter', 'مصرف', <Usage messages={messages} today={info?.today} />)}

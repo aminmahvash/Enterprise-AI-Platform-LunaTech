@@ -103,7 +103,8 @@ export default function CatalogAdminPanel() {
       <table className="data-table"><thead><tr><th>انتخاب</th><th>موجودیت و منبع مجاز</th><th>وضعیت</th></tr></thead><tbody>
         {filterCatalogPage(page.items, search, statusFilter).map(item => <tr key={item.id}>
           <td><input type="checkbox" aria-label={`انتخاب ${item.id}`} disabled={busy} checked={selected.includes(item.id)} onChange={e => setSelected(old => e.target.checked ? [...old, item.id] : old.filter(x => x !== item.id))} /></td>
-          <td>{item.label} · <bdi>{item.logical_name} / {item.source}</bdi><small> · مجاز در اتصال فعلی</small></td>
+          <td>{item.label} · <bdi>{item.source}</bdi><small> · {item.schema_status_label || 'قابل افزودن'}</small>
+            <details><summary>جزئیات فنی</summary><bdi>{item.logical_name}</bdi></details></td>
           <td>{catalogDataLabel(item.data?.status)}؛ تعداد نامشخص<br />{item.catalog_status === 'draft_only' ? 'فقط پیش‌نویس؛ انتشار مجاز نیست' : item.catalog_status === 'active' ? 'فعال در چت' : 'غیرفعال در چت'}
             {item.data?.checked_at && <small> · بررسی {new Date(item.data.checked_at).toLocaleString('fa-IR')}</small>}
             {jobs[item.id] && <p role="status">{jobs[item.id]}</p>}

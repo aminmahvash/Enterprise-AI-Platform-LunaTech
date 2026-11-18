@@ -38,7 +38,17 @@ def install(app,container):
         return value
     @local.get('/entities')
     def entities(offset:int=0,limit:int=5,current=Depends(admin)):
-        return guarded(lambda:store().discover(offset,limit))
+        def discover():
+            result = store().discover(offset,limit)
+            engine = getattr(getattr(container, 'chat_service', None), '_unified_sql', None)
+            manager = getattr(engine, 'schema_manager', None)
+            active = manager.state() if manager is not None else None
+            for item in result['items']:
+                detail = (active or {}).get('source_details', {}).get(f"[dbo].[{item['source']}]")
+                item['label'] = detail['title'] if detail else (item['source'] if item['label'] == item['id'] else item['label'])
+                item['schema_status_label'] = f"فعال در v{active['active']}" if detail else 'قابل افزودن'
+            return result
+        return guarded(discover)
     @local.get('/state')
     def state(current=Depends(admin)):return guarded(lambda:store().current())
     @local.get('/coverage')

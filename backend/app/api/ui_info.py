@@ -119,7 +119,21 @@ def info(request: Request, response: Response,
             pass
         else:
             tables = [{"name": spec["physical_name"],
-                       "label": spec.get("semantic", {}).get("label_fa", name)}
+                       "technical_id": name,
+                       "label": spec.get("semantic", {}).get("label_fa") or spec["physical_name"],
+                       "status": "قابل افزودن"}
                       for name, spec in snapshot.sources.items()]
+            dependency = request.app.dependency_overrides.get(get_container)
+            container = dependency() if dependency else None
+            engine = getattr(getattr(container, "chat_service", None), "_unified_sql", None)
+            manager = getattr(engine, "schema_manager", None)
+            if manager is not None:
+                active = manager.state()
+                for table in tables:
+                    spec = snapshot.sources[table["technical_id"]]
+                    physical = f"[{spec['schema']}].[{spec['physical_name']}]"
+                    detail = active["source_details"].get(physical)
+                    if detail:
+                        table.update(label=detail["title"] or table["name"], status=f"فعال در v{active['active']}")
     return {"tables": tables, "today": _daily_usage(trace, Path(settings.sql_agent_log_path)),
             "knowledge": {"enabled": False}}
