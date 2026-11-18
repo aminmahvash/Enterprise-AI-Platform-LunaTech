@@ -1,5 +1,7 @@
 """Exercise live-version routing with synthetic metadata, without activating real versions."""
 import json
+from copy import deepcopy
+from uuid import uuid4
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -9,7 +11,8 @@ from unittest.mock import Mock, patch
 from app.sql_agent.catalog import ActiveSourcesSnapshot
 from app.text2sql.catalog import Installation, bind_owner_installation
 from app.text2sql.reader import Result
-from app.text2sql.schema_manager import SchemaManager
+from app.text2sql.schema_manager import Activate, SchemaManager
+from app.text2sql.schema_metadata import SchemaError
 from app.text2sql.service import StopTurn
 from app.text2sql.understood_engine import UnderstoodEngine
 from app.text2sql.understanding import DataRequest, EXAMPLES
@@ -54,6 +57,37 @@ class CatalogModel:
 
 
 class ActiveSchemaRoutingTest(TestCase):
+    def test_batch_activation_checks_every_draft_before_one_atomic_version(self):
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            engine, principal, _, _ = self.prepare(folder)
+            manager = engine.schema_manager
+            principal.pair_key = lambda: 'fixture'
+            self.pointer(folder, 1)
+            first = manager.document(1)['overlays']['[dbo].[ServiceEvent]']
+            second = deepcopy(first)
+            second['structure']['table'] = 'SecondEvent'
+            manager.snapshot.sources['scope_second'] = dict(schema='dbo', physical_name='SecondEvent',
+                                                           columns=list(COLUMNS), id_column='EntryId')
+            manager.metadata.verify_projection = Mock()
+            manager.metadata.draft = lambda schema, table, names, rid: (first if table == 'ServiceEvent' else second)['structure']
+            manager.verify_base_projection = Mock()
+            bodies = []
+            for review in (first, second):
+                token = str(uuid4())
+                manager.drafts[token] = ('fixture', dict(base_version=1, structure=review['structure']))
+                bodies.append(Activate(draft_id=token, base_version=1, proposal=review['proposal']))
+            invalid = bodies[1].model_copy(update={'proposal': {'columns': {'Invented': 'bad'}}})
+            with self.assertRaises(SchemaError):
+                manager.activate_batch(principal, [bodies[0], invalid], 'fixture')
+            self.assertEqual(manager.version(), 1)
+            self.assertFalse((folder / 'schema_v2.json').exists())
+            result = manager.activate_batch(principal, bodies, 'fixture', 'fixture audit')
+            self.assertEqual(result['active'], 2)
+            self.assertEqual(len(manager.document(2)['overlays']), 2)
+            self.assertEqual(manager.document(2)['change']['audit_note'], 'fixture audit')
+            self.assertFalse(manager.drafts)
+
     def prepare(self, folder):
         base = base_catalog()
         overlay = {"[dbo].[ServiceEvent]": dict(

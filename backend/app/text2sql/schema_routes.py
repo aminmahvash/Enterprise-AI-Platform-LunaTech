@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.core.auth import get_authorized_principal
 from app.core.request_lifetime import Lifetime, active_lifetime
 from app.sql_agent.trace import bind_http_trace, event
-from app.text2sql.schema_manager import Activate, BuildDraft, Deactivate, ObjectSelection, Rollback
+from app.text2sql.schema_manager import Activate, ActivateBatch, BuildDraft, Deactivate, ObjectSelection, Rollback
 from app.text2sql.schema_metadata import SchemaError, UNAVAILABLE
 from app.text2sql.reader import ReadError
 
@@ -35,7 +35,7 @@ def install(app, manager, principal, authorize):
                   field=error.field, conflicting_table=error.conflicting_table)
             raise HTTPException(409, error.detail()) from None
         except Exception as error:
-            if action == "activate":
+            if action in {"activate", "activate_batch"}:
                 # Record only application frames and a class, never exception text or SQL values.
                 frames = [[frame.name, frame.lineno] for frame in extract_tb(error.__traceback__)
                           if frame.filename.endswith(("schema_routes.py", "schema_manager.py", "schema_metadata.py"))]
@@ -71,6 +71,10 @@ def install(app, manager, principal, authorize):
     @router.post("/activate")
     def activate(body: Activate, current=Depends(owner)):
         return run("activate", lambda rid: manager.activate(current, body, rid))
+
+    @router.post("/activate-batch")
+    def activate_batch(body: ActivateBatch, current=Depends(owner)):
+        return run("activate_batch", lambda rid: manager.activate_batch(current, body.items, rid, body.audit_note))
 
     @router.post("/preview")
     def preview(body: ObjectSelection, current=Depends(owner)):

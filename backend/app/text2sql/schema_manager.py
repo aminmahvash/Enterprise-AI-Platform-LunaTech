@@ -69,6 +69,12 @@ class Rollback(BaseModel):
     version: StrictInt = Field(ge=0)
 
 
+class ActivateBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[Activate] = Field(min_length=1, max_length=10)
+    audit_note: str = Field(default="", max_length=200)
+
+
 class Deactivate(ObjectSelection):
     columns: list[str] = Field(default_factory=list, max_length=1024)
 
@@ -306,41 +312,58 @@ class SchemaManager:
             self.drafts[draft_id] = (current.pair_key(), draft)
         return draft
 
+    def _review_activation(self, current, body, rid, base):
+        entry = self.drafts.get(body.draft_id)
+        if entry is None or entry[0] != current.pair_key():
+            raise SchemaError("پیش‌نویس این نشست پیدا نشد.", reason_code="draft_missing", field="draft_id")
+        draft = entry[1]
+        if body.base_version != base or draft["base_version"] != base:
+            raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.", reason_code="version_stale", field="base_version")
+        structure = draft["structure"]
+        schema, table = structure["schema"], structure["table"]
+        source = qualified(schema, table)
+        try:
+            proposal, rejected = validate_proposal(body.proposal, structure)
+            if rejected:
+                field = next((item["field"] for item in rejected if item["field"] in FIELDS), "proposal")
+                raise SchemaError("پیشنهاد نامعتبر است؛ فیلد مشخص‌شده را بازبینی کنید.", reason_code="proposal_rejected", field=field)
+            names = list(structure["columns"])
+            self.metadata.verify_projection(schema, table, names, rid)
+            latest = self.metadata.draft(schema, table, names, rid)
+            if latest != structure:
+                changed = [name for name in names if latest["columns"].get(name) != structure["columns"].get(name)]
+                raise SchemaError("متادیتا تغییر کرده است؛ پیش‌نویس تازه بسازید.", reason_code="metadata_changed", field=changed[0] if changed else "metadata")
+            self.verify_base_projection(schema, table, rid)
+            return source, {"structure": latest, "proposal": proposal}
+        except SchemaError as error:
+            raise error.at_source(source) from None
+        except (PermissionError, ReadError):
+            raise SchemaError(f"{source} · خواندن متادیتا یا ستون‌ها با Reader تأیید نشد.", reason_code="metadata_permission", field="columns") from None
+
     def activate(self, current, body, rid):
+        result = self.activate_batch(current, [body], rid)
+        return {**result, "source": result["sources"][0]}
+
+    def activate_batch(self, current, bodies, rid, audit_note=""):
         with self.lock:
-            entry = self.drafts.get(body.draft_id)
-            if entry is None or entry[0] != current.pair_key():
-                raise SchemaError("پیش‌نویس این نشست پیدا نشد.", reason_code="draft_missing", field="draft_id")
-            draft = entry[1]
             base = self.version()
-            if body.base_version != base or draft["base_version"] != base:
-                raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.", reason_code="version_stale", field="base_version")
-            structure = draft["structure"]
-            schema, table = structure["schema"], structure["table"]
-            source = qualified(schema, table)
-            try:
-                proposal, rejected = validate_proposal(body.proposal, structure)
-                if rejected:
-                    fields = "، ".join(sorted({item["field"] if item["field"] in FIELDS else "proposal" for item in rejected}))
-                    raise SchemaError(f"پیشنهاد نامعتبر است ({fields}). ستون‌ها و کدهای پیش‌نویس را بازبینی کنید.", reason_code="proposal_rejected", field=fields.split("، ")[0])
-                names = list(structure["columns"])
-                self.metadata.verify_projection(schema, table, names, rid)
-                latest = self.metadata.draft(schema, table, names, rid)
-                if latest != structure:
-                    changed = [name for name in names if latest["columns"].get(name) != structure["columns"].get(name)]
-                    reason = "، ".join(changed) if changed else "کلید، رابطه یا برچسب"
-                    raise SchemaError(f"متادیتا تغییر کرد ({reason}). پیش‌نویس تازه بسازید.", reason_code="metadata_changed", field=changed[0] if changed else "metadata")
-                self.verify_base_projection(schema, table, rid)
-                current_doc = self.document(base)
-                overlays = {**current_doc["overlays"], source: {"structure": latest, "proposal": proposal}}
-                previous = current_doc["overlays"].get(source, {}).get("structure", {}).get("columns", {})
-                version = self.publish(overlays, source, set(names) - previous.keys(), previous.keys() - set(names))
-            except SchemaError as error:
-                raise error.at_source(source) from None
-            except (PermissionError, ReadError):
-                raise SchemaError(f"{source} · خواندن متادیتا یا ستون‌ها با Reader تأیید نشد.", reason_code="metadata_permission", field="columns") from None
-            del self.drafts[body.draft_id]
-            return {"active": version, "source": source}
+            current_doc = self.document(base)
+            overlays = dict(current_doc["overlays"])
+            changed, added, removed = [], [], []
+            for body in bodies:
+                source, review = self._review_activation(current, body, rid, base)
+                if source in changed:
+                    raise SchemaError("یک منبع دوبار انتخاب شده است.", reason_code="duplicate_source", field="source")
+                previous = overlays.get(source, {}).get("structure", {}).get("columns", {})
+                names = review["structure"]["columns"]
+                added.extend(f"{source}.{name}" for name in names.keys() - previous.keys())
+                removed.extend(f"{source}.{name}" for name in previous.keys() - names.keys())
+                overlays[source] = review
+                changed.append(source)
+            version = self.publish(overlays, " + ".join(changed), added, removed, audit_note=audit_note)
+            for body in bodies:
+                del self.drafts[body.draft_id]
+            return {"active": version, "sources": changed}
 
     def verify_base_projection(self, schema, table, rid):
         if self.installation is None:
@@ -353,7 +376,7 @@ class SchemaManager:
             if missing:
                 raise SchemaError(f"ستون‌های کاتالوگ پایه خوانا نیستند: {', '.join(sorted(missing))}", reason_code="base_column_permission", field=sorted(missing)[0])
 
-    def publish(self, overlays, source, added, removed):
+    def publish(self, overlays, source, added, removed, *, audit_note=""):
         if self.snapshot is not None:
             compile_installation(self.installation, self.snapshot, overlays)
         base_doc = self.document(0)
@@ -362,7 +385,7 @@ class SchemaManager:
         version = max(int(number) for number in numbers if number.isdigit()) + 1
         path = self.folder / f"schema_v{version}.json"
         change = dict(source=source, added=sorted(added), removed=sorted(removed),
-                      utc=datetime.now(timezone.utc).isoformat())
+                      utc=datetime.now(timezone.utc).isoformat(), audit_note=audit_note)
         _atomic(path, {**base_doc, "version": version, "overlays": overlays, "change": change})
         try:
             _atomic(self.pointer, {"active": version})
