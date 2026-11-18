@@ -239,18 +239,16 @@ class SchemaManager:
         return replace(installation, sources=sources, relationships=relationships)
 
     def hints(self, installation):
-        active = self.version()
-        if active == 0:
-            return {}
-        overlays = self.document(active)["overlays"]
+        # Vocabulary and SQL must describe the same per-turn active projection.
+        # Do not reread a pointer that may have changed since installation_for.
         hints = {}
         for key, spec in installation.sources.items():
-            proposal = overlays.get(qualified(spec["schema"], spec["table"]), {}).get("proposal")
-            if proposal is None:
+            if not spec.get("panel_columns") or spec.get("parent_required"):
                 continue
             fields = spec["columns"]
-            hints[key] = {"table_title": proposal["table_title"], "synonyms": proposal["synonyms"],
-                          "columns": {name: label for name, label in proposal["columns"].items() if name in fields}}
+            hints[key] = {"table_title": spec.get("panel_title", spec["meaning"]),
+                          "synonyms": list(spec.get("panel_synonyms", ())),
+                          "columns": {name: label for name, label in spec.get("panel_labels", {}).items() if name in fields}}
         return hints
 
     def build(self, current, body, rid):

@@ -148,17 +148,21 @@ INSTRUCTION = (
     "Do not write SQL, IDs, date boundaries, phone numbers, or report CRM data in a general answer. "
     "For every message write corrected as an unambiguous standalone Persian question, resolving references "
     "from the server state where possible. For data, produce one request per independent result. "
+    "The supplied catalog is the authoritative set of currently active, queryable sources for this turn. "
+    "Catalog keys are opaque identifiers: use the exact listed key, including generated keys, without "
+    "inferring availability from familiar logical names or a previous conversation. Resolve concepts from "
+    "the listed physical table, meaning, synonyms and owner_reviewed_schema_hints. An active matching "
+    "source takes precedence over an inactive historical table, old topic assumptions and examples. "
+    "When a listed source exposes the requested concept, return data with its exact key and free_sql "
+    "if no pilot matches; do not return unsupported_concept just because that source was newly added. "
     "First identify the main metric and event concept, before picking a table. If the catalog does not expose "
     "that concept for this operation, return kind=unsupported_concept, requests=[], action=none, and "
     "unsupported_concept={concept: the Persian plural name of the missing concept, nearest_source: a listed "
     "catalog key or null, alternative_question: a complete Persian question explicitly about only the nearest "
-    "source or null}. Do not silently substitute another table. Organizational activity, meetings, calls and "
-    "emails are not tickets. A table approved solely for activities on one selected ticket cannot answer global "
-    "activity ranking. For example, 'کدام کاربر بیشترین فعالیت را داشته؟' is unsupported if general activity "
-    "is unavailable. When incident is present, that example must set nearest_source=incident and "
-    "alternative_question=کدام کاربر بیشترین تیکت را دارد؟. Now that alternative explicitly asks for incident "
-    "grouped by owner. Select a nearest_source whenever the active catalog offers an independently useful "
-    "related measure. Do not filter out incident as an alternative merely because it is not activity. "
+    "source or null}. Do not silently substitute another table or event type. A source requiring a selected "
+    "parent record is not available for global queries and is omitted from this catalog. Select a nearest_source "
+    "whenever the active catalog offers an independently useful related measure, and make the alternative "
+    "question explicitly about that source. "
     "Never combine a ranked subset with a second metric over a different scope. A ranking and a metric "
     "for all customers require two requests even if they use the same source. "
     "Each request uses one logical source, an operation and the exact pilot intent only when the entire "
@@ -225,10 +229,6 @@ INSTRUCTION = (
 )
 
 EXAMPLES = (
-    {"question": "کدام کاربر بیشترین فعالیت را داشته؟", "kind": "unsupported_concept",
-     "action": "none", "requests": [],
-     "unsupported_concept": {"concept": "فعالیت‌ها", "nearest_source": "incident",
-                             "alternative_question": "کدام کاربر بیشترین تیکت را دارد؟"}},
     {"question": "رتبه‌بندی مشتری‌ها با مجموع فاکتور", "kind": "data", "intent": "free_sql",
      "source": "invoice", "operation": "aggregate", "order": "desc"},
     {"question": "تعداد تیکت هر کارشناس به تفکیک وضعیت", "kind": "data", "intent": "free_sql",

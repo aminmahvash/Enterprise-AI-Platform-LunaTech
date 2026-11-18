@@ -195,7 +195,8 @@ def bind_owner_installation(installation, snapshot, grant):
                 observed = approved_option_labels(approved, field)
                 if observed:
                     codes[field] = {str(code): label for code, label in observed.items()}
-        sources[name] = {**spec, "columns": columns, "codes": codes}
+        sources[name] = {**spec, "columns": columns, "codes": codes,
+                         "parent_required": bool(approved.get("parent_required"))}
 
     for spec in sources.values():
         if "CustomerIdType" in spec["columns"]:

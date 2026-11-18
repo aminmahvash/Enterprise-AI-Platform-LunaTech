@@ -278,11 +278,14 @@ class UnderstoodEngine(BoundEngine):
         return recent
 
     def _catalog_summary(self):
-        return {key: {"meaning": spec["meaning"], "columns": list(spec["columns"]),
+        return {key: {"meaning": spec.get("panel_title") or spec["meaning"],
+                      "schema": spec["schema"], "table": spec["table"],
+                      "synonyms": list(spec.get("panel_synonyms", spec.get("synonyms", ()))),
+                      "columns": list(spec["columns"]),
                       "states": spec.get("codes", {}).get("IsDisabled" if key == "systemuser" else "StateCode", {}),
                       "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
-                for key, spec in self.installation.sources.items() if key != "activitypointer"}
+                for key, spec in self.installation.sources.items() if not spec.get("parent_required")}
 
     @staticmethod
     def _state_summary(session):
@@ -379,7 +382,7 @@ class UnderstoodEngine(BoundEngine):
             source = missing.nearest_source
             spec = self.installation.sources.get(source)
             alternative = None
-            if spec and source != "activitypointer" and missing.alternative_question:
+            if spec and not spec.get("parent_required") and missing.alternative_question:
                 label = SOURCE_LABELS.get(source, spec["table"])
                 alternative = {"label": f"بر اساس {label} حساب کن",
                                "question": safe_text(missing.alternative_question)}
@@ -518,9 +521,9 @@ class UnderstoodEngine(BoundEngine):
     def _data(self, model, principal, plan, request, question, session, trace, is_current, *, chosen):
         trace["execution_path"] = "understand"
         source = request.source
-        if source == "activitypointer":
-            raise StopTurn("reference_scope_unavailable")
         spec = self.installation.sources.get(source)
+        if spec and spec.get("parent_required"):
+            raise StopTurn("reference_scope_unavailable")
         status_codes = opportunity_open_codes(spec) if source == "opportunity" else ()
         open_status_list = False
         if status_codes and normalize_text(request.state) == "باز" and not policy_reason(request.question):

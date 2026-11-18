@@ -50,7 +50,9 @@ def _source(key, baseline, approved, structure, proposal):
     return {**baseline, "schema": structure["schema"], "table": structure["table"],
             "key": key_column, "meaning": baseline.get("meaning") or proposal.get("table_title") or structure["table"],
             "object_kind": "view", "columns": names, "codes": options,
-            "panel_columns": tuple(fields), "panel_labels": labels}
+            "panel_columns": tuple(fields), "panel_labels": labels,
+            "panel_title": proposal.get("table_title", ""),
+            "panel_synonyms": tuple(proposal.get("synonyms", ()))}
 
 
 def compile_installation(base, snapshot, overlays):
