@@ -691,7 +691,7 @@ class UnderstoodEngine(BoundEngine):
                      "Use exactly the requested answer_kind. Use named @binds for values and no SQL literals "
                      "except TOP. Use all mandatory predicates together in the outer WHERE with their exact "
                      "named binds. Never return values for server binds. Do not add name comparisons when "
-                     "an identity was resolved. Use COUNT_BIG(*) AS TotalCount for simple counts and give each "
+                     "an identity was resolved. Count the approved source key with COUNT_BIG for record counts and give each "
                      "computed expression an ASCII alias. Use the requested grouping, "
                      "measure and sort. For record lists include approved display fields. "
                      "If the requested measure is unavailable, return sql=null."),
@@ -724,6 +724,11 @@ class UnderstoodEngine(BoundEngine):
                 "and any nonaggregated selected field, and count the anchor records.")
         if spec.get("panel_columns"):
             query_prompt["task"] += " Include the explicitly requested display fields from the active source."
+        query_prompt["task"] += (
+            " Every qualified column must belong to that specific table in the supplied catalog; display-name "
+            "columns on one source are not columns of a joined source. A semantic definition tied to another "
+            "event source cannot be approximated by counting rows on this anchor. Return sql=null if the "
+            "selected anchor or approved columns cannot express the definition.")
         invoice_customer = source == "invoice" and request.group == "customer"
         invoice_total = source == "invoice" and request.metric == "sum" and request.group == "none" and not filters
         if invoice_total:
