@@ -305,7 +305,7 @@ class SchemaMetadata:
                     continue
                 if columns[name]["type"] in {"money", "smallmoney"}:
                     row[name] = format(row[name], ",")
-                elif name in {"CreatedOn", "ModifiedOn"} and columns[name]["type"] in {"datetime", "datetime2"}:
+                elif columns[name]["type"] in {"datetime", "datetime2", "smalldatetime", "datetimeoffset"}:
                     row[name] = format_temporal_display(row[name])
         return {"columns": names, "rows": rows}
 

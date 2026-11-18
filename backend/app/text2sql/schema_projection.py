@@ -31,7 +31,7 @@ def _source(key, baseline, approved, structure, proposal):
             except ValueError:
                 raise SchemaError(f"ستون {name} در کاتالوگ پرس‌وجو قابل ثبت نیست.", reason_code="column_identifier_invalid", field=name) from None
             names[name] = {"meaning": title, "type": info["type"]}
-            if name in {"CreatedOn", "ModifiedOn"} and info["type"] in {"datetime", "datetime2"}:
+            if info["type"] in {"datetime", "datetime2", "smalldatetime", "datetimeoffset"}:
                 names[name]["timezone"] = "UTC"
         rows = (structure.get("option_labels") or {}).get(name, ())
         if name not in options and rows:

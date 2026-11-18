@@ -143,7 +143,8 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                         cell = label
                     elif option_field or key in {"statecode", "statuscode", "regardingobjecttypecode", "activitytypecode"}:
                         cell = "سایر" if key == "regardingobjecttypecode" else "نامشخص"
-                if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
+                time_info = next((info for name, info in spec.get("columns", {}).items() if name.casefold() == key), {})
+                if cell and time_info.get("timezone") == "UTC" and time_info.get("type") in {"datetime", "datetime2", "smalldatetime", "datetimeoffset"}:
                     cell = format_temporal_display(cell)
                 elif key == "createdon" and cell and source == "invoice" and whole_amounts:
                     cell = format_temporal_display(cell, is_date_only=True)

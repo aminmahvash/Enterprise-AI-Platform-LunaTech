@@ -5,6 +5,14 @@ from app.text2sql.schema_manager import validate_proposal
 
 
 class ActivityDisplayTest(TestCase):
+    def test_actual_end_uses_tehran_and_jalali_instead_of_iso_utc(self):
+        spec = dict(panel_columns=['ActualEnd'], columns={'ActualEnd': {'type': 'datetime', 'timezone': 'UTC'}})
+        value = presentation({'columns': ['ActualEnd'], 'rows': [['2026-11-18T12:00:00']]}, spec=spec)
+        text = str(value['rows'][0][0])
+        self.assertNotIn('2026-', text)
+        self.assertNotIn('T12:', text)
+        self.assertIn('15:30', text)
+
     def test_unknown_option_and_entity_codes_are_never_displayed_as_numbers(self):
         names = ['StatusCode', 'RegardingObjectTypeCode', 'ActivityTypeCode', 'new_Choice']
         spec = dict(panel_columns=names, columns={name: {'type': 'int'} for name in names},
