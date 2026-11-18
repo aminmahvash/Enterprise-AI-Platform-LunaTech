@@ -701,6 +701,8 @@ class UnderstoodEngine(BoundEngine):
             "answer_kind": request.operation, "metric": request.metric, "group": request.group, "limit": limit,
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
+        if request.operation == "aggregate" and request.limit:
+            query_prompt["task"] += " For a ranking use the supplied limit as TOP; do not silently reduce it to one."
         if hints := self._schema_hints(trace, "understood_sql"):
             query_prompt["owner_reviewed_schema_hints"] = hints
             query_prompt["task"] += (
@@ -892,6 +894,7 @@ class UnderstoodEngine(BoundEngine):
             source == "incident" and selected is not None) else None
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
                            scope_label=self._scope_label(source, filters, query=query, identities=identities),
+                           semantic_guidance=self.installation.sources[source].get("panel_guidance", ""),
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
 
     def _single_company(self, result, display):

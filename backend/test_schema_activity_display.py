@@ -5,6 +5,14 @@ from app.text2sql.schema_manager import validate_proposal
 
 
 class ActivityDisplayTest(TestCase):
+    def test_system_user_marking_comes_only_from_metadata(self):
+        spec = dict(panel_columns=['Creator'], columns={'Creator': {'type': 'nvarchar'}},
+                    system_users=['Synthetic Automation'], person_columns=['Creator'])
+        table = {'columns': ['Creator'], 'rows': [['Synthetic Automation'], ['Synthetic Human']]}
+        value = presentation(table, spec=spec)
+        self.assertEqual(value['rows'][0][0], 'Synthetic Automation (کاربر سیستمی)')
+        self.assertEqual(value['rows'][1][0], 'Synthetic Human')
+
     def test_actual_end_uses_tehran_and_jalali_instead_of_iso_utc(self):
         spec = dict(panel_columns=['ActualEnd'], columns={'ActualEnd': {'type': 'datetime', 'timezone': 'UTC'}})
         value = presentation({'columns': ['ActualEnd'], 'rows': [['2026-11-18T12:00:00']]}, spec=spec)

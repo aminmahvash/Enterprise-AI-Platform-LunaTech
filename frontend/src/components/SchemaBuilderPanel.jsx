@@ -408,6 +408,14 @@ function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
       <textarea maxLength={3000} value={proposal.guidance || ''} onChange={event => update('guidance', event.target.value)} />
       <small>حداکثر ۳۰۰۰ نویسه؛ پس از بررسی مالک با نسخهٔ جدید ذخیره می‌شود.</small>
     </label>
+    <label>کاربران سیستمی، هر نام در یک خط
+      <textarea value={(proposal.system_users || []).join('\n')} onChange={event => update('system_users', event.target.value.split('\n').filter(Boolean))} />
+    </label>
+    <label>ستون‌های نام کاربر
+      <select multiple value={proposal.person_columns || []} onChange={event => update('person_columns', Array.from(event.target.selectedOptions, item => item.value))}>
+        {Object.keys(structure.columns).map(name => <option key={name}>{name}</option>)}
+      </select>
+    </label>
     <label>ستون‌های پیش‌فرض
       <small>حداکثر ۳۰ ستون، همراه ستون کلید</small>
       <select multiple value={proposal.default_columns}

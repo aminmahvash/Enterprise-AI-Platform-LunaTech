@@ -126,6 +126,9 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                     cell = identity.name
                 if guid(cell):
                     cell = "نام در دسترس نیست"
+                if (isinstance(cell, str) and cell in spec.get("system_users", ())
+                        and key in {name.casefold() for name in spec.get("person_columns", ())}):
+                    cell += " (کاربر سیستمی)"
                 if key in ("statecode", "statuscode") and type(cell) is int and not spec.get("panel_columns"):
                     labels = states if key == "statecode" else statuses
                     existing = table.get("value_labels", {}).get(columns[index], {}).get(str(cell))
