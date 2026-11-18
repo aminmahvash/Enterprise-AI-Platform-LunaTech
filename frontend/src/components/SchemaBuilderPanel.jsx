@@ -3,6 +3,12 @@ import { schemaRequest } from '../services/api'
 
 const unavailable = 'منبع متادیتا در دسترس نیست'
 const sourceName = item => item.schema + '.' + item.name
+const traceNote = data => data?.request_id ? ' · کد پیگیری ' + data.request_id : ''
+const errorMessage = error => {
+  const trace = error.traceId || error.requestId
+  return (error.status ? error.message : 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.')
+    + (trace ? ' · کد پیگیری ' + trace : ' · کد پیگیری مرورگر ' + crypto.randomUUID())
+}
 
 export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample }) {
   const [query, setQuery] = useState('')
@@ -20,6 +26,8 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
   const [targetVersion, setTargetVersion] = useState('')
   const [sampleSource, setSampleSource] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState('')
+  const [searchRevision, setSearchRevision] = useState(0)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [searchError, setSearchError] = useState('')
@@ -27,7 +35,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
   useEffect(() => {
     const controller = new AbortController()
     schemaRequest('versions', { signal: controller.signal }).then(setVersions).catch(error => {
-      if (!controller.signal.aborted) setError(error.message)
+      if (!controller.signal.aborted) setError(errorMessage(error))
     })
     return () => controller.abort()
   }, [])
@@ -37,22 +45,28 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
     const params = new URLSearchParams({ q: search, offset: String(offset) })
     setInventory(null)
     setSearchError('')
-    schemaRequest('discover?' + params, { signal: controller.signal }).then(setInventory).catch(error => {
-      if (!controller.signal.aborted) setSearchError(error.message)
+    schemaRequest('discover?' + params, { signal: controller.signal }).then(data => {
+      setInventory(data)
+      setStatus('فهرست منابع خوانده شد.' + traceNote(data))
+    }).catch(error => {
+      if (!controller.signal.aborted) setSearchError(errorMessage(error))
     })
     return () => controller.abort()
-  }, [search, offset, versions?.active])
+  }, [search, offset, versions?.active, searchRevision])
 
-  async function run(work) {
+  async function run(label, work) {
     setBusy(true)
+    setOperation(label)
     setError('')
     setStatus('')
     try {
-      await work()
+      const result = await work()
+      setStatus(label + ' انجام شد.' + traceNote(result))
     } catch (error) {
-      setError(error.message)
+      setError(errorMessage(error))
     } finally {
       setBusy(false)
+      setOperation('')
     }
   }
 
@@ -63,17 +77,18 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
     setColumns(null)
     setSelected([])
     setPreview(null)
-    return run(async () => {
+    return run('خواندن ستون‌ها', async () => {
       const params = new URLSearchParams({ schema: item.schema, table: item.name })
       const data = await schemaRequest('columns?' + params)
       setColumns(data.columns)
       setSelected(Object.keys(data.columns).filter(name => data.columns[name].selected))
       setTitles(Object.fromEntries(Object.entries(data.columns).map(([name, info]) => [name, info.title || name])))
+      return data
     })
   }
 
   function build() {
-    return run(async () => {
+    return run('ساخت پیش‌نویس', async () => {
       setDraft(null)
       setProposal(null)
       const data = await schemaRequest('build-draft', { body: {
@@ -84,11 +99,12 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       } })
       setDraft(data)
       setProposal({ ...data.proposal, columns: Object.fromEntries(selected.map(name => [name, titles[name].trim()])) })
+      return data
     })
   }
 
   function activate() {
-    return run(async () => {
+    return run('فعال‌سازی نسخهٔ جدید', async () => {
       const data = await schemaRequest('activate', { body: {
         draft_id: draft.draft_id, base_version: draft.base_version, proposal,
       } })
@@ -96,41 +112,59 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
+      return data
     })
   }
 
   function rollback(version = Number(targetVersion)) {
-    return run(async () => {
+    return run('بازگشت به نسخهٔ ' + version, async () => {
       const data = await schemaRequest('rollback', { body: { version } })
       setDraft(null)
       setProposal(null)
       setPreview(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
+      return data
     })
   }
 
   const selection = source && { schema_name: source.schema, table: source.name, columns: selected }
   const titled = selected.every(name => titles[name]?.trim())
   const panelSource = source && versions?.panel_sources?.includes(`[${source.schema}].[${source.name}]`)
+  const currentStep = operation === 'فعال‌سازی نسخهٔ جدید' ? 4 : draft ? 3 : columns ? 2 : 1
+  const buildReason = !source ? 'اول حداقل یک منبع انتخاب کنید.'
+    : !source.approved ? 'ابتدا دامنهٔ این منبع را از مسیر رسمی مالک تأیید کنید. سپس پنل را دوباره باز کنید.'
+      : !selected.length ? 'اول حداقل یک ستون انتخاب کنید.'
+        : !titled ? 'عنوان ستون‌های منتخب را کامل کنید.' : ''
 
   function readPreview() {
-    return run(async () => setPreview(await schemaRequest('preview', { body: selection })))
+    return run('پیش‌نمایش', async () => {
+      const data = await schemaRequest('preview', { body: selection })
+      setPreview(data)
+      return data
+    })
   }
 
   function deactivate(columns) {
-    return run(async () => {
+    return run('غیرفعال‌سازی', async () => {
       const data = await schemaRequest('deactivate', { body: { ...selection, columns } })
       setPreview(null)
       setDraft(null)
       setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
+      return data
     })
   }
 
   return (
     <section className="schema-builder" dir="rtl" aria-label="مدیریت اسکیما">
+      <ol className="schema-steps" aria-label="مراحل کار">
+        {['انتخاب منابع', 'ساخت پیش‌نویس', 'بررسی', 'فعال‌سازی (نسخهٔ جدید)'].map((label, index) => <li
+          key={label} aria-current={currentStep === index + 1 ? 'step' : undefined}>
+          <span>{(index + 1).toLocaleString('fa-IR')}</span> {label}
+        </li>)}
+      </ol>
       {versions && <div className="schema-toolbar">
         <strong>نسخهٔ فعال <bdi>v{versions.active}</bdi></strong>
         <label>نسخهٔ بازگشت
@@ -142,6 +176,9 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
         <button type="button" className="btn btn-secondary btn-sm"
           disabled={busy || targetVersion === '' || Number(targetVersion) === versions.active}
           onClick={() => rollback()}>بازگشت به نسخه</button>
+        {!busy && (targetVersion === '' || Number(targetVersion) === versions.active) && <small>
+          {targetVersion === '' ? 'برای بازگشت، یک نسخه انتخاب کنید.' : 'این نسخه هم‌اکنون فعال است.'}
+        </small>}
       </div>}
       {versions && <div aria-label="اشیای فعال">
         <strong>اشیای فعال</strong>
@@ -155,6 +192,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
                 {versions.samples[name].map(question => <li key={question}>
                   <button type="button" className="btn btn-secondary btn-sm" disabled={chatBusy}
                     onClick={() => onSample?.(question)}>{question}</button>
+                  {chatBusy && <small>ابتدا منتظر پایان پاسخ گفتگو بمانید.</small>}
                 </li>)}
               </ul>}
             </>}
@@ -172,18 +210,20 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
             onClick={() => rollback(version.version)}>بازگشت به این نسخه</button>
         </li>)}</ul>
       </details>}
-      {error && <p role="alert" className="warn-note">{error}</p>}
-      {status && <p role="status">{status}</p>}
+      {error && <p role="alert" className="schema-feedback schema-error">{error}</p>}
+      {status && <p role="status" className="schema-feedback schema-success">{status}</p>}
       <p>برای دیدن همهٔ نماها، DBA مجوز <bdi>VIEW DEFINITION</bdi> روی <bdi>schema dbo</bdi> را به Reader بدهد.</p>
       <form className="schema-toolbar" onSubmit={event => {
         event.preventDefault()
         setSearch(query.trim())
         setOffset(0)
+        setSearchRevision(value => value + 1)
+        setStatus('')
       }}>
         <label>نام جدول یا نما <input value={query} onChange={event => setQuery(event.target.value)} maxLength={128} /></label>
-        <button type="submit" className="btn btn-secondary btn-sm">جستجو</button>
+        <button type="submit" className="btn btn-secondary btn-sm" disabled={busy}>جستجو</button>
       </form>
-      {searchError ? <p role="alert">{searchError}</p>
+      {searchError ? <p role="alert" className="schema-feedback schema-error">{searchError}</p>
         : !inventory ? <p role="status">در حال خواندن فهرست</p>
           : inventory.items.length === 0 ? <p>شیء خوانایی با این نام پیدا نشد.</p>
             : <ul className="schema-object-list">
@@ -200,8 +240,10 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       {(offset > 0 || inventory?.next_offset != null) && <div className="schema-toolbar">
         <button type="button" className="btn btn-secondary btn-sm" disabled={offset === 0}
           onClick={() => setOffset(value => Math.max(0, value - 20))}>صفحهٔ قبل</button>
+        {offset === 0 && <small>در صفحهٔ اول هستید.</small>}
         <button type="button" className="btn btn-secondary btn-sm" disabled={inventory?.next_offset == null}
           onClick={() => setOffset(inventory.next_offset)}>صفحهٔ بعد</button>
+        {inventory?.next_offset == null && <small>صفحهٔ دیگری وجود ندارد.</small>}
       </div>}
       {source && columns && <>
         <fieldset className="schema-fieldset" disabled={busy}>
@@ -233,7 +275,8 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
         </fieldset>
         <button type="button" className="btn btn-secondary" disabled={busy || !selected.length} onClick={readPreview}>پیش‌نمایش ۵ ردیف</button>
         <button type="button" className="btn btn-primary" disabled={busy || !selected.length || !titled || !source.approved}
-          onClick={build}>ساخت پیش‌نویس</button>
+          aria-describedby="schema-build-reason" onClick={build}>ساخت پیش‌نویس</button>
+        {buildReason && <p id="schema-build-reason" className="schema-hint">{buildReason}</p>}
         {panelSource && <>
           <button type="button" className="btn btn-secondary" disabled={busy || !selected.length}
             onClick={() => deactivate(selected)}>غیرفعال‌کردن ستون‌های منتخب</button>
@@ -248,11 +291,13 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
           </tr>)}</tbody>
         </table>
       </div>}
-      {busy && <p role="status">در حال اجرای درخواست</p>}
+      {!source && <p className="schema-hint">اول حداقل یک منبع انتخاب کنید.</p>}
+      {busy && <p role="status" className="schema-feedback" aria-live="polite">در حال انجام… {operation}</p>}
       {draft && proposal && <>
         <Structure structure={draft.structure} />
-        <Suggestions proposal={proposal} setProposal={setProposal} structure={draft.structure} busy={busy} />
-        {draft.semantic_error && <p role="alert" className="warn-note">{draft.semantic_error}</p>}
+        <Suggestions proposal={proposal} setProposal={setProposal} structure={draft.structure} busy={busy}
+          onStatus={setStatus} />
+        {draft.semantic_error && <p role="alert" className="schema-feedback schema-error">{draft.semantic_error}{traceNote(draft)}</p>}
         {draft.rejected.length > 0 && <details>
           <summary>پیشنهادهای ردشده ({draft.rejected.length})</summary>
           <ul>{draft.rejected.map((item, index) => <li key={index}>
@@ -261,6 +306,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
         </details>}
         <button type="button" className="btn btn-primary" disabled={busy || selected.some(name => !proposal.columns[name]?.trim())}
           onClick={activate}>تأیید و فعال‌سازی</button>
+        {selected.some(name => !proposal.columns[name]?.trim()) && <p className="schema-hint">پیش از فعال‌سازی، عنوان ستون‌های منتخب را کامل کنید.</p>}
       </>}
     </section>
   )
@@ -298,7 +344,7 @@ function Structure({ structure }) {
   </details>
 }
 
-function Suggestions({ proposal, setProposal, structure, busy }) {
+function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
   function update(key, value) {
     setProposal(current => ({ ...current, [key]: value }))
   }
@@ -335,7 +381,10 @@ function Suggestions({ proposal, setProposal, structure, busy }) {
         update('states', proposal.states.map((state, i) => i === index ? { ...state, meaning: event.target.value } : state))
       }}><option>باز</option><option>بسته</option></select>
       <button type="button" className="btn btn-secondary btn-sm"
-        onClick={() => update('states', proposal.states.filter((_, i) => i !== index))}>حذف</button>
+        onClick={() => {
+          update('states', proposal.states.filter((_, i) => i !== index))
+          onStatus('پیشنهاد معنای وضعیت از پیش‌نویس حذف شد.')
+        }}>حذف</button>
     </div>)}
     <label>سؤال‌های نمونه، هرکدام در یک خط
       <textarea key="questions" defaultValue={proposal.questions.join('\n')}
