@@ -23,7 +23,6 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
   const [draft, setDraft] = useState(null)
   const [proposal, setProposal] = useState(null)
   const [versions, setVersions] = useState(null)
-  const [targetVersion, setTargetVersion] = useState('')
   const [sampleSource, setSampleSource] = useState(null)
   const [busy, setBusy] = useState(false)
   const [operation, setOperation] = useState('')
@@ -116,7 +115,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
     })
   }
 
-  function rollback(version = Number(targetVersion)) {
+  function rollback(version) {
     return run('بازگشت به نسخهٔ ' + version, async () => {
       const data = await schemaRequest('rollback', { body: { version } })
       setDraft(null)
@@ -165,21 +164,18 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
           <span>{(index + 1).toLocaleString('fa-IR')}</span> {label}
         </li>)}
       </ol>
-      {versions && <div className="schema-toolbar">
-        <strong>نسخهٔ فعال <bdi>v{versions.active}</bdi></strong>
-        <label>نسخهٔ بازگشت
-          <select value={targetVersion} onChange={event => setTargetVersion(event.target.value)}>
-            <option value="">انتخاب نسخه</option>
-            {versions.versions.map(version => <option key={version} value={version}>v{version}</option>)}
-          </select>
-        </label>
-        <button type="button" className="btn btn-secondary btn-sm"
-          disabled={busy || targetVersion === '' || Number(targetVersion) === versions.active}
-          onClick={() => rollback()}>بازگشت به نسخه</button>
-        {!busy && (targetVersion === '' || Number(targetVersion) === versions.active) && <small>
-          {targetVersion === '' ? 'برای بازگشت، یک نسخه انتخاب کنید.' : 'این نسخه هم‌اکنون فعال است.'}
-        </small>}
-      </div>}
+      {versions && <section className="schema-card" aria-label="نسخه‌های اسکیما">
+        <h3>نسخه‌ها</h3>
+        {versions.history?.filter(version => version.version === versions.active).map(version => <VersionCard
+          key={version.version} version={version} active busy={busy} onRollback={rollback} />)}
+        <details className="schema-history">
+          <summary>تاریخچه</summary>
+          <div className="schema-version-list">
+            {versions.history?.filter(version => version.version !== versions.active).map(version => <VersionCard
+              key={version.version} version={version} busy={busy} onRollback={rollback} />)}
+          </div>
+        </details>
+      </section>}
       {versions && <div aria-label="اشیای فعال">
         <strong>اشیای فعال</strong>
         <ul className="schema-object-list">
@@ -199,17 +195,6 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
           </li>)}
         </ul>
       </div>}
-      {versions?.history && <details>
-        <summary>تاریخچهٔ نسخه‌ها</summary>
-        <ul>{versions.history.map(version => <li key={version.version}>
-          <bdi>v{version.version}</bdi>
-          {version.utc && <> · {new Date(version.utc).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })} · <bdi>{version.source}</bdi>
-            {' · افزوده '}{version.added.join('، ') || '—'}{' · حذف '}{version.removed.join('، ') || '—'}
-          </>}
-          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || version.version === versions.active}
-            onClick={() => rollback(version.version)}>بازگشت به این نسخه</button>
-        </li>)}</ul>
-      </details>}
       {error && <p role="alert" className="schema-feedback schema-error">{error}</p>}
       {status && <p role="status" className="schema-feedback schema-success">{status}</p>}
       <p>برای دیدن همهٔ نماها، DBA مجوز <bdi>VIEW DEFINITION</bdi> روی <bdi>schema dbo</bdi> را به Reader بدهد.</p>
@@ -310,6 +295,30 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       </>}
     </section>
   )
+}
+
+function VersionCard({ version, active, busy, onRollback }) {
+  const date = version.utc && new Date(version.utc)
+  const timestamp = date && !Number.isNaN(date.getTime())
+    ? date.toLocaleString('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran' })
+    : 'زمان در نسخه ذخیره نشده است'
+  return <article className={'schema-version' + (active ? ' schema-version-active' : '')}>
+    <div className="schema-toolbar">
+      <strong>نسخهٔ <bdi>v{version.version}</bdi></strong>
+      {active && <span className="schema-active-badge">فعال</span>}
+      <span>{version.source_count?.toLocaleString('fa-IR')} جدول</span>
+    </div>
+    <p><time dateTime={version.utc || undefined}>{timestamp}</time></p>
+    {version.previous_version != null ? <>
+      <p>تغییر جدول‌ها نسبت به <bdi>v{version.previous_version}</bdi></p>
+      <p>افزوده‌شده {version.added_sources.map(name => <bdi className="schema-token" key={name}>{name}</bdi>)}
+        {!version.added_sources.length && '—'}</p>
+      <p>حذف‌شده {version.removed_sources.map(name => <bdi className="schema-token" key={name}>{name}</bdi>)}
+        {!version.removed_sources.length && '—'}</p>
+    </> : <p>نسخهٔ پایه</p>}
+    {!active && <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+      onClick={() => onRollback(version.version)}>بازگشت به این نسخه</button>}
+  </article>
 }
 
 function Structure({ structure }) {

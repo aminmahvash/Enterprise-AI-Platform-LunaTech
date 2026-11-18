@@ -160,10 +160,23 @@ class SchemaManager:
                 installation = compile_installation(installation, self.snapshot, overlays)
             samples = {qualified(spec["schema"], spec["table"]): sample_questions(key, spec)
                        for key, spec in installation.sources.items()} if installation else {}
-            return {"active": active, "versions": self.versions(),
+            versions = self.versions()
+            history = []
+            previous = set()
+            previous_version = None
+            for version in versions:
+                document = self.document(version)
+                stored = document.get("text2sql_guard", {}).get("sources", {})
+                names = {qualified(spec["schema"], spec["table"]) for spec in stored.values()}
+                names.update(document["overlays"])
+                history.append({"version": version, **(document.get("change") or {}),
+                                "source_count": len(names), "previous_version": previous_version,
+                                "added_sources": sorted(names - previous) if previous_version is not None else [],
+                                "removed_sources": sorted(previous - names)})
+                previous, previous_version = names, version
+            return {"active": active, "versions": versions,
                     "sources": sorted(sources), "panel_sources": list(overlays), "samples": samples,
-                    "history": [{"version": version, **(self.document(version).get("change") or {})}
-                                for version in reversed(self.versions())]}
+                    "history": list(reversed(history))}
 
     def discover(self, search, offset, limit, rid):
         result = self.metadata.discover(search, offset, limit, rid)
