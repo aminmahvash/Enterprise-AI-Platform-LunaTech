@@ -14,6 +14,7 @@ from app.providers.base import ModelServiceError
 from app.text2sql.reader import ReadError
 from app.text2sql.schema_metadata import SchemaError, qualified
 from app.text2sql.schema_projection import compile_installation
+from app.text2sql.schema_samples import sample_questions
 
 SYSTEM = (
     "Use only the supplied metadata. Return a JSON object with table_title (Persian string), "
@@ -150,11 +151,17 @@ class SchemaManager:
     def state(self):
         with self.lock:
             active = self.version()
+            overlays = self.document(active)["overlays"]
             sources = {qualified(spec["schema"], spec["table"])
                        for spec in self.installation.sources.values()} if self.installation else set()
-            sources.update(self.document(active)["overlays"])
+            sources.update(overlays)
+            installation = self.installation
+            if installation is not None and self.snapshot is not None:
+                installation = compile_installation(installation, self.snapshot, overlays)
+            samples = {qualified(spec["schema"], spec["table"]): sample_questions(key, spec)
+                       for key, spec in installation.sources.items()} if installation else {}
             return {"active": active, "versions": self.versions(),
-                    "sources": sorted(sources), "panel_sources": list(self.document(active)["overlays"]),
+                    "sources": sorted(sources), "panel_sources": list(overlays), "samples": samples,
                     "history": [{"version": version, **(self.document(version).get("change") or {})}
                                 for version in reversed(self.versions())]}
 
