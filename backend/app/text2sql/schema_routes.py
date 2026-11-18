@@ -31,7 +31,9 @@ def install(app, manager, principal, authorize):
         except ReadError as error:
             raise HTTPException(403 if error.code == "permission" else 503, UNAVAILABLE) from None
         except SchemaError as error:
-            raise HTTPException(409, str(error)) from None
+            event(rid, "schema_operation_rejected", stage=action, reason_code=error.reason_code,
+                  field=error.field, conflicting_table=error.conflicting_table)
+            raise HTTPException(409, error.detail()) from None
         except Exception as error:
             if action == "activate":
                 # Record only application frames and a class, never exception text or SQL values.

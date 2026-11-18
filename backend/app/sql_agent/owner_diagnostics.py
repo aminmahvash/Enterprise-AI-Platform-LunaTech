@@ -45,6 +45,7 @@ class TraceSink:
         self.tags.update(('gemini','local','record_analysis','provider_transport','llm_grounded_record','record_analysis_failed','stop','length','content_filter','tool_calls'))
         self.tags.update(('json_absent','json_parse','json_keys','json_type','json_enum','json_length','json_items','json_valid_unknown_rejection'))
         self.tags.update(('activate', 'TypeError', 'AttributeError', 'KeyError', 'OSError', 'RuntimeError', 'ValueError', 'Exception'))
+        self.tags.update(('build_draft', 'discover', 'columns', 'versions', 'preview', 'rollback', 'deactivate'))
         self.tags.update(('understand', 'understood_sql', 'record_guidance', 'schema_semantics', 'fluent_display',
                           'json_format', 'provider_temporary', 'provider_error'))
         self.sql_reserved=0;self.failed=False
@@ -92,7 +93,10 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if event=='schema_operation_failed' and key=='schema_frames' and isinstance(value,list):
+            if event=='schema_operation_rejected' and key in ('reason_code','field','conflicting_table'):
+                if value is None or isinstance(value,str) and re.fullmatch(r'[\w.\[\]]{1,256}',value):
+                    record[key]=value
+            elif event=='schema_operation_failed' and key=='schema_frames' and isinstance(value,list):
                 record[key]=[[name,line] for name,line in value[:8]
                              if isinstance(name,str) and re.fullmatch(r'[a-z_]{1,60}',name) and type(line) is int]
             elif key=='missing_fields' and isinstance(value,list):

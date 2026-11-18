@@ -59,7 +59,10 @@ test('schema panel explains scope, shows progress, and retains failure evidence'
         return fulfill(route, draft)
       }
       if (outcome === 'network') return route.abort('failed')
-      return fulfill(route, { detail: 'عملیات ساختگی تأیید نشد.' }, outcome)
+      return fulfill(route, { detail: outcome === 409 ? {
+        message: 'سؤال‌های نمونه از سقف مجاز بیشتر است.', reason_code: 'proposal_too_long',
+        field: 'questions', conflicting_table: null,
+      } : 'عملیات ساختگی تأیید نشد.' }, outcome)
     })
     await page.goto(origin)
     await page.addScriptTag({ content: bundle })
@@ -80,12 +83,18 @@ test('schema panel explains scope, shows progress, and retains failure evidence'
     assert.equal(await build.isDisabled(), true)
     finishBuild()
     await panel.getByText(/ساخت پیش‌نویس انجام شد.*synthetic-success/).waitFor()
-    for (outcome of [403, 500, 'network']) {
+    for (outcome of [403, 409, 500, 'network']) {
       await build.click()
       await panel.getByRole('alert').waitFor()
       const message = await panel.getByRole('alert').innerText()
       assert.match(message, /کد پیگیری/)
       if (outcome !== 'network') assert.match(message, /123abc456def/)
+      if (outcome === 409) {
+        assert.match(message, /سؤال‌های نمونه/)
+        assert.match(message, /questions/)
+        assert.match(message, /proposal_too_long/)
+        assert.doesNotMatch(message, /\[object Object\]/)
+      }
       assert.equal(await build.isDisabled(), false)
     }
     assert.deepEqual(errors, [])

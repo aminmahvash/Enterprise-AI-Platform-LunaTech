@@ -6,7 +6,11 @@ const sourceName = item => item.schema + '.' + item.name
 const traceNote = data => data?.request_id ? ' · کد پیگیری ' + data.request_id : ''
 const errorMessage = error => {
   const trace = error.traceId || error.requestId
+  const rejection = error.schemaDetail
+  const reason = rejection ? ' · فیلد ' + rejection.field + ' · دلیل ' + rejection.reason_code
+    + (rejection.conflicting_table ? ' · جدول متداخل ' + rejection.conflicting_table : '') : ''
   return (error.status ? error.message : 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.')
+    + reason
     + (trace ? ' · کد پیگیری ' + trace : ' · کد پیگیری مرورگر ' + crypto.randomUUID())
 }
 
@@ -248,6 +252,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
                 setPreview(null)
               }} />
               <bdi>{name}</bdi> <code dir="ltr">{column.type}</code>
+              {column.primary && <small>کلید</small>}
               {column.system && <small>سیستمی</small>}
               {column.long_text && <small>متن بلند</small>}
               {column.sensitive && <small>هشدار · ستون حساس</small>}
@@ -381,10 +386,12 @@ function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
       </label>)}
     </details>
     <label>مترادف‌ها، هرکدام در یک خط
+      <small>حداکثر ۲۰ مترادف</small>
       <textarea key="synonyms" defaultValue={proposal.synonyms.join('\n')}
         onChange={event => update('synonyms', event.target.value.split('\n').map(line => line.trim()).filter(Boolean))} />
     </label>
     <label>ستون‌های پیش‌فرض
+      <small>حداکثر ۳۰ ستون، همراه ستون کلید</small>
       <select multiple value={proposal.default_columns}
         onChange={event => update('default_columns', Array.from(event.target.selectedOptions, option => option.value))}>
         {Object.keys(structure.columns).map(name => <option key={name}>{name}</option>)}
@@ -402,6 +409,7 @@ function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
         }}>حذف</button>
     </div>)}
     <label>سؤال‌های نمونه، هرکدام در یک خط
+      <small>حداکثر ۳ سؤال</small>
       <textarea key="questions" defaultValue={proposal.questions.join('\n')}
         onChange={event => update('questions', event.target.value.split('\n').map(line => line.trim()).filter(Boolean))} />
     </label>

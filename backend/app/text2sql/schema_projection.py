@@ -17,28 +17,34 @@ def _source(key, baseline, approved, structure, proposal):
     fields = structure["columns"]
     allowed = set(approved["columns"])
     if denied := fields.keys() - allowed:
-        raise SchemaError("ستون‌های خارج از مجوز ثبت‌شدهٔ مالک: " + "، ".join(sorted(denied)))
+        raise SchemaError("ستون‌های خارج از مجوز ثبت‌شدهٔ مالک: " + "، ".join(sorted(denied)), reason_code="column_outside_scope", field=sorted(denied)[0])
     names = dict(baseline.get("columns", {}))
     options = dict(baseline.get("codes", {}))
     labels = proposal.get("columns", {})
     for name, info in fields.items():
         title = labels.get(name, info.get("title", name))
         if not title.strip():
-            raise SchemaError(f"عنوان ستون {name} خالی است.")
+            raise SchemaError(f"عنوان ستون {name} خالی است.", reason_code="column_title_empty", field=name)
         if name not in names:
             try:
                 ident(name)
             except ValueError:
-                raise SchemaError(f"ستون {name} در کاتالوگ پرس‌وجو قابل ثبت نیست.") from None
+                raise SchemaError(f"ستون {name} در کاتالوگ پرس‌وجو قابل ثبت نیست.", reason_code="column_identifier_invalid", field=name) from None
             names[name] = {"meaning": title, "type": info["type"]}
             if name in {"CreatedOn", "ModifiedOn"} and info["type"] in {"datetime", "datetime2"}:
                 names[name]["timezone"] = "UTC"
         rows = (structure.get("option_labels") or {}).get(name, ())
         if name not in options and rows:
             options[name] = {str(row["code"]): row["label"] for row in rows}
-    key_column = approved["id_column"]
+    resolved_key = structure.get("keys", {}).get("primary_column")
+    if baseline.get("key") and resolved_key and baseline["key"] != resolved_key:
+        raise SchemaError("کلید متادیتا با کلید کاتالوگ پایه سازگار نیست.", reason_code="key_conflict",
+                          field=resolved_key, conflicting_table=baseline.get("table"))
+    key_column = baseline.get("key") or resolved_key or approved["id_column"]
+    if not key_column:
+        raise SchemaError("ستون کلید از متادیتای خوانا مشخص نشد.", reason_code="key_unresolved", field="key")
     if key_column not in names:
-        raise SchemaError(f"ستون کلید {key_column} باید انتخاب شود.")
+        raise SchemaError(f"ستون کلید {key_column} باید انتخاب شود.", reason_code="key_not_selected", field=key_column)
     if key == "systemuser" and names.get("IsDisabled", {}).get("type") == "bit":
         options.setdefault("IsDisabled", {"0": "فعال", "1": "غیرفعال"})
     return {**baseline, "schema": structure["schema"], "table": structure["table"],
@@ -57,7 +63,7 @@ def compile_installation(base, snapshot, overlays):
     for physical, value in overlays.items():
         structure, proposal = value["structure"], value["proposal"]
         if physical not in approved:
-            raise SchemaError(f"{physical} · این نما در محدودهٔ ثبت‌شدهٔ مالک نیست.")
+            raise SchemaError(f"{physical} · این نما در محدودهٔ ثبت‌شدهٔ مالک نیست.", reason_code="source_outside_scope", field="source")
         key, grant = approved[physical]
         name = structure["table"]
         try:
@@ -69,8 +75,8 @@ def compile_installation(base, snapshot, overlays):
                               replace(base, sources={key: spec}, relationships=()), (key,))
         except (InvalidQuery, ValueError) as error:
             if isinstance(error, SchemaError):
-                raise SchemaError(f"{physical} · {error}") from None
-            raise SchemaError(f"{physical} · کامپایل ساختار یا ستون {name} تأیید نشد.") from None
+                raise error.at_source(physical) from None
+            raise SchemaError(f"{physical} · کامپایل ساختار یا ستون {name} تأیید نشد.", reason_code="column_compile_rejected", field=name) from None
         sources[key] = spec
         changed[key] = structure
 

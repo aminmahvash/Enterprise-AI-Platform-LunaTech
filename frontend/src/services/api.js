@@ -23,24 +23,28 @@ export async function readUiInfo() {
 }
 
 export class ApiError extends Error {
-  constructor(message, status, requestId, traceId) {
+  constructor(message, status, requestId, traceId, schemaDetail) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.requestId = requestId
     if (/^[a-f0-9]{12}$/.test(traceId || '')) this.traceId = traceId
+    if (schemaDetail) this.schemaDetail = schemaDetail
   }
 }
 
 async function handle(res) {
   let detail = 'خطا در درخواست'
+  let schemaDetail
   if (!res.ok) {
     // Sometimes FastAPI returns a plain {"detail": "..."}; other times an
     // array of validation errors. Fall back to the HTTP reason text.
     try {
       const data = await res.json()
       if (data.detail) {
-        detail = (Array.isArray(data.detail) ? data.detail.map((d) => d.msg || JSON.stringify(d)).join('; ') : data.detail)
+        if (data.detail.reason_code && data.detail.field) schemaDetail = data.detail
+        detail = (Array.isArray(data.detail) ? data.detail.map((d) => d.msg || JSON.stringify(d)).join('; ')
+          : typeof data.detail === 'object' && typeof data.detail.message === 'string' ? data.detail.message : data.detail)
       } else {
         detail = JSON.stringify(data)
       }
@@ -49,7 +53,7 @@ async function handle(res) {
     }
   }
   if (!res.ok) {
-    throw new ApiError(detail, res.status, res.headers.get('x-request-id'), res.headers.get('x-trace-id'))
+    throw new ApiError(detail, res.status, res.headers.get('x-request-id'), res.headers.get('x-trace-id'), schemaDetail)
   }
   const data = await res.json()
   if (data && typeof data === 'object' && ('answer' in data || 'kind' in data)) {

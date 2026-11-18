@@ -34,7 +34,20 @@ AND s.name = 'dbo' AND o.name NOT IN (?, ?) AND o.name <> 'FilteredAnnotation' A
 
 
 class SchemaError(ValueError):
-    pass
+    def __init__(self, message, *, reason_code="schema_validation", field="schema", conflicting_table=None):
+        super().__init__(message)
+        self.reason_code = reason_code
+        self.field = field
+        self.conflicting_table = conflicting_table
+
+    def detail(self):
+        return dict(message=str(self), reason_code=self.reason_code, field=self.field,
+                    conflicting_table=self.conflicting_table)
+
+    def at_source(self, source):
+        message = str(self) if str(self).startswith(source) else f"{source} · {self}"
+        return SchemaError(message, reason_code=self.reason_code, field=self.field,
+                           conflicting_table=self.conflicting_table)
 
 
 def quote(name):
@@ -73,7 +86,7 @@ class SchemaMetadata:
             result = self.reader.execute(Query(statement, tuple(args), ()), request_id, stage="schema_metadata",
                                          limit=limit + 1)
         if result.capped or len(result.rows) > limit:
-            raise SchemaError("تعداد ردیف‌های متادیتا از سقف درخواست عبور کرد.")
+            raise SchemaError("تعداد ردیف‌های متادیتا از سقف درخواست عبور کرد.", reason_code="metadata_limit", field="metadata")
         return [dict(zip(result.columns, row)) for row in result.rows]
 
     def discover(self, search, offset, limit, request_id):
@@ -107,11 +120,11 @@ class SchemaMetadata:
     def verify_projection(self, schema, table, names, rid):
         source = qualified(schema, table)
         if schema.casefold() != "dbo" or table.casefold().endswith("base") or table.casefold() in {"annotation", "filteredannotation"}:
-            raise SchemaError(f"{source} · فعال‌سازی این شیء مجاز نیست.")
+            raise SchemaError(f"{source} · فعال‌سازی این شیء مجاز نیست.", reason_code="source_kind_forbidden", field="source")
         readable = {row["name"] for row in self.object(schema, table, rid) if row["Kind"].strip() == "V"}
         missing = set(names) - readable
         if missing:
-            raise SchemaError(f"{source} · ستون‌های بدون دسترسی یا خارج از نما: {', '.join(sorted(missing))}")
+            raise SchemaError(f"{source} · ستون‌های بدون دسترسی یا خارج از نما: {', '.join(sorted(missing))}", reason_code="column_permission", field=sorted(missing)[0])
 
         def probe(fields):
             projection = ", ".join(quote(name) for name in fields)
@@ -126,8 +139,8 @@ class SchemaMetadata:
                 try:
                     probe([name])
                 except ReadError:
-                    raise SchemaError(f"{source} · خواندن ستون {name} با Reader تأیید نشد.") from None
-            raise SchemaError(f"{source} · خواندن ستون‌های منتخب در یک SELECT تأیید نشد.") from None
+                    raise SchemaError(f"{source} · خواندن ستون {name} با Reader تأیید نشد.", reason_code="column_permission", field=name) from None
+            raise SchemaError(f"{source} · خواندن ستون‌های منتخب در یک SELECT تأیید نشد.", reason_code="projection_permission", field="columns") from None
 
     def available(self, source, rid):
         result = self.rows(PERM, (source,), rid, 1)
@@ -158,6 +171,7 @@ class SchemaMetadata:
         if raw is None:
             raw = self.object(schema, table, rid)
         attributes = self.attributes(table, rid)
+        primary = self.primary_key(schema, table, raw, rid, attributes=attributes)
         titles = self.attribute_labels(table, rid) if attributes is not None else {}
         attribute_by_name = {item["PhysicalName"].casefold(): item for item in (attributes or [])
                              if isinstance(item["PhysicalName"], str)}
@@ -171,15 +185,44 @@ class SchemaMetadata:
             sensitive = (observed.get("IsDataSourceSecret") in (True, 1) or observed.get("IsEncrypted") in (True, 1)
                          or any(fragment in name.casefold() for fragment in ("description", "notetext", "password", "secret", "token", "passwd", "credential")))
             title = titles.get(name.casefold())
+            is_primary = name == primary["column"]
             columns[name] = dict(
                 type=data_type, length=length, precision=item["precision"], scale=item["scale"],
                 nullable=bool(item["is_nullable"]), system=system, selected=not system and not sensitive,
                 sensitive=sensitive, title=title or name, title_verified=bool(title),
                 long_text=data_type in {"text", "ntext"} or data_type in {"varchar", "nvarchar"}
                 and (length == -1 or length > (2000 if data_type == "varchar" else 4000)),
-                primary=bool(attribute and attribute["IsPrimaryKey"] == 1),
+                primary=is_primary, key_source=primary["source"] if is_primary else None,
             )
         return columns, attributes
+
+    def primary_key(self, schema, table, raw, rid, *, attributes=None):
+        readable = {item["name"].casefold(): item["name"] for item in raw}
+        # Prefer the CRM entity definition when the Reader can see that field.
+        entities = self.optional(SOURCE_ENTITY, ("Name", "PhysicalName", "PrimaryIdAttribute"),
+            "SELECT PrimaryIdAttribute FROM MetadataSchema.Entity WHERE Name=? OR PhysicalName=?",
+            (table, table), rid)
+        candidates = {item["PrimaryIdAttribute"] for item in (entities or []) if item.get("PrimaryIdAttribute")}
+        if not candidates:
+            candidates = {item["PhysicalName"] for item in (attributes or [])
+                          if item.get("IsPrimaryKey") == 1}
+        evidence = "CRM PrimaryIdAttribute"
+        if not candidates:
+            keys = self.rows(KEYS, (schema, table if table.casefold().endswith("base") else table + "Base"), rid)
+            candidates = {item["name"] for item in keys if item["is_primary_key"]}
+            evidence = "Base primary key"
+        if not candidates:
+            candidates = {table + "Id"}
+            evidence = "TableId convention"
+        if len(candidates) != 1:
+            raise SchemaError("کلید تک‌ستونی از متادیتا مشخص نشد.", reason_code="key_ambiguous", field="key")
+        candidate = next(iter(candidates))
+        name = readable.get(str(candidate).casefold())
+        if name is None:
+            # Tables without an observable key can still be inspected. Building
+            # their projection reports the missing key with the exact candidate.
+            return {"column": None, "source": evidence}
+        return {"column": name, "source": evidence}
 
     def attribute_labels(self, table, rid):
         if not self.available("MetadataSchema.LocalizedLabel", rid):
@@ -270,7 +313,7 @@ class SchemaMetadata:
         raw = self.object(schema, table, rid)
         available, attributes = self.columns(schema, table, rid, raw=raw)
         if not selected or not set(selected) <= available.keys():
-            raise SchemaError("ستون‌های منتخب در متادیتای فعلی وجود ندارند.")
+            raise SchemaError("ستون‌های منتخب در متادیتای فعلی وجود ندارند.", reason_code="selection_invalid", field="columns")
         columns = {name: available[name] for name in selected}
         keys = [key for key in self.rows(KEYS, (schema, table), rid) if key["name"] in columns]
         relations = self.relationships(table, rid)
@@ -284,7 +327,9 @@ class SchemaMetadata:
         currency = next((rel["source_column"] for rel in (relations or [])
                          if rel["target_table"].casefold() in {"transactioncurrency", "transactioncurrencybase"}), None)
         return {"schema": schema, "table": table, "columns": columns, "readable_columns": sorted(available),
-                "keys": {"indexes": keys, "primary_attributes": [name for name, col in columns.items() if col["primary"]]},
+                "keys": {"indexes": keys, "primary_attributes": [name for name, col in columns.items() if col["primary"]],
+                         "primary_column": next((name for name, col in available.items() if col["primary"]), None),
+                         "primary_source": next((col["key_source"] for col in available.values() if col["primary"]), None)},
                 "relationships": relations, "regarding": regarding, "option_labels": options,
                 "money": {name: currency for name, col in columns.items() if col["type"] in {"money", "smallmoney"}},
                 "unavailable": [source for source, data in ((SOURCE_COLUMNS, attributes), (SOURCE_RELATIONSHIP, relations),

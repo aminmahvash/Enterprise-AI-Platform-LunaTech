@@ -71,12 +71,23 @@ class Deactivate(ObjectSelection):
 
 def validate_proposal(value, structure):
     if not isinstance(value, dict):
-        raise SchemaError("ساختار پیشنهاد معنایی معتبر نیست.")
+        raise SchemaError("ساختار پیشنهاد معنایی معتبر نیست.", reason_code="proposal_object_required", field="proposal")
     rejected = [{"field": key, "value": value[key]} for key in value.keys() - FIELDS]
     try:
         doc = Proposal.model_validate({key: item for key, item in value.items() if key in FIELDS}).model_dump()
-    except ValidationError:
-        raise SchemaError("ساختار پیشنهاد معنایی معتبر نیست.") from None
+    except ValidationError as error:
+        failure = error.errors(include_input=False, include_context=False)[0]
+        location = failure["loc"]
+        field = str(location[0]) if location and location[0] in FIELDS else "proposal"
+        labels = {"table_title": "عنوان جدول", "columns": "عنوان ستون‌ها", "synonyms": "مترادف‌ها",
+                  "default_columns": "ستون‌های پیش‌فرض", "states": "معنای وضعیت‌ها", "questions": "سؤال‌های نمونه"}
+        label = labels.get(field, "فرم پیشنهاد")
+        if field == "columns" and len(location) > 1 and location[1] in structure["columns"]:
+            field = location[1]
+            label = "عنوان ستون " + field
+        if failure["type"] == "too_long":
+            raise SchemaError(label + " از سقف مجاز بیشتر است.", reason_code="proposal_too_long", field=field) from None
+        raise SchemaError("قالب " + label + " معتبر نیست.", reason_code="proposal_field_type", field=field) from None
     columns = structure["columns"]
     for name, label in list(doc["columns"].items()):
         if name not in columns or len(label) > 120:
@@ -132,16 +143,16 @@ class SchemaManager:
             return 0
         value = json.loads(self.pointer.read_text(encoding="utf-8"))["active"]
         if type(value) is not int or value < 0:
-            raise SchemaError("نسخهٔ فعال اسکیما معتبر نیست.")
+            raise SchemaError("نسخهٔ فعال اسکیما معتبر نیست.", reason_code="version_invalid", field="version")
         return value
 
     def document(self, version):
         path = self.folder / f"schema_v{version}.json"
         if not path.is_file():
-            raise SchemaError("نسخهٔ اسکیما پیدا نشد.")
+            raise SchemaError("نسخهٔ اسکیما پیدا نشد.", reason_code="version_missing", field="version")
         doc = json.loads(path.read_text(encoding="utf-8"))
         if doc.get("version") != version or not isinstance(doc.get("overlays"), dict):
-            raise SchemaError("نسخهٔ اسکیما معتبر نیست.")
+            raise SchemaError("نسخهٔ اسکیما معتبر نیست.", reason_code="version_invalid", field="version")
         return doc
 
     def versions(self):
@@ -255,7 +266,7 @@ class SchemaManager:
                 value = self.model.followup((body.provider, body.model), {"metadata": structure},
                                             "schema_semantics", rid, SYSTEM)
                 if not isinstance(value, dict):
-                    raise SchemaError(SEMANTIC_ERROR)
+                    raise SchemaError(SEMANTIC_ERROR, reason_code="proposal_object_required", field="proposal")
                 proposal, rejected = validate_proposal(value, structure)
                 if FIELDS - value.keys() or len(proposal["questions"]) != 3:
                     proposal = Proposal().model_dump()
@@ -276,35 +287,35 @@ class SchemaManager:
         with self.lock:
             entry = self.drafts.get(body.draft_id)
             if entry is None or entry[0] != current.pair_key():
-                raise SchemaError("پیش‌نویس این نشست پیدا نشد.")
+                raise SchemaError("پیش‌نویس این نشست پیدا نشد.", reason_code="draft_missing", field="draft_id")
             draft = entry[1]
             base = self.version()
             if body.base_version != base or draft["base_version"] != base:
-                raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.")
+                raise SchemaError("نسخهٔ فعال تغییر کرده است. پیش‌نویس تازه بسازید.", reason_code="version_stale", field="base_version")
             structure = draft["structure"]
             schema, table = structure["schema"], structure["table"]
             source = qualified(schema, table)
             try:
                 proposal, rejected = validate_proposal(body.proposal, structure)
                 if rejected:
-                    fields = "، ".join(sorted({item["field"] for item in rejected}))
-                    raise SchemaError(f"پیشنهاد نامعتبر است ({fields}). ستون‌ها و کدهای پیش‌نویس را بازبینی کنید.")
+                    fields = "، ".join(sorted({item["field"] if item["field"] in FIELDS else "proposal" for item in rejected}))
+                    raise SchemaError(f"پیشنهاد نامعتبر است ({fields}). ستون‌ها و کدهای پیش‌نویس را بازبینی کنید.", reason_code="proposal_rejected", field=fields.split("، ")[0])
                 names = list(structure["columns"])
                 self.metadata.verify_projection(schema, table, names, rid)
                 latest = self.metadata.draft(schema, table, names, rid)
                 if latest != structure:
                     changed = [name for name in names if latest["columns"].get(name) != structure["columns"].get(name)]
                     reason = "، ".join(changed) if changed else "کلید، رابطه یا برچسب"
-                    raise SchemaError(f"متادیتا تغییر کرد ({reason}). پیش‌نویس تازه بسازید.")
+                    raise SchemaError(f"متادیتا تغییر کرد ({reason}). پیش‌نویس تازه بسازید.", reason_code="metadata_changed", field=changed[0] if changed else "metadata")
                 self.verify_base_projection(schema, table, rid)
                 current_doc = self.document(base)
                 overlays = {**current_doc["overlays"], source: {"structure": latest, "proposal": proposal}}
                 previous = current_doc["overlays"].get(source, {}).get("structure", {}).get("columns", {})
                 version = self.publish(overlays, source, set(names) - previous.keys(), previous.keys() - set(names))
             except SchemaError as error:
-                raise SchemaError(str(error) if str(error).startswith(source) else f"{source} · {error}") from None
+                raise error.at_source(source) from None
             except (PermissionError, ReadError):
-                raise SchemaError(f"{source} · خواندن متادیتا یا ستون‌ها با Reader تأیید نشد.") from None
+                raise SchemaError(f"{source} · خواندن متادیتا یا ستون‌ها با Reader تأیید نشد.", reason_code="metadata_permission", field="columns") from None
             del self.drafts[body.draft_id]
             return {"active": version, "source": source}
 
@@ -317,7 +328,7 @@ class SchemaManager:
             readable = {item["name"] for item in self.metadata.object(schema, table, rid)}
             missing = spec["columns"].keys() - readable
             if missing:
-                raise SchemaError(f"ستون‌های کاتالوگ پایه خوانا نیستند: {', '.join(sorted(missing))}")
+                raise SchemaError(f"ستون‌های کاتالوگ پایه خوانا نیستند: {', '.join(sorted(missing))}", reason_code="base_column_permission", field=sorted(missing)[0])
 
     def publish(self, overlays, source, added, removed):
         if self.snapshot is not None:
@@ -343,12 +354,12 @@ class SchemaManager:
             overlays = dict(self.document(self.version())["overlays"])
             previous = overlays.get(source)
             if previous is None:
-                raise SchemaError(f"{source} · کاتالوگ پایه از این پنل حذف نمی‌شود.")
+                raise SchemaError(f"{source} · کاتالوگ پایه از این پنل حذف نمی‌شود.", reason_code="base_protected", field="source")
             names = set(previous["structure"]["columns"])
             if body.columns:
                 removed = set(body.columns)
                 if not removed <= names or not names - removed:
-                    raise SchemaError(f"{source} · ستون منتخب فعال نیست یا هیچ ستون دیگری باقی نمی‌ماند.")
+                    raise SchemaError(f"{source} · ستون منتخب فعال نیست یا هیچ ستون دیگری باقی نمی‌ماند.", reason_code="selection_invalid", field="columns")
                 proposed = previous["proposal"]
                 kept = [name for name in previous["structure"]["columns"] if name not in removed]
                 structure = self.metadata.draft(body.schema_name, body.table, kept, rid)
@@ -364,7 +375,7 @@ class SchemaManager:
                              if qualified(spec["schema"], spec["table"]) == source), None)
                 if base and ((not body.columns and base["table"].casefold() in {"incident", "account", "opportunity"})
                              or body.columns and removed & base["columns"].keys()):
-                    raise SchemaError(f"{source} · جدول یا ستون‌های کاتالوگ پایه محافظت می‌شوند.")
+                    raise SchemaError(f"{source} · جدول یا ستون‌های کاتالوگ پایه محافظت می‌شوند.", reason_code="base_protected", field="columns")
             return {"active": self.publish(overlays, source, (), removed)}
 
     def rollback(self, body, rid):
