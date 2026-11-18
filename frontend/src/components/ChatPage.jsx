@@ -33,6 +33,12 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   const submitSample = useRef(null)
 
   useEffect(() => {
+    const refresh = () => readUiInfo().then(setUiInfo).catch(() => setUiInfo(null))
+    window.addEventListener('schema-version-changed', refresh)
+    return () => window.removeEventListener('schema-version-changed', refresh)
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     fetch('/config/sample_questions.json', { cache: 'no-cache', signal: controller.signal })
       .then(response => response.ok ? response.json() : [])

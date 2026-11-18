@@ -125,6 +125,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       setProposal(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
+      window.dispatchEvent(new Event('schema-version-changed'))
       return data
     })
   }
@@ -137,6 +138,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
       setPreview(null)
       setStatus('نسخهٔ ' + data.active + ' فعال شد.')
       setVersions(await schemaRequest('versions'))
+      window.dispatchEvent(new Event('schema-version-changed'))
       return data
     })
   }
@@ -236,6 +238,7 @@ export default function SchemaBuilderPanel({ provider, model, chatBusy, onSample
                   onClick={() => open(item)} aria-pressed={source && sourceName(source) === sourceName(item)}>
                   <bdi>{sourceName(item)}</bdi> {item.title && <span>{item.title}</span>}
                   {' · '}{item.active ? `فعال در v${versions?.active}` : item.access === 'none' ? 'نیاز به مجوز' : 'قابل افزودن'}
+                  {draft && source && sourceName(source) === sourceName(item) && ' · پیش‌نویس'}
                 </button>
                 {item.access === 'none' && <small>Reader مجوز خواندن ندارد، از DBA بخواهید.</small>}
                 {item.access !== 'none' && !item.approved && <small>افزودن به چت به دامنهٔ مصوب مالک نیاز دارد.</small>}

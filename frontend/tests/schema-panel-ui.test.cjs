@@ -83,6 +83,7 @@ test('schema panel explains scope, shows progress, and retains failure evidence'
     assert.equal(await build.isDisabled(), true)
     finishBuild()
     await panel.getByText(/ساخت پیش‌نویس انجام شد.*synthetic-success/).waitFor()
+    assert.match(await panel.getByRole('button', { name: /dbo.ApprovedScope/ }).innerText(), /پیش‌نویس/)
     for (outcome of [403, 409, 500, 'network']) {
       await build.click()
       await panel.getByRole('alert').waitFor()

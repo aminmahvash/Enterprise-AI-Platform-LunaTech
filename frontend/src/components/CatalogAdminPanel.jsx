@@ -87,7 +87,7 @@ export default function CatalogAdminPanel() {
     <p>۱. انتخاب جدول ← ۲. آماده‌سازی ← ۳. تأیید و فعال‌سازی</p>
     <p>جدول را انتخاب کنید و «آماده‌سازی» را بزنید. پیشنهاد فیلدها نمایش داده می‌شود؛ با تأیید شما فعال خواهد شد. تنظیمات پیشرفته اختیاری است.</p>
     <p>این پنل مجوز SQL یا grant ایجاد نمی‌کند.</p>
-    <p className="warn-note">در این دور فقط تیکت (Incident) و وابستگی‌های از قبل مجاز آن در چت فعال‌اند؛ موجودیت‌های دیگر فقط پیش‌نویس می‌شوند. نام فارسی، راهنمای کاتالوگ است مگر منشأ رسمی برچسب مشخص باشد.</p>
+    <p className="warn-note">وضعیت منابع از نسخهٔ فعلی مدیریت اسکیما خوانده می‌شود. آماده‌سازی پیش‌نویس، مجوز تازه یا فعال‌سازی خودکار ایجاد نمی‌کند.</p>
     <label>جستجو در همین صفحه <input aria-label="جستجو در همین صفحه کاتالوگ" maxLength={80} value={search} onChange={e => setSearch(e.target.value)} /></label>
     <label>وضعیت کاتالوگ <select aria-label="فیلتر وضعیت کاتالوگ" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
       <option value="all">همه</option><option value="active">فعال در چت</option><option value="disabled">غیرفعال در چت</option><option value="draft_only">فقط پیش‌نویس</option>
@@ -105,7 +105,7 @@ export default function CatalogAdminPanel() {
           <td><input type="checkbox" aria-label={`انتخاب ${item.id}`} disabled={busy} checked={selected.includes(item.id)} onChange={e => setSelected(old => e.target.checked ? [...old, item.id] : old.filter(x => x !== item.id))} /></td>
           <td>{item.label} · <bdi>{item.source}</bdi><small> · {item.schema_status_label || 'قابل افزودن'}</small>
             <details><summary>جزئیات فنی</summary><bdi>{item.logical_name}</bdi></details></td>
-          <td>{catalogDataLabel(item.data?.status)}؛ تعداد نامشخص<br />{item.catalog_status === 'draft_only' ? 'فقط پیش‌نویس؛ انتشار مجاز نیست' : item.catalog_status === 'active' ? 'فعال در چت' : 'غیرفعال در چت'}
+          <td>{catalogDataLabel(item.data?.status)}؛ تعداد نامشخص<br />{item.schema_status_label || (item.catalog_status === 'draft_only' ? 'پیش‌نویس' : item.catalog_status === 'active' ? 'فعال در چت' : 'قابل افزودن')}
             {item.data?.checked_at && <small> · بررسی {new Date(item.data.checked_at).toLocaleString('fa-IR')}</small>}
             {jobs[item.id] && <p role="status">{jobs[item.id]}</p>}
           </td>
