@@ -196,13 +196,19 @@ def existing_profile(settings):
     return pair,profile
 
 
-def load_config():
+def load_root_config():
     from app.services.cloud_connection import _crypt
     path=config_path()
     if not path.exists():raise ValueError('LOCAL_OWNER_SETUP_REQUIRED')
     config=json.loads(_crypt(path.read_bytes(),decrypt=True))
     if config.get('owner_sid')!=owner_sid():raise ValueError('WRONG_LAUNCHER_OWNER')
     return config
+
+
+def load_config():
+    from app.sql_agent.owner_scope_reapproval import effective_config
+    return effective_config(load_root_config(), config_path())
+
 
 def enable_catalog_admin():
     """Explicit local owner action; no SQL permission or connection change."""

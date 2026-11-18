@@ -93,11 +93,19 @@ def protect_folder(path):
 
 
 def restricted_snapshot():
-    from app.sql_agent.catalog import get_active_sources, load_catalog, CatalogConfigError
+    from app.sql_agent.catalog import get_active_sources
     from app.sql_agent.owner_runtime import config_path
     baseline_path=(config_path().parent/'scope-baseline.json'
                    if os.environ.get('LUNATECH_OWNER_STATE_DIR') else BASELINE)
     snapshot=get_active_sources();baseline=json.loads(baseline_path.read_text(encoding='utf-8'))
+    if (config_path().parent/'scope-approval.bin').exists():
+        from app.sql_agent.owner_scope_reapproval import approved_snapshot
+        return approved_snapshot(snapshot, baseline, _restricted_snapshot)
+    return _restricted_snapshot(snapshot, baseline)
+
+
+def _restricted_snapshot(snapshot, baseline):
+    from app.sql_agent.catalog import load_catalog, CatalogConfigError
     permitted=baseline['sources']
     if set(snapshot.sources)-set(permitted)-{'activitypointer'}:
         raise CatalogConfigError('OWNER_SCOPE_SOURCE_NOT_PREVIOUSLY_APPROVED')
@@ -120,12 +128,12 @@ def restricted_snapshot():
     return replace(snapshot,sources=sources,relationships=tuple(edges))
 
 
-def authorization_fingerprint():
+def authorization_fingerprint(*, snapshot=None):
     from app.sql_agent.owner_runtime import config_path
     from app.sql_agent.semantic_catalog import validate,plain
     semantic=config_path().parent/'semantic-catalog/semantic-catalog.json'
     if not semantic.is_file():raise PermissionError('REVIEWED_SEMANTIC_CATALOG_REQUIRED')
-    base=restricted_snapshot()
+    base=restricted_snapshot() if snapshot is None else snapshot
     # The store publishes by atomic replace. Read/validate that immutable file
     # without acquiring its lock: SQL admission may already hold that lock
     # when the native budget checks the authorization fingerprint.

@@ -89,6 +89,10 @@ def main():
     parser.add_argument('--claim-owner-reserve',action='store_true',help='Interactive, one-way handoff of the running SQL budget to the owner')
     parser.add_argument('--port',type=int,default=18001)
     parser.add_argument('--configure-owner',action='store_true',help='One-time persistent revocable owner setup with existing pinned credentials')
+    parser.add_argument('owner_action', nargs='?', choices=('reapprove-scope', 'restore-scope'))
+    parser.add_argument('--add', nargs='+', default=[], metavar='SCHEMA.TABLE')
+    parser.add_argument('--remove', nargs='+', default=[], metavar='SCHEMA.TABLE')
+    parser.add_argument('--column', action='append', default=[], metavar='SCHEMA.TABLE.COLUMN')
     parser.add_argument('--approve-llm-policy',action='store_true',help='Explicit owner approval: catalog SQL and grounded record analysis with approved cloud profile; same SQL scope')
     parser.add_argument('--revoke-owner',action='store_true',help='Revoke local owner authorization without changing SQL permissions')
     parser.add_argument('--status',action='store_true')
@@ -99,6 +103,17 @@ def main():
     parser.add_argument('--batch-sql-limit',type=int,help='Acceptance instance only, on a separate loopback port')
     parser.add_argument('--batch-provider-limit',type=int,help='Acceptance instance only, on a separate loopback port')
     args=parser.parse_args()
+    if args.owner_action:
+        if (not args.configure_owner or args.port != 18004
+                or any((args.setup, args.enable_catalog_admin, args.authorize_until, args.review_enrollment,
+                        args.enroll_review, args.claim_owner_reserve, args.approve_llm_policy,
+                        args.revoke_owner, args.status, args.stop, args.serve,
+                        args.batch_sql_limit, args.batch_provider_limit))):
+            parser.error('بازتأیید دامنه فقط با configure-owner روی 18004 و به‌صورت مستقل اجرا می‌شود.')
+        from app.sql_agent.owner_scope_reapproval import interactive
+        raise SystemExit(interactive(args.owner_action, additions=args.add, removals=args.remove, columns=args.column))
+    if args.add or args.remove or args.column:
+        parser.error('افزودن و حذف دامنه به زیرفرمان reapprove-scope نیاز دارد.')
     if not 18001<=args.port<=18010:raise ValueError('LOOPBACK_PORT_REQUIRED')
     if any(v is not None and v<=0 for v in (args.batch_sql_limit,args.batch_provider_limit)):
         raise ValueError('INVALID_DIAGNOSTIC_LIMIT')
