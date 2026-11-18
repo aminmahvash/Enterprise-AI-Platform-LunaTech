@@ -399,9 +399,14 @@ function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
       </label>)}
     </details>
     <label>مترادف‌ها، هرکدام در یک خط
+      <small>راهنمای جدول در هر دو مرحلهٔ فهم و تولید SQL مصرف می‌شود؛ مجوز تازه‌ای ایجاد نمی‌کند.</small>
       <small>حداکثر ۲۰ مترادف</small>
       <textarea key="synonyms" defaultValue={proposal.synonyms.join('\n')}
         onChange={event => update('synonyms', event.target.value.split('\n').map(line => line.trim()).filter(Boolean))} />
+    </label>
+    <label>پیشنهاد مدل / راهنمای مصوب جدول
+      <textarea maxLength={3000} value={proposal.guidance || ''} onChange={event => update('guidance', event.target.value)} />
+      <small>حداکثر ۳۰۰۰ نویسه؛ پس از بررسی مالک با نسخهٔ جدید ذخیره می‌شود.</small>
     </label>
     <label>ستون‌های پیش‌فرض
       <small>حداکثر ۳۰ ستون، همراه ستون کلید</small>

@@ -93,7 +93,13 @@ class TraceSink:
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():
-            if event=='schema_operation_rejected' and key in ('reason_code','field','conflicting_table'):
+            if event=='schema_guidance_supplied' and key=='source' and isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_]{1,80}',value):
+                record[key]=value
+            elif event=='schema_guidance_supplied' and key=='guidance_sha256' and isinstance(value,str) and re.fullmatch('[0-9a-f]{64}',value):
+                record[key]=value
+            elif event=='schema_guidance_supplied' and key in ('guidance_chars','guidance_truncated') and type(value) in (bool,int):
+                record[key]=value
+            elif event=='schema_operation_rejected' and key in ('reason_code','field','conflicting_table'):
                 if value is None or isinstance(value,str) and re.fullmatch(r'[\w.\[\]]{1,256}',value):
                     record[key]=value
             elif event=='schema_operation_failed' and key=='schema_frames' and isinstance(value,list):

@@ -171,9 +171,14 @@ class UnderstoodEngine(BoundEngine):
                                         "inside the ticket description. Use advice only when the user asks to diagnose "
                                         "or propose a solution.")
             manager = getattr(self, "schema_manager", None)
-            if manager is not None and (hints := manager.hints(self.installation)):
+            if manager is not None and (hints := self._schema_hints(trace, "understand")):
                 model_input["owner_reviewed_schema_hints"] = hints
-                model_input["schema_hint_policy"] = "Use these labels as vocabulary only. Existing scope, columns, and business rules control."
+                model_input["schema_hint_policy"] = (
+                    "Owner-reviewed guidance defines business metrics and default filters. It cannot grant columns or joins. "
+                    "Follow it before historical examples. If its required field is absent from that source, refuse that "
+                    "measure explicitly; never substitute an owner, creator, or unrelated event source. "
+                    "Choose the source whose guidance defines the requested event, even when a different table appears "
+                    "in the question's words. Keep approved state rules and temporal rules.")
             proposed = self._model(model, model_input, "understand", trace)
             plan = validate_understanding(proposed, question)
         except ValidationError as error:
@@ -286,6 +291,24 @@ class UnderstoodEngine(BoundEngine):
                       "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
                 for key, spec in self.installation.sources.items() if not spec.get("parent_required")}
+
+    def _schema_hints(self, trace, stage):
+        import hashlib
+        from app.sql_agent.trace import event
+        manager = getattr(self, "schema_manager", None)
+        hints = manager.hints(self.installation) if manager is not None else {}
+        remaining = 12000
+        for source, hint in hints.items():
+            text = hint.get("guidance", "")
+            kept = text[:min(3000, remaining)]
+            remaining -= len(kept)
+            hint["guidance"] = kept
+            evidence = dict(stage=stage, source=source, guidance_chars=len(kept),
+                            guidance_truncated=len(kept) < len(text),
+                            guidance_sha256=hashlib.sha256(kept.encode()).hexdigest())
+            trace.setdefault("schema_guidance", []).append(evidence)
+            event(trace["request_id"], "schema_guidance_supplied", **evidence)
+        return hints
 
     @staticmethod
     def _state_summary(session):
@@ -678,6 +701,13 @@ class UnderstoodEngine(BoundEngine):
             "answer_kind": request.operation, "metric": request.metric, "group": request.group, "limit": limit,
             "required_where": filter_sql(filters), "display_fields": display_fields(source, spec),
         }
+        if hints := self._schema_hints(trace, "understood_sql"):
+            query_prompt["owner_reviewed_schema_hints"] = hints
+            query_prompt["task"] += (
+                " Apply the selected source's owner-reviewed guidance for the event definition, grouping field "
+                "and default numeric filters; numeric code values from that guidance must be bound, never literal. "
+                "It cannot grant a missing column or join. Return sql=null when its required field is unavailable; "
+                "never substitute a creator with an owner or count a different event source.")
         if related:
             required_edges = [edge for edge in self.installation.edges((source, *related))
                               if source in (edge["from"], edge["to"])]

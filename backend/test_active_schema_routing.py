@@ -60,6 +60,7 @@ class ActiveSchemaRoutingTest(TestCase):
             structure=dict(schema="dbo", table="ServiceEvent", columns=COLUMNS,
                            keys=dict(primary_column="EntryId")),
             proposal=dict(table_title="رویدادهای کاربران", columns={"EntryId": "شناسه", "CreatedOn": "تاریخ"},
+                          guidance="Use the creator of the event, never its assignee.",
                           synonyms=["رویداد"], default_columns=["EntryId", "CreatedOn"], states=[], questions=[]))}
         for version, overlays in ((0, {}), (1, overlay)):
             (folder / f"schema_v{version}.json").write_text(json.dumps(dict(version=version, overlays=overlays)), encoding="utf-8")
@@ -97,6 +98,9 @@ class ActiveSchemaRoutingTest(TestCase):
             self.assertNotIn("old_events", catalog)
             self.assertEqual(catalog[KEY]["meaning"], "رویدادهای کاربران")
             self.assertEqual(catalog[KEY]["synonyms"], ["رویداد"])
+            for stage in ("understand", "understood_sql"):
+                prompt = next(payload for name, payload in reversed(model.inputs) if name == stage)
+                self.assertIn("creator", prompt["owner_reviewed_schema_hints"][KEY]["guidance"])
             self.pointer(folder, 0)
             after = engine.turn(principal, "چند رویداد داریم؟", None, None)
             self.assertEqual(after["code"], "unsupported_concept")
@@ -130,3 +134,16 @@ class ActiveSchemaRoutingTest(TestCase):
 
     def test_examples_do_not_unconditionally_label_a_concept_as_unavailable(self):
         self.assertFalse(any(example.get("kind") == "unsupported_concept" for example in EXAMPLES))
+
+    def test_guidance_is_bounded_and_trace_contains_only_fingerprint_and_size(self):
+        engine = object.__new__(UnderstoodEngine)
+        engine.installation = base_catalog()
+        engine.schema_manager = Mock()
+        engine.schema_manager.hints.return_value = {"seed": {"guidance": "private policy " * 1000}}
+        trace = {"request_id": "fixture"}
+        with patch("app.sql_agent.trace.event") as event:
+            hints = engine._schema_hints(trace, "understand")
+        self.assertEqual(len(hints["seed"]["guidance"]), 3000)
+        self.assertTrue(trace["schema_guidance"][0]["guidance_truncated"])
+        self.assertNotIn("private policy", json.dumps(trace))
+        self.assertEqual(event.call_args.kwargs["guidance_chars"], 3000)

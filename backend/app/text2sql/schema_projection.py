@@ -52,7 +52,8 @@ def _source(key, baseline, approved, structure, proposal):
             "object_kind": "view", "columns": names, "codes": options,
             "panel_columns": tuple(fields), "panel_labels": labels,
             "panel_title": proposal.get("table_title", ""),
-            "panel_synonyms": tuple(proposal.get("synonyms", ()))}
+            "panel_synonyms": tuple(proposal.get("synonyms", ())),
+            "panel_guidance": proposal.get("guidance", "")}
 
 
 def compile_installation(base, snapshot, overlays):
