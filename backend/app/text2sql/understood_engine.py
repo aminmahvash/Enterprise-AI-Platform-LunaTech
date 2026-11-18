@@ -148,10 +148,8 @@ class UnderstoodEngine(BoundEngine):
                     model_input["task"] += (
                         " SystemUser is INACTIVE in this request. If the question is about user accounts, "
                         "return primary_source=systemuser and kind=unsupported_concept. Do not count contacts.")
-            panel_sources = {key for key, spec in self.installation.sources.items() if spec.get("panel_columns")}
-            if panel_sources:
-                model_input["approved_schema_panel_edges"] = [edge for edge in self.installation.relationships
-                    if panel_sources.intersection((edge["from"], edge["to"]))]
+            if edges := self._query_edges():
+                model_input["approved_schema_panel_edges"] = edges
                 model_input["task"] += (
                     " Set related_sources to the exact other catalog keys required by an approved join, otherwise []. "
                     "Use free_sql for joins. On systemuser, represent active/inactive in state as فعال/غیرفعال. "
@@ -160,6 +158,11 @@ class UnderstoodEngine(BoundEngine):
                     "For contacts of a named company use contact list with related_sources=[account] when that edge "
                     "is listed and a grounded customer name. For a count of contacts in a date range use contact count "
                     "without a company unless the user supplied one.")
+            model_input["task"] += (
+                " Guide text never grants joins. Declare related_sources only when an advertised edge is "
+                "required to calculate the requested measure or filter, not just to display a name. "
+                "The server resolves approved identifier display names after the query. A grouped count "
+                "on one source stays on that source unless a requested dimension actually requires a join.")
             if session.understood_result is not None and session.understood_result.request.operation == "list":
                 model_input["task"] += (" Treat a request for explanation or next steps on a displayed ticket without "
                                         "an ordinal as a followup with action=advice_reply and ordinal=null. "
@@ -292,11 +295,16 @@ class UnderstoodEngine(BoundEngine):
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
                 for key, spec in self.installation.sources.items() if not spec.get("parent_required")}
 
-    def _schema_hints(self, trace, stage):
+    def _query_edges(self):
+        return [edge for edge in self.installation.relationships if edge.get("model_query_enabled") is True]
+
+    def _schema_hints(self, trace, stage, sources=None):
         import hashlib
         from app.sql_agent.trace import event
         manager = getattr(self, "schema_manager", None)
         hints = manager.hints(self.installation) if manager is not None else {}
+        if sources is not None:
+            hints = {key: value for key, value in hints.items() if key in sources}
         remaining = 12000
         for source, hint in hints.items():
             text = hint.get("guidance", "")
@@ -580,8 +588,7 @@ class UnderstoodEngine(BoundEngine):
         if related and (source in related or request.intent != "free_sql" or not all(
                 key in self.installation.sources and any(
                     {edge["from"], edge["to"]} == {key, source}
-                    and any(self.installation.sources[member].get("panel_columns") for member in (key, source))
-                    for edge in self.installation.relationships) for key in related)):
+                    for edge in self._query_edges()) for key in related)):
             raise StopTurn("reference_scope_unavailable")
         rules = CONCEPTS
         if source == "contact" and spec and spec.get("panel_columns"):
@@ -703,7 +710,7 @@ class UnderstoodEngine(BoundEngine):
         }
         if request.operation == "aggregate" and request.limit:
             query_prompt["task"] += " For a ranking use the supplied limit as TOP; do not silently reduce it to one."
-        if hints := self._schema_hints(trace, "understood_sql"):
+        if hints := self._schema_hints(trace, "understood_sql", (source, *related)):
             query_prompt["owner_reviewed_schema_hints"] = hints
             query_prompt["task"] += (
                 " Apply the selected source's owner-reviewed guidance for the event definition, grouping field "

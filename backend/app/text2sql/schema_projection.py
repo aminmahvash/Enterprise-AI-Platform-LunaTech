@@ -65,12 +65,9 @@ def _source(key, baseline, approved, structure, proposal):
 
 
 def compile_installation(base, snapshot, overlays):
-    if not overlays:
-        return base
     sources = dict(base.sources)
     approved = {qualified(spec["schema"], spec["physical_name"]): (key, spec)
                 for key, spec in snapshot.sources.items()}
-    changed = {}
     for physical, value in overlays.items():
         structure, proposal = value["structure"], value["proposal"]
         if physical not in approved:
@@ -89,39 +86,23 @@ def compile_installation(base, snapshot, overlays):
                 raise error.at_source(physical) from None
             raise SchemaError(f"{physical} · کامپایل ساختار یا ستون {name} تأیید نشد.", reason_code="column_compile_rejected", field=name) from None
         sources[key] = spec
-        changed[key] = structure
 
-    edges = list(base.relationships)
-    physical_keys = {spec["table"].casefold(): key for key, spec in sources.items()}
+    # An overlay supplies columns and vocabulary, not new query permissions.
+    # Keep the reviewed base matrix and the independently reviewed owner joins.
+    edges = [dict(edge) for edge in base.relationships]
 
-    def add(source, field, target, target_field, evidence, polymorphic=None):
+    def add(source, field, target, target_field):
         if (source == target or field not in sources.get(source, {}).get("columns", {})
                 or target_field != sources.get(target, {}).get("key")):
             return
-        if any((edge["from"], edge["from_column"], edge["to"], edge["to_column"]) ==
-               (source, field, target, target_field) for edge in edges):
-            return
+        for edge in edges:
+            if (edge["from"], edge["from_column"], edge["to"], edge["to_column"]) == (source, field, target, target_field):
+                edge["model_query_enabled"] = True
+                return
         edges.append({"name": f"{source}_{field}_{target}", "from": source, "from_column": field,
                       "to": target, "to_column": target_field, "pilot_enabled": True,
-                      "evidence": evidence, **({"polymorphic": polymorphic} if polymorphic else {})})
+                      "evidence": "Owner-reviewed schema panel relationship", "model_query_enabled": True})
 
-    for key, structure in changed.items():
-        grouped = {}
-        for rel in structure.get("relationships") or ():
-            grouped.setdefault(rel["source_column"], []).append(rel)
-        for field, relations in grouped.items():
-            for rel in relations:
-                target = physical_keys.get(rel["target_table"].casefold().removesuffix("base"))
-                if not target:
-                    continue
-                polymorphic = None
-                if len(relations) > 1:
-                    discriminator = field + "Type"
-                    if discriminator not in sources[key]["columns"] or type(rel.get("target_type")) is not int:
-                        continue
-                    polymorphic = {"from_type_column": discriminator, "to_type_value": rel["target_type"]}
-                add(key, field, target, rel["target_column"], "CRM Relationship metadata", polymorphic)
     for source, field, target, target_field in OWNER_LOOKUPS:
-        if source in changed or target in changed:
-            add(source, field, target, target_field, "Owner-reviewed schema panel relationship")
+        add(source, field, target, target_field)
     return replace(base, sources=sources, relationships=tuple(edges))
