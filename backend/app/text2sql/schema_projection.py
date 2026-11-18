@@ -36,6 +36,12 @@ def _source(key, baseline, approved, structure, proposal):
         rows = (structure.get("option_labels") or {}).get(name, ())
         if name not in options and rows:
             options[name] = {str(row["code"]): row["label"] for row in rows}
+    for name, values in proposal.get("value_labels", {}).items():
+        if name in baseline.get("codes", {}) and any(baseline["codes"][name].get(code) != label for code, label in values.items()):
+            raise SchemaError("برچسب قواعد کاتالوگ پایه بازنویسی نمی‌شود.", reason_code="base_protected", field=name)
+        options[name] = {**options.get(name, {}), **values}
+    if "RegardingObjectTypeCode" in fields:
+        options["RegardingObjectTypeCode"] = structure.get("entity_labels", {})
     resolved_key = structure.get("keys", {}).get("primary_column")
     if baseline.get("key") and resolved_key and baseline["key"] != resolved_key:
         raise SchemaError("کلید متادیتا با کلید کاتالوگ پایه سازگار نیست.", reason_code="key_conflict",

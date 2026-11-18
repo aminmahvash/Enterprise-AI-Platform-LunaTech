@@ -141,6 +141,8 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                     label = (options.get(option_field) or {}).get(str(int(cell)))
                     if label:
                         cell = label
+                    elif option_field or key in {"statecode", "statuscode", "regardingobjecttypecode", "activitytypecode"}:
+                        cell = "سایر" if key == "regardingobjecttypecode" else "نامشخص"
                 if key == "createdon" and cell and spec.get("columns", {}).get("CreatedOn", {}).get("timezone") == "UTC":
                     cell = format_temporal_display(cell)
                 elif key == "createdon" and cell and source == "invoice" and whole_amounts:

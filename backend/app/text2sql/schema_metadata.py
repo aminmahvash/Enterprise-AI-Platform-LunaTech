@@ -309,6 +309,21 @@ class SchemaMetadata:
                     row[name] = format_temporal_display(row[name])
         return {"columns": names, "rows": rows}
 
+    def entity_labels(self, rid):
+        rows = self.optional(SOURCE_ENTITY, ("EntityId", "ObjectTypeCode"),
+            """SELECT e.ObjectTypeCode, l.Label, l.LanguageId FROM MetadataSchema.Entity e
+            JOIN MetadataSchema.LocalizedLabel l ON l.ObjectId=e.EntityId
+            WHERE l.ObjectColumnName IN ('LocalizedName','DisplayName') AND l.LanguageId IN (1065,1033)""", (), rid)
+        grouped = {}
+        for row in rows or ():
+            grouped.setdefault(str(row["ObjectTypeCode"]), {}).setdefault(row["LanguageId"], set()).add(row["Label"])
+        result = {}
+        for code, labels in grouped.items():
+            choices = labels.get(1065) or labels.get(1033) or set()
+            if len(choices) == 1:
+                result[code] = next(iter(choices))
+        return result
+
     def draft(self, schema, table, selected, rid):
         raw = self.object(schema, table, rid)
         available, attributes = self.columns(schema, table, rid, raw=raw)
@@ -331,6 +346,7 @@ class SchemaMetadata:
                          "primary_column": next((name for name, col in available.items() if col["primary"]), None),
                          "primary_source": next((col["key_source"] for col in available.values() if col["primary"]), None)},
                 "relationships": relations, "regarding": regarding, "option_labels": options,
+                "entity_labels": self.entity_labels(rid) if "RegardingObjectTypeCode" in columns else {},
                 "money": {name: currency for name, col in columns.items() if col["type"] in {"money", "smallmoney"}},
                 "unavailable": [source for source, data in ((SOURCE_COLUMNS, attributes), (SOURCE_RELATIONSHIP, relations),
                                 ("dbo.StringMap / dbo.StringMapBase", options)) if data is None]}
