@@ -1,10 +1,11 @@
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from app.text2sql.catalog import Installation
 from app.text2sql.overview import count_variant, group_query, report_sources
 from app.text2sql.pending_source import PendingSource
+from app.text2sql.understood_engine import UnderstoodEngine
 from app.text2sql.validation import Query
 
 
@@ -28,8 +29,36 @@ class FollowupOverviewTest(TestCase):
             self.assertEqual([part.source for part in choice.interpretations], ["one"])
             self.assertEqual(trace["pending_source_consumed"]["sources"], ["one"])
             self.assertIsNone(pending.choose("قدیمی", installation, {}))
-        with patch("app.text2sql.pending_source.monotonic", return_value=701):
+            self.assertTrue(pending.needs_one_source(" همه ", installation))
             self.assertIsNone(pending.choose("همه", installation, {}))
+        with patch("app.text2sql.pending_source.monotonic", return_value=701):
+            self.assertFalse(pending.needs_one_source("همه", installation))
+            self.assertIsNone(pending.choose("همه", installation, {}))
+
+    def test_all_reprompts_without_running_queries_or_consuming_pending(self):
+        installation = SimpleNamespace(sources={"one": source("One", "کارهای یکتا")})
+        pending = PendingSource("متن اصلی", ("lower", "upper"), {"one": "کارهای یکتا"}, 100)
+        session = SimpleNamespace(pending_source=pending)
+        used = Mock()
+        engine = SimpleNamespace(
+            installation=installation, features=SimpleNamespace(pending_source_followup=True),
+            _open_turn=lambda *_: ("model", session), _interpret_choice=used,
+            _reply=lambda trace, code, sid, **kwargs: {"code": code, **kwargs},
+        )
+        trace = {"session_id": "session"}
+        with patch("app.text2sql.pending_source.monotonic", return_value=101):
+            reply = UnderstoodEngine._turn(engine, None, "همه", "session", None, trace, None)
+            self.assertIn("یکی از منابع فعال", reply["answer"])
+            self.assertIs(session.pending_source, pending)
+            self.assertEqual(trace["pending_source_retained"], "single_source_required")
+            used.assert_not_called()
+
+            UnderstoodEngine._turn(engine, None, "کارهای یکتا", "session", None, trace, None)
+            self.assertIsNone(session.pending_source)
+            used.assert_called_once()
+            choice = used.call_args.args[2]
+            self.assertEqual(choice.bounds, pending.bounds)
+            self.assertEqual([part.source for part in choice.interpretations], ["one"])
 
     def test_overview_memory_overlay_orders_sources_and_explicit_source_wins(self):
         base = Installation("fixture", "fixture", "fixture", {

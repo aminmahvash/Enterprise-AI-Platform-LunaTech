@@ -24,14 +24,19 @@ class PendingSource:
     def capture(cls, question, installation, refinement=None):
         return cls(question, question_bounds(question), active_titles(installation), monotonic(), refinement)
 
-    def choose(self, message, installation, trace):
+    def active_titles(self, installation):
         if monotonic() - self.created >= 600:
-            return None
+            return {}
+        return {source: title for source, title in active_titles(installation).items() if source in self.titles}
+
+    def needs_one_source(self, message, installation):
+        return title_key(message) == "همه" and bool(self.active_titles(installation))
+
+    def choose(self, message, installation, trace):
         key = title_key(message)
-        current = active_titles(installation)
-        selected = [source for source, title in self.titles.items()
-                    if source in current and (key == title_key(title) or key == "همه")]
-        if not selected or (key != "همه" and len(selected) != 1):
+        current = self.active_titles(installation)
+        selected = [source for source in current if key == title_key(self.titles[source])]
+        if len(selected) != 1:
             return None
         trace["pending_source_consumed"] = {"question": safe_text(self.question), "sources": selected,
                                              "bounds": self.bounds}

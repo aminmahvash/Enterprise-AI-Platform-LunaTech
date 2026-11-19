@@ -124,6 +124,11 @@ class UnderstoodEngine(BoundEngine):
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
         if pending_source and getattr(getattr(self, "features", None), "pending_source_followup", False):
+            if pending_source.needs_one_source(question, self.installation):
+                session.pending_source = pending_source
+                trace["pending_source_retained"] = "single_source_required"
+                return self._reply(trace, "done", trace["session_id"],
+                                   answer="لطفاً یکی از منابع فعال را از فهرست انتخاب کنید.")
             selection_choice = pending_source.choose(question, self.installation, trace)
             if selection_choice is not None:
                 return self._interpret_choice(model, principal, selection_choice, session, trace, is_current)
@@ -481,18 +486,8 @@ class UnderstoodEngine(BoundEngine):
                 raise StopTurn("unsupported_concept")
             question = choice.question + "\nبا تفسیر انتخابی شما: " + item.text
             try:
-                if choice.pending_source and len(choice.interpretations) > 1 and choice.bounds and not (
-                        choice.refinement and (choice.refinement.names or choice.refinement.state)):
-                    # Shared reporting scope is already resolved. Prepare one count per source;
-                    # SQL generation still receives the user's question and reviewed source rules.
-                    request = DataRequest(question=choice.question[:600], source=item.source, operation="count",
-                                          intent="free_sql", names=[], state="", period="", date_field="created",
-                                          limit=None, order="default", metric="count", group="none")
-                    plan = Understanding(kind="data", corrected=request.question, requests=[request],
-                                         action="none", ordinal=None, choice_role="unknown", keep_filters=False, answer="")
-                else:
-                    plan = self._locked_plan(model, item, choice, question, trace)
-                    request = plan.requests[0] if plan.requests else None
+                plan = self._locked_plan(model, item, choice, question, trace)
+                request = plan.requests[0] if plan.requests else None
                 if plan.kind == "unsupported_concept":
                     reply = self._reply(trace, "unsupported_concept", trace["session_id"])
                 else:
