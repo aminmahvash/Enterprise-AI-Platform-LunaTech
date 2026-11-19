@@ -17,6 +17,12 @@ export async function askText2Sql({ question, choice, sessionId, providerMode, m
   return handle(res)
 }
 
+export async function readOwnerDashboard(refresh = false, signal) {
+  return handle(await fetch(API_BASE + '/dashboard/owner' + (refresh ? '/refresh' : ''), {
+    method: refresh ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', signal,
+  }))
+}
+
 export async function readUiInfo() {
   const res = await fetch(API_BASE + '/ui_info', { credentials: 'same-origin', cache: 'no-store' })
   return handle(res)

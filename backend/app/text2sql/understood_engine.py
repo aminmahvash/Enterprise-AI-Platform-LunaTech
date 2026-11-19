@@ -873,6 +873,16 @@ class UnderstoodEngine(BoundEngine):
                 "and default numeric filters; numeric code values from that guidance must be bound, never literal. "
                 "It cannot grant a missing column or join. Return sql=null when its required field is unavailable; "
                 "never substitute a creator with an owner or count a different event source.")
+        if getattr(getattr(self, "features", None), "dashboard_tab", False):
+            from app.text2sql.report_filters import default_report_filters
+
+            if defaults := default_report_filters(spec):
+                query_prompt["default_population_filters"] = [
+                    {"column": item.column, "operator": item.op, "values": item.value} for item in defaults
+                ]
+                query_prompt["task"] += (
+                    " Apply the supplied default_population_filters unless the original question explicitly "
+                    " asks for an excluded population. Bind the values as parameters.")
         if related:
             required_edges = [edge for edge in self.installation.edges((source, *related))
                               if source in (edge["from"], edge["to"])]

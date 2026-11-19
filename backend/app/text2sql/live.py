@@ -211,6 +211,10 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
         from app.text2sql.fluent_display import FluentAnswers
 
         service.fluent_answers = FluentAnswers(model.explain_table, authorized)
+    if settings.dashboard_tab:
+        from app.text2sql.dashboard_routes import install as install_dashboard
+
+        install_dashboard(app, service, principal, authorized)
     install(app, settings, service, owner_session=True)
     if chat_service is not None and getattr(settings, "unified_chat_enabled", False):
         chat_service._unified_sql = service

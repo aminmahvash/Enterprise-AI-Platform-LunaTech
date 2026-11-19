@@ -50,7 +50,7 @@ function downloadTable(table) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export default function ChatPanel({
+export default function ChatPanel({ hidden,
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
   providerMode, model, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot,
   starterQuestions = [], submitSample, canStop, connection, build, schemaBuilder,
@@ -219,7 +219,7 @@ export default function ChatPanel({
     : (allFileCount > 0 && selected.length === allFileCount ? 'همه فایل‌ها' : `${selected.length} فایل انتخاب شده`)
 
   return (
-    <div className="chat-panel">
+    <div className="chat-panel" hidden={hidden}>
       <div className="chat-header">
         <div className="chat-title">
           <h1>گفتگو</h1>

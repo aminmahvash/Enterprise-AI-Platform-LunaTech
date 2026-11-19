@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import AppSidebar from './AppSidebar.jsx'
 import Icon from './Icon.jsx'
 import ChatPanel from './ChatPanel.jsx'
+import DashboardPanel from './DashboardPanel.jsx'
 import FilterPanel from './FilterPanel.jsx'
 import ModelPanel from './ModelPanel.jsx'
 import OwnerModelPanel from './OwnerModelPanel.jsx'
@@ -27,6 +28,7 @@ const DETAIL_TABS = [
 
 export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
   const [pilotInfo, setPilotInfo] = useState(null)
+  const [activeWorkspace, setActiveWorkspace] = useState("chat")
   const [sampleGroups, setSampleGroups] = useState([])
   const [openSection, setOpenSection] = useState(null)
   const [uiInfo, setUiInfo] = useState(null)
@@ -183,6 +185,8 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
 
   const readyCount = files.filter((f) => f.status === FILE_STATUS.READY).length
   const authError = chatAuthError || filesAuthError
+  const dashboardTab = pilotInfo?.owner_session === true && pilotInfo?.dashboard_tab === true
+  const showDashboard = dashboardTab && activeWorkspace === "dashboard"
   const schemaBuilder = pilotInfo?.owner_session === true && pilotInfo?.schema_builder === true
 
   return (
@@ -214,8 +218,13 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         onOpenDetail={openDetail}
       />
 
-      <section className="chat-column">
-        {modelWarning && (
+      <section className={dashboardTab ? "chat-column dashboard-workspace" : "chat-column"}>
+        {dashboardTab && <div className="dashboard-tabs" role="tablist" aria-label="محیط کاری">
+          <button type="button" role="tab" aria-selected={!showDashboard} onClick={() => setActiveWorkspace("chat")}>گفتگو</button>
+          <button type="button" role="tab" aria-selected={showDashboard} onClick={() => setActiveWorkspace("dashboard")}>داشبورد</button>
+        </div>}
+        {showDashboard && <DashboardPanel />}
+        {!showDashboard && modelWarning && (
           <div className="auth-notice warn-note" role="alert">
             <strong>توجه در انتخاب مدل:</strong>
             <p>{modelWarning}</p>
@@ -224,7 +233,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
             </button>
           </div>
         )}
-        {authError && (
+        {!showDashboard && authError && (
           <div className="auth-notice" role="alert">
             <strong>{authError.status === 401 ? 'ورود انجام نشده یا نشست قابل تأیید نیست.' : 'مجوز دسترسی تأیید نشده است.'}</strong>
             {authError.status === 401 ? (
@@ -239,6 +248,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           </div>
         )}
         <ChatPanel
+          hidden={showDashboard}
           ownerPilot={!!pilotInfo?.owner_session}
           schemaBuilder={schemaBuilder}
           starterQuestions={sampleGroups.flatMap(group => group.questions)}

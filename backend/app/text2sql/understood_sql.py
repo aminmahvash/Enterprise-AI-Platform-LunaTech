@@ -24,12 +24,15 @@ class Filter:
     label: str
 
     def values(self):
-        return self.value if self.op == "IN" else (self.value,)
+        return self.value if self.op in {"IN", "NOT IN"} else (self.value,)
 
     def parameters(self):
-        if self.op == "IN":
+        if self.op in {"IN", "NOT IN"}:
             return {f"{self.name}_{index}": value for index, value in enumerate(self.values())}
         return {self.name: self.value}
+
+
+CREATED_FIELD = "CreatedOn"
 
 
 OPS = {"=": exp.EQ, ">=": exp.GTE, "<": exp.LT}
@@ -94,7 +97,7 @@ def verified_filters(request, spec, question, identities, *, open_status_codes=(
     if request.period:
         if not grounded(request.period, question):
             raise StopTurn("date_basis")
-        field = "CreatedOn" if request.date_field == "created" else "ClosedOn"
+        field = CREATED_FIELD if request.date_field == "created" else "ClosedOn"
         if spec["columns"].get(field, {}).get("timezone") != "UTC":
             raise StopTurn("closed_date_unavailable" if request.date_field == "closed" else "date_basis")
         period = _month_norm(request.period)
@@ -192,9 +195,9 @@ def filter_sql(filters, alias=None):
     conditions = []
     for item in filters:
         field = f"[{alias}].[{item.column}]" if alias else f"[{item.column}]"
-        if item.op == "IN":
+        if item.op in {"IN", "NOT IN"}:
             marks = ", ".join("@" + name for name in item.parameters())
-            conditions.append(f"{field} IN ({marks})")
+            conditions.append(f"{field} {item.op} ({marks})")
         else:
             conditions.append(f"{field} {item.op} @{item.name}")
     return " AND ".join(conditions)

@@ -48,7 +48,8 @@ class TraceSink:
         self.tags.update(('build_draft', 'discover', 'columns', 'versions', 'preview', 'rollback', 'deactivate'))
         self.tags.update(('understand', 'understood_sql', 'record_guidance', 'schema_semantics', 'fluent_display',
                           'json_format', 'provider_temporary', 'provider_error'))
-        self.tags.add('ambiguity')
+        self.tags.update(('ambiguity', 'dashboard', 'dashboard_count_shape', 'dashboard_column',
+                          'default_filter_scope', 'DashboardTimeout'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         from app.core.config import get_settings
@@ -101,6 +102,11 @@ class TraceSink:
         for key,value in fields.items():
             if event=='schema_guidance_supplied' and key=='source' and isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_]{1,80}',value):
                 record[key]=value
+            elif event in ('dashboard_query', 'dashboard_card_error') and key == 'source':
+                if value in self.snapshot.sources:
+                    record[key] = value
+            elif event == 'dashboard_query' and key == 'metric' and value in ('totals', 'daily', 'people', 'breakdown'):
+                record[key] = value
             elif event=='schema_guidance_supplied' and key=='guidance_sha256' and isinstance(value,str) and re.fullmatch('[0-9a-f]{64}',value):
                 record[key]=value
             elif event=='schema_guidance_supplied' and key in ('guidance_chars','guidance_truncated') and type(value) in (bool,int):

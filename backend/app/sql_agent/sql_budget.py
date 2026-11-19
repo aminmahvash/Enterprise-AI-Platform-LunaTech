@@ -243,6 +243,20 @@ class SqlBudget:
                 state['failed_ids'].append(ticket); self.store.write(state)
 
 
+_NATIVE_TIMEOUT = ContextVar("owner_reader_native_timeout", default=15)
+
+
+@contextmanager
+def native_timeout_limit(seconds):
+    if type(seconds) is not int or not 1 <= seconds <= 15:
+        raise SqlBudgetDenied('SQL_TIMEOUT_OUTSIDE_APPROVAL')
+    token = _NATIVE_TIMEOUT.set(seconds)
+    try:
+        yield
+    finally:
+        _NATIVE_TIMEOUT.reset(token)
+
+
 class BudgetConnection:
     def __init__(self, native, budget, *, actor='runtime'):
         self.native, self.budget, self.actor = native, budget, actor
@@ -258,7 +272,7 @@ class BudgetConnection:
         self.native.timeout = value
 
     def cursor(self):
-        self.timeout = 15
+        self.timeout = _NATIVE_TIMEOUT.get()
         return BudgetCursor(self, self.native.cursor())
 
     def close(self): self.native.close()
@@ -275,7 +289,7 @@ class BudgetCursor:
         self.ticket=None
 
     def execute(self, sql, *params):
-        self.connection.timeout = 15
+        self.connection.timeout = _NATIVE_TIMEOUT.get()
         from app.sql_agent.trace import before_native_send,native_send
         before_native_send()
         ticket = self.connection.budget.reserve(actor=self.connection.actor)

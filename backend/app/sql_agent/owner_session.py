@@ -105,6 +105,11 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         from app.text2sql.routes import PATH
         text2sql_path = PATH
         post_routes.add(text2sql_path)
+        if getattr(settings, "dashboard_tab", False):
+            from app.text2sql.dashboard_routes import PATH as dashboard_path
+
+            get_routes.add(dashboard_path)
+            post_routes.add(dashboard_path + "/refresh")
     get_routes.update({'/api/catalog/entities','/api/catalog/state','/api/catalog/coverage','/api/catalog/metadata/entities'})
     post_routes.update({'/api/catalog/check-data','/api/catalog/extract','/api/catalog/review','/api/catalog/publish',
         '/api/catalog/metadata/extract','/api/catalog/metadata/semantics'})
@@ -248,6 +253,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         active_prof = getattr(container, 'owner_default_profile', None) or (choices[0] if choices else profile)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':active_prof['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
+                **({'dashboard_tab': True} if current == principal and text2sql_path is not None
+                    and getattr(settings, 'dashboard_tab', False) else {}),
                 **({'schema_builder': True} if current == principal and text2sql_path is not None
                     and getattr(settings, 'schema_builder_enabled', False) else {}),
                 'provider':active_prof['provider'],'profile_id':active_prof['id'],'expires_at':None if continuous else expires_at.isoformat(),
