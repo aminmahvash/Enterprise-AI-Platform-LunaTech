@@ -3605,7 +3605,8 @@ class ChatService:
         if fluent is not None and result.meta.get("status") == "done" and sql and (result.table or tables):
             shown = ([result.table] if result.table else []) + result.meta.get("related_tables", [])
             result_id = fluent.capture(principal, session_id, (profile["provider"], profile["model"]),
-                                       question, sql, shown, guidance=reply.get("semantic_guidance", ""))
+                                       question, sql, shown, guidance=reply.get("semantic_guidance", ""),
+                                       header=result.meta.get("scope_label") or "")
             if result_id:
                 result.meta["fluent_result"] = {"id": result_id, "session": session_id,
                                                 "provider": profile["provider"], "model": profile["model"]}

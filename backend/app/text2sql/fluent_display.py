@@ -155,7 +155,7 @@ class FluentAnswers:
         self.jobs = {}
         self.lock = Lock()
 
-    def capture(self, principal, session, profile, question, sql, tables, *, guidance=""):
+    def capture(self, principal, session, profile, question, sql, tables, *, guidance="", header=""):
         results, numbers, remaining = [], set(), 20
         for table in tables:
             view = table
@@ -179,7 +179,8 @@ class FluentAnswers:
                 del self.jobs[oldest]
             self.jobs[result_id] = Explanation(principal.pair_key(), session, profile,
                                                {"question": question, "sql": sql, "results": results,
-                                                "business_guidance": guidance[:3000]}, numbers)
+                                                "business_guidance": guidance[:3000],
+                                                "time_basis_in_header": "بر اساس زمان ثبت در CRM" in header}, numbers)
         return result_id
 
     def request(self, principal, session, result_id, profile, request_id, *, cancel=False, status_only=False):
@@ -222,7 +223,12 @@ class FluentAnswers:
                 if not isinstance(answer, str) or not answer.strip():
                     outcome = {"status": "provider_error", "message": "توضیح مدل آماده نشد."}
                 elif numeric_guard(answer, job.numbers):
-                    outcome = {"status": "accepted", "answer": answer.strip()}
+                    shown = answer.strip()
+                    if job.payload.get("time_basis_in_header"):
+                        # The fixed provenance clause is already visible above the table.
+                        # Preserve every model number and data field; only suppress its duplicate clause.
+                        shown = shown.replace("بر اساس زمان ثبت در CRM، ", "").replace("بر اساس زمان ثبت در CRM", "").strip(" ،.\n")
+                    outcome = {"status": "accepted", "answer": shown}
                 else:
                     outcome = {"status": "rejected", "message": MISMATCH}
         except TurnEnded as error:
