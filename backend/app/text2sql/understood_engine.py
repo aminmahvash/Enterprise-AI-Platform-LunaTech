@@ -106,6 +106,8 @@ class UnderstoodEngine(BoundEngine):
 
     def _turn(self, principal, question, session_id, choice, trace, selection, *, history=(), is_current=None):
         model, session = self._open_turn(principal, session_id, choice, trace, selection)
+        pending_source = session.pending_source if hasattr(session, "pending_source") else None
+        session.pending_source = None
         trace["execution_path"] = "understand"
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
@@ -121,6 +123,10 @@ class UnderstoodEngine(BoundEngine):
             return self._use_candidate(model, principal, pending, selected, session, trace, is_current)
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
+        if pending_source and getattr(getattr(self, "features", None), "pending_source_followup", False):
+            selection_choice = pending_source.choose(question, self.installation, trace)
+            if selection_choice is not None:
+                return self._interpret_choice(model, principal, selection_choice, session, trace, is_current)
         if getattr(getattr(self, "features", None), "clarify_buttons", False):
             clarification = self._ambiguity(model, question, session, trace)
             if clarification is not None:
@@ -471,29 +477,41 @@ class UnderstoodEngine(BoundEngine):
             if item.source not in titles:
                 raise StopTurn("unsupported_concept")
             question = choice.question + "\nبا تفسیر انتخابی شما: " + item.text
-            document = payload(question, [], {}, {item.source: self._catalog_summary()[item.source]})
-            document["task"] += (
-                " This interpretation was explicitly selected. Return exactly one data request using only "
-                "the locked catalog source and no related_sources, joins or inherited filters. Preserve the "
-                "original time interval and use the record creation time for temporal reports. Do not "
-                "reconsider ambiguity. Apply only the selected source's reviewed business definitions. "
-                "If the interpretation is not expressible, return unsupported_concept.")
-            document["selected_interpretation"] = item.text
-            document["owner_reviewed_schema_hints"] = self._schema_hints(trace, "understand", (item.source,))
-            plan = validate_understanding(self._model(model, document, "understand", trace), question)
-            if plan.kind == "unsupported_concept":
-                reply = self._reply(trace, "unsupported_concept", trace["session_id"])
-            else:
-                if (plan.kind != "data" or len(plan.requests) != 1 or plan.inherit_scope
-                        or plan.requests[0].source != item.source or plan.requests[0].related_sources):
-                    raise StopTurn("understanding_invalid")
-                request = plan.requests[0].model_copy(update={"date_field": "created", "intent": "free_sql"})
-                try:
-                    reply = self._data(model, principal, plan, request, question, session, trace, is_current, chosen=None)
-                except (StopTurn, InvalidQuery, ReadError) as error:
-                    if len(choice.interpretations) == 1:
-                        raise
-                    reply = self._reply(trace, error.code, trace["session_id"])
+            try:
+                if choice.pending_source and len(choice.interpretations) > 1 and choice.bounds and not (
+                        choice.refinement and (choice.refinement.names or choice.refinement.state)):
+                    # Shared reporting scope is already resolved. Prepare one count per source;
+                    # SQL generation still receives the user's question and reviewed source rules.
+                    request = DataRequest(question=choice.question[:600], source=item.source, operation="count",
+                                          intent="free_sql", names=[], state="", period="", date_field="created",
+                                          limit=None, order="default", metric="count", group="none")
+                    plan = Understanding(kind="data", corrected=request.question, requests=[request],
+                                         action="none", ordinal=None, choice_role="unknown", keep_filters=False, answer="")
+                else:
+                    plan = self._locked_plan(model, item, choice, question, trace)
+                    request = plan.requests[0] if plan.requests else None
+                if plan.kind == "unsupported_concept":
+                    reply = self._reply(trace, "unsupported_concept", trace["session_id"])
+                else:
+                    if (plan.kind != "data" or len(plan.requests) != 1 or plan.inherit_scope
+                            or request.source != item.source or request.related_sources):
+                        raise StopTurn("understanding_invalid")
+                    request = request.model_copy(update={"date_field": "created", "intent": "free_sql"})
+                    if choice.refinement:
+                        original = choice.refinement
+                        retained = {key: value for key, value in {
+                            "state": original.state if grounded(original.state, choice.question) else "",
+                            "names": [name for name in original.names if grounded(name.literal, choice.question)],
+                            "period": original.period if grounded(original.period, choice.question) else "",
+                            "limit": original.limit,
+                        }.items() if value}
+                        request = request.model_copy(update=retained)
+                    reply = self._data(model, principal, plan, request, question, session, trace, is_current,
+                                       chosen=None, locked_bounds=choice.bounds)
+            except (StopTurn, InvalidQuery, ReadError) as error:
+                if len(choice.interpretations) == 1 or error.code in {"cancelled", "permission", "model_timeout"}:
+                    raise
+                reply = self._reply(trace, error.code, trace["session_id"])
             prefix = "با تفسیر انتخابی شما: " + item.text
             reply["answer"] = prefix + "\n" + reply["answer"]
             if reply.get("scope_label"):
@@ -506,6 +524,23 @@ class UnderstoodEngine(BoundEngine):
             return replies[0]
         return self._reply(trace, "done", trace["session_id"], queries=replies,
                            answer="نتیجه با تفسیر انتخابی شما برای هر منبع جداگانه آمده است.")
+
+    def _locked_plan(self, model, item, choice, question, trace):
+        document = payload(question, [], {}, {item.source: self._catalog_summary()[item.source]})
+        document["task"] += (
+            " This interpretation was explicitly selected. Return exactly one data request using only "
+            "the locked catalog source and no related_sources, joins or inherited filters. Preserve the "
+            "original time interval and use the record creation time for temporal reports. Do not "
+            "reconsider ambiguity. Apply only the selected source's reviewed business definitions. "
+            "If the interpretation is not expressible, return unsupported_concept.")
+        document["selected_interpretation"] = item.text
+        if choice.pending_source:
+            document["task"] += (
+                " Resolve the original report within the selected source. Use a total count when "
+                "the original did not ask for a list, ranking or another specific measure. "
+                "The server binds the original time range. Keep other filters from the original request.")
+        document["owner_reviewed_schema_hints"] = self._schema_hints(trace, "understand", (item.source,))
+        return validate_understanding(self._model(model, document, "understand", trace), question)
 
     @staticmethod
     def _scope_identity(session, target):
@@ -563,6 +598,9 @@ class UnderstoodEngine(BoundEngine):
             if getattr(getattr(self, "features", None), "general_answer_active_only", False):
                 from app.text2sql.active_answers import active_general_answer
                 answer = active_general_answer(self.installation)
+                if getattr(getattr(self, "features", None), "pending_source_followup", False):
+                    from app.text2sql.pending_source import PendingSource
+                    session.pending_source = PendingSource.capture(question, self.installation, plan.refinement)
             return self._reply(trace, "done", trace["session_id"], answer=answer, execution_path="general")
         if plan.kind == "unsupported_concept":
             missing = plan.unsupported_concept
@@ -705,7 +743,7 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("cancelled")
         return result
 
-    def _data(self, model, principal, plan, request, question, session, trace, is_current, *, chosen):
+    def _data(self, model, principal, plan, request, question, session, trace, is_current, *, chosen, locked_bounds=()):
         trace["execution_path"] = "understand"
         source = request.source
         spec = self.installation.sources.get(source)
@@ -778,8 +816,16 @@ class UnderstoodEngine(BoundEngine):
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
-        filters = verified_filters(request, spec, question, identities,
+        filter_request = request.model_copy(update={"period": "", "jalali_days": None}) if locked_bounds else request
+        filters = verified_filters(filter_request, spec, question, identities,
                                    open_status_codes=status_codes if open_status_list else ())
+        if locked_bounds:
+            from app.text2sql.understood_sql import Filter
+            if spec["columns"].get("CreatedOn", {}).get("timezone") != "UTC":
+                raise StopTurn("date_basis")
+            label = request.period if request.period and grounded(request.period, question) else "بازهٔ سؤال اصلی"
+            filters += (Filter("CreatedOn", "period_start", ">=", locked_bounds[0], label),
+                        Filter("CreatedOn", "period_end", "<", locked_bounds[1], label))
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
         statement = None if related else pilot_sql(request, spec, filters, limit, identities)

@@ -49,6 +49,9 @@ class Interpretation:
 class AmbiguityChoice:
     question: str
     interpretations: tuple[Interpretation, ...]
+    bounds: tuple = ()
+    pending_source: bool = False
+    refinement: object = None
 
 
 def compact_sources(installation):

@@ -97,6 +97,7 @@ class Session:
     understood_result: object = None
     understood_list: object = None
     understood_pending: object = None
+    pending_source: object = None
     understood_choices: dict = field(default_factory=dict)
     understood_rows: dict = field(default_factory=dict)
     understood_company: object = None
