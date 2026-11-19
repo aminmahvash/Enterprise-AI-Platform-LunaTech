@@ -288,9 +288,10 @@ class UnderstoodEngine(BoundEngine):
 
     def _scope_label(self, source, filters=(), *, query=None, identities=(), extra=()):
         from app.sql_agent.formatter import field_label
+        from app.text2sql.source_display import display_metadata
 
         spec = self.installation.sources[source]
-        parts = [SOURCE_LABELS.get(source, spec["table"]), *extra]
+        parts = [display_metadata(spec)["title"] or "داده‌های CRM", *extra]
         dates = {name.casefold() for name, column in spec["columns"].items()
                  if column["type"].casefold().startswith(("date", "smalldatetime"))}
         labels = {item.column.casefold(): item.label for item in filters}
@@ -314,16 +315,16 @@ class UnderstoodEngine(BoundEngine):
                         key = name.casefold()
                         if key in labels:
                             parts.append(safe_text(labels[key]))
-                        else:
-                            heading = field_label(name)
-                            if isinstance(clause, (exp.Is, exp.Not)):
-                                parts.append(f"{heading}: {'دارای مقدار' if isinstance(clause, exp.Not) else 'تهی'}")
-                            else:
-                                codes = spec.get("codes", {}).get(name, {})
-                                value = "، ".join(safe_text(str(codes.get(str(v), v))) for v in values if not guid(v))
-                                parts.append(f"{heading}: {value}" if value else f"شرط {heading}")
-                    else:
-                        parts.append("شرط " + "، ".join(field_label(name) for name in sorted(names)) if names else "شرط نتیجه")
+                        elif values and all(v is not None and not guid(v) for v in values):
+                            heading = next((label for column, label in spec.get("panel_labels", {}).items()
+                                            if column.casefold() == key), None) or field_label(name)
+                            codes = next((mapping for field, mapping in spec.get("codes", {}).items()
+                                          if field.casefold() == key), {})
+                            if all(str(v) in codes for v in values):
+                                value = "، ".join(safe_text(codes[str(v)]) for v in values)
+                                prefix = "بدون " if isinstance(clause, (exp.Not, exp.NEQ)) else ""
+                                caption = heading + ": " if heading.casefold() != key else ""
+                                parts.append(f"{prefix}{caption}{value}")
         else:
             parts.extend(safe_text(item.label) for item in filters
                          if item.name not in ENTITY_FILTERS | {"period_start", "period_end"})
