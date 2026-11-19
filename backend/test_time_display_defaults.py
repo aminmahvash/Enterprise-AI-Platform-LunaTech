@@ -26,3 +26,6 @@ class TimeDisplayDefaultsTest(TestCase):
             "aux": {"table": "Aux", "panel_title": "کمکی", "reportable": False}}, (), {})
         self.assertEqual(active_titles(base), {})
         self.assertFalse(display_metadata({"table": "Any", "parent_required": True})["reportable"])
+
+    def test_raw_panel_title_is_not_a_display_title(self):
+        self.assertIsNone(display_metadata({"table": "RawTechnicalName", "panel_title": "RawTechnicalName"})["title"])

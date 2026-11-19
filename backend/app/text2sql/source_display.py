@@ -15,5 +15,9 @@ BASE_DISPLAY = {
 
 def display_metadata(spec):
     configured = BASE_DISPLAY.get(spec["table"], {})
-    return {"title": spec.get("display_title") or spec.get("panel_title") or configured.get("title"),
+    panel_title = spec.get("panel_title")
+    raw_names = {spec["table"].casefold(), (spec.get("schema", "dbo") + "." + spec["table"]).casefold()}
+    if panel_title and panel_title.strip().casefold() in raw_names:
+        panel_title = None
+    return {"title": spec.get("display_title") or panel_title or configured.get("title"),
             "reportable": not spec.get("parent_required") and spec.get("reportable", configured.get("reportable", True))}
