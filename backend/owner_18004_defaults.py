@@ -8,5 +8,5 @@ STARTUP_DEFAULTS = {
     "FLUENT_ANSWER_ENABLED": "false",
     "CLARIFY_BUTTONS": "false",
     "GENERAL_ANSWER_ACTIVE_ONLY": "true",
-    "DEFAULT_TIME_CREATEDON": "false",
+    "DEFAULT_TIME_CREATEDON": "true",
 }
