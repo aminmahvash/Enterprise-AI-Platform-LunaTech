@@ -376,6 +376,11 @@ def capture_scope(query, spec, source, kind):
               and all(isinstance(item, exp.Parameter) and item.name in params for item in clause.expressions)):
             predicates.append(RecordPredicate(name(clause.this), "IN",
                                               tuple(params[item.name] for item in clause.expressions)))
+        elif (isinstance(clause, exp.Not) and isinstance(clause.this, exp.In)
+              and name(clause.this.this) and clause.this.expressions
+              and all(isinstance(item, exp.Parameter) and item.name in params for item in clause.this.expressions)):
+            predicates.append(RecordPredicate(name(clause.this.this), "NOT IN",
+                                              tuple(params[item.name] for item in clause.this.expressions)))
         else:
             target = clause.this if isinstance(clause, exp.Not) else clause
             if not isinstance(target, exp.Is) or not isinstance(target.expression, exp.Null) or not name(target.this):
@@ -415,8 +420,8 @@ def record_query(scope, installation, kind, required, limit, *, offset=0):
             key = f"scope_{index}_{value_index}"
             parameters[key] = value
             marks.append("@" + key)
-        if item.operator == "IN" and marks:
-            predicates.append(f"{column} IN ({', '.join(marks)})")
+        if item.operator in {"IN", "NOT IN"} and marks:
+            predicates.append(f"{column} {item.operator} ({', '.join(marks)})")
         elif item.operator in RECORD_OPS and len(marks) == 1:
             predicates.append(f"{column} {item.operator} {marks[0]}")
         elif item.operator in ("IS NULL", "IS NOT NULL") and not marks:
