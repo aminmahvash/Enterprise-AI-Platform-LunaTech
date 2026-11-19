@@ -3610,7 +3610,7 @@ class ChatService:
             if result_id:
                 result.meta["fluent_result"] = {"id": result_id, "session": session_id,
                                                 "provider": profile["provider"], "model": profile["model"]}
-                result.answer = result.meta.get("scope_label") or ""
+                result.answer = "\n".join(part for part in (result.meta.get("scope_label"), reply.get("page_summary")) if part)
         return result
 
     def _personal_sql_answer(self, question, session_id, rid, principal, history,

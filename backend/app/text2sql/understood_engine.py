@@ -1040,7 +1040,7 @@ class UnderstoodEngine(BoundEngine):
         source = request.source
         scope = scope or capture_scope(query, self.installation.sources[source], source, request.operation)
         if request.operation == "list" and total is None:
-            if len(result.rows) >= limit:
+            if result.capped or len(result.rows) >= limit:
                 count = record_query(scope, self.installation, "count", filters, limit)
                 tally = self._read(count, principal, (source,), trace, is_current, stage="query_total", limit=1)
                 total = self._scalar(tally)
@@ -1053,11 +1053,14 @@ class UnderstoodEngine(BoundEngine):
         company = identity if identity and identity.source == "account" else self._single_company(result, display)
         if company:
             session.understood_company = company
+        page_summary = None
         if request.operation == "count":
             answer = count_answer(source, self._scalar(result), identity=identity, state=request.state or None)
         elif request.operation == "list":
             if offset and result.rows:
                 answer = f"ردیف‌های {offset + 1:,} تا {offset + len(result.rows):,} از {total:,}"
+            elif len(result.rows) < total:
+                answer = page_summary = f"نمایش {len(result.rows):,} مورد از {total:,}"
             else:
                 answer = f"نمایش {len(result.rows):,} از {total:,} مورد"
             if identities:
@@ -1075,6 +1078,7 @@ class UnderstoodEngine(BoundEngine):
         return self._reply(trace, "done", trace["session_id"], answer=answer, table=display, sql=query.sql,
                            scope_label=self._scope_label(source, filters, query=query, identities=identities),
                            semantic_guidance=self.installation.sources[source].get("panel_guidance", ""),
+                           **({"page_summary": page_summary} if page_summary else {}),
                            record_detail={key: detail[key] for key in ("Title", "Description") if key in detail} if detail else None)
 
     def _single_company(self, result, display):
