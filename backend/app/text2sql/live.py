@@ -153,7 +153,7 @@ class OwnerModel:
         class Selected:
             def generate(self, payload, stage, request_id):
                 active = (policy.create_from_profile(profile, owner_schema=stage)
-                          if stage in ("understand", "understood_sql", "record_guidance", "ambiguity") else delegate)
+                          if stage in ("understand", "understood_sql", "record_guidance", "ambiguity", "overview") else delegate)
                 return owner_model._generate(active, profile, payload, stage, request_id, SYSTEM,
                                              wrapped=stage in ("engine", "understood_sql"))[0]
 

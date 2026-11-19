@@ -411,6 +411,11 @@ function Suggestions({ proposal, setProposal, structure, busy, onStatus }) {
       <textarea maxLength={3000} value={proposal.guidance || ''} onChange={event => update('guidance', event.target.value)} />
       <small>حداکثر ۳۰۰۰ نویسه؛ پس از بررسی مالک با نسخهٔ جدید ذخیره می‌شود.</small>
     </label>
+    <label>
+      <input type="checkbox" checked={proposal.overview_include === true}
+        onChange={event => update('overview_include', event.target.checked)} />
+      در خلاصهٔ مروری
+    </label>
     <label>کاربران سیستمی، هر نام در یک خط
       <textarea value={(proposal.system_users || []).join('\n')} onChange={event => update('system_users', event.target.value.split('\n').filter(Boolean))} />
     </label>

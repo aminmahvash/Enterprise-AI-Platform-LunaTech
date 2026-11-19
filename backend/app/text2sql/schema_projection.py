@@ -60,6 +60,7 @@ def _source(key, baseline, approved, structure, proposal):
             "panel_title": proposal.get("table_title", ""),
             "panel_synonyms": tuple(proposal.get("synonyms", ())),
             "panel_guidance": proposal.get("guidance", ""),
+            "overview_include": proposal.get("overview_include", False),
             "system_users": tuple(proposal.get("system_users", ())),
             "person_columns": tuple(proposal.get("person_columns", ()))}
 

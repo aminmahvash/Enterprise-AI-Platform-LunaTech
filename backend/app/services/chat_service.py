@@ -3576,6 +3576,8 @@ class ChatService:
         elif status == 'execution_failed':
             path = 'error'
         answer, tables = compound_display(reply) if reply.get('queries') else (reply['answer'], [])
+        if reply.get('queries') and path == 'overview':
+            answer = reply['answer'] + '\n' + answer
         table = ordinary_table(reply)
         sql = reply.get('executed_sql', [])
         general = path in ('chitchat', 'general')
@@ -3602,7 +3604,7 @@ class ChatService:
                       scope_label=reply.get('scope_label'), source_alternative=reply.get('source_alternative'),
                       scope_remove=reply.get('scope_remove'),
                       entity_options=[choice['label'] for choice in reply.get('choices', ())])))
-        if fluent is not None and result.meta.get("status") == "done" and sql and (result.table or tables):
+        if fluent is not None and path != 'overview' and result.meta.get("status") == "done" and sql and (result.table or tables):
             shown = ([result.table] if result.table else []) + result.meta.get("related_tables", [])
             result_id = fluent.capture(principal, session_id, (profile["provider"], profile["model"]),
                                        question, sql, shown, guidance=reply.get("semantic_guidance", ""),

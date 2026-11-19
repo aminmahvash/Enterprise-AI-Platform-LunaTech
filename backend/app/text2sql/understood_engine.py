@@ -227,7 +227,9 @@ class UnderstoodEngine(BoundEngine):
         if is_current is not None and not is_current():
             raise StopTurn("cancelled")
         try:
-            reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
+            reply = self._maybe_overview(model, principal, plan, question, session, trace, is_current)
+            if reply is None:
+                reply = self._dispatch(model, principal, plan, question, session, trace, is_current)
         except (InvalidQuery, SqlglotError) as error:
             code = getattr(error, "code", "")
             reply = self._reply(trace, code if code in {"PROJECTION_STAR", "COLUMN_NOT_ALLOWED"} else "validation",
@@ -551,6 +553,61 @@ class UnderstoodEngine(BoundEngine):
             owners = [item for item in session.understood_result.identities if item.role == "owner"]
             return owners[0] if len(owners) == 1 else None
         return None
+
+    def _maybe_overview(self, model, principal, plan, question, session, trace, is_current):
+        features = getattr(self, "features", None)
+        summaries = getattr(features, "overview_summary", False)
+        if not (summaries or getattr(features, "pending_source_followup", False)):
+            return None
+        if plan.kind not in {"general", "data", "chitchat", "clarify"} or plan.inherit_scope:
+            return None
+        if plan.requests and (len(plan.requests) != 1 or plan.requests[0].operation != "list"
+                              or plan.requests[0].names or plan.ordinal is not None):
+            return None
+
+        from app.text2sql.active_answers import active_titles
+        from app.text2sql.engine import question_bounds
+        from app.text2sql.overview import INSTRUCTION, report_sources, summarize
+
+        titles = active_titles(self.installation)
+        try:
+            from app.text2sql.ambiguity_step import compact_sources
+            compact = {key: {**item, "concepts": {column: labels[:8]
+                                                   for column, labels in item["concepts"].items()}}
+                       for key, item in compact_sources(self.installation).items()}
+            decision = self._model(model, {"task": INSTRUCTION, "question": safe_text(question),
+                                           "sources": compact}, "overview", trace)
+        except (InvalidQuery, StopTurn) as error:
+            if error.code in {"cancelled", "model_timeout", "permission"}:
+                raise
+            trace["overview_classifier_error"] = error.code
+            return None
+        if (not isinstance(decision, dict) or decision.get("action") != "overview"
+                or not isinstance(decision.get("source"), str)):
+            return None
+        requested = decision["source"]
+        sources = report_sources(self.installation, requested) if summaries else ()
+        if requested and not sources:
+            return None
+        bounds = question_bounds(question)
+        if not sources:
+            general = plan.model_copy(update={"kind": "general", "requests": [], "answer": "منبع گزارش را مشخص کنید."})
+            return self._dispatch(model, principal, general, question, session, trace, is_current)
+        trace["overview_sources"] = list(sources)
+        prior = plan.requests[0] if plan.requests else None
+        replies = []
+        for source in sources:
+            try:
+                result = summarize(self, model, principal, source, titles[source], question, bounds,
+                                   prior, trace, is_current)
+            except (StopTurn, InvalidQuery, ReadError) as error:
+                if error.code in {"cancelled", "model_timeout", "permission"}:
+                    raise
+                result = self._reply(trace, error.code, trace["session_id"])
+            replies.append({"label": titles[source], **result})
+        answer = "بر اساس زمان ثبت در CRM" if bounds else "خلاصهٔ منابع"
+        return self._reply(trace, "done" if any(item["code"] == "done" for item in replies) else "validation",
+                           trace["session_id"], answer=answer, queries=replies, execution_path="overview")
 
     def _scope_choices(self, plan, question, session, trace):
         identity = self._scope_identity(session, plan.inherit_scope.target)
@@ -890,7 +947,7 @@ class UnderstoodEngine(BoundEngine):
                            execution_path="pilot", table=display, sql=sql.sql,
                            scope_label=self._scope_label("opportunity", extra=("باز",)))
 
-    def _generate(self, model, principal, request, question, filters, limit, trace, is_current, *, related=()):
+    def _generate(self, model, principal, request, question, filters, limit, trace, is_current, *, related=(), prepare_only=False):
         source = request.source
         spec = self.installation.sources[source]
         query_prompt = {
@@ -1000,6 +1057,8 @@ class UnderstoodEngine(BoundEngine):
                     if (not ordered or not isinstance(ordered[0].this, exp.Column)
                             or ordered[0].this.name.casefold() != "createdon" or not ordered[0].args.get("desc")):
                         raise InvalidQuery("record_order")
+                if prepare_only:
+                    return query, None
                 return query, self._read(query, principal, (source, *related), trace, is_current, limit=limit)
             except (InvalidQuery, SqlglotError, ReadError, ValidationError) as error:
                 if isinstance(error, ReadError) and error.code != "execution":

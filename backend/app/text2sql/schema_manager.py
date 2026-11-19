@@ -8,7 +8,7 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 
 from app.providers.base import ModelServiceError
 from app.text2sql.reader import ReadError
@@ -26,6 +26,7 @@ SYSTEM = (
 )
 SEMANTIC_ERROR = "پیشنهاد معنایی مدل آماده نشد."
 FIELDS = {"table_title", "columns", "synonyms", "default_columns", "states", "questions", "guidance", "value_labels", "system_users", "person_columns"}
+FIELDS.add("overview_include")
 
 
 class Proposal(BaseModel):
@@ -40,6 +41,7 @@ class Proposal(BaseModel):
     value_labels: dict[str, dict[str, str]] = Field(default_factory=dict, max_length=100)
     system_users: list[str] = Field(default_factory=list, max_length=30)
     person_columns: list[str] = Field(default_factory=list, max_length=30)
+    overview_include: StrictBool = False
 
 
 class ObjectSelection(BaseModel):
@@ -297,7 +299,7 @@ class SchemaManager:
                 if not isinstance(value, dict):
                     raise SchemaError(SEMANTIC_ERROR, reason_code="proposal_object_required", field="proposal")
                 proposal, rejected = validate_proposal(value, structure)
-                if (FIELDS - {"guidance", "value_labels", "system_users", "person_columns"}) - value.keys() or len(proposal["questions"]) != 3:
+                if (FIELDS - {"guidance", "value_labels", "system_users", "person_columns", "overview_include"}) - value.keys() or len(proposal["questions"]) != 3:
                     proposal = Proposal().model_dump()
                     error = SEMANTIC_ERROR
         except (ModelServiceError, RuntimeError, ValueError, PermissionError) as failure:
