@@ -232,6 +232,10 @@ class Settings(BaseSettings):
     unified_chat_enabled: bool = False
     offline_rules_enabled: bool = False
     schema_builder_enabled: bool = False
+    general_answer_active_only: bool = True
+    clarify_buttons: bool = False
+    schema_ai_fill: bool = False
+    post_activate_check: bool = False
     fluent_answer_enabled: bool = False
     # Provider/model selection is delegated to HybridRouter (provider_mode is
     # forwarded from the caller); these settings only bound token/attempt

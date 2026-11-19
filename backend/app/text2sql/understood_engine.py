@@ -448,6 +448,9 @@ class UnderstoodEngine(BoundEngine):
                 raise StopTurn("understanding_invalid")
             fields = selected_fields(session.understood_result)
             answer = public_guidance(plan.answer, fields)
+            if getattr(getattr(self, "features", None), "general_answer_active_only", False):
+                from app.text2sql.active_answers import active_general_answer
+                answer = active_general_answer(self.installation)
             return self._reply(trace, "done", trace["session_id"], answer=answer, execution_path="general")
         if plan.kind == "unsupported_concept":
             missing = plan.unsupported_concept
