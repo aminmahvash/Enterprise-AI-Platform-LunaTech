@@ -32,6 +32,15 @@ class TurnInput(BaseModel):
 
 
 def install(app, settings, service, *, owner_session=False):
+    @app.get(PATH + "/status")
+    def status(request: Request, principal=Depends(get_authorized_principal)):
+        if (getattr(request.state, "authenticated_principal", None) != principal
+                or principal.auth_source != "local_owner_session"):
+            raise HTTPException(403, "نشست مالک لازم است.")
+        from app.text2sql.runtime_flags import effective_flags
+        manager = getattr(service, "schema_manager", None)
+        return {"flags": effective_flags(settings), "active_schema": manager.version() if manager else None}
+
     @app.post(PATH)
     def turn(body: TurnInput, request: Request, principal=Depends(get_authorized_principal)):
         if owner_session and (getattr(request.state, "authenticated_principal", None) != principal

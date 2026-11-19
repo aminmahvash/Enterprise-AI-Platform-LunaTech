@@ -50,6 +50,9 @@ class TraceSink:
                           'json_format', 'provider_temporary', 'provider_error'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
+        from app.core.config import get_settings
+        from app.text2sql.runtime_flags import effective_flags
+        self.feature_flags = effective_flags(get_settings())
         app=Path(__file__).resolve().parents[1]
         for name in ('services/chat_service.py','services/question_router.py','sql_agent/owner_tools.py',
                      'sql_agent/local_role_read.py','sql_agent/record_notes.py','sql_agent/record_analysis.py','sql_agent/conversational_agent.py',
@@ -90,6 +93,8 @@ class TraceSink:
         record=dict(utc=datetime.now(timezone.utc).isoformat(),trace_id=self.pseudo(rid or 'lifecycle'),
             build_id=self.build_id,event=event if re.fullmatch('[a-z_]{1,60}',event) else 'diagnostic',
             runtime_id=self.runtime_id,pid=os.getpid(),**self.requests.get(rid,{}))
+        if event == 'request_received':
+            record['feature_flags'] = self.feature_flags
         tags={'stage','status','code','reason','route','route_initial','route_final','policy','entity','operation','error_category',
               'source_type','response_source','provider','model','phase','sqlstate','error_type','finish_reason'}
         for key,value in fields.items():

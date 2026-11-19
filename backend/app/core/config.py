@@ -236,6 +236,7 @@ class Settings(BaseSettings):
     clarify_buttons: bool = False
     schema_ai_fill: bool = False
     post_activate_check: bool = False
+    default_time_createdon: bool = False
     fluent_answer_enabled: bool = False
     # Provider/model selection is delegated to HybridRouter (provider_mode is
     # forwarded from the caller); these settings only bound token/attempt

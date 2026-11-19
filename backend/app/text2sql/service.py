@@ -386,6 +386,8 @@ class Service:
              history=(), is_current=None, conversation_id=None):
         trace = {"request_id": request_id or str(uuid4()), "environment": self.installation.environment,
                  "model_calls": 0, "steps": [], "sql_attempts": []}
+        from app.text2sql.runtime_flags import effective_flags
+        trace["feature_flags"] = effective_flags(getattr(self, "features", object())) if hasattr(self, "features") else {}
         started = perf_counter()
         online = getattr(self, "model_first", False)
         key = (principal.organization_id, principal.user_id, principal.auth_source,

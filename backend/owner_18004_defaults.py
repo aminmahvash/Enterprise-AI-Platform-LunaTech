@@ -6,4 +6,7 @@ STARTUP_DEFAULTS = {
     "OFFLINE_RULES_ENABLED": "false",
     "SCHEMA_BUILDER_ENABLED": "true",
     "FLUENT_ANSWER_ENABLED": "false",
+    "CLARIFY_BUTTONS": "false",
+    "GENERAL_ANSWER_ACTIVE_ONLY": "true",
+    "DEFAULT_TIME_CREATEDON": "false",
 }
