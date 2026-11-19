@@ -26,6 +26,7 @@ from app.text2sql.understood_sql import (
     verified_filters, marked_query,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
+from app.text2sql.clarify_choices import ModelChoice, checked_sources
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,19 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if getattr(getattr(self, "features", None), "clarify_buttons", False):
+                model_input["clarification_contract"] = (
+                    "Decide from the original question and current catalog, never from word matching. "
+                    "If multiple reasonable interpretations change the result (source, undefined measure or person), "
+                    "return kind=clarify, requests=[], clarify_question as one Persian sentence, and 2 to 6 clarify_options. "
+                    "Each option has label_fa, source (an exact active key), interpretation_fa describing exactly the "
+                    "measure, columns from that source, filters as column/code strings using catalog value_labels, "
+                    "and period copied verbatim from the question, or empty. A combined option uses source='' and "
+                    "sources listing active keys; every member will run separately without joins. No free text option. "
+                    "For a clear question give data directly and leave clarify_options empty. Metadata person_columns "
+                    "define the actor dimensions. Owner guidance defines credited actors, default date basis, state rules "
+                    "and exclusions. Never substitute an unapproved business concept with a different measure. Offer "
+                    "explicit metadata-grounded interpretations or unsupported_concept. Never fabricate a code or source.")
             if session.understood_company:
                 model_input["company_scope_contract"] = (
                     "A company named verbatim in the new question replaces the remembered company. "
@@ -331,6 +345,10 @@ class UnderstoodEngine(BoundEngine):
                       "schema": spec["schema"], "table": spec["table"],
                       "synonyms": list(spec.get("panel_synonyms", spec.get("synonyms", ()))),
                       "columns": list(spec["columns"]),
+                      "person_columns": list(spec.get("person_columns", ())),
+                      "system_users": list(spec.get("system_users", ())),
+                      "value_labels": spec.get("codes", {}),
+                      "questions": list(spec.get("questions", ())),
                       "states": spec.get("codes", {}).get("IsDisabled" if key == "systemuser" else "StateCode", {}),
                       "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
@@ -387,6 +405,8 @@ class UnderstoodEngine(BoundEngine):
         }
 
     def _use_choice(self, model, principal, choice, session, trace, is_current):
+        if isinstance(choice, ModelChoice):
+            return self._run_model_choice(model, principal, choice, session, trace, is_current)
         session.understood_choices.clear()
         trace["corrected_question"] = safe_text(choice.question)
         prior = session.understood_result
@@ -428,6 +448,26 @@ class UnderstoodEngine(BoundEngine):
         return reply
 
     def _dispatch(self, model, principal, plan, question, session, trace, is_current, *, chosen=None):
+        if plan.kind == "clarify" and getattr(getattr(self, "features", None), "clarify_buttons", False):
+            valid = []
+            for index, option in enumerate(plan.clarify_options):
+                if checked_sources(option, self.installation) and option.label_fa.strip() and option.interpretation_fa.strip():
+                    valid.append(option)
+                else:
+                    trace.setdefault("clarify_rejected", []).append({"option": index, "reason_code": "choice_outside_catalog"})
+            trace["clarify_presented"] = len(valid)
+            if not valid:
+                return self._reply(trace, "unsupported_concept", trace["session_id"])
+            if len(valid) == 1:
+                return self._run_model_choice(model, principal, ModelChoice(question, valid[0]), session, trace, is_current)
+            session.understood_choices.clear()
+            choices = []
+            for option in valid:
+                token = str(uuid4())
+                session.understood_choices[token] = ModelChoice(question, option)
+                choices.append({"id": token, "label": option.label_fa})
+            return self._reply(trace, "entity_choose", trace["session_id"],
+                               answer=plan.clarify_question or plan.answer, choices=choices)
         if (getattr(self, "schema_manager", None) is not None and plan.kind == "data"
                 and plan.primary_source == "systemuser" and "systemuser" not in self.installation.sources):
             return self._reply(trace, "unsupported_concept", trace["session_id"],
@@ -512,6 +552,59 @@ class UnderstoodEngine(BoundEngine):
                                answer="برای بخش‌های سؤال پاسخ قابل اجرا دریافت نشد.", execution_path=path)
         return self._reply(trace, "done", trace["session_id"], queries=replies,
                            answer="نتیجهٔ هر بخش جداگانه آمده است.", execution_path=path)
+
+    def _run_model_choice(self, model, principal, choice, session, trace, is_current):
+        from contextvars import ContextVar
+        from app.text2sql.understood_sql import Filter
+
+        option = choice.option
+        sources = checked_sources(option, self.installation)
+        if not sources:
+            raise StopTurn("unsupported_concept")
+        session.understood_choices.clear()
+        trace["clarify_selected"] = {"sources": list(sources), "column_count": len(option.columns),
+                                      "filter_count": len(option.filters)}
+        replies = []
+        for source in sources:
+            original = choice.question + "\nبا تفسیر انتخابی شما: " + option.interpretation_fa
+            document = payload(original, [], {}, {source: self._catalog_summary()[source]})
+            document["selected_interpretation"] = option.model_dump()
+            if not option.source:
+                document["task"] += (" For this multi-source report, return exactly two requests on this source: "
+                                      "first count, then list with limit=5, both for the original time period.")
+            document["task"] += (" The user chose this interpretation. Return one data request on the locked source "
+                                  "with related_sources=[], no inherit_scope, preserving the original time period. "
+                                  "Use free_sql. Never ask another clarification or substitute a different source.")
+            document["owner_reviewed_schema_hints"] = self._schema_hints(trace, "understand", (source,))
+            plan = validate_understanding(self._model(model, document, "understand", trace), original)
+            if (plan.kind != "data" or len(plan.requests) != (1 if option.source else 2)
+                    or any(item.source != source or item.related_sources for item in plan.requests)
+                    or plan.inherit_scope):
+                raise StopTurn("understanding_invalid")
+            selection = getattr(self, "_choice_filters", None)
+            if selection is None:
+                self._choice_filters = selection = ContextVar("chosen_catalog_filters", default=())
+            spec = self.installation.sources[source]
+            filters = tuple(Filter(item.column, "choice_" + str(index), "=",
+                                   int(item.code) if spec["columns"][item.column]["type"].lower() in {"int", "smallint", "tinyint", "bit"} else item.code,
+                                   spec["codes"][item.column][item.code]) for index, item in enumerate(option.filters))
+            token = selection.set(filters)
+            try:
+                for item in plan.requests:
+                    request = item.model_copy(update={"period": option.period or item.period, "date_field": "created"})
+                    reply = self._data(model, principal, plan, request, original, session, trace, is_current, chosen=None)
+                    reply["answer"] = "با تفسیر انتخابی شما: " + option.interpretation_fa + "\n" + reply["answer"]
+                    replies.append({"label": option.label_fa, **reply})
+            finally:
+                selection.reset(token)
+        # Choice applies only to this response, not to future turns.
+        session.understood_result = None
+        session.understood_list = None
+        session.understood_company = None
+        if len(replies) == 1:
+            return replies[0]
+        return self._reply(trace, "done", trace["session_id"], queries=replies,
+                           answer="با تفسیر انتخابی شما: " + option.interpretation_fa)
 
     def _choose(self, model, principal, plan, session, trace, is_current):
         pending = session.understood_pending
@@ -668,6 +761,9 @@ class UnderstoodEngine(BoundEngine):
             return clarification
         filters = verified_filters(request, spec, question, identities,
                                    open_status_codes=status_codes if open_status_list else ())
+        selection = getattr(self, "_choice_filters", None)
+        if selection is not None:
+            filters = (*filters, *selection.get())
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
         statement = None if related else pilot_sql(request, spec, filters, limit, identities)

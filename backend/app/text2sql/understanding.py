@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.core.text_normalization import normalize_text
 from app.sql_agent.record_analysis import clean_text
+from app.text2sql.clarify_choices import ClarifyOption
 
 
 # The dispatchable names come from QuestionRouter.match_prepared and its
@@ -106,6 +107,8 @@ class Understanding(StrictModel):
     inherit_scope: InheritScope | None = None
     refinement: Refinement | None = None
     answer: Sentence
+    clarify_question: Sentence = ""
+    clarify_options: Annotated[list[ClarifyOption], Field(max_length=6)] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def require_filter_shape(self):
@@ -135,6 +138,20 @@ class SqlProposal(StrictModel):
 
 SCHEMA = Understanding.model_json_schema()
 SCHEMA["$defs"]["DataRequest"]["properties"]["intent"]["enum"] = ["free_sql", *PILOT]
+
+
+def _choice_transport_schema(node):
+    """Keep the provider grammar small; Pydantic retains every server bound."""
+    if isinstance(node, dict):
+        return {key: _choice_transport_schema(value) for key, value in node.items()
+                if key not in {"title", "default", "maxLength", "maxItems"}}
+    if isinstance(node, list):
+        return [_choice_transport_schema(value) for value in node]
+    return node
+
+
+for _choice_definition in ("ClarifyOption", "CodeChoice"):
+    SCHEMA["$defs"][_choice_definition] = _choice_transport_schema(SCHEMA["$defs"][_choice_definition])
 SQL_SCHEMA = SqlProposal.model_json_schema()
 RECORD_GUIDANCE_SCHEMA = {
     "type": "object", "additionalProperties": False,
