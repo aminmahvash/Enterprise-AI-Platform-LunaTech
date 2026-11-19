@@ -167,7 +167,7 @@ class OwnerProviderFactory:
         if self.authorization_check is not None:self.authorization_check()
         if not any(dict(profile)==p for p in self.profiles):
             raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
-        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance", "schema_semantics") or not self.catalog_llm
+        if owner_schema is not None and (owner_schema not in ("understand", "understood_sql", "record_guidance", "schema_semantics", "ambiguity") or not self.catalog_llm
                                          or not self._approved_language_destination() or dict(profile) != self.profile):
             raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','پروفایل فهم درخواست تأیید نشده است.',403)
         provider_profile = profile
@@ -202,9 +202,10 @@ class OwnerProviderFactory:
                         options["temperature"] = 0
                         if profile["provider"] == "gemini":
                             from app.text2sql.understanding import RECORD_GUIDANCE_SCHEMA, SCHEMA, SQL_SCHEMA
+                            from app.text2sql.ambiguity_step import AMBIGUITY_SCHEMA
 
                             schema = {"understand": SCHEMA, "understood_sql": SQL_SCHEMA,
-                                      "record_guidance": RECORD_GUIDANCE_SCHEMA}[owner_schema]
+                                      "record_guidance": RECORD_GUIDANCE_SCHEMA, "ambiguity": AMBIGUITY_SCHEMA}[owner_schema]
                             options["json_schema"] = {"name": owner_schema, "strict": True, "schema": schema}
                     if owner_schema == "record_guidance":
                         document = json.loads(prompt)

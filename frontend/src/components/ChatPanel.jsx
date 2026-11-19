@@ -348,6 +348,7 @@ export default function ChatPanel({
                 <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">
                   {m.meta.entity_options.map((label, index) => (
                     <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                      title={m.meta.candidate_options?.[index]?.description || label}
                       onClick={() => submit(`گزینه ${index + 1}`, m.meta.candidate_options?.[index]?.id)}>{label}</button>
                   ))}
                 </div>

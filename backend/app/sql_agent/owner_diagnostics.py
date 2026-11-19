@@ -48,6 +48,7 @@ class TraceSink:
         self.tags.update(('build_draft', 'discover', 'columns', 'versions', 'preview', 'rollback', 'deactivate'))
         self.tags.update(('understand', 'understood_sql', 'record_guidance', 'schema_semantics', 'fluent_display',
                           'json_format', 'provider_temporary', 'provider_error'))
+        self.tags.add('ambiguity')
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         from app.core.config import get_settings
@@ -138,6 +139,9 @@ class TraceSink:
                          'status_code','elapsed_ms','truncated','query_executed','done_count','cancelled','native_code',
                          'output_chars','output_tokens','reasoning_tokens','attempt','delay_seconds'):
                 if value is None or type(value) in (bool,int,float):record[key]=value
+            elif key == 'provider_body' and isinstance(value, dict):
+                record[key] = {name: str(value[name])[:2000] if name != 'code' else value[name]
+                               for name in ('code', 'status', 'message') if name in value}
             elif key=='provider_diagnostic':
                 from app.sql_agent.trace import safe_provider_diagnostic
                 safe=safe_provider_diagnostic(value)

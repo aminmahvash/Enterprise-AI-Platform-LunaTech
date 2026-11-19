@@ -26,6 +26,7 @@ from app.text2sql.understood_sql import (
     verified_filters, marked_query,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
+from app.text2sql.ambiguity_step import AmbiguityChoice, compact_sources, validate_decision
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,10 @@ class UnderstoodEngine(BoundEngine):
             return self._use_candidate(model, principal, pending, selected, session, trace, is_current)
         if reason := policy_reason(question):
             return self._reply(trace, "policy", trace["session_id"], answer=policy_message(reason))
+        if getattr(getattr(self, "features", None), "clarify_buttons", False):
+            clarification = self._ambiguity(model, question, session, trace)
+            if clarification is not None:
+                return clarification
         session.understood_choices.clear()
         recent = self._recent(history or session.understood_history)
         try:
@@ -341,6 +346,8 @@ class UnderstoodEngine(BoundEngine):
 
     def _schema_hints(self, trace, stage, sources=None):
         import hashlib
+                      "person_columns": list(spec.get("person_columns", ())),
+                      "value_labels": spec.get("codes", {}),
         from app.sql_agent.trace import event
         manager = getattr(self, "schema_manager", None)
         hints = manager.hints(self.installation) if manager is not None else {}
@@ -397,6 +404,8 @@ class UnderstoodEngine(BoundEngine):
 
     @staticmethod
     def _scope_identity(session, target):
+        if isinstance(choice, AmbiguityChoice):
+            return self._interpret_choice(model, principal, choice, session, trace, is_current)
         if target == "company":
             return session.understood_company
         if target == "owner" and session.understood_result:
@@ -405,6 +414,99 @@ class UnderstoodEngine(BoundEngine):
         return None
 
     def _scope_choices(self, plan, question, session, trace):
+    def _ambiguity(self, model, question, session, trace):
+        import json
+        from time import perf_counter
+        from app.providers.base import ModelServiceError
+        from app.text2sql.ambiguity_step import INSTRUCTION
+        from app.sql_agent.trace import event
+
+        catalog = compact_sources(self.installation)
+        trace["ambiguity_called"] = True
+        trace["model_calls"] += 1
+        started = perf_counter()
+        try:
+            response = model.generate({"task": INSTRUCTION, "question": safe_text(question), "sources": catalog},
+                                      "ambiguity", trace["request_id"])
+            if len(response.content) > 12000:
+                raise ValueError("ambiguity_length")
+            value = json.loads(response.content)
+            options = validate_decision(value, catalog, trace)
+            trace["ambiguity_action"] = value["action"]
+        except ModelServiceError as error:
+            body = getattr(error, "provider_body", {"code": error.status_code, "message": error.code})
+            trace["ambiguity_provider_error"] = body
+            event(trace["request_id"], "ambiguity_provider_error", provider_body=body)
+            return None
+        except (ValueError, TypeError, AttributeError) as error:
+            trace["ambiguity_error"] = type(error).__name__
+            return None
+        finally:
+            trace["steps"].append({"stage": "ambiguity", "ms": round((perf_counter() - started) * 1000, 2)})
+        if not options:
+            return None
+        session.understood_choices.clear()
+        choices = []
+        for option in options:
+            token = str(uuid4())
+            session.understood_choices[token] = AmbiguityChoice(question, (option,))
+            choices.append({"id": token, "label": catalog[option.source]["title"], "description": option.text})
+        token = str(uuid4())
+        session.understood_choices[token] = AmbiguityChoice(question, options)
+        choices.append({"id": token, "label": "همه"})
+        trace["ambiguity_options"] = [{"source": item.source, "interpretation": item.text} for item in options]
+        return self._reply(trace, "entity_choose", trace["session_id"], answer=value["question_fa"], choices=choices)
+
+    def _interpret_choice(self, model, principal, choice, session, trace, is_current):
+        from app.text2sql.active_answers import active_titles
+
+        titles = active_titles(self.installation)
+        session.understood_choices.clear()
+        session.understood_company = None
+        session.understood_result = None
+        session.understood_list = None
+        replies = []
+        trace["ambiguity_selection"] = [item.source for item in choice.interpretations]
+        for item in choice.interpretations:
+            if item.source not in titles:
+                raise StopTurn("unsupported_concept")
+            question = choice.question + "\nبا تفسیر انتخابی شما: " + item.text
+            document = payload(question, [], {}, {item.source: self._catalog_summary()[item.source]})
+            document["task"] += (
+                " This interpretation was explicitly selected. Return exactly one data request using only "
+                "the locked catalog source and no related_sources, joins or inherited filters. Preserve the "
+                "original time interval and use the record creation time for temporal reports. Do not "
+                "reconsider ambiguity. Apply only the selected source's reviewed business definitions. "
+                "If the interpretation is not expressible, return unsupported_concept.")
+            document["selected_interpretation"] = item.text
+            document["owner_reviewed_schema_hints"] = self._schema_hints(trace, "understand", (item.source,))
+            plan = validate_understanding(self._model(model, document, "understand", trace), question)
+            if plan.kind == "unsupported_concept":
+                reply = self._reply(trace, "unsupported_concept", trace["session_id"])
+            else:
+                if (plan.kind != "data" or len(plan.requests) != 1 or plan.inherit_scope
+                        or plan.requests[0].source != item.source or plan.requests[0].related_sources):
+                    raise StopTurn("understanding_invalid")
+                request = plan.requests[0].model_copy(update={"date_field": "created", "intent": "free_sql"})
+                try:
+                    reply = self._data(model, principal, plan, request, question, session, trace, is_current, chosen=None)
+                except (StopTurn, InvalidQuery, ReadError) as error:
+                    if len(choice.interpretations) == 1:
+                        raise
+                    reply = self._reply(trace, error.code, trace["session_id"])
+            prefix = "با تفسیر انتخابی شما: " + item.text
+            reply["answer"] = prefix + "\n" + reply["answer"]
+            if reply.get("scope_label"):
+                reply["scope_label"] = prefix + "\n" + reply["scope_label"]
+            replies.append({"label": titles[item.source], **reply})
+        session.understood_result = None
+        session.understood_list = None
+        session.understood_company = None
+        if len(replies) == 1:
+            return replies[0]
+        return self._reply(trace, "done", trace["session_id"], queries=replies,
+                           answer="نتیجه با تفسیر انتخابی شما برای هر منبع جداگانه آمده است.")
+
         identity = self._scope_identity(session, plan.inherit_scope.target)
         if identity is None or plan.kind != "data" or len(plan.requests) != 1 or plan.requests[0].names:
             raise StopTurn("company_context")

@@ -78,6 +78,13 @@ class GeminiProvider(ModelProvider):
                             429: ('GEMINI_QUOTA', 'سهمیه یا ظرفیت Gemini کافی نیست.', 429),
                         }.get(status, ('GEMINI_SERVICE_ERROR', 'سرویس Gemini درخواست را کامل نکرد.', 503))
                         error = ModelServiceError(code, message, public_status)
+                        # Kept on the exception only; the ambiguity step owns its diagnostic trace.
+                        try:
+                            body = response.json().get('error', {})
+                            error.provider_body = {'code': status, 'message': str(body.get('message', ''))[:2000].replace(key, '[redacted]'),
+                                                   'status': str(body.get('status', ''))[:80]}
+                        except (ValueError, AttributeError, TypeError):
+                            error.provider_body = {'code': status, 'message': 'non_json_provider_error'}
                         error.retry_after_seconds = parse_retry_after(response.headers.get('retry-after'))
                     else:
                         try:
