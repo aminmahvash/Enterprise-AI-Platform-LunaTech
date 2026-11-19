@@ -62,7 +62,9 @@ def install(app, manager, principal, authorize):
 
     @router.get("/versions")
     def versions(current=Depends(owner)):
-        return run("versions", lambda _: manager.state())
+        from app.text2sql.runtime_flags import effective_flags
+        return run("versions", lambda _: {**manager.state(),
+                   "flags": effective_flags(manager.features) if hasattr(manager, "features") else {}})
 
     @router.post("/build-draft")
     def build(body: BuildDraft, current=Depends(owner)):

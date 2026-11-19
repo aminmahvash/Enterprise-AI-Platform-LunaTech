@@ -205,6 +205,7 @@ def install_live(app, settings, *, port, principal, snapshot, sql, provider_poli
         manager = SchemaManager(folder, SchemaMetadata(service.reader, catalog=load_catalog(),
                                 entity_codes=snapshot.entity_codes), model, installation=installation, snapshot=snapshot)
         service.schema_manager = manager
+        manager.features = settings
         install_schema(app, manager, principal, authorized)
     if getattr(settings, "fluent_answer_enabled", False) and settings.unified_chat_enabled and getattr(service, "model_first", False):
         from app.text2sql.fluent_display import FluentAnswers
