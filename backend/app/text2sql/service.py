@@ -193,7 +193,6 @@ class Service:
         self.select_model = select_model
         self.installation, self.model, self.reader = installation, model, reader
         self._turn_installation = ContextVar("text2sql_turn_installation", default=None)
-        self._choice_filters = ContextVar("chosen_catalog_filters", default=())
         self.ledger, self.audit_path = ledger, audit_path
         self.sessions = {}
         self.lock = Lock()
