@@ -100,12 +100,23 @@ class OwnerModel:
                 if meter.error:
                     raise meter.error from None
                 raise
+            shape_input = result.content
             try:
                 value = first_object(result.content) if wrapped else json.loads(result.content)
+                shape_input = value
                 if not isinstance(value, dict) or len(result.content) > 12000:
                     raise ValueError("invalid JSON object")
-            except (TypeError, ValueError):
-                raise ModelServiceError("MODEL_JSON_INVALID", "قالب پاسخ مدل معتبر نبود.", 502) from None
+            except (TypeError, ValueError) as error:
+                failure = ModelServiceError("MODEL_JSON_INVALID", "قالب پاسخ مدل معتبر نبود.", 502)
+                if stage == "fluent_display":
+                    from app.text2sql.fluent_display import response_shape
+
+                    failure.fluent_response_shape = {
+                        **response_shape(shape_input),
+                        "failure_origin": "provider_json", "parser_exception_type": type(error).__name__,
+                        "output_chars": len(result.content) if isinstance(result.content, str) else None,
+                    }
+                raise failure from None
             return result, value
 
         return run_model_stage(send, stage=stage, request_id=request_id, cloud=cloud)

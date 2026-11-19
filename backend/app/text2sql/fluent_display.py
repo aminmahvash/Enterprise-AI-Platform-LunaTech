@@ -135,6 +135,18 @@ def _round(number):
     return number.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
 
+def response_shape(value):
+    shape = {"response_kind": type(value).__name__}
+    if isinstance(value, dict):
+        shape.update(field_count=len(value), answer_present="answer" in value)
+        if "answer" in value:
+            answer = value["answer"]
+            shape["answer_kind"] = type(answer).__name__
+            if isinstance(answer, str):
+                shape["answer_chars"] = len(answer)
+    return shape
+
+
 @dataclass
 class Explanation:
     owner: str
@@ -206,6 +218,7 @@ class FluentAnswers:
             stopped = job.pending = Event()
             job.retrying = False
         outcome = None
+        diagnostic = {}
         try:
             lifetime = Lifetime(lambda: not stopped.is_set(), local=local)
             from app.text2sql.model_retry import retry_progress
@@ -219,8 +232,10 @@ class FluentAnswers:
                 lifetime.check()
                 if not self.authorize(principal):
                     return None
+                diagnostic = response_shape(output)
                 answer = output.get("answer") if isinstance(output, dict) and set(output) == {"answer"} else None
                 if not isinstance(answer, str) or not answer.strip():
+                    diagnostic["failure_origin"] = "answer_contract"
                     outcome = {"status": "provider_error", "message": "توضیح مدل آماده نشد."}
                 elif numeric_guard(answer, job.numbers):
                     shown = answer.strip()
@@ -233,9 +248,14 @@ class FluentAnswers:
                     outcome = {"status": "rejected", "message": MISMATCH}
         except TurnEnded as error:
             outcome = {"status": error.code, "message": "تولید توضیح متوقف شد."}
-        except (RuntimeError, ValueError, PermissionError) as error:
+        except (RuntimeError, ValueError, PermissionError, TypeError, AttributeError) as error:
             from app.text2sql.model_retry import BUSY_MESSAGE, transient
             busy = isinstance(error, ModelServiceError) and transient(error)
+            diagnostic.setdefault("response_kind", "unavailable")
+            diagnostic.update(failure_origin="exception", exception_type=type(error).__name__)
+            if isinstance(error, ModelServiceError):
+                diagnostic.update(status_code=error.status_code)
+                diagnostic.update(getattr(error, "fluent_response_shape", {}))
             outcome = {"status": "provider_temporary" if busy else "provider_error",
                        "message": BUSY_MESSAGE if busy else "توضیح مدل آماده نشد.",
                        "provider_status": error.status_code if isinstance(error, ModelServiceError) else None}
@@ -245,5 +265,6 @@ class FluentAnswers:
                 job.retrying = False
                 if outcome and outcome["status"] == "accepted":
                     job.outcome = outcome
-        event(request_id, "fluent_answer_guard", status=outcome["status"])
+        event(request_id, "fluent_answer_guard", status=outcome["status"],
+              **(diagnostic if outcome["status"] == "provider_error" else {}))
         return outcome
