@@ -418,6 +418,9 @@ class Service:
                             selected = manager.installation_for(self._installation, trace["request_id"])
                         except PermissionError:
                             raise StopTurn("permission") from None
+                        if getattr(getattr(self, "features", None), "default_time_createdon", False):
+                            from app.text2sql.time_defaults import creation_time_projection
+                            selected = creation_time_projection(selected)
                         installation_token = self._turn_installation.set(selected)
                     reply = self._turn(principal, question, session_id, choice, trace, selection,
                                        history=history, is_current=is_current)

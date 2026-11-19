@@ -129,6 +129,13 @@ class UnderstoodEngine(BoundEngine):
         recent = self._recent(history or session.understood_history)
         try:
             model_input = payload(question, recent, self._state_summary(session), self._catalog_summary())
+            if getattr(getattr(self, "features", None), "default_time_createdon", False):
+                model_input["temporal_contract"] = (
+                    "The owner approved record creation time as the default for every temporal report. "
+                    "When CreatedOn is in this source's catalog, use date_field=created and that field, "
+                    "stored as UTC with day/week/Jalali-month boundaries in Tehran. Preserve the user's "
+                    "literal time period. Choose a different date basis only when explicitly requested; "
+                    "a record state alone does not request a closing date.")
             if session.understood_company:
                 model_input["company_scope_contract"] = (
                     "A company named verbatim in the new question replaces the remembered company. "
@@ -316,7 +323,10 @@ class UnderstoodEngine(BoundEngine):
                          if item.name not in ENTITY_FILTERS | {"period_start", "period_end"})
             parts.extend(("کارشناس" if item.role == "owner" else "مشتری") + ": " + safe_text(item.name)
                          for item in identities)
-        return " · ".join(dict.fromkeys([*parts, period or "کل دوره"]))
+        result = " · ".join(dict.fromkeys([*parts, period or "کل دوره"]))
+        if period and getattr(getattr(self, "features", None), "default_time_createdon", False):
+            result += " · بر اساس زمان ثبت در CRM"
+        return result
 
     @staticmethod
     def _recent(history):
@@ -336,6 +346,8 @@ class UnderstoodEngine(BoundEngine):
                       "schema": spec["schema"], "table": spec["table"],
                       "synonyms": list(spec.get("panel_synonyms", spec.get("synonyms", ()))),
                       "columns": list(spec["columns"]),
+                      "person_columns": list(spec.get("person_columns", ())),
+                      "value_labels": spec.get("codes", {}),
                       "states": spec.get("codes", {}).get("IsDisabled" if key == "systemuser" else "StateCode", {}),
                       "open_status_reason": bool(opportunity_open_codes(spec)) if key == "opportunity" else False,
                       "dates": [name for name, info in spec["columns"].items() if info.get("timezone") == "UTC"]}
@@ -346,8 +358,6 @@ class UnderstoodEngine(BoundEngine):
 
     def _schema_hints(self, trace, stage, sources=None):
         import hashlib
-                      "person_columns": list(spec.get("person_columns", ())),
-                      "value_labels": spec.get("codes", {}),
         from app.sql_agent.trace import event
         manager = getattr(self, "schema_manager", None)
         hints = manager.hints(self.installation) if manager is not None else {}
@@ -394,6 +404,8 @@ class UnderstoodEngine(BoundEngine):
         }
 
     def _use_choice(self, model, principal, choice, session, trace, is_current):
+        if isinstance(choice, AmbiguityChoice):
+            return self._interpret_choice(model, principal, choice, session, trace, is_current)
         session.understood_choices.clear()
         trace["corrected_question"] = safe_text(choice.question)
         prior = session.understood_result
@@ -402,18 +414,6 @@ class UnderstoodEngine(BoundEngine):
         return self._dispatch(model, principal, choice.plan, choice.question, session, trace, is_current,
                               chosen=choice.identity)
 
-    @staticmethod
-    def _scope_identity(session, target):
-        if isinstance(choice, AmbiguityChoice):
-            return self._interpret_choice(model, principal, choice, session, trace, is_current)
-        if target == "company":
-            return session.understood_company
-        if target == "owner" and session.understood_result:
-            owners = [item for item in session.understood_result.identities if item.role == "owner"]
-            return owners[0] if len(owners) == 1 else None
-        return None
-
-    def _scope_choices(self, plan, question, session, trace):
     def _ambiguity(self, model, question, session, trace):
         import json
         from time import perf_counter
@@ -507,6 +507,16 @@ class UnderstoodEngine(BoundEngine):
         return self._reply(trace, "done", trace["session_id"], queries=replies,
                            answer="نتیجه با تفسیر انتخابی شما برای هر منبع جداگانه آمده است.")
 
+    @staticmethod
+    def _scope_identity(session, target):
+        if target == "company":
+            return session.understood_company
+        if target == "owner" and session.understood_result:
+            owners = [item for item in session.understood_result.identities if item.role == "owner"]
+            return owners[0] if len(owners) == 1 else None
+        return None
+
+    def _scope_choices(self, plan, question, session, trace):
         identity = self._scope_identity(session, plan.inherit_scope.target)
         if identity is None or plan.kind != "data" or len(plan.requests) != 1 or plan.requests[0].names:
             raise StopTurn("company_context")
