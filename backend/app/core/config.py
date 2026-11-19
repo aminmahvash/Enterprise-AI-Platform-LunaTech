@@ -235,6 +235,7 @@ class Settings(BaseSettings):
     general_answer_active_only: bool = True
     clarify_buttons: bool = False
     dashboard_tab: bool = False
+    result_chart: bool = False
     schema_ai_fill: bool = False
     post_activate_check: bool = False
     default_time_createdon: bool = False

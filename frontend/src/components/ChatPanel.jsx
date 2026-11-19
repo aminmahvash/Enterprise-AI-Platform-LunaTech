@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import FluentDisplay from './FluentDisplay.jsx'
+import { BarChart, LineChart } from './MetricCharts.jsx'
+import { resultChart } from '../utils/resultChart.js'
 import { cellDisplay, displayAnswer, routeBadge, tableCsv, tableSummary, visibleColumns } from '../utils/demoDisplay.js'
 import { dateFilterLabel } from '../hooks/useChat.js'
 import { renderSafeText } from '../utils/markdown.jsx'
@@ -50,7 +52,7 @@ function downloadTable(table) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export default function ChatPanel({ hidden,
+export default function ChatPanel({ hidden, resultCharts,
   selected, allFileCount, busy, onAsk, onStop, messages, onClear,
   providerMode, model, modelWarning, dateFilter, onOpenDetail, detailOpen, onSelectSource, ownerPilot,
   starterQuestions = [], submitSample, canStop, connection, build, schemaBuilder,
@@ -330,7 +332,7 @@ export default function ChatPanel({ hidden,
                 پاسخ ناتمام است؛ برای ادامهٔ همین پاسخ «ادامه بده» بنویسید. ادامه خودکار اجرا نمی‌شود.
               </div>}
               {tables.map(({ table, title, meta }, index) =>
-                <DataTable key={index} table={table} title={title} meta={meta} />)}
+                <DataTable key={index} table={table} title={title} meta={meta} resultCharts={resultCharts} />)}
               {m.meta?.fluent_result && <details className="answer-reason">
                 <summary>SQL اجراشده</summary>
                 {m.meta.executed_sql.map((sql, index) => <pre dir="ltr" key={index}><code>{sql}</code></pre>)}
@@ -637,9 +639,10 @@ function TypingIndicator({ isLocal, elapsed }) {
   )
 }
 
-function DataTable({ table, title, meta }) {
+function DataTable({ table, title, meta, resultCharts }) {
   const rows = table.rows || []
   const columns = visibleColumns(table)
+  const plot = resultCharts ? resultChart(table, columns) : null
   const internalColumns = (table.columns || []).filter(column => !columns.includes(column))
   const details = rows.flatMap((row, index) => {
     const fields = [
@@ -670,6 +673,8 @@ function DataTable({ table, title, meta }) {
           </button>
         </div>
       </>}
+      {plot?.kind === "line" && <LineChart points={plot.points} label="نمودار زمانیِ نتیجه" />}
+      {plot?.kind === "bar" && <BarChart points={plot.points} label="نمودار میله‌ایِ نتیجه" />}
       {(table.display_notes || []).map((note, index) => <p className="detail-note" key={index}>{note}</p>)}
       {table.footnote && <p className="table-footnote" dir="auto">{table.footnote}</p>}
       {details.length > 0 && <details className="tech-details demo-table-details">

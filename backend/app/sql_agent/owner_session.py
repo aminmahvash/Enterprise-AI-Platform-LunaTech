@@ -253,6 +253,8 @@ def create_session_app(settings, principal, container, profile, *, expires_at, p
         active_prof = getattr(container, 'owner_default_profile', None) or (choices[0] if choices else profile)
         return {'local_test':True,'owner_session':True,'mock_mode':False,'model':active_prof['model'],
                 'catalog_admin':__import__('app.sql_agent.catalog_admin',fromlist=['is_admin']).is_admin(current,container),
+                **({'result_chart': True} if current == principal and text2sql_path is not None
+                    and getattr(settings, 'result_chart', False) else {}),
                 **({'dashboard_tab': True} if current == principal and text2sql_path is not None
                     and getattr(settings, 'dashboard_tab', False) else {}),
                 **({'schema_builder': True} if current == principal and text2sql_path is not None

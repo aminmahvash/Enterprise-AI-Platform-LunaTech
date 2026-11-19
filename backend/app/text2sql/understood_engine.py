@@ -1048,6 +1048,8 @@ class UnderstoodEngine(BoundEngine):
                 total = len(result.rows)
         identity = identities[0] if len(identities) == 1 else None
         display = self._present_result(query, result, principal, trace, source, identity=identity)
+        if request.operation == "aggregate" and getattr(getattr(self, "features", None), "result_chart", False):
+            display["chart_candidate"] = True
         company = identity if identity and identity.source == "account" else self._single_company(result, display)
         if company:
             session.understood_company = company

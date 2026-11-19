@@ -249,6 +249,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
         )}
         <ChatPanel
           hidden={showDashboard}
+          resultCharts={pilotInfo?.result_chart === true}
           ownerPilot={!!pilotInfo?.owner_session}
           schemaBuilder={schemaBuilder}
           starterQuestions={sampleGroups.flatMap(group => group.questions)}
