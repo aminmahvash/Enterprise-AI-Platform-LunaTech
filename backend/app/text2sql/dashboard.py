@@ -8,7 +8,7 @@ from uuid import uuid4
 from app.core.text_normalization import normalize_text
 from app.services.timefilter import _gregorian_to_jalali
 from app.sql_agent.sql_budget import native_timeout_limit
-from app.sql_agent.temporal_contract import calculate_temporal_bounds
+from app.sql_agent.temporal_contract import calculate_temporal_bounds, format_temporal_display
 from app.sql_agent.trace import event, public_trace_id
 from app.text2sql.active_answers import active_titles
 from app.text2sql.catalog import ident
@@ -99,6 +99,12 @@ class DashboardQueries:
         where, params = self._range(*bounds)
         return self._select(f"COUNT_BIG(DISTINCT {column}) AS [PeopleCount]", where, params)
 
+    def recent(self, fields, bounds, limit):
+        columns = [reviewed_field(self.spec, field) for field in fields]
+        where, params = self._range(*bounds)
+        return self._select(f"TOP ({limit}) " + ", ".join(columns), where, params,
+                            suffix=f" ORDER BY {self.time} DESC, {self.key} DESC")
+
 
 class DashboardTimeout(RuntimeError):
     pass
@@ -163,6 +169,49 @@ def breakdown_field(spec):
 def option_label(labels, value):
     code = int(value) if type(value) is bool else value
     return labels.get(str(code), "نامشخص")
+
+
+def recent_title_field(spec):
+    titles = {"title", "name", "full name", "fullname", "subject", "عنوان", "موضوع", "نام"}
+    labels = spec.get("panel_labels", {})
+    for field, column in spec["columns"].items():
+        role = column.get("role")
+        label = labels.get(field) or column.get("meaning")
+        if role in {"title", "primary_name"} or normalize_text(label) in titles:
+            if column.get("type") in {"nvarchar", "varchar", "nchar", "char"}:
+                return field
+    return None
+
+
+def recent_detail(run, queries, person, day):
+    spec = queries.spec
+    detail = {"day": day.start_tehran.isoformat() if day else None, "columns": [], "rows": []}
+    if not day:
+        return detail
+    category = breakdown_field(spec)
+    title = recent_title_field(spec)
+
+    fields = {CREATED_FIELD: "ساعت تهران"}
+    if person:
+        fields[person] = "شخص"
+    if category:
+        fields[category] = spec.get("panel_labels", {}).get(category) or "نوع یا وضعیت"
+    if title and title not in fields:
+        fields[title] = "عنوان"
+
+    rows = []
+    for row in run("recent", queries.recent(fields, day, 10), 10):
+        item = dict(zip(fields, row))
+        item[CREATED_FIELD] = format_temporal_display(item[CREATED_FIELD]).partition(" ")[2]
+        if person and item[person] in spec.get("system_users", ()):
+            item[person] += " (کاربر سیستمی)"
+        if category:
+            item[category] = option_label(spec["codes"][category], item[category])
+        rows.append(item)
+    if category and all(item[category] == "نامشخص" for item in rows):
+        fields.pop(category)
+    detail.update(columns=list(fields.values()), rows=[[row[field] for field in fields] for row in rows])
+    return detail
 
 
 def dashboard_source(spec):
@@ -292,19 +341,32 @@ class Dashboard:
             event(rid, "dashboard_card_error", stage="dashboard", source=source,
                   code=getattr(error, "code", type(error).__name__))
         if not card.get("error") and getattr(getattr(self.engine, "features", None), "dashboard_detail", False):
+            def mark_error(part, error):
+                card[part] = {"error": UNAVAILABLE}
+                event(rid, "dashboard_card_error", stage="dashboard", source=source,
+                      code=getattr(error, "code", type(error).__name__))
+
             field = detail_person_field(queries.spec)
-            if field:
-                try:
-                    day, previous = detail_day(run, queries, current, today)
-                    detail = {"day": day.start_tehran.isoformat() if day else None, "previous": previous,
-                              "people": [], "people_total": 0}
-                    if day:
-                        detail.update(people_detail(run, queries, field, day))
-                    card["detail"] = detail
-                except Exception as error:
+            try:
+                day, previous = detail_day(run, queries, current, today)
+            except Exception as error:
+                mark_error("recent", error)
+                if field:
                     card["detail"] = {"error": UNAVAILABLE}
-                    event(rid, "dashboard_card_error", stage="dashboard", source=source,
-                          code=getattr(error, "code", type(error).__name__))
+            else:
+                if field:
+                    try:
+                        detail = {"day": day.start_tehran.isoformat() if day else None, "previous": previous,
+                                  "people": [], "people_total": 0}
+                        if day:
+                            detail.update(people_detail(run, queries, field, day))
+                        card["detail"] = detail
+                    except Exception as error:
+                        mark_error("detail", error)
+                try:
+                    card["recent"] = recent_detail(run, queries, field, day)
+                except Exception as error:
+                    mark_error("recent", error)
         return {**card, "query_ms": durations}
 
     def status(self, refresh=False):

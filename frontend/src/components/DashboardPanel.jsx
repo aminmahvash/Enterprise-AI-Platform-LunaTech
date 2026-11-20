@@ -27,6 +27,23 @@ function PeopleDetail({ detail, trace, resultCharts }) {
   </section>
 }
 
+function RecentRecords({ recent, trace }) {
+  if (!recent) return null
+  return <details className="dashboard-detail dashboard-recent">
+    <summary>آخرین رکوردها{recent.day && ' · ' + tehranDay.format(new Date(recent.day))}</summary>
+    {recent.error ? <p className="dashboard-error">{recent.error} · کد پیگیری <bdi>{trace}</bdi></p>
+      : recent.rows.length ? <div className="dashboard-table-wrap">
+        <table>
+          <thead><tr>{recent.columns.map((heading, i) => <th key={i} scope="col">{heading}</th>)}</tr></thead>
+          <tbody>{recent.rows.map((row, i) => <tr key={i}>
+            {row.map((cell, j) => <td key={j}>{j === 0 && cell
+              ? <bdi>{String(cell).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit])}</bdi> : cell ?? '—'}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div> : <p className="dashboard-note">موردی ثبت نشده است.</p>}
+  </details>
+}
+
 function Card({ card, resultCharts }) {
   return <article className="dashboard-card">
     <h2>{card.title}</h2>
@@ -46,6 +63,7 @@ function Card({ card, resultCharts }) {
         <BarChart points={card.breakdown} label={'تفکیک ' + card.title} />
       </>}
       <PeopleDetail detail={card.detail} trace={card.trace} resultCharts={resultCharts} />
+      <RecentRecords recent={card.recent} trace={card.trace} />
       {card.filters?.length > 0 && <p className="dashboard-note">خارج از شمارش · {card.filters.join('، ')}</p>}
       {card.notes?.map(note => <p key={note} className="dashboard-note">{note}</p>)}
     </>}

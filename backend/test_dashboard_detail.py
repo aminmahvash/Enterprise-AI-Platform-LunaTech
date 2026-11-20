@@ -3,7 +3,10 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from app.sql_agent.temporal_contract import calculate_temporal_bounds
-from app.text2sql.dashboard import Dashboard, DashboardQueries, detail_day, detail_person_field, people_detail
+from app.text2sql.dashboard import (
+    Dashboard, DashboardQueries, detail_day, detail_person_field, people_detail, recent_detail,
+)
+from app.text2sql.validation import InvalidQuery
 from app.text2sql.reader import ReadError, Result
 import test_owner_dashboard as fixtures
 from test_owner_dashboard import NOW, install
@@ -70,3 +73,32 @@ class DashboardDetailTests(TestCase):
         self.assertEqual(card["month"], 0)
         self.assertTrue(card["detail"]["error"])
         self.assertEqual(len(measured), 1)
+
+    def test_recent_only_reads_reviewed_output_and_hides_unknown_codes(self):
+        queries = self.queries()
+        spec = queries.spec
+        spec["columns"].update(Caption={"type": "nvarchar", "role": "title"},
+                               Sensitive={"type": "nvarchar", "meaning": "اطلاعات تماس"})
+        spec["panel_labels"]["Kind"] = "نوع"
+        day = calculate_temporal_bounds("today", now=NOW)
+
+        def execute(metric, query, limit=1):
+            self.assertEqual(metric, "recent")
+            self.assertEqual(limit, 10)
+            self.assertIn("TOP 10", query.sql)
+            self.assertIn("ORDER BY", query.sql)
+            self.assertNotIn("[Sensitive]", query.sql)
+            return [["2026-11-20T07:30:00.000", "سامانه", 77, "عنوان آزمایشی"]]
+
+        detail = recent_detail(execute, queries, "AgentText", day)
+        self.assertEqual(detail["columns"], ["ساعت تهران", "شخص", "عنوان"])
+        self.assertEqual(detail["rows"], [["11:00", "سامانه (کاربر سیستمی)", "عنوان آزمایشی"]])
+        with self.assertRaises(InvalidQuery):
+            queries.recent(["Unapproved"], day, 10)
+
+    def test_recent_uses_reviewed_category_labels_without_person_fields(self):
+        queries = self.queries()
+        day = calculate_temporal_bounds("today", now=NOW)
+        detail = recent_detail(lambda *args: [["2026-11-20T07:30:00.000", 1]], queries, None, day)
+        self.assertEqual(detail["columns"], ["ساعت تهران", "نوع یا وضعیت"])
+        self.assertEqual(detail["rows"], [["11:00", "دستی"]])

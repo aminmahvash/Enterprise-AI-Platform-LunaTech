@@ -49,3 +49,9 @@
 .dashboard-detail { border-top: 1px solid var(--border); margin-top: .8rem; }
 .dashboard-count-list { list-style: none; padding: 0; margin: .4rem 0; }
 .dashboard-count-list li { display: flex; justify-content: space-between; gap: .8rem; padding: .24rem 0; }
+
+.dashboard-recent summary { padding: .65rem 0 .3rem; cursor: pointer; color: var(--navy); font-size: .86rem; font-weight: 700; }
+.dashboard-table-wrap { overflow-x: auto; }
+.dashboard-recent table { border-collapse: collapse; width: 100%; font-size: .84rem; margin-top: .3rem; }
+.dashboard-recent th, .dashboard-recent td { padding: .35rem; border-block-end: 1px solid var(--border); text-align: start; }
+.dashboard-recent th { color: var(--navy); }
