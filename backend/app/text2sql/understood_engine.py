@@ -22,11 +22,12 @@ from app.text2sql.understanding import (
     SQL_SCHEMA, DataRequest, SqlProposal, Understanding, corrected_name, grounded, payload, safe_text,
 )
 from app.text2sql.understood_sql import (
-    RecordScope, capture_scope, compile_scope, current_jalali_year, display_fields, filter_sql, merge_filters, pilot_sql, record_query,
+    CREATED_FIELD, Filter, RecordScope, capture_scope, compile_scope, current_jalali_year, display_fields,
+    filter_sql, merge_filters, pilot_sql, record_query,
     verified_filters, marked_query,
 )
 from app.text2sql.validation import MAX_ROWS, InvalidQuery, compile_query
-from app.text2sql.ambiguity_step import AmbiguityChoice, compact_sources, validate_decision
+from app.text2sql.ambiguity_step import AmbiguityChoice, Interpretation, compact_sources, validate_decision
 
 
 @dataclass(frozen=True)
@@ -457,11 +458,27 @@ class UnderstoodEngine(BoundEngine):
         trace["ambiguity_options"] = [{"source": item.source, "interpretation": item.text} for item in options]
         return self._reply(trace, "entity_choose", trace["session_id"], answer=value["question_fa"], choices=choices)
 
+    def _report_source_choices(self, question, session):
+        from app.text2sql.active_answers import active_titles
+        from app.text2sql.engine import question_bounds
+
+        bounds = question_bounds(question)
+        options = []
+        for source, title in active_titles(self.installation).items():
+            token = str(uuid4())
+            session.understood_choices[token] = AmbiguityChoice(
+                question, (Interpretation(source, title),), bounds=bounds, selected_report_source=True)
+            options.append({"id": token, "label": title})
+        return options
+
     def _interpret_choice(self, model, principal, choice, session, trace, is_current):
+        from app.sql_agent.trace import event
         from app.text2sql.active_answers import active_titles
 
         titles = active_titles(self.installation)
         session.understood_choices.clear()
+        if choice.selected_report_source and not getattr(getattr(self, "features", None), "source_chips", False):
+            raise StopTurn("unsupported_concept")
         session.understood_company = None
         session.understood_result = None
         session.understood_list = None
@@ -471,6 +488,9 @@ class UnderstoodEngine(BoundEngine):
             if item.source not in titles:
                 raise StopTurn("unsupported_concept")
             question = choice.question + "\nبا تفسیر انتخابی شما: " + item.text
+            if choice.selected_report_source:
+                trace["report_source_selection"] = {"source": item.source, "locked_interval": bool(choice.bounds)}
+                event(trace["request_id"], "report_source_selected", source=item.source, locked_interval=bool(choice.bounds))
             document = payload(question, [], {}, {item.source: self._catalog_summary()[item.source]})
             document["task"] += (
                 " This interpretation was explicitly selected. Return exactly one data request using only "
@@ -479,6 +499,13 @@ class UnderstoodEngine(BoundEngine):
                 "reconsider ambiguity. Apply only the selected source's reviewed business definitions. "
                 "If the interpretation is not expressible, return unsupported_concept.")
             document["selected_interpretation"] = item.text
+            if choice.selected_report_source:
+                document["task"] += (
+                    " Resolve the original report for this one selected population. Use a total count if the "
+                    "original question does not specify a list, ranking, or other measure. The server supplies "
+                    "the captured original time bounds when available. Do not broaden them.")
+                document["original_question"] = safe_text(choice.question)
+                document["fixed_time_interval"] = bool(choice.bounds)
             document["owner_reviewed_schema_hints"] = self._schema_hints(trace, "understand", (item.source,))
             plan = validate_understanding(self._model(model, document, "understand", trace), question)
             if plan.kind == "unsupported_concept":
@@ -489,7 +516,9 @@ class UnderstoodEngine(BoundEngine):
                     raise StopTurn("understanding_invalid")
                 request = plan.requests[0].model_copy(update={"date_field": "created", "intent": "free_sql"})
                 try:
-                    reply = self._data(model, principal, plan, request, question, session, trace, is_current, chosen=None)
+                    reply = self._data(
+                        model, principal, plan, request, question, session, trace, is_current, chosen=None,
+                        locked_bounds=choice.bounds, report_source_selection=choice.selected_report_source)
                 except (StopTurn, InvalidQuery, ReadError) as error:
                     if len(choice.interpretations) == 1:
                         raise
@@ -563,6 +592,11 @@ class UnderstoodEngine(BoundEngine):
             if getattr(getattr(self, "features", None), "general_answer_active_only", False):
                 from app.text2sql.active_answers import active_general_answer
                 answer = active_general_answer(self.installation)
+                if getattr(getattr(self, "features", None), "source_chips", False):
+                    choices = self._report_source_choices(question, session)
+                    if choices:
+                        return self._reply(trace, "done", trace["session_id"], answer=answer,
+                                           execution_path="general", choices=choices, choice_kind="report_source")
             return self._reply(trace, "done", trace["session_id"], answer=answer, execution_path="general")
         if plan.kind == "unsupported_concept":
             missing = plan.unsupported_concept
@@ -705,7 +739,8 @@ class UnderstoodEngine(BoundEngine):
             raise StopTurn("cancelled")
         return result
 
-    def _data(self, model, principal, plan, request, question, session, trace, is_current, *, chosen):
+    def _data(self, model, principal, plan, request, question, session, trace, is_current, *,
+              chosen, locked_bounds=(), report_source_selection=False):
         trace["execution_path"] = "understand"
         source = request.source
         spec = self.installation.sources.get(source)
@@ -714,7 +749,7 @@ class UnderstoodEngine(BoundEngine):
         status_codes = opportunity_open_codes(spec) if source == "opportunity" else ()
         open_status_list = False
         if status_codes and normalize_text(request.state) == "باز" and not policy_reason(request.question):
-            if (request.names or request.entity_text or request.company_context or request.period
+            if (request.names or request.entity_text or request.company_context or request.period or locked_bounds
                     or request.group != "none" or request.date_field != "created"):
                 raise StopTurn("reference_scope_unavailable")
             if request.operation == "count" or request.metric == "max":
@@ -778,8 +813,19 @@ class UnderstoodEngine(BoundEngine):
         identities, clarification = self._resolve(plan, request, question, session, principal, trace, is_current, chosen)
         if clarification:
             return clarification
-        filters = verified_filters(request, spec, question, identities,
+        filter_request = request.model_copy(update={"period": "", "jalali_days": None}) if locked_bounds else request
+        filters = verified_filters(filter_request, spec, question, identities,
                                    open_status_codes=status_codes if open_status_list else ())
+        if locked_bounds:
+            if spec["columns"].get(CREATED_FIELD, {}).get("timezone") != "UTC":
+                raise StopTurn("date_basis")
+            label = request.period if request.period and grounded(request.period, question) else "بازهٔ سؤال اصلی"
+            filters += (Filter(CREATED_FIELD, "period_start", ">=", locked_bounds[0], label),
+                        Filter(CREATED_FIELD, "period_end", "<", locked_bounds[1], label))
+        if report_source_selection:
+            from app.text2sql.report_filters import default_report_filters
+
+            filters += default_report_filters(spec)
         require_contact_identity(request.source, request.operation, filters, spec)
         limit = min(request.limit or self.list_limit, self.list_limit)
         statement = None if related else pilot_sql(request, spec, filters, limit, identities)
@@ -878,7 +924,9 @@ class UnderstoodEngine(BoundEngine):
         if getattr(getattr(self, "features", None), "dashboard_tab", False):
             from app.text2sql.report_filters import default_report_filters
 
-            if defaults := default_report_filters(spec):
+            required_names = {item.name for item in filters}
+            defaults = tuple(item for item in default_report_filters(spec) if item.name not in required_names)
+            if defaults:
                 query_prompt["default_population_filters"] = [
                     {"column": item.column, "operator": item.op, "values": item.value} for item in defaults
                 ]

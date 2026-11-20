@@ -346,12 +346,14 @@ export default function ChatPanel({ hidden, resultCharts,
               </section>}
               {m.meta?.fluent_result && <FluentDisplay key={m.meta.fluent_result.id} result={m.meta.fluent_result} />}
               {failureCategoryLabel(m.meta) && <div className="usage" role="status">{failureCategoryLabel(m.meta)}</div>}
-              {m.role === 'assistant' && !isLive && i === messages.length - 1 && Array.isArray(m.meta?.entity_options) && (
-                <div className="clarification-options" aria-label="انتخاب مشتری یا کارشناس">
+              {m.role === 'assistant' && !isLive && i === messages.length - 1 && m.meta?.entity_options?.length > 0 && (
+                <div className="clarification-options" aria-label={m.meta.choice_kind === 'report_source'
+                  ? 'انتخاب منبع گزارش' : 'انتخاب مشتری یا کارشناس'}>
                   {m.meta.entity_options.map((label, index) => (
                     <button key={index} type="button" className="btn btn-secondary btn-sm" disabled={busy}
                       title={m.meta.candidate_options?.[index]?.description || label}
-                      onClick={() => submit(`گزینه ${index + 1}`, m.meta.candidate_options?.[index]?.id)}>{label}</button>
+                      onClick={() => submit(m.meta.choice_kind === 'report_source' ? label : 'گزینه ' + (index + 1),
+                        m.meta.candidate_options?.[index]?.id)}>{label}</button>
                   ))}
                 </div>
               )}
