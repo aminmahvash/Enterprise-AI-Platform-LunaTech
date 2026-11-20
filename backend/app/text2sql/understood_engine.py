@@ -855,7 +855,9 @@ class UnderstoodEngine(BoundEngine):
                      "except TOP. Use all mandatory predicates together in the outer WHERE with their exact "
                      "named binds. Never return values for server binds. Do not add name comparisons when "
                      "an identity was resolved. Count the approved source key with COUNT_BIG for record counts and give each "
-                     "computed expression an ASCII alias. Use the requested grouping, "
+                     "computed expression an ASCII alias. Use only ASCII letters, digits and underscores in SQL aliases, "
+                     "starting with a letter or underscore. Preserve the exact physical column names from the catalog. "
+                     "Persian display names are applied after SQL; never use them as SQL identifiers. Use the requested grouping, "
                      "measure and sort. For record lists include approved display fields. "
                      "If the requested measure is unavailable, return sql=null."),
             "schema": SQL_SCHEMA, "physical_source": f"[{spec['schema']}].[{spec['table']}]",
@@ -976,6 +978,10 @@ class UnderstoodEngine(BoundEngine):
                 query_prompt["repair"] = {"error": reason, "prior_sql": safe_text(sql) if isinstance(sql, str) else ""}
                 if reason == "join_scope":
                     query_prompt["repair"]["instruction"] = "Include each required related table with an explicit JOIN and its approved ON equality."
+                elif reason == "identifier":
+                    query_prompt["repair"]["instruction"] = (
+                        "Use exact physical names from the catalog. Do not put Persian text, spaces or punctuation "
+                        "in aliases. If a projected column does not need an alias, leave it unaliased.")
         raise StopTurn("validation")
 
     @staticmethod

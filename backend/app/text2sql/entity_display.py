@@ -83,6 +83,7 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
         str(code): label for code, label in options.get("StateCode", {}).items()}
     statuses = {str(code): label for code, label in options.get("StatusCode", {}).items()}
     fields = [column.casefold() for column in columns]
+    measures = {}
     if sql:
         tree = parse_one(sql, read="tsql")
         if isinstance(tree, exp.Select) and len(tree.expressions) == len(columns):
@@ -95,8 +96,18 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
                 elif (isinstance(part, (exp.Sum, exp.Avg)) and isinstance(part.this, exp.Column)
                       and part.this.name.casefold() == "totalamount"):
                     fields[index] = "totalamount" if isinstance(part, exp.Sum) else "averageamount"
+                if isinstance(part, (exp.Sum, exp.Avg, exp.Min, exp.Max)) and isinstance(part.this, exp.Column):
+                    physical = part.this
+                    # The unit belongs to the physical measure, not to an alias devised by the model.
+                    origin = tree.args.get("from_")
+                    anchor = origin.this if origin else None
+                    if isinstance(anchor, exp.Table) and (not physical.table and not tree.args.get("joins")
+                            or physical.table.casefold() == anchor.alias_or_name.casefold()):
+                        measures[index] = physical.name.casefold()
     source_to_heading = {}
     panel_labels = {name.casefold(): value for name, value in spec.get("panel_labels", {}).items()}
+    column_info = {name.casefold(): info for name, info in spec.get("columns", {}).items()}
+    decimal_columns, minute_columns, minute_aggregates = set(), set(), set()
     for index, (column, key) in enumerate(zip(columns, fields)):
         # A display lookup has already replaced the physical identifier with a name.
         if column in ("نام مشتری", "نام مالک", "نام شرکت", "نام مخاطب", "ارز"):
@@ -112,6 +123,15 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
             timezone = spec.get("columns", {}).get("CreatedOn", {}).get("timezone")
             heading += (" (تهران)" if timezone == "UTC" else " (شمسی، تاریخ ثبت‌شده)"
                         if source == "invoice" and whole_amounts else " (مبنای زمان تأیید نشده)")
+        measure = measures.get(index, key)
+        info = column_info.get(measure, {})
+        if index in measures or info.get("type") in {"decimal", "numeric", "float", "real", "money", "smallmoney"}:
+            decimal_columns.add(heading)
+            if (normalize_text(str(info.get("unit", ""))) in {"minute", "minutes", "دقیقه"}
+                    or "دقیقه" in re.findall(r"[^\W\d_]+", panel_labels.get(measure, ""))):
+                minute_columns.add(heading)
+                if index in measures:
+                    minute_aggregates.add(heading)
         source_to_heading[column] = heading
         mappings.setdefault(heading, []).append((key, index))
     display = []
@@ -172,6 +192,12 @@ def presentation(table, *, codes=None, identity=None, title=None, spec=None, sou
         if metadata in table:
             result[metadata] = {source_to_heading[key]: value for key, value in table[metadata].items()
                                 if key in source_to_heading and key.casefold() not in HEADINGS}
+    if decimal_columns:
+        result["decimal_columns"] = [name for name in mappings if name in decimal_columns]
+    if minute_columns:
+        result["minute_columns"] = [name for name in mappings if name in minute_columns]
+    if minute_aggregates:
+        result["minute_aggregates"] = [name for name in mappings if name in minute_aggregates]
     if title:
         result["title"] = title
     return result

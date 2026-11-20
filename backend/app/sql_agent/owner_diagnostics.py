@@ -143,6 +143,9 @@ class TraceSink:
             elif key=='parameter_kinds' and isinstance(value,list):
                 record[key]=[v if v in ('str','int','float','bool','NoneType','Decimal','datetime') else 'other' for v in value]
             elif key=='sqlstate' and isinstance(value,str) and re.fullmatch('[0-9A-Z]{5}',value):record[key]=value
+            elif event == 'fluent_answer_guard' and key == 'status' and value in (
+                    'accepted', 'rejected', 'provider_error', 'provider_temporary'):
+                record[key] = value
             elif key in tags and isinstance(value,str):
                 record[key]=value if value in self.tags or key=='model' and value==self.model else 'other'
             elif key in ('rows','response_rows','data_reads','native_sql_attempts','llm_calls','external_model_attempts',
