@@ -65,6 +65,8 @@ class OwnerReader:
             if meter.error:
                 raise meter.error from None
             category = getattr(exc, "error_category", None)
+            if category == "budget_exhausted":
+                raise ReadError(category) from None
             if isinstance(exc, PermissionError) or category == "permission_denied":
                 raise ReadError("permission") from None
             if category in {"query_error", "sql_error"}:

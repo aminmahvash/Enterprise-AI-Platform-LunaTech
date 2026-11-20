@@ -1,7 +1,7 @@
 """Stable public failure classes; never classify by leaking native error text."""
 def exception_category(exc,stage):
     inherited=getattr(exc,'error_category',None)
-    if inherited in ('provider_error','invalid_plan','permission_denied','sql_error'):return inherited
+    if inherited in ('provider_error','invalid_plan','permission_denied','sql_error','budget_exhausted'):return inherited
     from app.sql_agent.catalog import SqlAccessDenied
     code=getattr(exc,'code','')
     reason=getattr(exc,'reason','')

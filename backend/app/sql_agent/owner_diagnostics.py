@@ -28,6 +28,10 @@ def state_summary(context, turn=None):
         current_index=current.get('index'))
 
 
+class DiagnosticBatchLimit(PermissionError):
+    error_category = "budget_exhausted"
+
+
 class TraceSink:
     """Owner-protected directory; 2 MiB rotation, eight files retained.
 
@@ -49,7 +53,7 @@ class TraceSink:
         self.tags.update(('understand', 'understood_sql', 'record_guidance', 'schema_semantics', 'fluent_display',
                           'json_format', 'provider_temporary', 'provider_error'))
         self.tags.update(('ambiguity', 'dashboard', 'dashboard_count_shape', 'dashboard_column',
-                          'default_filter_scope', 'DashboardTimeout'))
+                          'default_filter_scope', 'DashboardTimeout', 'DiagnosticBatchLimit', 'budget_exhausted'))
         self.sql_reserved=0;self.failed=False
         self.runtime_id=secrets.token_hex(8)
         from app.core.config import get_settings
@@ -77,13 +81,13 @@ class TraceSink:
             attr='sql_attempts' if kind=='sql' else 'provider_attempts'
             limit=self.sql_limit if kind=='sql' else self.provider_limit
             if limit is not None and getattr(self,attr)>=limit:
-                raise PermissionError('DIAGNOSTIC_BATCH_LIMIT')
+                raise DiagnosticBatchLimit('DIAGNOSTIC_BATCH_LIMIT')
             setattr(self,attr,getattr(self,attr)+1)
 
     def before_sql(self):
         with self.lock:
             if self.sql_limit is not None and self.sql_reserved>=self.sql_limit:
-                raise PermissionError('DIAGNOSTIC_BATCH_LIMIT')
+                raise DiagnosticBatchLimit('DIAGNOSTIC_BATCH_LIMIT')
             self.sql_reserved+=1
 
     def _template(self, value):

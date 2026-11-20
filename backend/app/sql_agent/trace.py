@@ -313,7 +313,7 @@ def validation_rejected(request_id, error, *, phase='validator'):
 _SQL_STAGES = frozenset(('connection_boundary', 'connection_open',
     'permission_verification', 'query_timeout_setup', 'cursor_setup',
     'query_execute', 'result_fetch'))
-_ERROR_TYPES = frozenset(('Exception', 'RuntimeError', 'ValueError', 'TypeError',
+_ERROR_TYPES = frozenset(('DiagnosticBatchLimit', 'Exception', 'RuntimeError', 'ValueError', 'TypeError',
     'PermissionError', 'TimeoutError', 'ConnectionError', 'OSError',
     'Error', 'InterfaceError', 'DatabaseError', 'DataError', 'OperationalError',
     'IntegrityError', 'InternalError', 'ProgrammingError', 'NotSupportedError'))
