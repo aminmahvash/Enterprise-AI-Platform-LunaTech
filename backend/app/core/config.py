@@ -236,7 +236,6 @@ class Settings(BaseSettings):
     clarify_buttons: bool = False
     dashboard_tab: bool = False
     dashboard_detail: bool = False
-    source_chips: bool = False
     result_chart: bool = False
     schema_ai_fill: bool = False
     post_activate_check: bool = False

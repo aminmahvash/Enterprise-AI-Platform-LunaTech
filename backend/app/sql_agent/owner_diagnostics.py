@@ -106,11 +106,9 @@ class TraceSink:
         for key,value in fields.items():
             if event=='schema_guidance_supplied' and key=='source' and isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9_]{1,80}',value):
                 record[key]=value
-            elif event in ('dashboard_query', 'dashboard_card_error', 'report_source_selected') and key == 'source':
+            elif event in ('dashboard_query', 'dashboard_card_error') and key == 'source':
                 if value in self.snapshot.sources:
                     record[key] = value
-            elif event == 'report_source_selected' and key == 'locked_interval' and type(value) is bool:
-                record[key] = value
             elif event == 'dashboard_query' and key == 'metric' and value in (
                     'totals', 'daily', 'people', 'breakdown', 'last_record_time', 'detail_people',
                     'detail_people_total', 'recent', 'month_detail_people', 'month_detail_people_total'):
