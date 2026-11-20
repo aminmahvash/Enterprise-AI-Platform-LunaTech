@@ -45,3 +45,7 @@
 .metric-bars li span { overflow-wrap: anywhere; }
 .metric-bars svg { width: 100%; height: .55rem; }
 .metric-bar-value { font-weight: 700; text-align: end; }
+
+.dashboard-detail { border-top: 1px solid var(--border); margin-top: .8rem; }
+.dashboard-count-list { list-style: none; padding: 0; margin: .4rem 0; }
+.dashboard-count-list li { display: flex; justify-content: space-between; gap: .8rem; padding: .24rem 0; }

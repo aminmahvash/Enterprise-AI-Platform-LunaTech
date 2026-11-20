@@ -223,7 +223,7 @@ export default function ChatPage({ sidebarCollapsed, onToggleSidebar }) {
           <button type="button" role="tab" aria-selected={!showDashboard} onClick={() => setActiveWorkspace("chat")}>گفتگو</button>
           <button type="button" role="tab" aria-selected={showDashboard} onClick={() => setActiveWorkspace("dashboard")}>داشبورد</button>
         </div>}
-        {showDashboard && <DashboardPanel />}
+        {showDashboard && <DashboardPanel resultCharts={pilotInfo?.result_chart === true} />}
         {!showDashboard && modelWarning && (
           <div className="auth-notice warn-note" role="alert">
             <strong>توجه در انتخاب مدل:</strong>

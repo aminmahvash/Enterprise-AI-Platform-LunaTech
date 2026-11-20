@@ -7,7 +7,27 @@ const tehranClock = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   timeZone: 'Asia/Tehran', dateStyle: 'medium', timeStyle: 'short',
 })
 
-function Card({ card }) {
+const tehranDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  timeZone: 'Asia/Tehran', month: 'long', day: 'numeric',
+})
+
+function PeopleDetail({ detail, trace, resultCharts }) {
+  if (!detail) return null
+  if (detail.error) return <p className="dashboard-error">{detail.error} · کد پیگیری <bdi>{trace}</bdi></p>
+  const { people, people_total: total } = detail
+  return <section className="dashboard-detail">
+    <h3>{detail.previous && detail.day
+      ? 'آخرین روز کاری ' + tehranDay.format(new Date(detail.day)) + ' به تفکیک افراد'
+      : 'امروز به تفکیک افراد'}</h3>
+    {people.length === 0 ? <p className="dashboard-note">موردی ثبت نشده است.</p>
+      : resultCharts ? <BarChart points={people} label="تعداد به تفکیک افراد" />
+      : <ul className="dashboard-count-list">{people.map(([name, count], i) =>
+        <li key={i}><span>{name}</span><strong>{faNumber.format(count)}</strong></li>)}</ul>}
+    {total > people.length && <p className="dashboard-note">نمایش {faNumber.format(people.length)} از {faNumber.format(total)}</p>}
+  </section>
+}
+
+function Card({ card, resultCharts }) {
   return <article className="dashboard-card">
     <h2>{card.title}</h2>
     {card.error ? <p className="dashboard-error">{card.error} · کد پیگیری <bdi>{card.trace}</bdi></p> : <>
@@ -25,13 +45,14 @@ function Card({ card }) {
         <h3>تفکیک این ماه</h3>
         <BarChart points={card.breakdown} label={'تفکیک ' + card.title} />
       </>}
+      <PeopleDetail detail={card.detail} trace={card.trace} resultCharts={resultCharts} />
       {card.filters?.length > 0 && <p className="dashboard-note">خارج از شمارش · {card.filters.join('، ')}</p>}
       {card.notes?.map(note => <p key={note} className="dashboard-note">{note}</p>)}
     </>}
   </article>
 }
 
-export default function DashboardPanel() {
+export default function DashboardPanel({ resultCharts }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
@@ -76,6 +97,6 @@ export default function DashboardPanel() {
     </p>}
     {(!data || data.refreshing) && <p className="dashboard-note" role="status">در حال به‌روزرسانی داده‌ها…</p>}
     {data?.updated_at && !data.cards.length && <p className="dashboard-note">منبع قابل گزارش در نسخهٔ فعال وجود ندارد.</p>}
-    <div className="dashboard-grid">{data?.cards.map(card => <Card key={card.trace} card={card} />)}</div>
+    <div className="dashboard-grid">{data?.cards.map(card => <Card key={card.trace} card={card} resultCharts={resultCharts} />)}</div>
   </section>
 }

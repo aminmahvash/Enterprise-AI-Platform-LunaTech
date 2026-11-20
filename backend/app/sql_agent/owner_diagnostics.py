@@ -109,7 +109,8 @@ class TraceSink:
             elif event in ('dashboard_query', 'dashboard_card_error') and key == 'source':
                 if value in self.snapshot.sources:
                     record[key] = value
-            elif event == 'dashboard_query' and key == 'metric' and value in ('totals', 'daily', 'people', 'breakdown'):
+            elif event == 'dashboard_query' and key == 'metric' and value in (
+                    'totals', 'daily', 'people', 'breakdown', 'last_record_time', 'detail_people', 'detail_people_total'):
                 record[key] = value
             elif event=='schema_guidance_supplied' and key=='guidance_sha256' and isinstance(value,str) and re.fullmatch('[0-9a-f]{64}',value):
                 record[key]=value

@@ -5,6 +5,7 @@ from threading import Event, Lock, Thread
 from time import monotonic, perf_counter
 from uuid import uuid4
 
+from app.core.text_normalization import normalize_text
 from app.services.timefilter import _gregorian_to_jalali
 from app.sql_agent.sql_budget import native_timeout_limit
 from app.sql_agent.temporal_contract import calculate_temporal_bounds
@@ -89,6 +90,15 @@ class DashboardQueries:
                             where, params,
                             suffix=f" GROUP BY {column} ORDER BY COUNT_BIG({self.key}) DESC, {column}")
 
+    def last_record_time(self, end):
+        return self._select(f"MAX({self.time}) AS [LastRecordTime]", f"{self.time} < @range_end",
+                            {"range_end": utc_parameter(end)})
+
+    def people_total(self, field, bounds):
+        column = reviewed_field(self.spec, field)
+        where, params = self._range(*bounds)
+        return self._select(f"COUNT_BIG(DISTINCT {column}) AS [PeopleCount]", where, params)
+
 
 class DashboardTimeout(RuntimeError):
     pass
@@ -102,6 +112,45 @@ def person_field(spec):
                 and not column.get("integration_account", False)):
             return field
     return None
+
+
+def detail_person_field(spec):
+    """Choose an explicitly attributable person role from reviewed source metadata."""
+    if spec.get("person_columns"):
+        return person_field(spec)
+    roles = {"person", "assignee", "creator", "owner"}
+    role_titles = {"کارشناس", "نام کارشناس", "مسئول", "نام مسئول", "ثبت کننده", "نام ثبت کننده", "نام مالک"}
+    labels = spec.get("panel_labels", {})
+    declared = tuple(name for name, column in spec["columns"].items()
+                     if column.get("role") in roles or normalize_text(labels.get(name)) in role_titles)
+    # Without an explicit ordering, never choose among multiple possible person roles.
+    return person_field({**spec, "person_columns": declared}) if len(declared) == 1 else None
+
+
+def named_counts(rows, spec):
+    return [[str(name) + (" (کاربر سیستمی)" if name in spec.get("system_users", ()) else ""), count]
+            for name, count in rows]
+
+
+def detail_day(run, queries, current, today):
+    if current:
+        return today, False
+    rows = run("last_record_time", queries.last_record_time(today.start_utc))
+    if not rows or rows[0][0] is None:
+        return None, False
+    instant = rows[0][0]
+    if isinstance(instant, str):
+        instant = datetime.fromisoformat(instant)
+    past = calculate_temporal_bounds("today", now=instant)
+    return calculate_temporal_bounds("yesterday", now=past.start_tehran + timedelta(days=1)), True
+
+
+def people_detail(run, queries, field, bounds):
+    limit = 10
+    pairs = run("detail_people", queries.grouped(field, bounds, limit=limit + 1), limit + 1)
+    total = (integer_counts(run("detail_people_total", queries.people_total(field, bounds)), 1)[0]
+             if len(pairs) > limit else len(pairs))
+    return {"people": named_counts(pairs[:limit], queries.spec), "people_total": total}
 
 
 def breakdown_field(spec):
@@ -226,8 +275,7 @@ class Dashboard:
                     recent = calculate_temporal_bounds("recent_days", now=now, n_days=14)
                     ranking = run("people", queries.grouped(field, recent, limit=5), 5)
                     notes.append("رتبه‌بندی افراد بر اساس ۱۴ روز اخیر است.")
-                people = [[str(name) + (" (کاربر سیستمی)" if name in spec.get("system_users", ()) else ""), count]
-                          for name, count in ranking]
+                people = named_counts(ranking, spec)
             breakdown = None
             if field := breakdown_field(spec):
                 labels = spec["codes"][field]
@@ -243,6 +291,20 @@ class Dashboard:
             card["error"] = UNAVAILABLE
             event(rid, "dashboard_card_error", stage="dashboard", source=source,
                   code=getattr(error, "code", type(error).__name__))
+        if not card.get("error") and getattr(getattr(self.engine, "features", None), "dashboard_detail", False):
+            field = detail_person_field(queries.spec)
+            if field:
+                try:
+                    day, previous = detail_day(run, queries, current, today)
+                    detail = {"day": day.start_tehran.isoformat() if day else None, "previous": previous,
+                              "people": [], "people_total": 0}
+                    if day:
+                        detail.update(people_detail(run, queries, field, day))
+                    card["detail"] = detail
+                except Exception as error:
+                    card["detail"] = {"error": UNAVAILABLE}
+                    event(rid, "dashboard_card_error", stage="dashboard", source=source,
+                          code=getattr(error, "code", type(error).__name__))
         return {**card, "query_ms": durations}
 
     def status(self, refresh=False):
