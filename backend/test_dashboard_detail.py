@@ -102,3 +102,23 @@ class DashboardDetailTests(TestCase):
         detail = recent_detail(lambda *args: [["2026-11-20T07:30:00.000", 1]], queries, None, day)
         self.assertEqual(detail["columns"], ["ساعت تهران", "نوع یا وضعیت"])
         self.assertEqual(detail["rows"], [["11:00", "دستی"]])
+
+    def test_clicked_today_uses_today_even_when_detail_uses_prior_day(self):
+        queries = self.queries()
+        engine = fixtures.DashboardTests().engine(queries.installation)
+        engine.features = SimpleNamespace(dashboard_detail=True)
+        base = engine.reader.execute
+        def execute(query, *args, **kwargs):
+            if "LastRecordTime" in query.sql:
+                return Result([], [["2026-11-10T21:20:00"]])
+            if "GROUP BY [AgentText]" in query.sql:
+                return Result([], [["سامانه", 5]])
+            if "TOP 10" in query.sql:
+                return Result([], [])
+            return base(query, *args, **kwargs)
+        engine.reader.execute = execute
+        card = Dashboard(engine, object(), lambda _: True, utcnow=lambda: NOW).build()["cards"][0]
+        self.assertTrue(card["detail"]["previous"])
+        self.assertEqual(card["detail"]["people"], [["سامانه (کاربر سیستمی)", 5]])
+        self.assertEqual(card["period_people"]["today"], {"people": [], "people_total": 0})
+        self.assertEqual(card["period_people"]["month"]["people"], [["سامانه (کاربر سیستمی)", 5]])

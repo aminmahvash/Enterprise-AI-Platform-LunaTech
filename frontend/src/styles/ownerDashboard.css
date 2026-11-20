@@ -55,3 +55,7 @@
 .dashboard-recent table { border-collapse: collapse; width: 100%; font-size: .84rem; margin-top: .3rem; }
 .dashboard-recent th, .dashboard-recent td { padding: .35rem; border-block-end: 1px solid var(--border); text-align: start; }
 .dashboard-recent th { color: var(--navy); }
+
+.dashboard-count-trigger { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.dashboard-count-trigger:hover, .dashboard-count-trigger[aria-expanded="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.dashboard-count-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .2em; }

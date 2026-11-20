@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { readOwnerDashboard } from '../services/api.js'
 import { BarChart, faNumber, LineChart } from './MetricCharts.jsx'
 import '../styles/ownerDashboard.css'
@@ -11,19 +11,25 @@ const tehranDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   timeZone: 'Asia/Tehran', month: 'long', day: 'numeric',
 })
 
-function PeopleDetail({ detail, trace, resultCharts }) {
-  if (!detail) return null
+function PersonCounts({ detail, trace, resultCharts }) {
   if (detail.error) return <p className="dashboard-error">{detail.error} · کد پیگیری <bdi>{trace}</bdi></p>
   const { people, people_total: total } = detail
-  return <section className="dashboard-detail">
-    <h3>{detail.previous && detail.day
-      ? 'آخرین روز کاری ' + tehranDay.format(new Date(detail.day)) + ' به تفکیک افراد'
-      : 'امروز به تفکیک افراد'}</h3>
+  return <>
     {people.length === 0 ? <p className="dashboard-note">موردی ثبت نشده است.</p>
       : resultCharts ? <BarChart points={people} label="تعداد به تفکیک افراد" />
       : <ul className="dashboard-count-list">{people.map(([name, count], i) =>
         <li key={i}><span>{name}</span><strong>{faNumber.format(count)}</strong></li>)}</ul>}
     {total > people.length && <p className="dashboard-note">نمایش {faNumber.format(people.length)} از {faNumber.format(total)}</p>}
+  </>
+}
+
+function PeopleDetail({ detail, trace, resultCharts }) {
+  if (!detail) return null
+  return <section className="dashboard-detail">
+    <h3>{detail.previous && detail.day
+      ? 'آخرین روز کاری ' + tehranDay.format(new Date(detail.day)) + ' به تفکیک افراد'
+      : 'امروز به تفکیک افراد'}</h3>
+    <PersonCounts detail={detail} trace={trace} resultCharts={resultCharts} />
   </section>
 }
 
@@ -44,14 +50,28 @@ function RecentRecords({ recent, trace }) {
   </details>
 }
 
+const periodLabels = { today: 'امروز', month: 'این ماه' }
+
 function Card({ card, resultCharts }) {
+  const [period, setPeriod] = useState(null)
+  const breakdownId = useId()
   return <article className="dashboard-card">
     <h2>{card.title}</h2>
     {card.error ? <p className="dashboard-error">{card.error} · کد پیگیری <bdi>{card.trace}</bdi></p> : <>
       <dl className="dashboard-totals">
-        <div><dt>امروز</dt><dd>{faNumber.format(card.today)}</dd></div>
-        <div><dt>این ماه</dt><dd>{faNumber.format(card.month)}</dd></div>
+        {Object.entries(periodLabels).map(([key, label]) => <div key={key}>
+          <dt>{label}</dt>
+          <dd>{card.period_people?.[key]
+            ? <button type="button" className="dashboard-count-trigger" aria-controls={breakdownId}
+                aria-expanded={period === key} aria-label={label + ' به تفکیک افراد'}
+                onClick={() => setPeriod(open => open === key ? null : key)}>{faNumber.format(card[key])}</button>
+            : faNumber.format(card[key])}</dd>
+        </div>)}
       </dl>
+      {period && card.period_people?.[period] && <section className="dashboard-detail dashboard-selected-period" id={breakdownId}>
+        <h3>{periodLabels[period]} به تفکیک افراد</h3>
+        <PersonCounts detail={card.period_people[period]} trace={card.trace} resultCharts={resultCharts} />
+      </section>}
       <h3>روند روزانه · {faNumber.format(card.daily.length)} روز</h3>
       <LineChart points={card.daily} label={'روند روزانهٔ ' + card.title} />
       {card.people?.length > 0 && <>

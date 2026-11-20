@@ -151,10 +151,10 @@ def detail_day(run, queries, current, today):
     return calculate_temporal_bounds("yesterday", now=past.start_tehran + timedelta(days=1)), True
 
 
-def people_detail(run, queries, field, bounds):
+def people_detail(run, queries, field, bounds, metric="detail_people"):
     limit = 10
-    pairs = run("detail_people", queries.grouped(field, bounds, limit=limit + 1), limit + 1)
-    total = (integer_counts(run("detail_people_total", queries.people_total(field, bounds)), 1)[0]
+    pairs = run(metric, queries.grouped(field, bounds, limit=limit + 1), limit + 1)
+    total = (integer_counts(run(metric + "_total", queries.people_total(field, bounds)), 1)[0]
              if len(pairs) > limit else len(pairs))
     return {"people": named_counts(pairs[:limit], queries.spec), "people_total": total}
 
@@ -367,6 +367,17 @@ class Dashboard:
                     card["recent"] = recent_detail(run, queries, field, day)
                 except Exception as error:
                     mark_error("recent", error)
+            if field:
+                card["period_people"] = {
+                    "today": card.get("detail", {"error": UNAVAILABLE}) if current
+                    else {"people": [], "people_total": 0},
+                }
+                try:
+                    card["period_people"]["month"] = people_detail(run, queries, field, month, "month_detail_people")
+                except Exception as error:
+                    card["period_people"]["month"] = {"error": UNAVAILABLE}
+                    event(rid, "dashboard_card_error", stage="dashboard", source=source,
+                          code=getattr(error, "code", type(error).__name__))
         return {**card, "query_ms": durations}
 
     def status(self, refresh=False):
