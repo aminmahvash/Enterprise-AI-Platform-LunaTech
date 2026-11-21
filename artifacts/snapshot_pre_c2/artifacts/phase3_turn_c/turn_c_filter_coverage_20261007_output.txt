@@ -1,0 +1,84 @@
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+FILTER COVERAGE IN-DEPTH DIAGNOSTIC RUN
+================================================================================
+{
+  "count_no_injection": {
+    "sql_calls": 1,
+    "kind": "incident_sql",
+    "sentinel_in_answer": false,
+    "sentinel_in_table": false,
+    "sentinel_in_meta": false,
+    "notes": "Count queries do not receive sentinel from database fixture even in normal execution."
+  },
+  "count_with_injection": {
+    "extract_calls_count": 2,
+    "sql_calls_during_fault": 0,
+    "ask_kind": "clarification",
+    "ask_reason": "filter_coverage_error",
+    "sentinel_in_ask_answer": false,
+    "sentinel_in_ask_table": false,
+    "sentinel_in_stream_events": false,
+    "notes": "Guard executes at route entry BEFORE SQL retrieval; exception aborts execution so 0 SQL calls happen."
+  },
+  "list_no_injection": {
+    "sql_calls": 1,
+    "kind": "incident_sql",
+    "route": "INCIDENT_CUSTOMER_SQL",
+    "table": {
+      "columns": [
+        "ticket",
+        "title",
+        "created",
+        "owner",
+        "customer",
+        "customer_id",
+        "status",
+        "secret_field"
+      ],
+      "rows": [
+        {
+          "ticket": "CAS-101",
+          "title": "تیکت تستی",
+          "created": "2025-04-10T10:00:00",
+          "owner": "کارشناس تست",
+          "customer": "ساتین",
+          "customer_id": "11111111-2222-3333-4444-555555555555",
+          "status": 1,
+          "secret_field": "RAW_CUSTOMER_RECORD_PAYLOAD_XYZ_99999"
+        }
+      ]
+    },
+    "sentinel_in_answer": false,
+    "sentinel_in_table_rows": true,
+    "sentinel_in_meta": false,
+    "notes": "Normal list query retrieves sentinel into table['rows'] from SQL fixture."
+  },
+  "list_with_injection": {
+    "extract_calls_count": 2,
+    "sql_calls_during_fault": 0,
+    "ask_kind": "clarification",
+    "ask_reason": "filter_coverage_error",
+    "sentinel_in_ask_answer": false,
+    "sentinel_in_ask_table": false,
+    "sentinel_in_stream_events": false,
+    "table_rows_count": 0,
+    "notes": "Guard aborts before retrieval; table rows is empty; sentinel is completely blocked from leaking."
+  }
+}
+
+DIAGNOSTIC VERIFICATION SUMMARY:
+  Exception triggered and called: 4 times
+  SQL calls aborted during fault: 0 (Count) / 0 (List)
+  Sentinel leaked during fault:   False (both ask and stream completely empty)
+  Sentinel present in normal run: True
+  Guard location:                 Entry gate before SQL execute and before resolution
+  Overall Verification Clean:     True
+
+[PASS] DIAG-FC-01: Filter coverage fault-injection verification clean
+
+STDERR:
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_FILTER_COVERAGE_FAULT
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_FILTER_COVERAGE_FAULT
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_FILTER_COVERAGE_FAULT
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_FILTER_COVERAGE_FAULT

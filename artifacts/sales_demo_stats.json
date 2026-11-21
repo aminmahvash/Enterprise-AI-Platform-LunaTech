@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "Quote": {
+      "logical_name": "Quote",
+      "physical_name": "QuoteBase",
+      "record_count": 32,
+      "createdon_min": "2023-02-09T08:58:20",
+      "createdon_max": "2025-12-30T09:15:57",
+      "statecode_counts": [
+        {
+          "statecode": 0,
+          "label": "Draft",
+          "count": 8
+        },
+        {
+          "statecode": 1,
+          "label": "Active",
+          "count": 4
+        },
+        {
+          "statecode": 2,
+          "label": "Won",
+          "count": 14
+        },
+        {
+          "statecode": 3,
+          "label": "Closed",
+          "count": 6
+        }
+      ],
+      "statecode_label_source": "StringMapBase (LangId 1033/1065)",
+      "distinct_currencies": 1,
+      "missing_currency": 0,
+      "missing_customer": 0,
+      "documents_without_details": 1
+    },
+    "SalesOrder": {
+      "logical_name": "SalesOrder",
+      "physical_name": "SalesOrderBase",
+      "record_count": 15,
+      "createdon_min": "2023-02-09T12:26:57",
+      "createdon_max": "2025-09-07T08:14:47",
+      "statecode_counts": [
+        {
+          "statecode": 0,
+          "label": "Active",
+          "count": 4
+        },
+        {
+          "statecode": 3,
+          "label": "Fulfilled",
+          "count": 11
+        }
+      ],
+      "statecode_label_source": "StringMapBase (LangId 1033/1065)",
+      "distinct_currencies": 1,
+      "missing_currency": 0,
+      "missing_customer": 0,
+      "documents_without_details": 0
+    },
+    "Invoice": {
+      "logical_name": "Invoice",
+      "physical_name": "InvoiceBase",
+      "record_count": 16,
+      "createdon_min": "2023-02-06T06:39:10",
+      "createdon_max": "2025-09-07T08:14:51",
+      "statecode_counts": [
+        {
+          "statecode": 0,
+          "label": "Active",
+          "count": 7
+        },
+        {
+          "statecode": 2,
+          "label": "Paid",
+          "count": 9
+        }
+      ],
+      "statecode_label_source": "StringMapBase (LangId 1033/1065)",
+      "distinct_currencies": 1,
+      "missing_currency": 0,
+      "missing_customer": 0,
+      "documents_without_details": 0
+    },
+    "QuoteDetail": {
+      "logical_name": "QuoteDetail",
+      "physical_name": "QuoteDetailBase",
+      "record_count": 76,
+      "createdon_min": "2023-02-09T08:58:20",
+      "createdon_max": "2025-12-30T09:18:39"
+    },
+    "SalesOrderDetail": {
+      "logical_name": "SalesOrderDetail",
+      "physical_name": "SalesOrderDetailBase",
+      "record_count": 21,
+      "createdon_min": "2023-02-09T12:27:02",
+      "createdon_max": "2025-09-07T08:14:48"
+    },
+    "InvoiceDetail": {
+      "logical_name": "InvoiceDetail",
+      "physical_name": "InvoiceDetailBase",
+      "record_count": 21,
+      "createdon_min": "2023-02-06T06:39:16",
+      "createdon_max": "2025-09-07T08:14:51"
+    }
+  },
+  "meta": {
+    "dynamics_version": "9.1.9.30",
+    "dynamics_version_source": "جدول BuildVersion همین دیتابیس",
+    "document_origin": "هیچ ستون نشانهٔ یکپارچگی/ERP روی سه جدول سربرگ پیدا نشد — این سه موجودیت جزو موجودیت‌های استاندارد خود Dynamics هستند و احتمال تولید داخلی CRM بالاست",
+    "origin_confidence": "محتمل تولید داخلی CRM؛ تأیید قطعی نیازمند بررسی رکوردهای PluginType/Integration Solution در خود CRM است (خارج از دامنهٔ این login فقط‌خواندنی)",
+    "origin_evidence_columns": {
+      "Quote": [],
+      "SalesOrder": [],
+      "Invoice": []
+    },
+    "scope": "کل سازمان در سطح همین دیتابیس: کوئری‌ها روی جدول‌های Base مستقیم و بدون هیچ فیلتر مالکیت/کاربر اجرا شده‌اند، پس آمار به دسترسی حساب اجراکننده محدود نیست — مگر اینکه خود login دید سطح‌ردیفی (RLS/دید شخصی‌سازی‌شده) داشته باشد که تأیید آن خارج از دامنهٔ این بررسی فقط‌خواندنی است",
+    "read_path": "SqlClient.exec_readonly (validate_select فقط SELECT + ApplicationIntent=ReadOnly؛ timeout=25s؛ row-cap=200؛ فاصلهٔ 0.4s بین کوئری‌ها)",
+    "catalog_note": "نام منطقی = نام استاندارد موجودیت Dynamics (quote، salesorder، invoice و …)؛ نام‌های فیزیکی از INFORMATION_SCHEMA همین نصب استخراج شد (کاتالوگ schema_catalog.json شش موجودیت فروش را ندارد)",
+    "object_type_codes": {
+      "Quote": 1084,
+      "SalesOrder": 1088,
+      "Invoice": 1090,
+      "QuoteDetail": 1085,
+      "SalesOrderDetail": 1089,
+      "InvoiceDetail": 1091
+    }
+  }
+}

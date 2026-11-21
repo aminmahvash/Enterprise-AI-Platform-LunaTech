@@ -16,9 +16,10 @@ import traceback
 import threading
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.core.auth import get_authorized_principal
 from app.core.config import get_settings
 from app.schemas.rag import (
     IndexTableRequest,
@@ -33,7 +34,7 @@ from app.services.table_rag_service import TableRagService
 from app.services import kb_builder
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/rag", tags=["rag"])
+router = APIRouter(prefix="/rag", tags=["rag"], dependencies=[Depends(get_authorized_principal)])
 _STATUS_CACHE: tuple[float, dict] | None = None
 _STATUS_CACHE_LOCK = threading.Lock()
 _STATUS_CACHE_TTL_SECONDS = 30.0

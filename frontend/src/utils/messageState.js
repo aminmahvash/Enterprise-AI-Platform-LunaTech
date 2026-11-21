@@ -1,0 +1,259 @@
+// Pure, JSX-free state machine for assistant messages.
+// Statuses: pending (در انتظار) | streaming (در حال دریافت) |
+// done (کامل) | error (خطادار) | cancelled (لغوشده).
+// Every transition is keyed by requestId so a late event from an older run
+// can never mutate a newer message or conversation.
+
+export const STATUS = {
+  PENDING: 'pending',
+  STREAMING: 'streaming',
+  DONE: 'done',
+  ERROR: 'error',
+  CANCELLED: 'cancelled',
+}
+
+export function isTerminal(status) {
+  return status === STATUS.DONE || status === STATUS.ERROR || status === STATUS.CANCELLED
+}
+
+function sameRun(msg, requestId) {
+  if (!requestId) return true
+  if (!msg.requestId) return true
+  return msg.requestId === requestId
+}
+
+export function createPending({ question, filterSnapshot, requestSnapshot, requestId }) {
+  return {
+    role: 'assistant',
+    content: '',
+    kind: 'pending',
+    status: STATUS.PENDING,
+    pending: true,
+    streaming: false,
+    genTokens: 0,
+    generation: null,
+    sources: [],
+    table: null,
+    meta: null,
+    effectiveRange: null,
+    usage: null,
+    provider: '',
+    model: '',
+    filterSnapshot: filterSnapshot || null,
+    // Full effective request input preserved for retry (frozen at send time).
+    requestSnapshot: requestSnapshot || null,
+    question: question || '',
+    requestId: requestId || null,
+    cancelled: false,
+  }
+}
+
+// meta/chunk/done events from chat_service.stream_ask via /api/chat/stream:
+// types are meta | chunk(token) | done | error. Only applied when the message
+// is still live AND belongs to the same run.
+export function applyMeta(msg, event = {}) {
+  if (!msg || msg.role !== 'assistant') return msg
+  if (isTerminal(msg.status)) return msg
+  if (!sameRun(msg, event.request_id || event.requestId)) return msg
+  return {
+    ...msg,
+    kind: event.kind || 'general',
+    provider: event.provider ?? msg.provider,
+    model: event.model ?? msg.model,
+    sources: Array.isArray(event.sources) ? event.sources : msg.sources,
+    table: event.table || null,
+    meta: event.meta || null,
+    effectiveRange: event.meta?.effective_range || event.effective_range || msg.effectiveRange || null,
+  }
+}
+
+export function applyChunk(msg, content) {
+  if (!msg || msg.role !== 'assistant') return msg
+  if (isTerminal(msg.status)) return msg
+  if (msg.cancelled) return msg
+  return {
+    ...msg,
+    content: `${msg.content || ''}${content || ''}`,
+    pending: false,
+    streaming: true,
+    status: STATUS.STREAMING,
+    genTokens: (msg.genTokens || 0) + 1,
+  }
+}
+
+export function applyDone(msg, event = {}) {
+  if (!msg || msg.role !== 'assistant') return msg
+  if (isTerminal(msg.status)) return msg
+  if (!sameRun(msg, event.request_id || event.requestId)) return msg
+  if (event.cancelled) {
+    return { ...msg, pending: false, streaming: false, cancelled: true, status: STATUS.CANCELLED }
+  }
+  return {
+    ...msg,
+    pending: false,
+    streaming: false,
+    status: STATUS.DONE,
+    cancelled: false,
+    usage: event.usage || null,
+    generation: event.generation || null,
+    provider: msg.provider || event.provider || '',
+    model: msg.model || event.model || '',
+    effectiveRange: msg.effectiveRange || event.meta?.effective_range || null,
+  }
+}
+
+// Transport ended. A message still live without a done event is INCOMPLETE:
+// it must become an error, never a success.
+export function finalizeStream(msg, { doneReceived }) {
+  if (!msg || msg.role !== 'assistant') return msg
+  if (isTerminal(msg.status)) return msg
+  if (doneReceived) {
+    // A done event was claimed but the message never settled (should not
+    // happen): still do not call it a success without usage/closure.
+    return toError(msg, {
+      message: 'پاسخ ناقص ماند؛ پایان موفق تأیید نشد.',
+      status: 200,
+      requestId: msg.requestId,
+    })
+  }
+  return toError(msg, {
+    message: 'دریافت پاسخ ناقص ماند (پایان استریم بدون رویداد done).',
+    status: 200,
+    requestId: msg.requestId,
+  })
+}
+
+export function toError(msg, { message, status, requestId }) {
+  const errId = requestId || msg.requestId || '-'
+  const detailed = [
+    'خطا در درخواست',
+    `Request ID: ${errId}`,
+    `Status: ${status ?? '-'}`,
+    `Error: ${message || 'خطای نامشخص'}`,
+  ].join('\n')
+  return {
+    ...msg,
+    content: detailed,
+    kind: 'error',
+    pending: false,
+    streaming: false,
+    status: STATUS.ERROR,
+    errorStatus: status ?? '-',
+    requestId: errId,
+  }
+}
+
+export function applyCancel(msg) {
+  if (!msg || msg.role !== 'assistant') return msg
+  if (isTerminal(msg.status)) return msg
+  return { ...msg, pending: false, streaming: false, cancelled: true, status: STATUS.CANCELLED }
+}
+
+// Provider/model badge rule, grounded in the backend contract:
+// - provider === "system" (backend system answer, e.g. model "catalog") is the
+//   ONLY case shown as a system answer without model usage.
+// - a missing value is "نامشخص", never guessed.
+export function providerBadge({ provider, model }) {
+  if (provider === 'system') return { type: 'system', text: 'پاسخ سیستمی؛ بدون استفاده از مدل' }
+  if (provider || model) {
+    return { type: 'model', text: `${provider || 'نامشخص'}${model ? ` · ${model}` : ''}` }
+  }
+  return { type: 'unknown', text: 'مدل: نامشخص' }
+}
+
+// Server-reported filter application, taken ONLY from the response.
+// Shapes (frozen contract v1.1.0 + implemented code):
+// - meta.effective_time_filter (contract): {requested_preset, effective_start,
+//   effective_end, date_field, status, label}.
+// - message.effectiveRange (implemented code: meta.effective_range):
+//   {start_date, end_date, label}.
+// - meta.query_executed === false -> no retrieval ran.
+// - otherwise -> unreported (never guessed from UI state).
+export function filterApplication(message) {
+  const meta = message?.meta
+  const tf = meta?.effective_time_filter
+  if (tf && typeof tf === 'object') {
+    const status = String(tf.status || 'reported')
+    const range = `${tf.effective_start || '…'} → ${tf.effective_end || '…'}`
+    const field = tf.date_field ? ` · فیلد: ${tf.date_field}` : ''
+    const requested = tf.requested_preset ? ` · درخواستی: ${tf.requested_preset}` : ''
+    const label = tf.label ? ` (${tf.label})` : ''
+    if (status === 'applied') {
+      return { state: 'applied', text: `بازهٔ مؤثر سرور${label}: ${range}${field}${requested}` }
+    }
+    return { state: 'reported', text: `وضعیت فیلتر از سرور: ${status}${label} · ${range}${field}${requested}` }
+  }
+  const range = message?.effectiveRange
+  if (meta && meta.query_executed === false) {
+    return { state: 'not_run', text: 'بدون اجرای کوئری روی داده‌ها' }
+  }
+  if (range && (range.start_date || range.end_date)) {
+    const label = range.label ? ` (${range.label})` : ''
+    return {
+      state: 'applied',
+      text: `بازهٔ مؤثر سرور${label}: ${range.start_date || '…'} تا ${range.end_date || '…'}`,
+    }
+  }
+  return { state: 'unreported', text: 'وضعیت اعمال فیلتر از سرور گزارش نشد' }
+}
+
+// Server-reported outcome reasons (meta.reason). Labels below cover ONLY codes
+// verified in backend/app/services/chat_service.py and incident_sql.py.
+// Unknown codes are shown raw (ltr) — surfaced, never guessed, never hidden.
+const REASON_LABELS = {
+  ordinal_out_of_bounds: 'مورد درخواستی خارج از فهرست نمایش‌داده‌شده است',
+  ordinal_no_context: 'بدون فهرست قبلی؛ ابتدا فهرست بگیرید',
+  followup_no_context: 'زمینهٔ پیگیری یافت نشد',
+  orphan_slot_fragment: 'سؤال ناقص بدون زمینهٔ قبلی',
+  empty_context_list_ask: 'فهرست زمینه خالی است',
+  unrecognized_input: 'ورودی شناسایی نشد',
+  customer_not_found: 'مشتری یافت نشد؛ رکورد دیگری جایگزین نشد',
+  customer_ambiguous: 'مشتری مبهم است؛ لطفاً دقیق مشخص کنید',
+  customer_unresolved_or_ambiguous: 'مشتری تعیین‌تکلیف نشد',
+  customer_resolve_error: 'خطا در تشخیص مشتری',
+  customer_resolve_malformed: 'نام مشتری معتبر نیست',
+  customer_unrecognized_status: 'وضعیت نامشخص برای این مشتری',
+  missing_customer_scope: 'محدودهٔ مشتری مشخص نیست',
+  missing_customer_identity: 'هویت مشتری مشخص نیست',
+  unknown_status: 'وضعیت پشتیبانی‌نشده',
+  ambiguous_owner_name: 'نام مالک مبهم است',
+  scope_not_guaranteed: 'محدوده تضمین نشد',
+  account_ambiguous: 'حساب مبهم است',
+  focus_missing: 'تمرکز مشتری منقضی شده؛ دوباره مشخص کنید',
+  plural_owner_no_set: 'مجموعهٔ نمایشی برای مالک‌ها وجود ندارد',
+  result_kind_mismatch: 'نوع نتیجه با مسیر همخوان نبود',
+  filter_coverage: 'پوشش فیلتر ناقص است',
+  filter_coverage_error: 'خطای پوشش فیلتر',
+  model_interpretation_error: 'خطا در تفسیر مدل',
+  invalid_record_id: 'شناسهٔ رکورد نامعتبر است',
+  cancelled_before_start: 'لغو پیش از شروع تولید',
+}
+
+// Source-type labels. The server classifies each source explicitly via
+// `type` (crm_task / sql / file / ...). The panel renders ONLY that declared
+// type as a Persian label plus the business record id. Raw table names,
+// database names and mapping internals are never displayed and never used
+// to infer capability.
+const SOURCE_TYPE_LABELS = {
+  crm_task: 'تسک',
+  sql: 'رکورد',
+  file: 'فایل',
+}
+
+export function sourceTypeLabel(type) {
+  const code = String(type || '').trim().toLowerCase()
+  if (!code) return { known: false, code: '', text: 'منبع' }
+  if (Object.prototype.hasOwnProperty.call(SOURCE_TYPE_LABELS, code)) {
+    return { known: true, code, text: SOURCE_TYPE_LABELS[code] }
+  }
+  return { known: false, code, text: 'منبع' }
+}
+
+export function reasonLabel(reason) {
+  const code = String(reason || '').trim()
+  if (!code) return null
+  if (Object.prototype.hasOwnProperty.call(REASON_LABELS, code)) {
+    return { known: true, code, text: REASON_LABELS[code] }
+  }
+  return { known: false, code, text: code }
+}
