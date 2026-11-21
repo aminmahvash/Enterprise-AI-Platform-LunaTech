@@ -166,6 +166,38 @@ _register(DomainSpec(
     id_output_key="lead_id",
 ))
 
+_register(DomainSpec(
+    key="task",
+    aliases=("تسک", "تسکها", "تسک‌ها", "وظیفه", "وظایف", "فعالیت", "فعالیتها", "فعالیت‌ها", "task", "activity"),
+    subjects=("تسک", "وظیفه", "فعالیت"),
+    table="task",
+    id_column="ActivityId",
+    display_id="subject",
+    created_column="CreatedOn",
+    secondary_key="ActivityId",
+    scope_kind="linked_customer",
+    scope_column="RegardingObjectId",
+    status_resolver="task_status_labels",
+    supported_operations=frozenset({
+        "latest_one", "latest_list", "count", "list", "ordinal", "details",
+    }),
+    default_list_limit=3,
+    max_list_limit=50,
+    ordering="CreatedOn DESC, ActivityId DESC",
+    global_policy="allow",
+    display_safe_fields=("activity_id", "subject", "description", "due_date",
+                          "status_code", "status_label", "created_on", "owner"),
+    forbidden_fields=("password", "secret", "connection_string", "api_key"),
+    object_type="task",
+    status_attribute="statuscode",
+    state_attribute="statecode",
+    owner_supported=True,
+    owner_role="systemuser",
+    owner_label_column="OwnerIdName",
+    language_preference=(1065, 1033),
+    id_output_key="activity_id",
+))
+
 
 def get_domain(key_or_alias: str | None) -> DomainSpec | None:
     """Resolve a domain key or subject alias to its spec, else None."""

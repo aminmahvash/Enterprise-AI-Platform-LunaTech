@@ -1238,12 +1238,14 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
         QuestionRoute.INCIDENT_OWNER_COMPARE_SQL,
         QuestionRoute.CUSTOMER_COMPARE_SQL,
         QuestionRoute.COMPANY_COMPARE_SQL,
+        QuestionRoute.TASK_SQL,
     ):
         return
 
-    active_customer = ((ctx or {}).get("customer") or {}).get("name")
+    _raw_cust = (ctx or {}).get("customer")
+    active_customer = _raw_cust.get("name") if isinstance(_raw_cust, dict) else _raw_cust
     active_domain = (ctx or {}).get("active_domain")
-    if active_domain in ("opportunity", "lead"):
+    if active_domain in ("opportunity", "lead", "task"):
         return
     if decision.params and decision.params.get("name"):
         return
@@ -1308,6 +1310,27 @@ def _apply_context_scope_inheritance(question: str, decision, ctx: dict | None) 
 
 
 
+
+
+def _format_capabilities_answer() -> str:
+    return (
+        "من دستیار هوشمند سازمانی لوناتک (LunaTech) برای ارتباط با سامانه مدیریت ارتباط با مشتری (CRM) هستم.\n\n"
+        "قابلیت‌های فعال و مجاز من شامل موارد زیر است:\n"
+        "۱. **تیکت‌ها و درخواست‌های پشتیبانی:** استعلام، پیگیری و گزارش‌گیری تیکت‌ها بر اساس مشتری، وضعیت (باز/بسته) و زمان ثبت.\n"
+        "۲. **پرونده ۳۶۰ درجه مشتریان:** استعلام اطلاعات شرکت‌ها، مدیران، سوابق تماس و قراردادهای فعال.\n"
+        "۳. **فعالیت‌ها و وظایف (Tasks):** استعلام تسک‌های جاری، پیگیری وظایف پرسنل بر اساس سررسید و مشتری مربوطه.\n"
+        "۴. **فرصت‌های فروش و سرنخ‌ها:** مشاهده سرنخ‌های جدید، پیشرفت فرصت‌های فروش و تحلیل وضعیت معاملات.\n"
+        "۵. **تحلیل‌های آماری و مقایسه‌ای:** آمار دوره‌ای تیکت‌ها، رتبه‌بندی مشتریان و مقایسه عملکرد کارشناسان.\n"
+        "۶. **پایگاه دانش و اسناد سازمانی:** جستجوی هوشمند در فایل‌ها و اسناد متنی بارگذاری‌شده در سیستم.\n\n"
+        "برای شروع می‌توانید نام یک شرکت (مثلاً «نیرو فراب»)، شماره تیکت، یا یک بازه زمانی را بپرسید."
+    )
+
+
+def _is_capability_question(question: str, decision: Any = None) -> bool:
+    if decision and getattr(decision, "reason", "") == "capability question":
+        return True
+    from app.services.question_router import _CAPABILITY_RE, _norm
+    return bool(_CAPABILITY_RE.search(_norm(question)))
 
 
 def _snapshot_scope_compatible(set_scope: str | None, current_scope: str | None) -> bool:
@@ -1653,7 +1676,25 @@ class SessionStore:
         self._locks: dict[str, threading.RLock] = {}
         self._versions: dict[str, int] = {}
         self._state_seqs: dict[str, int] = {}
+        self._owners: dict[str, tuple[str, str]] = {}
         self._meta_lock = threading.RLock()
+
+    def bind_session(self, session_id: str, org_id: str = "default_org", user_id: str = "default_user") -> None:
+        """Bind session to a specific organization and user principal."""
+        with self._meta_lock:
+            self._owners[session_id] = (str(org_id or "default_org"), str(user_id or "default_user"))
+
+    def get_owner(self, session_id: str) -> tuple[str, str] | None:
+        with self._meta_lock:
+            return self._owners.get(session_id)
+
+    def check_ownership(self, session_id: str, org_id: str, user_id: str) -> bool:
+        """Verify that session belongs to the given principal."""
+        with self._meta_lock:
+            owner = self._owners.get(session_id)
+            if owner is None:
+                return False
+            return owner == (str(org_id or "default_org"), str(user_id or "default_user"))
 
     def get(self, session_id: str) -> list[dict[str, str]]:
         return self._sessions.setdefault(session_id, [])
@@ -1784,6 +1825,10 @@ class ChatService:
         self._incident_sql_service = None
         self._sql_agent_service = None
 
+    @property
+    def session_store(self) -> SessionStore:
+        return self._sessions
+
     def _sql_analytics(self):
         """Lazy, memoized Global SQL Analytics service (database-wide questions)."""
         if self._sql_analytics_service is None:
@@ -1817,15 +1862,41 @@ class ChatService:
             self._sql_service = TableRagService(self._settings)
         return self._sql_service
 
-    def _resolve_range(self, question: str, date_filter: str | None, session_id: str, turn_version: int | None = None):
-        if date_filter is not None and turn_version is not None:
+    def _resolve_range(
+        self,
+        question: str,
+        date_filter: str | None,
+        session_id: str,
+        turn_version: int | None = None,
+        time_filter: Any = None,
+    ):
+        preset = date_filter
+        custom_start = None
+        custom_end = None
+        if time_filter is not None:
+            if hasattr(time_filter, "preset") and time_filter.preset:
+                preset = time_filter.preset
+            elif isinstance(time_filter, dict) and time_filter.get("preset"):
+                preset = time_filter["preset"]
+
+            if hasattr(time_filter, "start") and time_filter.start:
+                custom_start = time_filter.start
+            elif isinstance(time_filter, dict) and time_filter.get("start"):
+                custom_start = time_filter["start"]
+
+            if hasattr(time_filter, "end") and time_filter.end:
+                custom_end = time_filter.end
+            elif isinstance(time_filter, dict) and time_filter.get("end"):
+                custom_end = time_filter["end"]
+
+        if preset is not None and turn_version is not None:
             # Guarded persist: a stale turn must not overwrite a newer UI
             # selection. The read below always uses the current value.
-            self._sessions.set_date_filter_guarded(session_id, date_filter, turn_version)
-        elif date_filter is not None:
-            self._sessions.date_filter(session_id, date_filter)
+            self._sessions.set_date_filter_guarded(session_id, preset, turn_version)
+        elif preset is not None:
+            self._sessions.date_filter(session_id, preset)
         active = self._sessions.date_filter(session_id)
-        return timefilter.resolve_effective_range(question, active)
+        return timefilter.resolve_effective_range(question, active, custom_start=custom_start, custom_end=custom_end)
 
     @staticmethod
     def _rag_dates(effective_range) -> tuple[str | None, str | None]:
@@ -2007,6 +2078,8 @@ class ChatService:
         date_filter: str | None = None,
         history: list[dict[str, str]] | None = None,
         cancel_event=None,
+        principal=None,
+        time_filter=None,
     ) -> ChatResult:
         import time
         from app.services.progress import stage_label
@@ -2023,10 +2096,8 @@ class ChatService:
         # Accept one serialized turn: the version versions every structured
         # state write below, so stale concurrent completions are rejected.
         turn_version = self._sessions.begin_turn(session_id)
-        # Client-provided history (sent by the frontend per request) wins over
-        # the in-memory session store; both keep the server-side append-only
-        # behaviour for the current turn below.
-        history = self._normalize_client_history(history, 8) or self._trim_history(self._session_history(session_id))
+        # Server-side SessionStore is authoritative; client-provided history is ignored to prevent spoofing:
+        history = self._trim_history(self._session_history(session_id))
         # Pending-clarification / failed-topic pre-route hook: ordinal
         # choices, confirmations and explicit overrides consume control state
         # before classification; anything else routes normally.
@@ -2042,7 +2113,7 @@ class ChatService:
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
         selected_ids = list(dict.fromkeys(selected_ids))
-        effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+        effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
         start_date, end_date = self._rag_dates(effective_range)
         logger.info("[CHAT] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
         if effective_range.needs_clarification:
@@ -2055,7 +2126,34 @@ class ChatService:
         if not has_image and not is_chat_only:
             from app.services.question_router import QuestionRoute, get_question_router
 
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+
+            is_task_intent = (
+                any(w in question for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks"))
+                or (_active_dom == "task" and not any(w in question for w in ("تیکت", "اینسیدنت", "فرصت", "سرنخ")))
+            )
+
+            # Task / Activity domain handling (Directive: Dedicated vertical slice)
+            if is_task_intent:
+                _task_res = self._answer_task(
+                    question=question,
+                    session_id=session_id,
+                    request_id=rid,
+                    turn_version=turn_version,
+                    provider_mode=provider_mode,
+                    model_override=model_override,
+                    principal=principal,
+                    effective_range=effective_range,
+                    time_filter=time_filter,
+                )
+                if _task_res is not None:
+                    _task_res.progress = stage_label("done")
+                    _task_res.elapsed_ms = int((time.perf_counter() - started) * 1000)
+                    return _task_res
+
             route = get_question_router().classify(question, history=history).route
+
             # Compatible scope change («برای X چطور؟») after a table/360
             # answer reuses the previous operation/count/filters/ordering
             # with only the scope replaced. Validated inside the helper
@@ -2066,7 +2164,7 @@ class ChatService:
                 if _compat_rebuilt:
                     question = _compat_rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[CHAT] compatible rebuilt_len=%d route=%s", len(question), route.value)
             # Slot-filling: a short fragment («دیروز چی», «نیرو فراب چطور؟») after
@@ -2080,7 +2178,7 @@ class ChatService:
                 if rebuilt:
                     question = rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[CHAT] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
@@ -2233,6 +2331,26 @@ class ChatService:
                     _fp_res = self._answer_incident_followup(question, _fp_dec, session_id, rid, turn_version)
                     if _fp_res is not None and _fp_res.kind != "clarification":
                         return _fp_res
+
+                if _is_capability_question(question, decision):
+                    ans = _format_capabilities_answer()
+                    self._sessions.append(session_id, "user", question)
+                    self._sessions.append(session_id, "assistant", ans)
+                    return ChatResult(
+                        answer=ans,
+                        kind="general",
+                        sources=[],
+                        meta={
+                            "source_type": "capability",
+                            "query_executed": False,
+                            "category": "capabilities",
+                            "request_id": rid,
+                        },
+                        session_id=session_id,
+                        provider="system",
+                        model="catalog",
+                    )
+
                 ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
                 self._sessions.append(session_id, "user", question)
                 self._sessions.append(session_id, "assistant", ans)
@@ -2240,8 +2358,10 @@ class ChatService:
                     answer=ans,
                     kind="general",
                     sources=[],
-                    meta={"source_type": "general", "query_executed": False},
+                    meta={"source_type": "general", "query_executed": False, "request_id": rid},
                     session_id=session_id,
+                    provider="system",
+                    model="rule-based",
                 )
             elif route is QuestionRoute.SQL_AGENT:
                 if self._cancel_requested(cancel_event):
@@ -2390,6 +2510,248 @@ class ChatService:
         result.progress = stage_label("done")
         result.elapsed_ms = int((time.perf_counter() - started) * 1000)
         return result
+
+    def _answer_task(
+        self,
+        question: str,
+        session_id: str,
+        request_id: str = "",
+        turn_version: int | None = None,
+        provider_mode: str = "auto",
+        model_override: str | None = None,
+        principal=None,
+        force_fail_model: bool = False,
+        effective_range=None,
+        time_filter=None,
+    ) -> ChatResult:
+        """Execute bounded CRM task query plan (Directive 3 & 4 & 5 & 6)."""
+        from app.services.crm_task_service import CrmTaskService
+        from app.services.structured_interpreter import (
+            StructuredQuestionInterpreter,
+            ModelInterpretationError,
+        )
+
+        # 0. Check conflicting time filter (textual vs UI intersection empty)
+        if effective_range is not None and getattr(effective_range, "empty", False):
+            return ChatResult(
+                answer="شرط زمانی متن با فیلتر انتخابی تناقض دارد و اشتراک آن‌ها تهی است.",
+                kind="clarification",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": "crm_task",
+                    "query_executed": False,
+                    "reason": "conflicting_time_filters",
+                    "error_code": "conflicting_time_filters",
+                    "request_id": request_id,
+                },
+                session_id=session_id,
+            )
+
+        ctx = self._sessions.get_conversation_context(session_id) or {}
+        interpreter = StructuredQuestionInterpreter()
+
+        try:
+            plan = interpreter.interpret(
+                question,
+                session_context=ctx,
+                provider_mode=provider_mode,
+                model_override=model_override,
+                force_fail_model=force_fail_model,
+            )
+        except ModelInterpretationError as exc:
+            logger.warning("[TASK] Model interpretation failed: %s", exc)
+            return ChatResult(
+                answer="خطا در ارتباط با مدل هوش مصنوعی یا تفسیر ساختاریافته پرسش. لطفاً مجدداً تلاش کنید.",
+                kind="error",
+                sources=[],
+                table={"columns": [], "rows": []},
+                meta={
+                    "source_type": "crm_task",
+                    "query_executed": False,
+                    "reason": "model_interpretation_error",
+                    "error_detail": str(exc),
+                    "request_id": request_id,
+                },
+                session_id=session_id,
+            )
+
+        task_service = CrmTaskService()
+
+        # Resolve principal from session owner if missing
+        effective_principal = principal
+        if effective_principal is None:
+            owner = self._sessions.get_owner(session_id)
+            if owner:
+                from app.core.auth import Principal
+                effective_principal = Principal(user_id=owner[1], organization_id=owner[0], auth_source="session_owner")
+
+        # 1. Handle ordinal follow-up
+        if plan.operation == "ordinal":
+            try:
+                ord_idx = int(plan.reference or "1")
+            except (ValueError, TypeError):
+                ord_idx = 1
+            last_recs = ctx.get("last_records") or []
+            task = task_service.get_task_by_ordinal(ord_idx, last_recs, principal=effective_principal)
+            if not task:
+                return ChatResult(
+                    answer=f"مورد شماره {ord_idx} در نتایج قبلی یافت نشد یا دسترسی به آن مجاز نیست.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "crm_task", "query_executed": False, "reason": "ordinal_not_found", "request_id": request_id},
+                    session_id=session_id,
+                )
+            answer_text = task_service.format_task_detail_answer(task, ordinal_num=ord_idx)
+            table_data = {"columns": list(task.keys()), "rows": [task]}
+            meta_data = {
+                "source_type": "crm_task",
+                "query_executed": True,
+                "operation": "ordinal",
+                "ordinal": ord_idx,
+                "activity_id": task.get("activity_id"),
+                "customer": task.get("regarding_name"),
+                "mapping_id": task_service.mapping_id,
+                "mapping_version": task_service.mapping_version,
+                "catalog_version": task_service.catalog_version,
+                "request_id": request_id,
+            }
+            if turn_version is not None:
+                self._sessions.commit_context(session_id, {
+                    **ctx,
+                    "active_domain": "task",
+                    "customer": task.get("regarding_name"),
+                    "last_record": task,
+                    "last_plan": plan.to_dict(),
+                }, turn_version)
+            return ChatResult(
+                answer=answer_text,
+                kind="crm_task",
+                sources=[{"table": "ActivityPointerBase", "record_id": task.get("activity_id"), "type": "crm_task"}],
+                table=table_data,
+                meta=meta_data,
+                session_id=session_id,
+            )
+
+        # 2. Handle details follow-up (Directive: Step 4 in vertical chain)
+        if plan.operation == "details":
+            task = ctx.get("last_record")
+            if not task and ctx.get("last_records") and len(ctx["last_records"]) == 1:
+                task = ctx["last_records"][0]
+            if not task:
+                return ChatResult(
+                    answer="تسک مشخصی برای نمایش جزئیات انتخاب نشده است. لطفاً ابتدا یک تسک را از فهرست انتخاب کنید.",
+                    kind="clarification",
+                    sources=[],
+                    table={"columns": [], "rows": []},
+                    meta={"source_type": "crm_task", "query_executed": False, "reason": "no_task_selected", "request_id": request_id},
+                    session_id=session_id,
+                )
+            # Re-verify tenant boundary
+            act_id = task.get("activity_id")
+            for fix in task_service._fixtures:
+                if fix.get("activity_id") == act_id:
+                    if effective_principal is not None and fix.get("org_id") != effective_principal.organization_id:
+                        return ChatResult(
+                            answer="دسترسی به این تسک مجاز نیست.",
+                            kind="clarification",
+                            sources=[],
+                            table={"columns": [], "rows": []},
+                            meta={"source_type": "crm_task", "query_executed": False, "reason": "unauthorized", "request_id": request_id},
+                            session_id=session_id,
+                        )
+                    break
+            answer_text = task_service.format_task_detail_answer(task)
+            table_data = {"columns": list(task.keys()), "rows": [task]}
+            meta_data = {
+                "source_type": "crm_task",
+                "query_executed": True,
+                "operation": "details",
+                "activity_id": task.get("activity_id"),
+                "customer": task.get("regarding_name"),
+                "mapping_id": task_service.mapping_id,
+                "mapping_version": task_service.mapping_version,
+                "catalog_version": task_service.catalog_version,
+                "request_id": request_id,
+            }
+            return ChatResult(
+                answer=answer_text,
+                kind="crm_task",
+                sources=[{"table": "ActivityPointerBase", "record_id": task.get("activity_id"), "type": "crm_task"}],
+                table=table_data,
+                meta=meta_data,
+                session_id=session_id,
+            )
+
+        # 3. Handle list / query
+        status_filter = plan.filters.get("status")
+        customer = plan.scope or ctx.get("customer")
+
+        # Time filtering
+        start_date = None
+        end_date = None
+        date_field = getattr(time_filter, "field", None) if time_filter else None
+        if effective_range is not None:
+            start_date = effective_range.start_iso
+            end_date = effective_range.end_iso
+
+        records = task_service.list_tasks(
+            customer_name=customer,
+            status=status_filter,
+            limit=5,
+            sort=plan.sort,
+            principal=effective_principal,
+            start_date=start_date,
+            end_date=end_date,
+            date_field=date_field,
+        )
+
+        answer_text = task_service.format_task_list_answer(customer, records, status_filter=status_filter)
+        cols = list(records[0].keys()) if records else []
+        table_data = {"columns": cols, "rows": records}
+        meta_data = {
+            "source_type": "crm_task",
+            "query_executed": True,
+            "operation": "list",
+            "customer": customer,
+            "status_filter": status_filter,
+            "total_count": len(records),
+            "mapping_id": task_service.mapping_id,
+            "mapping_version": task_service.mapping_version,
+            "catalog_version": task_service.catalog_version,
+            "request_id": request_id,
+        }
+        if len(records) == 0:
+            meta_data["reason"] = "no_records_found"
+
+        if effective_range and (effective_range.start or effective_range.label):
+            meta_data["effective_time_filter"] = {
+                "requested_preset": getattr(time_filter, "preset", None) if time_filter else None,
+                "effective_start": f"{effective_range.start_iso}T00:00:00+03:30" if effective_range.start_iso else None,
+                "effective_end": f"{effective_range.end_iso}T00:00:00+03:30" if effective_range.end_iso else None,
+                "date_field": "CreatedOn" if (date_field or "").lower() in ("created_on", "createdon") else "ScheduledEnd",
+                "status": "applied",
+                "label": effective_range.label or "",
+            }
+
+        if turn_version is not None:
+            self._sessions.commit_context(session_id, {
+                **ctx,
+                "active_domain": "task",
+                "customer": customer,
+                "last_records": records,
+                "last_plan": plan.to_dict(),
+            }, turn_version)
+
+        return ChatResult(
+            answer=answer_text,
+            kind="crm_task",
+            sources=[{"table": "ActivityPointerBase", "record_id": r["activity_id"], "type": "crm_task"} for r in records],
+            table=table_data,
+            meta=meta_data,
+            session_id=session_id,
+        )
 
     def _answer_general(
         self,
@@ -2658,7 +3020,7 @@ class ChatService:
             from app.services.company_360 import Company360Service
             outcome = Company360Service(self._settings).resolve_account_canonical(cand_name)
         except Exception as exc:
-            logger.warning("Canonical resolution failed for %r: %s", cand_name, exc)
+            logger.warning("Canonical resolution failed session_id=%s exc_type=%s: %s", session_id or "-", type(exc).__name__, exc)
             res = ChatResult(
                 answer=f"امکان دسترسی به اطلاعات مشتری «{cand_name}» در حال حاضر وجود ندارد. لطفاً بعداً تلاش کنید.",
                 kind="incident_sql_unavailable",
@@ -8467,6 +8829,8 @@ class ChatService:
         request_id: str = "",
         date_filter: str | None = None,
         history: list[dict[str, str]] | None = None,
+        principal=None,
+        time_filter=None,
     ) -> Iterator[dict]:
         """Stream a response token-by-token without buffering it in the API.
 
@@ -8494,9 +8858,8 @@ class ChatService:
         selected_ids = list(dict.fromkeys(file_ids or []))
         if all_files:
             selected_ids = [record.id for record in self._repo.list()]
-        # Client-provided history wins over the in-memory session store so a
-        # follow-up («توضیح بده») survives backend restarts / fresh sessions.
-        history = self._normalize_client_history(history, 4) or self._message_budget(session_id)
+        # Server-side SessionStore is authoritative; client-provided history is ignored to prevent spoofing:
+        history = self._message_budget(session_id)
         _pending_result = self._maybe_continue_pending(
             question, session_id, turn_version, request_id or "")
         if _pending_result is not None and _pending_result != "release":
@@ -8510,7 +8873,7 @@ class ChatService:
                    "generation": None}
             return
         budget = self._max_tokens_for_question(question, max_tokens)
-        effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+        effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
         start_date, end_date = self._rag_dates(effective_range)
         logger.info("[STREAM] time filter resolved start=%s end_exclusive=%s label=%s", effective_range.start_iso or "-", effective_range.end_iso or "-", effective_range.label or "-")
         if effective_range.needs_clarification:
@@ -8531,14 +8894,57 @@ class ChatService:
             # Classify exactly once: the same decision drives both dispatch and
             # the retrieval gate below (Bug B). History reaches the router so a
             # follow-up phrase is recognised as a continuation, not a new ask.
+            _ctx_active = self._sessions.get_conversation_context(session_id) or {}
+            _active_dom = _ctx_active.get("active_domain")
+
+            is_task_intent = (
+                any(w in question for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks"))
+                or (_active_dom == "task" and not any(w in question for w in ("تیکت", "اینسیدنت", "فرصت", "سرنخ")))
+            )
+
+            # Task / Activity domain handling (Directive: Dedicated vertical slice)
+            if is_task_intent:
+                _task_res = self._answer_task(
+                    question=question,
+                    session_id=session_id,
+                    request_id=rid,
+                    turn_version=turn_version,
+                    provider_mode=provider_mode,
+                    model_override=model_override,
+                    principal=principal,
+                    effective_range=effective_range,
+                    time_filter=time_filter,
+                )
+                if _task_res is not None:
+                    yield {
+                        "type": "meta",
+                        "provider": _task_res.provider or "",
+                        "model": _task_res.model or "",
+                        "kind": _task_res.kind,
+                        "sources": _task_res.sources or [],
+                        "session_id": session_id,
+                        "table": _task_res.table,
+                        "meta": _task_res.meta,
+                    }
+                    if _task_res.answer:
+                        yield {"type": "chunk", "content": _task_res.answer}
+                    yield {
+                        "type": "done",
+                        "usage": _task_res.usage,
+                        "cancelled": False,
+                        "generation": None,
+                    }
+                    return
+
             route = get_question_router().classify(question, history=history).route
+
             if route is QuestionRoute.COMPANY_360:
                 _compat_rebuilt = compatible_scope_rebuild(
                     self._sessions.get_template(session_id), question)
                 if _compat_rebuilt:
                     question = _compat_rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[STREAM] compatible rebuilt_len=%d route=%s", len(question), route.value)
             if (
@@ -8549,7 +8955,7 @@ class ChatService:
                 if rebuilt:
                     question = rebuilt
                     route = get_question_router().classify(question, history=history).route
-                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version)
+                    effective_range = self._resolve_range(question, date_filter, session_id, turn_version, time_filter=time_filter)
                     start_date, end_date = self._rag_dates(effective_range)
                     logger.info("[STREAM] slot-fill rebuilt_len=%d route=%s", len(question), route.value)
                 else:
@@ -8695,19 +9101,48 @@ class ChatService:
                             yield {"type": "chunk", "content": _fp_res.answer}
                         yield {"type": "done", "usage": _fp_res.usage, "cancelled": False, "generation": None}
                         return
+                if _is_capability_question(question, decision):
+                    ans = _format_capabilities_answer()
+                    self._sessions.append(session_id, "user", question)
+                    self._sessions.append(session_id, "assistant", ans)
+                    yield {
+                        "type": "meta",
+                        "provider": "system",
+                        "model": "catalog",
+                        "kind": "general",
+                        "sources": [],
+                        "session_id": session_id,
+                        "table": None,
+                        "meta": {
+                            "source_type": "capability",
+                            "query_executed": False,
+                            "category": "capabilities",
+                            "request_id": rid,
+                        },
+                    }
+                    yield {"type": "chunk", "content": ans}
+                    yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
+                    return
+
                 ans = "من یک دستیار تخصصی CRM هستم. این سوال در دامنه اطلاعات من قرار ندارد."
                 self._sessions.append(session_id, "user", question)
                 self._sessions.append(session_id, "assistant", ans)
-                yield self._chunk(ans, "message")
-                yield self._chunk(
-                    {
+                yield {
+                    "type": "meta",
+                    "provider": "system",
+                    "model": "rule-based",
+                    "kind": "general",
+                    "sources": [],
+                    "session_id": session_id,
+                    "table": None,
+                    "meta": {
                         "source_type": "general",
                         "query_executed": False,
+                        "request_id": rid,
                     },
-                    "meta",
-                )
-                yield self._chunk("general", "kind")
-                yield self._chunk("done", "progress")
+                }
+                yield {"type": "chunk", "content": ans}
+                yield {"type": "done", "usage": None, "cancelled": False, "generation": None}
                 return
 
         logger.info(

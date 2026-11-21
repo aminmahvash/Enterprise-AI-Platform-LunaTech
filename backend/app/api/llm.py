@@ -9,8 +9,9 @@ broken.
 import time
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.core.auth import Principal, get_authorized_principal
 from app.core.config import get_settings
 from app.services.model_registry import ModelRegistry
 
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/llm", tags=["llm"])
 
 
 @router.get("/models")
-def list_llm_models():
+def list_llm_models(principal: Principal = Depends(get_authorized_principal)):
     """All selectable models with real Ollama availability + metadata.
 
     Reuses the model registry (which probes ``GET /api/tags``), so the list is
@@ -43,7 +44,7 @@ def list_llm_models():
 
 
 @router.get("/health")
-def llm_health():
+def llm_health(principal: Principal = Depends(get_authorized_principal)):
     """Live Ollama health: connectivity, model inventory and response time.
 
     If Ollama is unreachable, this returns ``ollama=unavailable`` plus a clear

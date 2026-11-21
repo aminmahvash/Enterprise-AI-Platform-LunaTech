@@ -85,6 +85,7 @@ def build_analytics_engine(
 class Container:
     def __init__(self) -> None:
         settings = get_settings()
+        self.settings = settings
         self.router = HybridRouter()
         self.parser_factory = ParserFactory()
         self.file_repository = FileRepository(f"{settings.data_dir}/files.json")

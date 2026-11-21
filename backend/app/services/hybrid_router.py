@@ -63,6 +63,8 @@ class HybridRouter:
         returns a per-model error at generation time that is surfaced cleanly.
         """
         mode = (mode or "auto").strip().lower()
+        from app.core.provider_policy import validate_provider_request
+        validate_provider_request(mode, model_override, self._settings)
         if model_override:
             expected_provider = self._registry.resolve_provider(model_override)
             if expected_provider is None:

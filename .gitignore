@@ -28,3 +28,14 @@ Thumbs.db
 .vscode/
 
 opencode.json
+.env*
+owner.bin
+scope-approval.bin
+*.key
+*.pem
+*.pfx
+.pytest_cache/
+/backend/test_ollama_dev_unlimited.py
+/backend/test_repair_batch.py
+/backend/test_router_fixes.py
+/backend/test_router_fixes.py.pre-gatea-router-sensitivity-20261010-110743263.bak

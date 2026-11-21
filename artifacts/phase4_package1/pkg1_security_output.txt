@@ -1,0 +1,109 @@
+[2026-10-07 17:07:34,727] INFO app.main: REQUEST method=GET path=/ status=200 duration=0.002s
+[2026-10-07 17:07:34,734] INFO app.main: REQUEST method=GET path=/api/health status=200 duration=0.002s
+[2026-10-07 17:07:34,740] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.739611+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/llm/models", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,740] INFO app.main: REQUEST method=GET path=/api/llm/models status=401 duration=0.003s
+[2026-10-07 17:07:34,746] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.746526+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/llm/health", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,746] INFO app.main: REQUEST method=GET path=/api/llm/health status=401 duration=0.002s
+[2026-10-07 17:07:34,751] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.751124+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/files/upload", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,752] INFO app.main: REQUEST method=POST path=/api/files/upload status=401 duration=0.002s
+[2026-10-07 17:07:34,758] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.758130+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/files", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,759] INFO app.main: REQUEST method=GET path=/api/files status=401 duration=0.004s
+[2026-10-07 17:07:34,765] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.765136+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/files/{file_id}", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,765] INFO app.main: REQUEST method=DELETE path=/api/files/{file_id} status=401 duration=0.002s
+[2026-10-07 17:07:34,771] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.771393+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,772] INFO app.main: REQUEST method=POST path=/api/chat status=401 duration=0.003s
+[2026-10-07 17:07:34,777] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.777284+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat/stream", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,778] INFO app.main: REQUEST method=POST path=/api/chat/stream status=401 duration=0.003s
+[2026-10-07 17:07:34,783] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.783274+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat/stream/{request_id}/cancel", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,783] INFO app.main: REQUEST method=POST path=/api/chat/stream/{request_id}/cancel status=401 duration=0.002s
+[2026-10-07 17:07:34,788] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.788924+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat/models", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,788] INFO app.main: REQUEST method=GET path=/api/chat/models status=401 duration=0.003s
+[2026-10-07 17:07:34,806] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.806646+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/dashboard/{name}", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,807] INFO app.main: REQUEST method=GET path=/api/dashboard/{name} status=401 duration=0.003s
+[2026-10-07 17:07:34,811] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.811644+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/sql-test", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,812] INFO app.main: REQUEST method=GET path=/api/rag/sql-test status=401 duration=0.002s
+[2026-10-07 17:07:34,818] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.818183+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/index-table", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,820] INFO app.main: REQUEST method=POST path=/api/rag/index-table status=401 duration=0.005s
+[2026-10-07 17:07:34,827] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.826753+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/sync", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,827] INFO app.main: REQUEST method=POST path=/api/rag/sync status=401 duration=0.003s
+[2026-10-07 17:07:34,844] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.844330+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/query", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,844] INFO app.main: REQUEST method=POST path=/api/rag/query status=401 duration=0.003s
+[2026-10-07 17:07:34,848] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.848949+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/build", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,849] INFO app.main: REQUEST method=POST path=/api/rag/build status=401 duration=0.002s
+[2026-10-07 17:07:34,854] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.854531+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/progress", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,855] INFO app.main: REQUEST method=GET path=/api/rag/progress status=401 duration=0.003s
+[2026-10-07 17:07:34,860] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.860575+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/status", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,860] INFO app.main: REQUEST method=GET path=/api/rag/status status=401 duration=0.002s
+[2026-10-07 17:07:34,865] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.865534+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/embedding-test", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,865] INFO app.main: REQUEST method=GET path=/api/rag/embedding-test status=401 duration=0.002s
+[2026-10-07 17:07:34,914] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.914428+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,914] INFO app.main: REQUEST method=POST path=/api/chat status=401 duration=0.004s
+[2026-10-07 17:07:34,920] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.920068+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/chat/stream", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,921] INFO app.main: REQUEST method=POST path=/api/chat/stream status=401 duration=0.003s
+[2026-10-07 17:07:34,925] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.925692+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/llm/models", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,925] INFO app.main: REQUEST method=GET path=/api/llm/models status=401 duration=0.002s
+[2026-10-07 17:07:34,930] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.930316+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/rag/sql-test", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,931] INFO app.main: REQUEST method=GET path=/api/rag/sql-test status=401 duration=0.002s
+[2026-10-07 17:07:34,935] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.935934+00:00", "request_id": "-", "user_id": "anonymous", "organization_id": "-", "route": "/api/files", "action": "authenticate", "outcome": "deny", "reason_code": "AUTH_REQUIRED"}
+[2026-10-07 17:07:34,935] INFO app.main: REQUEST method=GET path=/api/files status=401 duration=0.002s
+[2026-10-07 17:07:34,985] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.985467+00:00", "request_id": "-", "user_id": "user-charlie-999", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "authorize_allowlist", "outcome": "deny", "reason_code": "NOT_IN_ALLOWLIST"}
+[2026-10-07 17:07:34,985] INFO app.main: REQUEST method=POST path=/api/chat status=403 duration=0.003s
+[2026-10-07 17:07:34,991] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:34.991437+00:00", "request_id": "-", "user_id": "user-bob-002", "organization_id": "ORG-LUNATECH-B", "route": "/api/chat", "action": "authorize_allowlist", "outcome": "deny", "reason_code": "AUTHORIZATION_EXPIRED"}
+[2026-10-07 17:07:34,992] INFO app.main: REQUEST method=POST path=/api/chat status=403 duration=0.003s
+[2026-10-07 17:07:35,013] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.013811+00:00", "request_id": "-", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "authorize_allowlist", "outcome": "deny", "reason_code": "ALLOWLIST_EMPTY"}
+[2026-10-07 17:07:35,014] INFO app.main: REQUEST method=POST path=/api/chat status=403 duration=0.003s
+[2026-10-07 17:07:35,067] INFO app.api.chat: [CHAT] request received request_id=12cefb2b81c3 streaming=False user=user-alice-001
+[2026-10-07 17:07:35,067] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.067709+00:00", "request_id": "12cefb2b81c3", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,068] INFO app.api.chat: [CHAT] completed request_id=12cefb2b81c3 provider=local model=qwen2.5:14b duration=0.001s
+[2026-10-07 17:07:35,069] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.011s
+[2026-10-07 17:07:35,081] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.080601+00:00", "request_id": "4421dcccbd07", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat/stream", "action": "stream_ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,081] INFO app.api.chat: [STREAM] request_started request_id=4421dcccbd07
+[2026-10-07 17:07:35,082] INFO app.main: REQUEST method=POST path=/api/chat/stream status=200 duration=0.006s
+[2026-10-07 17:07:35,082] INFO app.api.chat: [STREAM] first_event_sent request_id=4421dcccbd07 latency=0.001s
+[2026-10-07 17:07:35,084] INFO app.api.chat: [STREAM] stream_completed request_id=4421dcccbd07 duration=0.004s
+[2026-10-07 17:07:35,134] INFO app.api.chat: [CHAT] request received request_id=c7eb58395a68 streaming=False user=user-alice-001
+[2026-10-07 17:07:35,135] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.135041+00:00", "request_id": "c7eb58395a68", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,135] INFO app.api.chat: [CHAT] completed request_id=c7eb58395a68 provider= model= duration=0.001s
+[2026-10-07 17:07:35,136] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.006s
+[2026-10-07 17:07:35,144] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.144525+00:00", "request_id": "27a7d9410cc4", "user_id": "user-bob-002", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "session_access", "outcome": "deny", "reason_code": "SESSION_NOT_FOUND_OR_FORBIDDEN"}
+[2026-10-07 17:07:35,145] INFO app.main: REQUEST method=POST path=/api/chat status=404 duration=0.004s
+[2026-10-07 17:07:35,153] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.153278+00:00", "request_id": "d41c34e7ee37", "user_id": "user-bob-002", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat/stream", "action": "session_access", "outcome": "deny", "reason_code": "SESSION_NOT_FOUND_OR_FORBIDDEN"}
+[2026-10-07 17:07:35,153] INFO app.main: REQUEST method=POST path=/api/chat/stream status=404 duration=0.004s
+[2026-10-07 17:07:35,160] INFO app.api.chat: [CHAT] request received request_id=23e2a8680a17 streaming=False user=user-bob-002
+[2026-10-07 17:07:35,160] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.160263+00:00", "request_id": "23e2a8680a17", "user_id": "user-bob-002", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,160] INFO app.api.chat: [CHAT] completed request_id=23e2a8680a17 provider= model= duration=0.000s
+[2026-10-07 17:07:35,161] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.004s
+[2026-10-07 17:07:35,208] INFO app.main: REQUEST method=POST path=/api/files/upload status=403 duration=0.004s
+[2026-10-07 17:07:35,214] INFO app.main: REQUEST method=GET path=/api/files status=403 duration=0.003s
+[2026-10-07 17:07:35,222] INFO app.main: REQUEST method=DELETE path=/api/files/file-123 status=403 duration=0.004s
+[2026-10-07 17:07:35,228] INFO app.main: REQUEST method=POST path=/api/chat status=403 duration=0.003s
+[2026-10-07 17:07:35,276] INFO app.main: REQUEST method=POST path=/api/chat status=400 duration=0.003s
+[2026-10-07 17:07:35,283] INFO app.main: REQUEST method=POST path=/api/chat status=400 duration=0.003s
+[2026-10-07 17:07:35,306] INFO app.main: REQUEST method=POST path=/api/chat status=400 duration=0.004s
+[2026-10-07 17:07:35,351] INFO app.api.chat: [CHAT] request received request_id=b8894246ecd4 streaming=False user=user-alice-001
+[2026-10-07 17:07:35,351] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.351013+00:00", "request_id": "b8894246ecd4", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,351] INFO app.api.chat: [CHAT] completed request_id=b8894246ecd4 provider= model= duration=0.000s
+[2026-10-07 17:07:35,352] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.004s
+[2026-10-07 17:07:35,359] INFO app.api.chat: [CHAT] request received request_id=b7fb166aaa4a streaming=False user=user-alice-001
+[2026-10-07 17:07:35,359] INFO security.audit: [AUDIT] {"timestamp_utc": "2026-10-07T13:37:35.359009+00:00", "request_id": "b7fb166aaa4a", "user_id": "user-alice-001", "organization_id": "ORG-LUNATECH-A", "route": "/api/chat", "action": "ask", "outcome": "allow", "reason_code": "AUTHORIZED"}
+[2026-10-07 17:07:35,359] INFO app.api.chat: [CHAT] completed request_id=b7fb166aaa4a provider= model= duration=0.000s
+[2026-10-07 17:07:35,360] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.004s
+[2026-10-07 17:07:35,402] INFO app.api.chat: [CHAT] request received request_id=6f69cd0c3b8c streaming=False user=user-alice-001
+[2026-10-07 17:07:35,403] INFO app.api.chat: [CHAT] completed request_id=6f69cd0c3b8c provider= model= duration=0.001s
+[2026-10-07 17:07:35,404] INFO app.main: REQUEST method=POST path=/api/chat status=200 duration=0.004s
+[PASS] test_01_public_route_inventory_and_minimal_health
+[PASS] test_02_deny_by_default_without_principal
+[PASS] test_03_allowlist_unlisted_or_expired_returns_403
+[PASS] test_04_positive_control_user_a
+[PASS] test_05_session_isolation_and_fake_history_ignored
+[PASS] test_06_file_management_and_chat_files_disabled_in_pilot
+[PASS] test_07_provider_policy_and_spy_proves_zero_forbidden_instantiations
+[PASS] test_08_context_continuity_and_fault_containment
+[PASS] test_09_audit_logging_structure_and_no_secrets
+Offline Suite Violations: 0
+
+STDERR:
+----------------------------------------------------------------------
+Ran 9 tests in 0.731s
+
+OK

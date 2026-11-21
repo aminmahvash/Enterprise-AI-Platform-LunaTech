@@ -71,6 +71,8 @@ class ModelRouter:
         if _DASHBOARD_PATTERN.search(q):
             return self._local_spec(q, False)
         if file_count >= 3 or _HEAVY_PATTERN.search(q):
+            if getattr(self._defaults, "pilot_mode", False):
+                return self._local_spec(q, False)
             return self._powerful_cloud()
         return "qwen2.5:14b"
 
@@ -117,6 +119,9 @@ class ModelRouter:
             if hasattr(provider, "_with_model") and getattr(provider, "model", None) != spec.id:
                 return provider._with_model(spec.id)
             return provider
+
+        if getattr(self._defaults, "pilot_mode", False) and spec.provider != "local":
+            raise ValueError(f"Provider '{spec.provider}' is forbidden in pilot mode.")
 
         provider = self._factory.create(spec.provider)
         if hasattr(provider, "_with_model"):

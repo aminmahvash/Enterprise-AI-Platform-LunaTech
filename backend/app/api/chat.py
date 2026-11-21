@@ -13,7 +13,11 @@ from threading import Thread
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from app.core.audit import log_audit_event
+from app.core.auth import Principal, get_authorized_principal
+from app.core.config import Settings, get_settings
 from app.core.container import Container, get_container
+from app.core.provider_policy import ProviderPolicyViolation, validate_provider_request
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.gates import ProviderBusy, ProviderWaitTimeout
 from app.services.session_ids import (
@@ -130,12 +134,19 @@ def _rid(payload: ChatRequest) -> str:
     return (getattr(payload, "request_id", None) or "").strip() or uuid.uuid4().hex[:12]
 
 
-def _resolve_ids(payload: ChatRequest, *, pre_sse: bool) -> tuple[str, str]:
-    """Validate or mint session/request ids with stable behaviour.
+def _resolve_ids(
+    payload: ChatRequest,
+    principal: Principal,
+    store,
+    *,
+    pre_sse: bool,
+) -> tuple[str, str]:
+    """Validate or mint session/request ids with stable ownership behaviour.
 
     Missing (absent/``None``) ids are minted server-side exactly once here;
-    the service layer then reuses them verbatim. Empty, whitespace-only or
-    malformed ids are rejected with 422 without reflecting the input.
+    new sessions are bound to the authenticated principal.
+    Existing sessions MUST be owned by the caller's (org, user) pair.
+    Unknown or foreign sessions receive an indistinguishable 404.
     """
     session_status, session_value = classify_session_id(payload.session_id)
     if session_status == "invalid":
@@ -149,11 +160,28 @@ def _resolve_ids(payload: ChatRequest, *, pre_sse: bool) -> tuple[str, str]:
             status_code=422,
             detail=f"[422] {REQUEST_INVALID_MESSAGE} (code={REQUEST_INVALID_CODE})",
         )
-    _ = pre_sse
-    return (
-        session_value if session_value is not None else new_session_id(),
-        request_value if request_value is not None else new_request_id(),
-    )
+    request_id = request_value if request_value is not None else new_request_id()
+
+    if session_value is not None:
+        # Client presented an existing session_id: strictly verify ownership
+        if not store.check_ownership(session_value, principal.organization_id, principal.user_id):
+            log_audit_event(
+                request_id=request_id,
+                principal=principal,
+                route="/api/chat" if not pre_sse else "/api/chat/stream",
+                action="session_access",
+                outcome="deny",
+                reason_code="SESSION_NOT_FOUND_OR_FORBIDDEN",
+            )
+            # Indistinguishable 404 between non-existent and belonging to another user
+            raise HTTPException(status_code=404, detail="[404] نشست یافت نشد.")
+        session_id = session_value
+    else:
+        # Server mints fresh session_id and binds it to the current principal
+        session_id = new_session_id()
+        store.bind_session(session_id, principal.organization_id, principal.user_id)
+
+    return session_id, request_id
 
 
 def _stream_settings() -> tuple[int, float]:
@@ -214,14 +242,42 @@ def _stream_error_component(exc: Exception) -> str:
 
 
 @router.post("", response_model=ChatResponse)
-def chat(payload: ChatRequest, container: Container = Depends(get_container)):
+def chat(
+    payload: ChatRequest,
+    principal: Principal = Depends(get_authorized_principal),
+    container: Container = Depends(get_container),
+    settings: Settings = Depends(get_settings),
+):
     question = payload.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
-    session_id, request_id = _resolve_ids(payload, pre_sse=False)
-    started = time.perf_counter()
-    logger.info("[CHAT] request received request_id=%s streaming=False", request_id)
+
+    # 1. Provider & model policy check
     try:
+        validate_provider_request(payload.provider_mode, payload.model, settings)
+    except ProviderPolicyViolation as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # 2. File policy check
+    if (payload.file_ids or payload.file_id) and not getattr(settings, "pilot_allow_files", False):
+        raise HTTPException(status_code=403, detail="[403] استفاده از فایل در نسخه پایلوت غیرفعال است.")
+
+    # 3. Session ownership check & server ID resolution
+    session_id, request_id = _resolve_ids(
+        payload, principal, container.chat_service.session_store, pre_sse=False
+    )
+    started = time.perf_counter()
+    logger.info("[CHAT] request received request_id=%s streaming=False user=%s", request_id, principal.user_id)
+    log_audit_event(
+        request_id=request_id,
+        principal=principal,
+        route="/api/chat",
+        action="ask",
+        outcome="allow",
+        reason_code="AUTHORIZED",
+    )
+    try:
+        effective_history = None  # Client history is untrusted; SessionStore on server is authoritative
         result = container.chat_service.ask(
             question,
             file_ids=payload.file_ids,
@@ -233,7 +289,9 @@ def chat(payload: ChatRequest, container: Container = Depends(get_container)):
             image_b64=payload.image_b64,
             request_id=request_id,
             date_filter=payload.date_filter,
-            history=payload.history,
+            history=effective_history,
+            principal=principal,
+            time_filter=payload.time_filter,
         )
         logger.info(
             "[CHAT] completed request_id=%s provider=%s model=%s duration=%.3fs",
@@ -278,12 +336,39 @@ def chat(payload: ChatRequest, container: Container = Depends(get_container)):
 
 
 @router.post("/stream")
-def chat_stream(payload: ChatRequest, container: Container = Depends(get_container)):
+def chat_stream(
+    payload: ChatRequest,
+    principal: Principal = Depends(get_authorized_principal),
+    container: Container = Depends(get_container),
+    settings: Settings = Depends(get_settings),
+):
     question = payload.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="سؤال نمی‌تواند خالی باشد.")
 
-    session_id, request_id = _resolve_ids(payload, pre_sse=True)
+    # 1. Provider & model policy check before stream
+    try:
+        validate_provider_request(payload.provider_mode, payload.model, settings)
+    except ProviderPolicyViolation as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # 2. File policy check
+    if (payload.file_ids or payload.file_id) and not getattr(settings, "pilot_allow_files", False):
+        raise HTTPException(status_code=403, detail="[403] استفاده از فایل در نسخه پایلوت غیرفعال است.")
+
+    # 3. Session ownership check & server ID resolution
+    session_id, request_id = _resolve_ids(
+        payload, principal, container.chat_service.session_store, pre_sse=True
+    )
+
+    log_audit_event(
+        request_id=request_id,
+        principal=principal,
+        route="/api/chat/stream",
+        action="stream_ask",
+        outcome="allow",
+        reason_code="AUTHORIZED",
+    )
     cancel_event = Event()
     _run_token = object()
     _, slot_lease, outcome = _register_run(request_id, cancel_event, _run_token)
@@ -348,7 +433,9 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
                     cancel_event=cancel_event,
                     request_id=request_id,
                     date_filter=payload.date_filter,
-                    history=payload.history,
+                    history=None,  # Client history is untrusted; SessionStore on server is authoritative
+                    principal=principal,
+                    time_filter=payload.time_filter,
                 )
                 stalled_since = None
                 for event in it:
@@ -488,7 +575,10 @@ def chat_stream(payload: ChatRequest, container: Container = Depends(get_contain
 
 
 @router.post("/stream/{request_id}/cancel")
-def cancel_chat_stream(request_id: str):
+def cancel_chat_stream(
+    request_id: str,
+    principal: Principal = Depends(get_authorized_principal),
+):
     """Signal a live stream to stop (shared cancellation event).
 
     Cancelling only signals the run's own cancel event; it is not proof
@@ -510,7 +600,10 @@ def cancel_chat_stream(request_id: str):
 
 
 @router.get("/models")
-def list_models(container: Container = Depends(get_container)):
+def list_models(
+    principal: Principal = Depends(get_authorized_principal),
+    container: Container = Depends(get_container),
+):
     # Uses the model registry which has NO dependency on Chroma/RAG, so model
     # listing keeps working even when those services are broken.
     return {"models": container.model_registry.list()}
