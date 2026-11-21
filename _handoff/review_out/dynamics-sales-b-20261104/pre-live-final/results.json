@@ -1,0 +1,170 @@
+[
+  {
+    "file": "test_owner_delivery_contract.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 38,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_semantic_followups.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 284,
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_llm_response.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 44,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_sales_document_read.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 22,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_isolated_state.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_sql_agent_validator_contract.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 12,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_sql_readonly_timeout.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_continuous.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_continuous_trace.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 2,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_general_chat.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 160,
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_public_streaming.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 2,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_selected_provider.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 4,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_semantic_catalog_admin.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 18,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_golden_questions_contract.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 262, "tests": 17, "failures": 1, "errors": 0, "skipped": 0}
+....F..OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+..........
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 57, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',(q,value['meta']));self.assertEqual(set(str(next(v for k,v in r.items() if k.replace('_','').casefold()=='opportunityid')) for r in value['table']['rows']),{self.id(101),self.id(102),self.id(103)},(q,value['table']))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ('فرصت های باز و برنده را لیست کن', {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'e4e660fda5c2', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.702}})
+
+----------------------------------------------------------------------
+Ran 17 tests in 18.617s
+
+FAILED (failures=1)

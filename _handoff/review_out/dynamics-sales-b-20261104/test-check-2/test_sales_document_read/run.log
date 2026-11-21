@@ -1,0 +1,54 @@
+REVIEW_TARGET backend/test_sales_document_read.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 18, "failures": 0, "errors": 3, "skipped": 0}
+E.........C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py:84: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+  c=self.db.execute(sqlglot.parse_one(sql,read='tsql').sql(dialect='sqlite'),params or [])
+..E....E
+======================================================================
+ERROR: test_lists_counts_and_latest_have_independent_references (__main__.SalesReads.test_lists_counts_and_latest_have_independent_references)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 47, in test_lists_counts_and_latest_have_independent_references
+    spec=self.snapshot.sources[e]
+         ~~~~~~~~~~~~~~~~~~~~~^^^
+KeyError: 'contract'
+
+======================================================================
+ERROR: test_all_documents_includes_invoice_with_null_opportunity_via_order (__main__.SalesReads.test_all_documents_includes_invoice_with_null_opportunity_via_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 132, in test_all_documents_includes_invoice_with_null_opportunity_via_order
+    r=self.run_read(self.proposal('opportunity',requested_field='sales_documents',reference='current'),self.ref('opportunity',101))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 44, in run_read
+    def run_read(self,p,reference=None):return sales.answer(p,self.snapshot,self.agent._settings,self.executor,'offline-sales',reference=reference,index=0)[0]
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\sales_documents.py", line 150, in answer
+    return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\sales_documents.py", line 115, in related
+    s=snapshot.sources[entity];conditions=['[OpportunityId] = ?'];params=[identifier]
+      ~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'contract'
+
+======================================================================
+ERROR: test_at_limit_does_not_claim_complete_items_or_chain (__main__.SalesReads.test_at_limit_does_not_claim_complete_items_or_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 169, in test_at_limit_does_not_claim_complete_items_or_chain
+    r=self.run_read(self.proposal('opportunity',requested_field='sales_documents',reference='current'),self.ref('opportunity',101))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 44, in run_read
+    def run_read(self,p,reference=None):return sales.answer(p,self.snapshot,self.agent._settings,self.executor,'offline-sales',reference=reference,index=0)[0]
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\sales_documents.py", line 150, in answer
+    return related(reference,index,entity,snapshot,settings,executor,rid,cancel_event,p['requested_field']=='sales_documents'),None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\sales_documents.py", line 115, in related
+    s=snapshot.sources[entity];conditions=['[OpportunityId] = ?'];params=[identifier]
+      ~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'contract'
+
+----------------------------------------------------------------------
+Ran 18 tests in 4.998s
+
+FAILED (errors=3)

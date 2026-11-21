@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 164, "tests": 8, "failures": 0, "errors": 0, "skipped": 0}
+........
+----------------------------------------------------------------------
+Ran 8 tests in 11.599s
+
+OK

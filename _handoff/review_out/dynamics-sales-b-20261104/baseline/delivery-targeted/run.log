@@ -1,0 +1,31 @@
+REVIEW_TARGET backend/test_owner_delivery_contract.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 16, "tests": 3, "failures": 2, "errors": 0, "skipped": 0}
+F.F
+======================================================================
+FAIL: test_greeting_cannot_be_reclassified_as_missing_record (__main__.DeliveryContract.test_greeting_cannot_be_reclassified_as_missing_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 17, in test_greeting_cannot_be_reclassified_as_missing_record
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'semantic_ambiguity', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': 'a1f73437b240', 'entity': '', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.936}}
+
+======================================================================
+FAIL: test_valid_pending_role_reply_is_consumed_without_reinterpretation (__main__.DeliveryContract.test_valid_pending_role_reply_is_consumed_without_reinterpretation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 23, in test_valid_pending_role_reply_is_consumed_without_reinterpretation
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(r['table']['rows'],[{'total_count':4}])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_CLARIFICATION_INVALID', 'query_executed': False, 'request_id': '21e29aa75614', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.882}}
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.307s
+
+FAILED (failures=2)

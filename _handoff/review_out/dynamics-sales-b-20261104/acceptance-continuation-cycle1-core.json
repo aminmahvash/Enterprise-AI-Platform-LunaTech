@@ -1,0 +1,117 @@
+{
+  "phase": "core",
+  "tag": "continuation-cycle1-core",
+  "driver_sha256": "f37df8de47460383700fe6c2ce56821592540b11be8cfabb13e635fc8c79e757",
+  "started": "2026-11-04T16:17:46.677925+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 12092,
+    "started_utc": "2026-11-04T16:14:41.876687+00:00",
+    "build_id": "52170eaa9415a900",
+    "runtime_id": "3c4b031d82224aca",
+    "loaded_code_verified": true,
+    "frontend_hash": "b0e803ed407636fac2cb321fd3f464dec09bc23c8e3d183eee69e29700437f44",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 23,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 23
+  },
+  "initial_counts": {
+    "native_sql": 31,
+    "provider": 0,
+    "live_cycles": 1
+  },
+  "cases": [
+    {
+      "question": 1,
+      "transport": "normal",
+      "http_status": 200,
+      "trace": "12d39b8c3cfb",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "error_category": null,
+      "build": "52170eaa9415a900",
+      "sql": 0,
+      "provider": 2,
+      "result": "PASS",
+      "answer_chars": 300,
+      "sse_terminal": null,
+      "structure_ok": true
+    },
+    {
+      "question": 2,
+      "transport": "normal",
+      "http_status": 200,
+      "trace": "5f322309f9d2",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "error_category": null,
+      "build": "52170eaa9415a900",
+      "sql": 1,
+      "provider": 1,
+      "result": "PASS",
+      "answer_chars": 27,
+      "sse_terminal": null,
+      "structure_ok": true
+    },
+    {
+      "question": 3,
+      "transport": "normal",
+      "http_status": 200,
+      "trace": "f2bc20926cbd",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "error_category": null,
+      "build": "52170eaa9415a900",
+      "sql": 0,
+      "provider": 2,
+      "result": "PASS",
+      "answer_chars": 129,
+      "sse_terminal": null,
+      "structure_ok": true
+    },
+    {
+      "question": 4,
+      "transport": "normal",
+      "http_status": 200,
+      "trace": "ca80be4e9106",
+      "status": "generation_failed",
+      "reason": "agent_plan_unavailable",
+      "code": "OPENAI_QUOTA",
+      "error_category": "provider_error",
+      "build": "52170eaa9415a900",
+      "sql": 0,
+      "provider": 1,
+      "result": "FAIL",
+      "answer_chars": 71,
+      "sse_terminal": null,
+      "structure_ok": false
+    }
+  ],
+  "references": [
+    {
+      "label": "open_tickets",
+      "ok": true,
+      "rows": 10,
+      "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+      "parameter_types": []
+    }
+  ],
+  "stop": "STOP_PROVIDER_400_429",
+  "final_counts": {
+    "native_sql": 56,
+    "provider": 6,
+    "live_cycles": 1
+  },
+  "result": "STOPPED"
+}

@@ -1,0 +1,52 @@
+REVIEW_TARGET backend/test_owner_semantic_interpreter.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+FFFE
+======================================================================
+ERROR: test_raw_incident_contract_uses_utc_calendar_without_claiming_storage_utc (__main__.Semantic.test_raw_incident_contract_uses_utc_calendar_without_claiming_storage_utc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 37, in test_raw_incident_contract_uses_utc_calendar_without_claiming_storage_utc
+    from app.sql_agent.temporal_contract import temporary_incident_bounds
+ImportError: cannot import name 'temporary_incident_bounds' from 'app.sql_agent.temporal_contract' (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\temporal_contract.py)
+
+======================================================================
+FAIL: test_name_role_are_model_slots_and_unique_read_has_no_extra_question (__main__.Semantic.test_name_role_are_model_slots_and_unique_read_has_no_extra_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 17, in test_name_role_are_model_slots_and_unique_read_has_no_extra_question
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(list(r['table']['rows'][0].values()),[4])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': '6bc82402dc82', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 5.932}}
+
+======================================================================
+FAIL: test_one_context_agreement_and_scope_count_after_name_read (__main__.Semantic.test_one_context_agreement_and_scope_count_after_name_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 23, in test_one_context_agreement_and_scope_count_after_name_read
+    self.assertEqual(first['meta']['status'],'done',first['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'ed6cb06b4963', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.417}}
+
+======================================================================
+FAIL: test_model_cannot_invent_name_or_execute_unsupported_relation (__main__.Semantic.test_model_cannot_invent_name_or_execute_unsupported_relation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 32, in test_model_cannot_invent_name_or_execute_unsupported_relation
+    r=self.request('تیکت های '+NAME,stream);self.assertEqual(r['meta']['code'],'AGENT_VALUE_INVALID');self.assertEqual(self.calls,[])
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'AGENT_PLAN_INVALID' != 'AGENT_VALUE_INVALID'
+- AGENT_PLAN_INVALID
+?       ^ ^^
++ AGENT_VALUE_INVALID
+?       ^^ ^^
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.153s
+
+FAILED (failures=3, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 14, "tests": 4, "failures": 3, "errors": 1, "skipped": 0}

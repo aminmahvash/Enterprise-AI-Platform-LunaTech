@@ -1,0 +1,31 @@
+[
+  {
+    "case": "2",
+    "question": "تیکت‌های باز چند تاست؟",
+    "requested": "local:qwen2.5:14B",
+    "actual_model": "catalog",
+    "request_id": "d3687732-b306-477d-bc7e-30094f9591a7",
+    "duration_ms": 123605,
+    "http": 200,
+    "same_build": true,
+    "done": true,
+    "status": "done",
+    "reason": null,
+    "first_line": "تعداد رکوردهای منطبق: 9",
+    "row_count": 1,
+    "row_tickets": [
+      []
+    ],
+    "tickets": [],
+    "fields": [
+      {
+        "total_count": 9
+      }
+    ],
+    "code": null,
+    "budget": false,
+    "clarifications": [],
+    "usage_changed": true,
+    "error": false
+  }
+]

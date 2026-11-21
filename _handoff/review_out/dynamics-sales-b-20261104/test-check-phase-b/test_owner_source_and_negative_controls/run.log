@@ -1,0 +1,51 @@
+REVIEW_TARGET backend/test_owner_source_and_negative_controls.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 9, "failures": 0, "errors": 0, "skipped": 0}
+.[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=82 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=43 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=95 rule=SqlValidationError
+....[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=34 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=38 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=40 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=27 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=37 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=22 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=25 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=29 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=18 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=22 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=42 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=88 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=86 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=66 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=82 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=25 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=27 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=45 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=46 rule=SqlValidationError
+..
+----------------------------------------------------------------------
+Ran 9 tests in 5.450s
+
+OK

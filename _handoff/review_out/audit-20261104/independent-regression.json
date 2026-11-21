@@ -1,0 +1,268 @@
+{
+  "ran_at_utc": "2026-11-04T19:17:45.642746+00:00",
+  "modules_recorded": 23,
+  "modules_executed": 23,
+  "total_tests_run": 230,
+  "failed_modules": [
+    "test_owner_continuous_trace",
+    "test_sql_agent_stabilization_dates",
+    "test_crm_semantics_contract",
+    "test_semantic_catalog_admin"
+  ],
+  "egress_refused_total": 0,
+  "rows": [
+    {
+      "module": "test_owner_semantic_followups",
+      "run": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_llm_response",
+      "run": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_stage2_owner_tools",
+      "run": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_shared_conversational_agent",
+      "run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_language_followups",
+      "run": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_stage2_security",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_continuous_trace",
+      "run": 7,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "ok": false,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\backend\\test_owner_continuous_trace.py\", line 84, in test_loaded_identity_checks_actual_code_and_expected_symbol\n    value=loaded_identity(owner_runtime.ROOT);self.assertTrue(value['loaded_code_verified'])\n          ^^^"
+    },
+    {
+      "module": "test_local_auth_experience",
+      "run": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_local_owner_session",
+      "run": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_live_repairs",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_provider_rate_diagnostics",
+      "run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_stabilization_dates",
+      "run": 9,
+      "failures": 0,
+      "errors": 12,
+      "skipped": 0,
+      "ok": false,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\backend\\test_sql_agent_stabilization_dates.py\", line 116, in test_direct_date_request_without_resolved_range_stops_before_model\n    self.assertIn(result['meta']['status'],('clarify','unsupported'))\n                  ~~~"
+    },
+    {
+      "module": "test_crm_semantics_contract",
+      "run": 18,
+      "failures": 4,
+      "errors": 1,
+      "skipped": 0,
+      "ok": false,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\backend\\test_crm_semantics_contract.py\", line 164, in test_single_record_formatter_never_hides_other_returned_rows\n    self.assertEqual(len(result['table']['rows']),3)\n                         ~~~~~~~~~~~~~~~^^^^^^^^\nTy"
+    },
+    {
+      "module": "test_semantic_catalog_admin",
+      "run": 15,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "ok": false,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\backend\\test_semantic_catalog_admin.py\", line 197, in test_generator_format_repair_validator_and_prepared_share_semantic_revision\n    self.assertEqual(r['meta']['status'],'done',r);self.assertEqual(len(calls),2)\n    ^^^"
+    },
+    {
+      "module": "test_owner_selected_provider",
+      "run": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_browser_replay",
+      "run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_semantic_interpreter",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_golden_questions_contract",
+      "run": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_delivery_contract",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_isolated_state",
+      "run": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sales_document_read",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_validator_contract",
+      "run": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_readonly_timeout",
+      "run": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    }
+  ]
+}

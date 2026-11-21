@@ -1,0 +1,69 @@
+REVIEW_TARGET backend/test_provider_rate_diagnostics.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+FFFEFF
+======================================================================
+ERROR: test_logging_failure_preserves_original_429_without_retry (__main__.RateDiagnostics.test_logging_failure_preserves_original_429_without_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 106, in test_logging_failure_preserves_original_429_without_retry
+    self.capture()
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 62, in capture
+    self.provider._post_chat(URL, {'Authorization': SECRET},
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\providers\openai.py", line 127, in _post_chat
+    external_model_attempt(self.name,self._model)
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\trace.py", line 60, in external_model_attempt
+    event(counts['request_id'],'external_model_attempt',provider=provider,model=model)
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: PRIVATE_CRM_CREDENTIAL_BODY_SENTINEL
+
+======================================================================
+FAIL: test_absent_headers_do_not_invent_quota_or_key_cause (__main__.RateDiagnostics.test_absent_headers_do_not_invent_quota_or_key_cause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 99, in test_absent_headers_do_not_invent_quota_or_key_cause
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_allowlisted_rates_and_hashed_request_id_normal_and_stream (__main__.RateDiagnostics.test_allowlisted_rates_and_hashed_request_id_normal_and_stream) (stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 74, in test_allowlisted_rates_and_hashed_request_id_normal_and_stream
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_allowlisted_rates_and_hashed_request_id_normal_and_stream (__main__.RateDiagnostics.test_allowlisted_rates_and_hashed_request_id_normal_and_stream) (stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 74, in test_allowlisted_rates_and_hashed_request_id_normal_and_stream
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_untrusted_values_unknown_headers_and_body_are_excluded (__main__.RateDiagnostics.test_untrusted_values_unknown_headers_and_body_are_excluded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 92, in test_untrusted_values_unknown_headers_and_body_are_excluded
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending (__main__.OwnerRateDiagnostics.test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 146, in test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.703s
+
+FAILED (failures=5, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 8, "tests": 5, "failures": 5, "errors": 1, "skipped": 0}

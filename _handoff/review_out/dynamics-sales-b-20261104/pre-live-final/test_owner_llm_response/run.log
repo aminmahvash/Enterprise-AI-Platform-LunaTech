@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 44, "tests": 4, "failures": 0, "errors": 0, "skipped": 0}
+....
+----------------------------------------------------------------------
+Ran 4 tests in 3.547s
+
+OK

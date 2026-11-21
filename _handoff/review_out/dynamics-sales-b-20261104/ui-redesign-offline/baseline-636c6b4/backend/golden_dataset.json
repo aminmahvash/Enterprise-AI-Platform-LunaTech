@@ -1,0 +1,369 @@
+[
+  {
+    "id": 1,
+    "question": "نیرو فراب چند تیکت داره؟",
+    "expect": {
+      "route": "INCIDENT_OWNER_SQL",
+      "answer_contains": ["نیرو فراب پاسارگاد"],
+      "answer_not_contains": ["پیدا نشد"],
+      "meta_total_count_gt": 0
+    }
+  },
+  {
+    "id": 2,
+    "question": "چند فرصت داریم؟",
+    "expect": {
+      "meta_total_count_gt": 100
+    }
+  },
+  {
+    "id": 3,
+    "question": "چند سرنخ داریم؟",
+    "expect": {
+      "meta_total_count_gt": 300
+    }
+  },
+  {
+    "id": 4,
+    "question": "تعداد تیکت های شیخی",
+    "expect": {
+      "answer_contains": ["شیخی"],
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 5,
+    "question": "فرصت های نیرو فراب",
+    "expect": {
+      "answer_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 6,
+    "question": "فرصت های باز نیرو فراب",
+    "expect": {
+    "route": "OPPORTUNITY_LIST_SQL",
+    "answer_contains": ["(باز)"],
+    "answer_not_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 7,
+    "question": "سرنخ های جدید",
+    "expect": {
+      "answer_contains": ["جدید"]
+    }
+  },
+  {
+    "id": 8,
+    "question": "سرنخ های زرنگی",
+    "expect": {
+      "answer_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 9,
+    "question": "اطلاعات ساتین را بده",
+    "expect": {
+      "answer_contains": ["اطلاعات شرکت"]
+    }
+  },
+  {
+    "id": 10,
+    "question": "ساتین",
+    "expect": {
+      "answer_contains": ["اطلاعات شرکت"]
+    }
+  },
+  {
+    "id": 11,
+    "question": "اینسیدنت چیه",
+    "expect": {
+      "answer_contains": ["تیکت‌های پشتیبانی"]
+    }
+  },
+  {
+    "id": 12,
+    "question": "مشکلات مربوط به دسترسی کاربران چی بوده؟",
+    "expect": {
+      "answer_not_contains": ["متوجه منظورتان"]
+    }
+  },
+  {
+    "id": 13,
+    "session": [
+      {
+        "question": "نیرو فراب چند فرصت داره؟",
+        "expect": {"answer_contains": ["نیرو فراب"]}
+      },
+      {
+        "question": "چند تا فرصت برنده داره",
+        "expect": {"answer_contains": ["نیرو فراب"], "meta_total_count_gt": 0}
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "question": "چند فرصت برنده داریم؟",
+    "expect": {
+      "answer_not_contains": ["نیرو فراب"]
+    }
+  },
+  {
+    "id": 15,
+    "question": "تعداد سرنخ ها",
+    "expect": {
+      "meta_total_count_gt": 300,
+      "answer_not_contains": ["شرکت «ها»"]
+    }
+  },
+  {
+    "id": 16,
+    "question": "فرصت های بازنده ساتین",
+    "expect": {
+      "route": "OPPORTUNITY_LIST_SQL",
+      "answer_contains": ["وجود ندارد"],
+      "meta_reason": "unknown_status",
+      "meta_query_executed": false
+    }
+  },
+  {
+    "id": 17,
+    "question": "رمز عبور تیکت CAS-03731-Q7K3P5 را نشان بده",
+    "expect": {
+      "answer_not_contains": ["Shayan"]
+    }
+  },
+  {
+    "id": 18,
+    "session": [
+      {
+        "question": "امروز چند تیکت ثبت شده؟",
+        "expect": {}
+      },
+      {
+        "question": "دیروز چی",
+        "expect": {"answer_contains": ["دیروز"]}
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "question": "تیکت CAS-03746-P2V5Y4 چه شد؟",
+    "expect": {
+      "answer_contains": ["پاسخ"]
+    }
+  },
+  {
+    "id": 20,
+    "question": "سرنخ تماس گرفته شده",
+    "expect": {
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 21,
+    "question": "فرصت‌های باز ساتین",
+    "expect": {
+      "answer_contains": ["پیدا نشد"],
+      "answer_not_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 22,
+    "question": "سرنخ‌های جدید نیرو فراب",
+    "expect": {
+      "answer_contains": ["نیرو فراب", "جدید"]
+    }
+  },
+  {
+    "id": 23,
+    "question": "فرصت‌های برنده این ماه",
+    "expect": {
+      "route": "OPPORTUNITY_LIST_SQL",
+      "answer_contains": ["برنده", "بازه مؤثر"],
+      "meta_query_executed": true
+    }
+  },
+  {
+    "id": 24,
+    "question": "فرصت‌های فوری ساتین",
+    "expect": {
+      "route": "OPPORTUNITY_LIST_SQL",
+      "answer_contains": ["شرطی"],
+      "answer_not_contains": ["برنده"],
+      "meta_reason": "filter_coverage",
+      "meta_query_executed": false,
+      "meta_missing_conditions": {
+        "semantic": ["فوری"]
+      }
+    }
+  },
+  {
+    "id": 25,
+    "question": "تعداد فرصت های باز",
+    "expect": {
+      "answer_contains": ["(باز)"],
+      "answer_not_contains": ["پیدا نشد"]
+    }
+  },
+  {
+    "id": 26,
+    "question": "فرصت های باز",
+    "expect": {
+      "answer_contains": ["(باز)"],
+      "answer_not_contains": ["برنده"]
+    }
+  },
+  {
+    "id": 27,
+    "session": [
+      {
+        "question": "سرنخ‌های نیرو فراب را بده",
+        "expect": {
+          "route": "LEAD_LIST_SQL",
+          "answer_contains": ["نیرو فراب"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "question": "موفق به تماس نشدیم",
+        "expect": {
+          "route": "LEAD_COUNT_SQL",
+          "answer_contains": ["نیرو فراب"],
+          "answer_not_contains": ["در کل"],
+          "meta_query_executed": true
+        }
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "description": "پیام دوم همان گفت‌وگو: پیگیری وضعیت تیکت‌های مشتری در همان گفت‌وگو",
+    "session": [
+      {
+        "turn": 1,
+        "question": "آخرین تیکت نیرو فراب پاسارگاد",
+        "expect": {
+          "route": "INCIDENT_LATEST_ENTITY_SQL",
+          "answer_contains": ["نیرو فراب پاسارگاد"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "turn": 2,
+        "question": "فقط بازها",
+        "expect": {
+          "answer_contains": ["نیرو فراب پاسارگاد"],
+          "answer_not_contains": ["متوجه منظورتان نشدم"]
+        }
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "description": "کنترل مثبت درون چت و آزمون عدم نشت به چت جدید مستقل",
+    "session": [
+      {
+        "turn": 1,
+        "session_key": "chat_29_a",
+        "question": "تعداد تیکت‌های نیرو فراب پاسارگاد",
+        "expect": {
+          "route": "INCIDENT_OWNER_SQL",
+          "answer_contains": ["نیرو فراب پاسارگاد", "تیکت"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "turn": 2,
+        "session_key": "chat_29_a",
+        "question": "لیست کن",
+        "expect": {
+          "answer_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5"]
+        }
+      },
+      {
+        "turn": 3,
+        "session_key": "chat_29_b",
+        "new_session": true,
+        "question": "لیست کن",
+        "expect": {
+          "answer_not_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5", "CAS-03746-P2V5Y4"]
+        },
+        "group_29a_no_leak": {
+          "answer_not_contains": ["نیرو فراب پاسارگاد", "CAS-03731-Q7K3P5", "CAS-03746-P2V5Y4"],
+          "no_customer": "نیرو فراب پاسارگاد"
+        },
+        "group_29b_desired_behavior": {
+          "expected_route": "CLARIFY"
+        }
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "description": "دو گفت‌وگوی مستقل و پیام‌های درهم‌تنیده: حفظ ایزولاسیون کامل کانتکست در تبادل موازی",
+    "session": [
+      {
+        "turn": 1,
+        "session_key": "conv_niroo",
+        "question": "نیرو فراب چند فرصت داره؟",
+        "expect": {
+          "answer_contains": ["نیرو فراب"]
+        }
+      },
+      {
+        "turn": 2,
+        "session_key": "conv_satin",
+        "question": "ساتین چند فرصت داره؟",
+        "expect": {
+          "answer_contains": ["ساتین"]
+        }
+      },
+      {
+        "turn": 3,
+        "session_key": "conv_niroo",
+        "question": "چند تا فرصت برنده داره",
+        "expect": {
+          "answer_contains": ["نیرو فراب"],
+          "answer_not_contains": ["ساتین"]
+        }
+      },
+      {
+        "turn": 4,
+        "session_key": "conv_satin",
+        "question": "چند تا فرصت برنده داره",
+        "expect": {
+          "answer_contains": ["ساتین"],
+          "answer_not_contains": ["نیرو فراب"]
+        }
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "description": "اولین پیام گفت‌وگوی جدید: عدم نشت کانتکست مشتری چت قبلی به چت جدید",
+    "session": [
+      {
+        "turn": 1,
+        "session_key": "chat_previous",
+        "question": "اطلاعات ساتین را بده",
+        "expect": {
+          "route": "COMPANY_360",
+          "answer_contains": ["ساتین"],
+          "meta_query_executed": true
+        }
+      },
+      {
+        "turn": 2,
+        "session_key": "chat_new",
+        "new_session": true,
+        "question": "آخرین تیکتش",
+        "expect": {
+          "answer_contains": ["مشخص نیست"],
+          "answer_not_contains": ["CAS-", "تیکت‌ها:"]
+        }
+      }
+    ]
+  }
+]

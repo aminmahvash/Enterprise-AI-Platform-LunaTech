@@ -1,0 +1,12 @@
+{
+  "start_utc": "2026-11-01T18:36:45.182000+00:00",
+  "real_configuration": true,
+  "sql_submissions": 0,
+  "provider_calls": 0,
+  "registered": false,
+  "denied": {},
+  "status": "blocked",
+  "code": "PRIVATE_CONFIG_ACL_TOO_BROAD",
+  "owner_config_unchanged": true,
+  "end_utc": "2026-11-01T18:36:45.480528+00:00"
+}

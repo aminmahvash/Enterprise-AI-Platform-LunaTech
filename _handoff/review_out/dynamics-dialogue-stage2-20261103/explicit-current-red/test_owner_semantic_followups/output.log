@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+.......E..
+======================================================================
+ERROR: test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer (__main__.Followups.test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 153, in test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer
+    self.assertEqual(state['row_reference']['row_ids'],[self.id(5)])
+                     ~~~~~^^^^^^^^^^^^^^^^^
+KeyError: 'row_reference'
+
+----------------------------------------------------------------------
+Ran 17 tests in 17.938s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 262, "tests": 17, "failures": 0, "errors": 1, "skipped": 0}

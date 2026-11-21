@@ -1,0 +1,32 @@
+[
+  {
+    "file": "test_smoke_entrypoint.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\test_smoke_entrypoint.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\smoke-affected-20261102-v2\\test_smoke_entrypoint"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech"
+  },
+  {
+    "file": "test_live_acceptance_plan.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\test_live_acceptance_plan.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\smoke-affected-20261102-v2\\test_live_acceptance_plan"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech"
+  }
+]

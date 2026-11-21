@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_owner_llm_policy.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.735s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 2, "failures": 0, "errors": 0, "skipped": 0}

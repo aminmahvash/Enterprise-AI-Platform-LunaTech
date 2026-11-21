@@ -1,0 +1,92 @@
+{
+  "evidence": "OFFLINE_SYNTHETIC_STORAGE_NO_REAL_SQL_OR_DPAPI",
+  "processes": [
+    {
+      "file": "restart_budget_phase1.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_phase1.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    },
+    {
+      "file": "restart_budget_phase2.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_phase2.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    },
+    {
+      "file": "restart_budget_worker.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_worker.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    },
+    {
+      "file": "restart_budget_worker.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_worker.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    },
+    {
+      "file": "restart_budget_worker.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_worker.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    },
+    {
+      "file": "restart_budget_worker.py",
+      "exit": 0,
+      "argv": [
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+        "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart_budget_worker.py",
+        "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\restart-process-proof"
+      ]
+    }
+  ],
+  "automatic": 50,
+  "owner": 0,
+  "owner_remaining": 10
+}

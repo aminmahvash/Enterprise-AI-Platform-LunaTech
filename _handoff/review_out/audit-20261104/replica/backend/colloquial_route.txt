@@ -1,0 +1,3 @@
+'رضایی چندتاست' -> route=QuestionRoute.INCIDENT_OWNER_SQL, reason=colloquial owner count
+'نیرو فراب چندتاست' -> route=QuestionRoute.INCIDENT_OWNER_SQL, reason=colloquial owner count
+'مدیران صنعت چندتاست' -> route=QuestionRoute.INCIDENT_OWNER_SQL, reason=colloquial owner count

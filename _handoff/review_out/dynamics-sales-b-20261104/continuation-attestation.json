@@ -1,0 +1,23 @@
+{
+  "observed_utc": "2026-11-05T07:26:18.720986+00:00",
+  "head": "d55749bdeb3ea080760cb5b760d160bb8d75e125",
+  "working_tree": "clean",
+  "backend_files": 135,
+  "backend_mismatches": [],
+  "policy_mismatches": [],
+  "canonical_noncache_checked": 173,
+  "canonical_mismatches": [],
+  "shared_runtime_files_checked": 4,
+  "shared_mismatches": [],
+  "env_acl": "explicit owner-authorized restriction only; contents not copied",
+  "runtime": {
+    "port": 18004,
+    "pid": 10948,
+    "build": "bdbdbb85e38a34b9",
+    "runtime_id": "60e04a14986831c2",
+    "ready": true,
+    "provider_attempts": 0
+  },
+  "live_tested_build": "415f3bd147bfcb5b",
+  "policy_change": "removed five unbound activity self-edges after 429; no provider retest"
+}

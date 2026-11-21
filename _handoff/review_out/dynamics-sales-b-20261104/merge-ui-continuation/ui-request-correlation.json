@@ -1,0 +1,12 @@
+{
+  "1": "36862121-7215-4c74-a018-eb1b74399d4b",
+  "3": "e71e7720-3a76-4041-a529-fab69251c564",
+  "12": "d2ead199-8fd1-48bf-b77f-2fbc06f8d2d3",
+  "method": "Sequential owner trace and sanitized metrics correlation, anchored by the exact request IDs of cases 2, 5, 6, 11 and 13.",
+  "anchors": [
+    "d3687732-b306-477d-bc7e-30094f9591a7",
+    "0d9d3f2e-02e0-47b4-95fb-e6270fb9223a",
+    "44efafab-876e-4337-aba9-8987972b1715",
+    "84171d14-2c7e-4fef-8754-a36e1cf35ffb"
+  ]
+}

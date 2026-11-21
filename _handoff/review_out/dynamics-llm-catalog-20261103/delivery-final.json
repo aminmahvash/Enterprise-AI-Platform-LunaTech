@@ -1,0 +1,83 @@
+{
+  "checked_utc": "2026-11-03T11:34:48.267837+00:00",
+  "checked_tehran": "2026-11-03T15:04:48.267837+03:30",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 7156,
+    "started_utc": "2026-11-03T11:25:15.698400+00:00",
+    "build_id": "ff4ddc6a9c8ba407",
+    "runtime_id": "eb352847b6ed9cbe",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 19,
+    "provider_attempts": 20,
+    "authorization_active": true,
+    "sql_total": 59
+  },
+  "runtime_manifest_git_head": "a9667901cb68b6a3b388781eb49519f76bd16446",
+  "disk_head": "98c18a3cc01f4a54c45f623d0697ae4f64f6c116",
+  "disk_app_matches_runtime_manifest": true,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "sources": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "authorization": {
+    "mode": "continuous",
+    "active": true,
+    "cloud_policy": "catalog_llm_record_v1",
+    "start_utc": "2026-11-03T11:25:04.892435+00:00",
+    "start_tehran": "2026-11-03T14:55:04.892435+03:30",
+    "end": null,
+    "quota": null
+  },
+  "native": {
+    "current_epoch": 59,
+    "categories": {
+      "lookup": 0,
+      "metadata": 0,
+      "preflight": 32,
+      "product": 19,
+      "reference": 8
+    },
+    "failed_subset": 0,
+    "previous_epoch": 312,
+    "previous_epoch_categories": {
+      "lookup": 4,
+      "metadata": 0,
+      "preflight": 224,
+      "product": 58,
+      "reference": 26
+    },
+    "previous_epoch_ledger_preserved": true
+  },
+  "acceptance": {
+    "result": "PASS_CURRENT_SCOPE_WITH_INVOICE_BLOCKED",
+    "chat_http": 16,
+    "product_and_reference_sql_delta": 43,
+    "provider_actual_transports": 20,
+    "provider_completed": 20,
+    "provider_status_counts": {
+      "200": 20
+    },
+    "effective_models": [
+      "custom/openai/gpt-oss-120b"
+    ]
+  },
+  "browser": "NOT_RUN",
+  "rag": "FURTHER_WORK_DEFERRED",
+  "database_mutations": 0
+}

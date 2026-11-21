@@ -1,0 +1,5285 @@
+{
+  "authorization": "owner-B-20261104",
+  "limits": {
+    "native_sql": 716,
+    "provider": 434,
+    "live_cycles": 6
+  },
+  "native_sql": 716,
+  "provider": 154,
+  "live_cycles": 4,
+  "entries": [
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 1,
+      "utc": "2026-11-04T12:53:09.832001+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 2,
+      "utc": "2026-11-04T12:53:09.841001+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 3,
+      "utc": "2026-11-04T12:53:09.852001+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 4,
+      "utc": "2026-11-04T12:53:09.861000+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 5,
+      "utc": "2026-11-04T12:53:09.872003+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 6,
+      "utc": "2026-11-04T12:53:10.039023+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "typecode_identity",
+      "ordinal": 7,
+      "utc": "2026-11-04T13:04:13.838185+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "typecode_metadata",
+      "ordinal": 8,
+      "utc": "2026-11-04T13:04:13.848185+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 9,
+      "utc": "2026-11-04T16:14:22.247745+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 10,
+      "utc": "2026-11-04T16:14:22.687907+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 11,
+      "utc": "2026-11-04T16:14:23.127524+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 12,
+      "utc": "2026-11-04T16:14:23.561979+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 13,
+      "utc": "2026-11-04T16:14:24.021222+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 14,
+      "utc": "2026-11-04T16:14:24.486764+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 15,
+      "utc": "2026-11-04T16:14:24.947888+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 16,
+      "utc": "2026-11-04T16:14:25.412300+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 17,
+      "utc": "2026-11-04T16:14:25.847146+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 18,
+      "utc": "2026-11-04T16:14:26.336231+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 19,
+      "utc": "2026-11-04T16:14:26.784743+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 20,
+      "utc": "2026-11-04T16:14:27.230450+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 21,
+      "utc": "2026-11-04T16:14:27.686389+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 22,
+      "utc": "2026-11-04T16:14:29.247264+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 23,
+      "utc": "2026-11-04T16:14:30.836331+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 24,
+      "utc": "2026-11-04T16:14:32.363854+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 25,
+      "utc": "2026-11-04T16:14:33.538189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 26,
+      "utc": "2026-11-04T16:14:34.227476+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 27,
+      "utc": "2026-11-04T16:14:35.374367+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 28,
+      "utc": "2026-11-04T16:14:36.544315+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 29,
+      "utc": "2026-11-04T16:14:37.731333+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 30,
+      "utc": "2026-11-04T16:14:38.215868+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 31,
+      "utc": "2026-11-04T16:14:38.672585+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 1,
+      "utc": "2026-11-04T16:17:48.713602+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 2,
+      "utc": "2026-11-04T16:17:51.007168+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 3,
+      "utc": "2026-11-04T16:17:54.545904+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 32,
+      "utc": "2026-11-04T16:17:57.770182+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 33,
+      "utc": "2026-11-04T16:18:00.175593+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 34,
+      "utc": "2026-11-04T16:18:00.642196+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 35,
+      "utc": "2026-11-04T16:18:01.102871+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 36,
+      "utc": "2026-11-04T16:18:01.560281+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 37,
+      "utc": "2026-11-04T16:18:02.027801+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 38,
+      "utc": "2026-11-04T16:18:02.508170+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 39,
+      "utc": "2026-11-04T16:18:02.990192+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 40,
+      "utc": "2026-11-04T16:18:03.481961+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 41,
+      "utc": "2026-11-04T16:18:03.934952+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 42,
+      "utc": "2026-11-04T16:18:04.405501+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 43,
+      "utc": "2026-11-04T16:18:04.876500+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 44,
+      "utc": "2026-11-04T16:18:05.340630+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 45,
+      "utc": "2026-11-04T16:18:05.838140+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 46,
+      "utc": "2026-11-04T16:18:07.286587+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 47,
+      "utc": "2026-11-04T16:18:08.809522+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 48,
+      "utc": "2026-11-04T16:18:10.280612+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 49,
+      "utc": "2026-11-04T16:18:11.418785+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 50,
+      "utc": "2026-11-04T16:18:12.089739+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 51,
+      "utc": "2026-11-04T16:18:13.170947+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 52,
+      "utc": "2026-11-04T16:18:14.333150+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 53,
+      "utc": "2026-11-04T16:18:15.507212+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 54,
+      "utc": "2026-11-04T16:18:15.974954+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 55,
+      "utc": "2026-11-04T16:18:16.436441+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 56,
+      "utc": "2026-11-04T16:18:17.262585+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 4,
+      "utc": "2026-11-04T16:18:19.275471+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 5,
+      "utc": "2026-11-04T16:18:21.605461+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 6,
+      "utc": "2026-11-04T16:18:25.025644+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 57,
+      "utc": "2026-11-04T21:17:21.455409+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 58,
+      "utc": "2026-11-04T21:17:21.957557+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 59,
+      "utc": "2026-11-04T21:17:22.434700+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 60,
+      "utc": "2026-11-04T21:17:22.912697+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 61,
+      "utc": "2026-11-04T21:17:23.376671+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 62,
+      "utc": "2026-11-04T21:17:23.824448+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 63,
+      "utc": "2026-11-04T21:17:24.303192+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 64,
+      "utc": "2026-11-04T21:17:24.811845+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 65,
+      "utc": "2026-11-04T21:17:25.281393+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 66,
+      "utc": "2026-11-04T21:17:25.777395+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 67,
+      "utc": "2026-11-04T21:17:26.232650+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 68,
+      "utc": "2026-11-04T21:17:26.717268+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 69,
+      "utc": "2026-11-04T21:17:27.169945+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 70,
+      "utc": "2026-11-04T21:17:28.755697+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 71,
+      "utc": "2026-11-04T21:17:30.252392+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 72,
+      "utc": "2026-11-04T21:17:31.747295+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 73,
+      "utc": "2026-11-04T21:17:32.924976+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 74,
+      "utc": "2026-11-04T21:17:33.623639+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 75,
+      "utc": "2026-11-04T21:17:34.751076+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 76,
+      "utc": "2026-11-04T21:17:35.929779+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 77,
+      "utc": "2026-11-04T21:17:37.077988+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 78,
+      "utc": "2026-11-04T21:17:37.538800+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 79,
+      "utc": "2026-11-04T21:17:38.043797+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 7,
+      "utc": "2026-11-05T05:27:16.512017+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 8,
+      "utc": "2026-11-05T05:27:18.919113+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 9,
+      "utc": "2026-11-05T05:27:33.457706+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 10,
+      "utc": "2026-11-05T05:27:51.365120+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 80,
+      "utc": "2026-11-05T05:27:54.901609+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 11,
+      "utc": "2026-11-05T05:28:20.253357+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 81,
+      "utc": "2026-11-05T05:28:24.031959+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 12,
+      "utc": "2026-11-05T05:28:30.565939+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 82,
+      "utc": "2026-11-05T05:28:33.856770+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 13,
+      "utc": "2026-11-05T05:28:41.111469+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 14,
+      "utc": "2026-11-05T05:28:51.378238+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 83,
+      "utc": "2026-11-05T05:28:54.858512+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 15,
+      "utc": "2026-11-05T05:29:18.841298+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 84,
+      "utc": "2026-11-05T05:29:22.307804+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 16,
+      "utc": "2026-11-05T05:29:49.680703+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 85,
+      "utc": "2026-11-05T05:29:52.816902+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 86,
+      "utc": "2026-11-05T05:29:54.061822+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 17,
+      "utc": "2026-11-05T05:29:54.546845+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 18,
+      "utc": "2026-11-05T05:32:10.541999+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 19,
+      "utc": "2026-11-05T05:32:21.958829+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 20,
+      "utc": "2026-11-05T05:33:37.783698+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 21,
+      "utc": "2026-11-05T05:33:48.241814+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 22,
+      "utc": "2026-11-05T05:34:06.299766+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 23,
+      "utc": "2026-11-05T05:34:20.677758+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 24,
+      "utc": "2026-11-05T05:35:32.596057+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "manual_stabilization_health",
+      "ordinal": 25,
+      "utc": "2026-11-05T06:08:52.185114+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 87,
+      "utc": "2026-11-05T06:12:10.194404+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 88,
+      "utc": "2026-11-05T06:12:10.210404+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 89,
+      "utc": "2026-11-05T06:12:10.227405+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 90,
+      "utc": "2026-11-05T06:12:10.241431+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 91,
+      "utc": "2026-11-05T06:12:10.253782+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 92,
+      "utc": "2026-11-05T06:12:10.438207+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 93,
+      "utc": "2026-11-05T06:12:10.517011+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "permission_probe",
+      "ordinal": 94,
+      "utc": "2026-11-05T06:12:10.552001+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "manual_metadata_identity",
+      "ordinal": 95,
+      "utc": "2026-11-05T06:36:01.672320+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "manual_minimal_select_probe",
+      "ordinal": 96,
+      "utc": "2026-11-05T06:36:01.684320+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "manual_minimal_select_probe",
+      "ordinal": 97,
+      "utc": "2026-11-05T06:36:01.703029+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "manual_minimal_select_probe",
+      "ordinal": 98,
+      "utc": "2026-11-05T06:36:01.716026+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "metadata_options_identity",
+      "ordinal": 99,
+      "utc": "2026-11-05T06:37:07.522489+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "metadata_options_read",
+      "ordinal": 100,
+      "utc": "2026-11-05T06:37:07.536482+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 101,
+      "utc": "2026-11-05T06:39:13.932799+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 102,
+      "utc": "2026-11-05T06:39:15.626810+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 103,
+      "utc": "2026-11-05T06:39:17.321132+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 104,
+      "utc": "2026-11-05T06:39:19.002120+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 105,
+      "utc": "2026-11-05T06:39:20.698311+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 106,
+      "utc": "2026-11-05T06:39:22.437745+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 107,
+      "utc": "2026-11-05T06:39:24.158456+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 108,
+      "utc": "2026-11-05T06:39:25.862493+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 109,
+      "utc": "2026-11-05T06:39:27.576782+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 110,
+      "utc": "2026-11-05T06:39:29.280415+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 111,
+      "utc": "2026-11-05T06:39:31.016254+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 112,
+      "utc": "2026-11-05T06:39:32.750431+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 113,
+      "utc": "2026-11-05T06:39:34.488236+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 114,
+      "utc": "2026-11-05T06:39:37.238417+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 115,
+      "utc": "2026-11-05T06:39:39.952377+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 116,
+      "utc": "2026-11-05T06:39:42.702426+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 117,
+      "utc": "2026-11-05T06:39:45.107146+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 118,
+      "utc": "2026-11-05T06:39:46.998023+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 119,
+      "utc": "2026-11-05T06:39:49.365583+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 120,
+      "utc": "2026-11-05T06:39:51.780901+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 121,
+      "utc": "2026-11-05T06:39:54.179723+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "startup_diagnostic_identity",
+      "ordinal": 122,
+      "utc": "2026-11-05T06:41:21.958579+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "startup_permission_shape",
+      "ordinal": 123,
+      "utc": "2026-11-05T06:41:21.972581+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "startup_permission_shape",
+      "ordinal": 124,
+      "utc": "2026-11-05T06:41:21.990581+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 125,
+      "utc": "2026-11-05T06:42:34.812504+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 126,
+      "utc": "2026-11-05T06:42:36.535245+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 127,
+      "utc": "2026-11-05T06:42:38.272111+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 128,
+      "utc": "2026-11-05T06:42:39.940286+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 129,
+      "utc": "2026-11-05T06:42:41.634422+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 130,
+      "utc": "2026-11-05T06:42:43.310492+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 131,
+      "utc": "2026-11-05T06:42:44.996181+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 132,
+      "utc": "2026-11-05T06:42:46.738140+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 133,
+      "utc": "2026-11-05T06:42:48.426033+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 134,
+      "utc": "2026-11-05T06:42:50.124508+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 135,
+      "utc": "2026-11-05T06:42:51.828373+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 136,
+      "utc": "2026-11-05T06:42:53.500285+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 137,
+      "utc": "2026-11-05T06:42:55.186385+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 138,
+      "utc": "2026-11-05T06:42:57.974291+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 139,
+      "utc": "2026-11-05T06:43:00.977925+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 140,
+      "utc": "2026-11-05T06:43:03.989272+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 141,
+      "utc": "2026-11-05T06:43:06.594617+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 142,
+      "utc": "2026-11-05T06:43:08.669739+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 143,
+      "utc": "2026-11-05T06:43:11.256742+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 144,
+      "utc": "2026-11-05T06:43:13.874588+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 145,
+      "utc": "2026-11-05T06:43:16.483425+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 146,
+      "utc": "2026-11-05T06:43:18.891870+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 147,
+      "utc": "2026-11-05T06:43:20.756512+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 148,
+      "utc": "2026-11-05T06:43:22.592278+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 149,
+      "utc": "2026-11-05T06:43:24.491764+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 150,
+      "utc": "2026-11-05T06:46:56.182143+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 151,
+      "utc": "2026-11-05T06:46:58.015526+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 152,
+      "utc": "2026-11-05T06:46:59.821199+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 153,
+      "utc": "2026-11-05T06:47:01.558698+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 154,
+      "utc": "2026-11-05T06:47:03.261177+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 155,
+      "utc": "2026-11-05T06:47:05.013080+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 156,
+      "utc": "2026-11-05T06:47:06.697384+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 157,
+      "utc": "2026-11-05T06:47:08.367987+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 158,
+      "utc": "2026-11-05T06:47:10.111475+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 159,
+      "utc": "2026-11-05T06:47:11.809058+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 160,
+      "utc": "2026-11-05T06:47:13.459367+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 161,
+      "utc": "2026-11-05T06:47:15.102475+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 162,
+      "utc": "2026-11-05T06:47:16.790516+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 163,
+      "utc": "2026-11-05T06:47:19.485229+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 164,
+      "utc": "2026-11-05T06:47:22.192438+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 165,
+      "utc": "2026-11-05T06:47:24.874614+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 166,
+      "utc": "2026-11-05T06:47:27.263658+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 167,
+      "utc": "2026-11-05T06:47:29.108065+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 168,
+      "utc": "2026-11-05T06:47:31.389135+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 169,
+      "utc": "2026-11-05T06:47:33.746048+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 170,
+      "utc": "2026-11-05T06:47:36.083030+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 171,
+      "utc": "2026-11-05T06:47:38.162882+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 172,
+      "utc": "2026-11-05T06:47:39.843991+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 173,
+      "utc": "2026-11-05T06:47:41.515310+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 174,
+      "utc": "2026-11-05T06:47:43.160404+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 175,
+      "utc": "2026-11-05T07:09:05.003347+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 176,
+      "utc": "2026-11-05T07:09:05.175962+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 177,
+      "utc": "2026-11-05T07:09:05.335596+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 178,
+      "utc": "2026-11-05T07:09:05.493231+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 179,
+      "utc": "2026-11-05T07:09:05.653838+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 180,
+      "utc": "2026-11-05T07:09:05.817486+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 181,
+      "utc": "2026-11-05T07:09:05.989521+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 182,
+      "utc": "2026-11-05T07:09:06.177124+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 183,
+      "utc": "2026-11-05T07:09:06.345410+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 184,
+      "utc": "2026-11-05T07:09:06.517991+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 185,
+      "utc": "2026-11-05T07:09:06.695994+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 186,
+      "utc": "2026-11-05T07:09:06.887221+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 187,
+      "utc": "2026-11-05T07:09:07.065550+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 188,
+      "utc": "2026-11-05T07:09:08.395065+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 189,
+      "utc": "2026-11-05T07:09:09.758998+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 190,
+      "utc": "2026-11-05T07:09:11.021321+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 191,
+      "utc": "2026-11-05T07:09:11.934101+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 192,
+      "utc": "2026-11-05T07:09:12.350023+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 193,
+      "utc": "2026-11-05T07:09:13.241740+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 194,
+      "utc": "2026-11-05T07:09:14.258079+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 195,
+      "utc": "2026-11-05T07:09:15.260343+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 196,
+      "utc": "2026-11-05T07:09:16.189148+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 197,
+      "utc": "2026-11-05T07:09:16.642620+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 198,
+      "utc": "2026-11-05T07:09:17.465795+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 199,
+      "utc": "2026-11-05T07:09:17.644005+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 26,
+      "utc": "2026-11-05T07:10:28.439486+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 27,
+      "utc": "2026-11-05T07:10:30.672864+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 28,
+      "utc": "2026-11-05T07:10:33.071903+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 200,
+      "utc": "2026-11-05T07:21:08.586324+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 201,
+      "utc": "2026-11-05T07:21:08.741571+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 202,
+      "utc": "2026-11-05T07:21:08.891202+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 203,
+      "utc": "2026-11-05T07:21:09.035402+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 204,
+      "utc": "2026-11-05T07:21:09.190981+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 205,
+      "utc": "2026-11-05T07:21:09.454211+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 206,
+      "utc": "2026-11-05T07:21:09.613023+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 207,
+      "utc": "2026-11-05T07:21:09.798189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 208,
+      "utc": "2026-11-05T07:21:09.946398+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 209,
+      "utc": "2026-11-05T07:21:10.107695+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 210,
+      "utc": "2026-11-05T07:21:10.253264+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 211,
+      "utc": "2026-11-05T07:21:10.410576+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 212,
+      "utc": "2026-11-05T07:21:10.566695+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 213,
+      "utc": "2026-11-05T07:21:11.762939+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 214,
+      "utc": "2026-11-05T07:21:12.970256+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 215,
+      "utc": "2026-11-05T07:21:14.169779+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 216,
+      "utc": "2026-11-05T07:21:15.000030+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 217,
+      "utc": "2026-11-05T07:21:15.367229+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 218,
+      "utc": "2026-11-05T07:21:16.173156+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 219,
+      "utc": "2026-11-05T07:21:17.043876+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 220,
+      "utc": "2026-11-05T07:21:17.923898+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 221,
+      "utc": "2026-11-05T07:21:18.518985+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 222,
+      "utc": "2026-11-05T07:21:18.693141+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 223,
+      "utc": "2026-11-05T07:21:18.838759+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 224,
+      "utc": "2026-11-05T07:21:18.989805+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_verify_identity",
+      "ordinal": 225,
+      "utc": "2026-11-05T07:42:32.077054+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_QuoteBase",
+      "ordinal": 226,
+      "utc": "2026-11-05T07:42:32.092054+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_QuoteDetailBase",
+      "ordinal": 227,
+      "utc": "2026-11-05T07:42:32.119021+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_SalesOrderBase",
+      "ordinal": 228,
+      "utc": "2026-11-05T07:42:32.137024+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_SalesOrderDetailBase",
+      "ordinal": 229,
+      "utc": "2026-11-05T07:42:32.156015+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_InvoiceBase",
+      "ordinal": 230,
+      "utc": "2026-11-05T07:42:32.174012+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_InvoiceDetailBase",
+      "ordinal": 231,
+      "utc": "2026-11-05T07:42:32.191016+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_OpportunityProductBase",
+      "ordinal": 232,
+      "utc": "2026-11-05T07:42:32.210063+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_ProductBase",
+      "ordinal": 233,
+      "utc": "2026-11-05T07:42:32.227073+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_TransactionCurrencyBase",
+      "ordinal": 234,
+      "utc": "2026-11-05T07:42:32.244340+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_UoMBase",
+      "ordinal": 235,
+      "utc": "2026-11-05T07:42:32.263219+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_SubjectBase",
+      "ordinal": 236,
+      "utc": "2026-11-05T07:42:32.283212+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_EmailBase",
+      "ordinal": 237,
+      "utc": "2026-11-05T07:42:32.299219+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_PhoneCallBase",
+      "ordinal": 238,
+      "utc": "2026-11-05T07:42:32.316821+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_ActivityPartyBase",
+      "ordinal": 239,
+      "utc": "2026-11-05T07:42:32.334879+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_OpportunityBase",
+      "ordinal": 240,
+      "utc": "2026-11-05T07:42:32.378862+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_opp_columns",
+      "ordinal": 241,
+      "utc": "2026-11-05T07:42:49.266675+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "reader_probe_statecode",
+      "ordinal": 242,
+      "utc": "2026-11-05T07:42:59.861826+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_contract_tables_search",
+      "ordinal": 243,
+      "utc": "2026-11-05T07:50:16.870441+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_candidate_ContractBase",
+      "ordinal": 244,
+      "utc": "2026-11-05T07:50:16.914443+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_candidate_ContractDetailBase",
+      "ordinal": 245,
+      "utc": "2026-11-05T07:50:16.930436+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_candidate_EntitlementBase",
+      "ordinal": 246,
+      "utc": "2026-11-05T07:50:16.944437+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_candidate_EntitlementTemplateBase",
+      "ordinal": 247,
+      "utc": "2026-11-05T07:50:16.960439+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_candidate_ContractTemplateBase",
+      "ordinal": 248,
+      "utc": "2026-11-05T07:50:16.976434+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_metadata_contract_entities",
+      "ordinal": 249,
+      "utc": "2026-11-05T07:50:16.991532+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_stringmap_contract",
+      "ordinal": 250,
+      "utc": "2026-11-05T07:51:08.819104+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_stringmap_types",
+      "ordinal": 251,
+      "utc": "2026-11-05T07:51:16.392179+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "probe_row_counts_partitions",
+      "ordinal": 252,
+      "utc": "2026-11-05T07:51:27.951557+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 253,
+      "utc": "2026-11-05T08:25:19.945189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 254,
+      "utc": "2026-11-05T08:25:20.109907+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 255,
+      "utc": "2026-11-05T08:25:20.259113+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 256,
+      "utc": "2026-11-05T08:25:20.409642+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 257,
+      "utc": "2026-11-05T08:25:20.576291+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 258,
+      "utc": "2026-11-05T08:25:20.738172+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 259,
+      "utc": "2026-11-05T08:25:20.904765+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 260,
+      "utc": "2026-11-05T08:25:21.077934+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 261,
+      "utc": "2026-11-05T08:25:21.233414+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 262,
+      "utc": "2026-11-05T08:25:21.399049+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 263,
+      "utc": "2026-11-05T08:25:21.551337+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 264,
+      "utc": "2026-11-05T08:25:21.716187+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 265,
+      "utc": "2026-11-05T08:25:21.877167+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 266,
+      "utc": "2026-11-05T08:25:23.101666+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 267,
+      "utc": "2026-11-05T08:25:24.344930+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 268,
+      "utc": "2026-11-05T08:25:25.549383+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 269,
+      "utc": "2026-11-05T08:25:26.374437+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 270,
+      "utc": "2026-11-05T08:25:26.740880+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 271,
+      "utc": "2026-11-05T08:25:27.574948+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 272,
+      "utc": "2026-11-05T08:25:28.471290+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 273,
+      "utc": "2026-11-05T08:25:29.330305+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 274,
+      "utc": "2026-11-05T08:25:29.922966+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 275,
+      "utc": "2026-11-05T08:25:30.094648+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 276,
+      "utc": "2026-11-05T08:25:30.240245+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 277,
+      "utc": "2026-11-05T08:25:30.418345+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 278,
+      "utc": "2026-11-05T08:28:03.103457+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 279,
+      "utc": "2026-11-05T08:28:03.295652+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 280,
+      "utc": "2026-11-05T08:28:03.436247+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 281,
+      "utc": "2026-11-05T08:28:03.582468+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 282,
+      "utc": "2026-11-05T08:28:03.744376+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 283,
+      "utc": "2026-11-05T08:28:03.904374+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 284,
+      "utc": "2026-11-05T08:28:04.074168+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 285,
+      "utc": "2026-11-05T08:28:04.247801+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 286,
+      "utc": "2026-11-05T08:28:04.395011+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 287,
+      "utc": "2026-11-05T08:28:04.556624+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 288,
+      "utc": "2026-11-05T08:28:04.711267+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 289,
+      "utc": "2026-11-05T08:28:04.878261+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 290,
+      "utc": "2026-11-05T08:28:05.036582+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 291,
+      "utc": "2026-11-05T08:28:06.297065+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 292,
+      "utc": "2026-11-05T08:28:07.566328+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 293,
+      "utc": "2026-11-05T08:28:08.791399+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 294,
+      "utc": "2026-11-05T08:28:09.664055+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 295,
+      "utc": "2026-11-05T08:28:10.030884+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 296,
+      "utc": "2026-11-05T08:28:10.867092+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 297,
+      "utc": "2026-11-05T08:28:11.767634+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 298,
+      "utc": "2026-11-05T08:28:12.653035+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 299,
+      "utc": "2026-11-05T08:28:13.284758+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 300,
+      "utc": "2026-11-05T08:28:13.472383+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 301,
+      "utc": "2026-11-05T08:28:13.620218+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 302,
+      "utc": "2026-11-05T08:28:13.774593+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 29,
+      "utc": "2026-11-05T08:29:25.995886+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 30,
+      "utc": "2026-11-05T08:29:28.296162+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 31,
+      "utc": "2026-11-05T08:29:32.366411+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 32,
+      "utc": "2026-11-05T08:29:36.350430+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 303,
+      "utc": "2026-11-05T09:16:31.950553+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 304,
+      "utc": "2026-11-05T09:16:46.810227+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 305,
+      "utc": "2026-11-05T09:17:31.664369+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 306,
+      "utc": "2026-11-05T09:17:54.540731+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 307,
+      "utc": "2026-11-05T09:18:21.076185+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 308,
+      "utc": "2026-11-05T09:18:42.181471+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 309,
+      "utc": "2026-11-05T09:18:57.350395+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 310,
+      "utc": "2026-11-05T09:19:25.332745+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 311,
+      "utc": "2026-11-05T09:19:25.362744+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 312,
+      "utc": "2026-11-05T09:19:25.389735+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 313,
+      "utc": "2026-11-05T09:19:25.415736+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 314,
+      "utc": "2026-11-05T09:19:25.439354+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 315,
+      "utc": "2026-11-05T09:19:25.456349+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 316,
+      "utc": "2026-11-05T09:19:25.474356+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 317,
+      "utc": "2026-11-05T09:19:25.492356+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 318,
+      "utc": "2026-11-05T09:19:25.511351+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 319,
+      "utc": "2026-11-05T09:19:25.529349+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 320,
+      "utc": "2026-11-05T09:19:25.547355+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 321,
+      "utc": "2026-11-05T09:19:25.565350+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 322,
+      "utc": "2026-11-05T09:19:25.583607+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 323,
+      "utc": "2026-11-05T09:19:25.602599+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 324,
+      "utc": "2026-11-05T09:19:26.142673+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 325,
+      "utc": "2026-11-05T09:19:26.403891+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 326,
+      "utc": "2026-11-05T09:19:26.425885+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 327,
+      "utc": "2026-11-05T09:19:26.450883+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 328,
+      "utc": "2026-11-05T09:19:26.478482+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 329,
+      "utc": "2026-11-05T09:19:26.510485+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 330,
+      "utc": "2026-11-05T09:19:26.529475+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 331,
+      "utc": "2026-11-05T09:19:26.547476+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 332,
+      "utc": "2026-11-05T09:19:26.564478+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 333,
+      "utc": "2026-11-05T09:19:26.582481+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 334,
+      "utc": "2026-11-05T09:19:26.601476+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 335,
+      "utc": "2026-11-05T09:19:26.620697+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 336,
+      "utc": "2026-11-05T09:19:47.914916+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 337,
+      "utc": "2026-11-05T09:20:18.312495+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 338,
+      "utc": "2026-11-05T09:20:18.346474+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 339,
+      "utc": "2026-11-05T09:20:18.373085+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 340,
+      "utc": "2026-11-05T09:20:18.399337+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 341,
+      "utc": "2026-11-05T09:20:18.424334+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 342,
+      "utc": "2026-11-05T09:20:18.448335+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 343,
+      "utc": "2026-11-05T09:20:18.475339+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 344,
+      "utc": "2026-11-05T09:20:18.500330+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 345,
+      "utc": "2026-11-05T09:20:18.524953+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 346,
+      "utc": "2026-11-05T09:20:18.550954+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 347,
+      "utc": "2026-11-05T09:20:18.574953+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 348,
+      "utc": "2026-11-05T09:20:18.600653+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 349,
+      "utc": "2026-11-05T09:20:18.626770+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 350,
+      "utc": "2026-11-05T09:20:18.653772+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 351,
+      "utc": "2026-11-05T09:20:18.678029+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 352,
+      "utc": "2026-11-05T09:20:18.704030+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 353,
+      "utc": "2026-11-05T09:20:18.730047+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 354,
+      "utc": "2026-11-05T09:20:18.757023+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 355,
+      "utc": "2026-11-05T09:20:18.784656+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 356,
+      "utc": "2026-11-05T09:20:18.810655+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 357,
+      "utc": "2026-11-05T09:20:18.835000+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 358,
+      "utc": "2026-11-05T09:20:18.858791+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 359,
+      "utc": "2026-11-05T09:20:18.883791+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 360,
+      "utc": "2026-11-05T09:20:18.913795+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "step2_probe",
+      "ordinal": 361,
+      "utc": "2026-11-05T09:20:34.505501+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "step4_gemini_schema_probe",
+      "ordinal": 33,
+      "utc": "2026-11-05T09:40:52.217570+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "step4_gemini_conversational_probe",
+      "ordinal": 34,
+      "utc": "2026-11-05T09:48:00.572530+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 362,
+      "utc": "2026-11-05T09:59:17.994663+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 363,
+      "utc": "2026-11-05T09:59:18.167772+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 364,
+      "utc": "2026-11-05T09:59:18.319724+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 365,
+      "utc": "2026-11-05T09:59:18.472406+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 366,
+      "utc": "2026-11-05T09:59:18.639412+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 367,
+      "utc": "2026-11-05T09:59:18.799436+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 368,
+      "utc": "2026-11-05T09:59:18.981224+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 369,
+      "utc": "2026-11-05T09:59:19.158639+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 370,
+      "utc": "2026-11-05T09:59:19.311473+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 371,
+      "utc": "2026-11-05T09:59:19.489134+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 372,
+      "utc": "2026-11-05T09:59:19.652019+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 373,
+      "utc": "2026-11-05T09:59:59.446640+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 374,
+      "utc": "2026-11-05T09:59:59.604674+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 375,
+      "utc": "2026-11-05T09:59:59.749794+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 376,
+      "utc": "2026-11-05T09:59:59.897899+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 377,
+      "utc": "2026-11-05T10:00:00.058823+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 378,
+      "utc": "2026-11-05T10:00:00.221272+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 379,
+      "utc": "2026-11-05T10:00:00.397600+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 380,
+      "utc": "2026-11-05T10:00:00.571102+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 381,
+      "utc": "2026-11-05T10:00:00.726604+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 382,
+      "utc": "2026-11-05T10:00:00.892737+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 383,
+      "utc": "2026-11-05T10:00:01.042744+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 384,
+      "utc": "2026-11-05T10:02:13.636690+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 385,
+      "utc": "2026-11-05T10:02:13.801443+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 386,
+      "utc": "2026-11-05T10:02:13.949694+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 387,
+      "utc": "2026-11-05T10:02:14.091318+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 388,
+      "utc": "2026-11-05T10:02:14.251864+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 389,
+      "utc": "2026-11-05T10:02:14.410597+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 390,
+      "utc": "2026-11-05T10:02:14.575087+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 391,
+      "utc": "2026-11-05T10:02:14.768396+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 392,
+      "utc": "2026-11-05T10:02:14.918819+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 393,
+      "utc": "2026-11-05T10:02:15.086303+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 394,
+      "utc": "2026-11-05T10:02:15.236197+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 395,
+      "utc": "2026-11-05T10:02:15.408876+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 396,
+      "utc": "2026-11-05T10:02:15.569040+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 397,
+      "utc": "2026-11-05T10:02:16.832078+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 398,
+      "utc": "2026-11-05T10:02:18.059981+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 399,
+      "utc": "2026-11-05T10:02:19.287320+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 400,
+      "utc": "2026-11-05T10:02:20.127375+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 401,
+      "utc": "2026-11-05T10:02:20.509016+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 402,
+      "utc": "2026-11-05T10:02:21.316799+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 403,
+      "utc": "2026-11-05T10:02:22.192069+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 404,
+      "utc": "2026-11-05T10:02:23.051199+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 405,
+      "utc": "2026-11-05T10:02:23.643102+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 406,
+      "utc": "2026-11-05T10:02:23.829307+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 407,
+      "utc": "2026-11-05T10:02:23.981171+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 408,
+      "utc": "2026-11-05T10:02:24.159136+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 35,
+      "utc": "2026-11-05T10:05:46.299020+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 36,
+      "utc": "2026-11-05T10:05:48.621645+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 37,
+      "utc": "2026-11-05T10:06:07.788672+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 38,
+      "utc": "2026-11-05T10:06:10.279948+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 409,
+      "utc": "2026-11-05T10:06:12.505825+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 39,
+      "utc": "2026-11-05T10:06:15.566870+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 410,
+      "utc": "2026-11-05T10:06:17.758405+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 40,
+      "utc": "2026-11-05T10:07:06.008798+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 41,
+      "utc": "2026-11-05T10:07:08.221625+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 42,
+      "utc": "2026-11-05T10:07:13.969517+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 411,
+      "utc": "2026-11-05T10:07:16.359101+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 412,
+      "utc": "2026-11-05T10:07:17.324051+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 413,
+      "utc": "2026-11-05T10:07:17.472262+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 414,
+      "utc": "2026-11-05T10:07:17.633382+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 415,
+      "utc": "2026-11-05T10:07:17.775896+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 416,
+      "utc": "2026-11-05T10:07:17.935671+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 417,
+      "utc": "2026-11-05T10:07:18.113103+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 418,
+      "utc": "2026-11-05T10:07:18.278933+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 419,
+      "utc": "2026-11-05T10:07:18.451482+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 420,
+      "utc": "2026-11-05T10:07:18.597090+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 421,
+      "utc": "2026-11-05T10:07:18.762433+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 422,
+      "utc": "2026-11-05T10:07:18.907289+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 423,
+      "utc": "2026-11-05T10:07:19.077373+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 424,
+      "utc": "2026-11-05T10:07:19.233563+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 425,
+      "utc": "2026-11-05T10:07:20.411088+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 426,
+      "utc": "2026-11-05T10:07:21.616978+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 427,
+      "utc": "2026-11-05T10:07:22.810974+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 428,
+      "utc": "2026-11-05T10:07:23.650336+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 429,
+      "utc": "2026-11-05T10:07:24.011932+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 430,
+      "utc": "2026-11-05T10:07:24.831178+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 431,
+      "utc": "2026-11-05T10:07:25.685488+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 432,
+      "utc": "2026-11-05T10:07:26.544419+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 433,
+      "utc": "2026-11-05T10:07:27.125281+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 434,
+      "utc": "2026-11-05T10:07:27.305370+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 435,
+      "utc": "2026-11-05T10:07:27.453699+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 436,
+      "utc": "2026-11-05T10:07:27.609351+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 437,
+      "utc": "2026-11-05T10:07:28.164830+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 43,
+      "utc": "2026-11-05T10:07:31.652376+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 44,
+      "utc": "2026-11-05T10:07:35.013396+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 45,
+      "utc": "2026-11-05T10:07:56.073864+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 438,
+      "utc": "2026-11-05T10:07:58.655071+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 46,
+      "utc": "2026-11-05T10:08:02.295782+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 47,
+      "utc": "2026-11-05T10:08:05.847208+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 439,
+      "utc": "2026-11-05T10:08:09.701295+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 48,
+      "utc": "2026-11-05T10:08:13.184235+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 440,
+      "utc": "2026-11-05T10:08:15.966570+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 441,
+      "utc": "2026-11-05T10:08:16.338616+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 49,
+      "utc": "2026-11-05T10:08:16.686917+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 442,
+      "utc": "2026-11-05T10:11:47.186091+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 443,
+      "utc": "2026-11-05T10:11:47.358918+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 444,
+      "utc": "2026-11-05T10:11:47.508232+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 445,
+      "utc": "2026-11-05T10:11:47.657180+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 446,
+      "utc": "2026-11-05T10:11:47.825833+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 447,
+      "utc": "2026-11-05T15:43:33.255768+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 448,
+      "utc": "2026-11-05T15:43:33.421118+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 449,
+      "utc": "2026-11-05T15:43:33.575189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 450,
+      "utc": "2026-11-05T15:43:33.733118+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 451,
+      "utc": "2026-11-05T15:43:33.905966+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 452,
+      "utc": "2026-11-05T15:43:34.072159+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 453,
+      "utc": "2026-11-05T15:43:34.248786+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 454,
+      "utc": "2026-11-05T15:43:34.421476+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 455,
+      "utc": "2026-11-05T15:43:34.572085+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 456,
+      "utc": "2026-11-05T15:43:34.742094+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 457,
+      "utc": "2026-11-05T15:43:34.894132+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 458,
+      "utc": "2026-11-05T15:43:35.071369+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 459,
+      "utc": "2026-11-05T15:43:35.245854+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 460,
+      "utc": "2026-11-05T15:43:36.586991+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 461,
+      "utc": "2026-11-05T15:43:37.966116+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 462,
+      "utc": "2026-11-05T15:43:39.297717+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 463,
+      "utc": "2026-11-05T15:43:40.238504+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 464,
+      "utc": "2026-11-05T15:43:40.670853+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 465,
+      "utc": "2026-11-05T15:43:41.562388+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 466,
+      "utc": "2026-11-05T15:43:42.528905+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 467,
+      "utc": "2026-11-05T15:43:43.505637+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 468,
+      "utc": "2026-11-05T15:43:44.162606+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 469,
+      "utc": "2026-11-05T15:43:44.341778+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 470,
+      "utc": "2026-11-05T15:43:44.498964+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 471,
+      "utc": "2026-11-05T15:43:44.660733+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 472,
+      "utc": "2026-11-05T15:44:24.918335+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 473,
+      "utc": "2026-11-05T15:44:25.099187+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 474,
+      "utc": "2026-11-05T15:44:25.259374+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 475,
+      "utc": "2026-11-05T15:44:25.423572+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 476,
+      "utc": "2026-11-05T15:44:25.614189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 477,
+      "utc": "2026-11-05T15:44:25.789559+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 478,
+      "utc": "2026-11-05T15:44:25.990681+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 479,
+      "utc": "2026-11-05T15:44:26.185319+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 480,
+      "utc": "2026-11-05T15:44:26.341930+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 481,
+      "utc": "2026-11-05T15:44:26.520192+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 482,
+      "utc": "2026-11-05T15:44:26.687430+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 483,
+      "utc": "2026-11-05T15:44:26.883495+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 484,
+      "utc": "2026-11-05T15:44:27.052358+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 485,
+      "utc": "2026-11-05T15:44:28.431863+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 486,
+      "utc": "2026-11-05T15:44:29.809248+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 487,
+      "utc": "2026-11-05T15:44:31.157733+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 488,
+      "utc": "2026-11-05T15:44:32.105414+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 489,
+      "utc": "2026-11-05T15:44:32.519273+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 490,
+      "utc": "2026-11-05T15:44:33.445343+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 491,
+      "utc": "2026-11-05T15:44:34.441617+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 492,
+      "utc": "2026-11-05T15:44:35.438675+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 493,
+      "utc": "2026-11-05T15:44:36.097277+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 494,
+      "utc": "2026-11-05T15:44:36.288105+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 495,
+      "utc": "2026-11-05T15:44:36.447006+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 496,
+      "utc": "2026-11-05T15:44:36.617232+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 497,
+      "utc": "2026-11-05T15:46:03.488080+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 498,
+      "utc": "2026-11-05T15:46:03.659777+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 499,
+      "utc": "2026-11-05T15:46:03.813383+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 500,
+      "utc": "2026-11-05T15:46:03.972247+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 501,
+      "utc": "2026-11-05T15:46:04.144535+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 502,
+      "utc": "2026-11-05T15:46:04.310438+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 503,
+      "utc": "2026-11-05T15:46:04.481066+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 504,
+      "utc": "2026-11-05T15:46:04.670250+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 505,
+      "utc": "2026-11-05T15:46:04.822256+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 506,
+      "utc": "2026-11-05T15:46:04.990993+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 507,
+      "utc": "2026-11-05T15:46:05.142205+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 508,
+      "utc": "2026-11-05T15:46:05.322516+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 509,
+      "utc": "2026-11-05T15:46:05.491138+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 510,
+      "utc": "2026-11-05T15:46:06.903548+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 511,
+      "utc": "2026-11-05T15:46:08.297133+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 512,
+      "utc": "2026-11-05T15:46:09.640267+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 513,
+      "utc": "2026-11-05T15:46:10.568214+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 514,
+      "utc": "2026-11-05T15:46:10.965215+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 515,
+      "utc": "2026-11-05T15:46:11.853362+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 516,
+      "utc": "2026-11-05T15:46:12.826009+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 517,
+      "utc": "2026-11-05T15:46:13.770352+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 518,
+      "utc": "2026-11-05T15:46:14.413801+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 519,
+      "utc": "2026-11-05T15:46:14.593340+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 520,
+      "utc": "2026-11-05T15:46:14.747225+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 521,
+      "utc": "2026-11-05T15:46:14.909797+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 50,
+      "utc": "2026-11-05T15:48:37.726256+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 51,
+      "utc": "2026-11-05T15:48:43.012163+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 52,
+      "utc": "2026-11-05T15:48:52.108607+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 522,
+      "utc": "2026-11-05T15:48:54.802957+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 523,
+      "utc": "2026-11-05T15:48:55.775673+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 524,
+      "utc": "2026-11-05T15:48:55.924777+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 525,
+      "utc": "2026-11-05T15:48:56.070011+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 526,
+      "utc": "2026-11-05T15:48:56.223215+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 527,
+      "utc": "2026-11-05T15:48:56.400006+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 528,
+      "utc": "2026-11-05T15:48:56.634038+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 529,
+      "utc": "2026-11-05T15:48:56.823066+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 530,
+      "utc": "2026-11-05T15:48:56.997013+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 531,
+      "utc": "2026-11-05T15:48:57.151213+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 532,
+      "utc": "2026-11-05T15:48:57.315029+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 533,
+      "utc": "2026-11-05T15:48:57.475625+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 534,
+      "utc": "2026-11-05T15:48:57.655258+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 535,
+      "utc": "2026-11-05T15:48:57.832019+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 536,
+      "utc": "2026-11-05T15:48:59.060676+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 537,
+      "utc": "2026-11-05T15:49:00.493308+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 538,
+      "utc": "2026-11-05T15:49:01.817887+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 539,
+      "utc": "2026-11-05T15:49:02.701078+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 540,
+      "utc": "2026-11-05T15:49:03.110822+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 541,
+      "utc": "2026-11-05T15:49:04.030315+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 542,
+      "utc": "2026-11-05T15:49:05.012949+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 543,
+      "utc": "2026-11-05T15:49:05.965103+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 544,
+      "utc": "2026-11-05T15:49:06.618915+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 545,
+      "utc": "2026-11-05T15:49:06.792120+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 546,
+      "utc": "2026-11-05T15:49:06.944298+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 547,
+      "utc": "2026-11-05T15:49:07.105153+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 548,
+      "utc": "2026-11-05T15:49:07.675196+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 53,
+      "utc": "2026-11-05T15:49:11.196046+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 54,
+      "utc": "2026-11-05T15:49:13.490649+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 55,
+      "utc": "2026-11-05T15:49:18.511698+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 56,
+      "utc": "2026-11-05T15:49:34.136846+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 57,
+      "utc": "2026-11-05T15:49:40.549545+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 58,
+      "utc": "2026-11-05T15:49:55.123179+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 549,
+      "utc": "2026-11-05T15:50:03.703006+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 59,
+      "utc": "2026-11-05T15:50:07.174054+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 550,
+      "utc": "2026-11-05T15:50:09.434623+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 551,
+      "utc": "2026-11-05T15:50:09.784426+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 60,
+      "utc": "2026-11-05T15:50:10.136900+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 552,
+      "utc": "2026-11-05T15:50:18.743914+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 61,
+      "utc": "2026-11-05T15:50:22.246879+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 62,
+      "utc": "2026-11-05T15:50:29.205808+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 553,
+      "utc": "2026-11-05T15:50:31.832115+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 554,
+      "utc": "2026-11-05T15:50:32.213076+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 63,
+      "utc": "2026-11-05T15:50:32.559171+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 64,
+      "utc": "2026-11-05T15:50:41.740257+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 65,
+      "utc": "2026-11-05T15:50:44.183726+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 555,
+      "utc": "2026-11-05T15:50:52.790943+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 66,
+      "utc": "2026-11-05T15:50:56.343720+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 67,
+      "utc": "2026-11-05T15:50:58.364398+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 68,
+      "utc": "2026-11-05T15:51:08.778621+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 556,
+      "utc": "2026-11-05T15:51:11.987129+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 69,
+      "utc": "2026-11-05T15:51:15.461647+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 70,
+      "utc": "2026-11-05T15:51:19.937958+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 557,
+      "utc": "2026-11-05T15:51:28.253618+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 558,
+      "utc": "2026-11-05T15:51:28.652322+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 559,
+      "utc": "2026-11-05T15:51:29.531499+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 71,
+      "utc": "2026-11-05T15:51:33.036640+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 72,
+      "utc": "2026-11-05T15:51:35.475465+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 560,
+      "utc": "2026-11-05T15:51:43.111625+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 73,
+      "utc": "2026-11-05T15:51:46.732148+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 74,
+      "utc": "2026-11-05T15:51:48.891204+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 75,
+      "utc": "2026-11-05T15:51:54.572466+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 76,
+      "utc": "2026-11-05T15:53:01.042009+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 77,
+      "utc": "2026-11-05T15:53:03.404354+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 561,
+      "utc": "2026-11-05T15:53:09.495984+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 78,
+      "utc": "2026-11-05T15:53:10.062430+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 562,
+      "utc": "2026-11-05T15:53:12.993709+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 79,
+      "utc": "2026-11-05T15:53:13.549243+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 80,
+      "utc": "2026-11-05T15:53:44.600477+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 81,
+      "utc": "2026-11-05T15:53:49.300164+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 82,
+      "utc": "2026-11-05T15:53:51.861300+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 563,
+      "utc": "2026-11-05T17:36:55.070054+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 564,
+      "utc": "2026-11-05T17:36:55.246868+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 565,
+      "utc": "2026-11-05T17:36:55.400166+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 566,
+      "utc": "2026-11-05T17:36:55.560794+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 567,
+      "utc": "2026-11-05T17:36:55.731839+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 568,
+      "utc": "2026-11-05T17:36:55.905668+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 569,
+      "utc": "2026-11-05T17:36:56.097414+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 570,
+      "utc": "2026-11-05T17:36:56.274844+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 571,
+      "utc": "2026-11-05T17:36:56.432456+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 572,
+      "utc": "2026-11-05T17:36:56.608142+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 573,
+      "utc": "2026-11-05T17:36:56.762931+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 574,
+      "utc": "2026-11-05T17:36:56.950167+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 575,
+      "utc": "2026-11-05T17:36:57.122838+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 576,
+      "utc": "2026-11-05T17:36:58.411146+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 577,
+      "utc": "2026-11-05T17:36:59.735704+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 578,
+      "utc": "2026-11-05T17:37:01.006761+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 579,
+      "utc": "2026-11-05T17:37:01.891627+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 580,
+      "utc": "2026-11-05T17:37:02.276848+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 581,
+      "utc": "2026-11-05T17:37:03.156328+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 582,
+      "utc": "2026-11-05T17:37:04.029560+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 583,
+      "utc": "2026-11-05T17:37:04.886128+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 584,
+      "utc": "2026-11-05T17:37:05.481461+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 585,
+      "utc": "2026-11-05T17:37:05.661189+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 586,
+      "utc": "2026-11-05T17:37:05.810082+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 587,
+      "utc": "2026-11-05T17:37:05.967387+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 83,
+      "utc": "2026-11-05T17:39:22.438138+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 84,
+      "utc": "2026-11-05T17:39:22.722785+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 85,
+      "utc": "2026-11-05T17:39:28.216853+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 86,
+      "utc": "2026-11-05T17:39:28.512089+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "general_chat",
+      "ordinal": 87,
+      "utc": "2026-11-05T17:39:30.785383+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 88,
+      "utc": "2026-11-05T17:39:31.072043+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 89,
+      "utc": "2026-11-05T17:39:36.504484+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 90,
+      "utc": "2026-11-05T17:39:36.788564+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 588,
+      "utc": "2026-11-05T17:39:41.014628+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 589,
+      "utc": "2026-11-05T17:39:42.022683+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 590,
+      "utc": "2026-11-05T17:39:42.175288+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 591,
+      "utc": "2026-11-05T17:39:42.331558+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 592,
+      "utc": "2026-11-05T17:39:42.478324+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 593,
+      "utc": "2026-11-05T17:39:42.664221+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 594,
+      "utc": "2026-11-05T17:39:42.830078+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 595,
+      "utc": "2026-11-05T17:39:43.004408+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 596,
+      "utc": "2026-11-05T17:39:43.195229+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 597,
+      "utc": "2026-11-05T17:39:43.354716+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 598,
+      "utc": "2026-11-05T17:39:43.531440+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 599,
+      "utc": "2026-11-05T17:39:43.683727+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 600,
+      "utc": "2026-11-05T17:39:43.870438+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 601,
+      "utc": "2026-11-05T17:39:44.043211+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 602,
+      "utc": "2026-11-05T17:39:45.381527+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 603,
+      "utc": "2026-11-05T17:39:46.784039+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 604,
+      "utc": "2026-11-05T17:39:48.143566+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 605,
+      "utc": "2026-11-05T17:39:49.122717+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 606,
+      "utc": "2026-11-05T17:39:49.546627+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 607,
+      "utc": "2026-11-05T17:39:50.446617+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 608,
+      "utc": "2026-11-05T17:39:51.439643+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 609,
+      "utc": "2026-11-05T17:39:52.429804+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 610,
+      "utc": "2026-11-05T17:39:53.115894+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 611,
+      "utc": "2026-11-05T17:39:53.298686+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 612,
+      "utc": "2026-11-05T17:39:53.472726+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 613,
+      "utc": "2026-11-05T17:39:53.637648+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 614,
+      "utc": "2026-11-05T17:39:54.208023+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 91,
+      "utc": "2026-11-05T17:39:57.473839+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 92,
+      "utc": "2026-11-05T17:39:57.762745+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "general_chat",
+      "ordinal": 93,
+      "utc": "2026-11-05T17:40:10.849185+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 94,
+      "utc": "2026-11-05T17:40:11.133739+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 95,
+      "utc": "2026-11-05T17:40:16.257388+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 96,
+      "utc": "2026-11-05T17:40:16.541726+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 97,
+      "utc": "2026-11-05T17:40:37.309765+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 98,
+      "utc": "2026-11-05T17:40:37.613067+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 99,
+      "utc": "2026-11-05T17:40:39.203944+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 100,
+      "utc": "2026-11-05T17:40:39.506091+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 101,
+      "utc": "2026-11-05T17:40:46.419733+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 102,
+      "utc": "2026-11-05T17:40:46.701063+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 615,
+      "utc": "2026-11-05T17:41:16.205467+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 103,
+      "utc": "2026-11-05T17:41:19.495883+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 104,
+      "utc": "2026-11-05T17:41:19.783538+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 105,
+      "utc": "2026-11-05T17:41:23.481375+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 106,
+      "utc": "2026-11-05T17:41:23.765723+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 107,
+      "utc": "2026-11-05T17:41:25.188337+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 108,
+      "utc": "2026-11-05T17:41:25.471736+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 109,
+      "utc": "2026-11-05T17:41:30.779291+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 110,
+      "utc": "2026-11-05T17:41:31.065025+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 111,
+      "utc": "2026-11-05T17:41:33.839991+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 112,
+      "utc": "2026-11-05T17:41:34.153862+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 616,
+      "utc": "2026-11-05T17:41:36.832586+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 113,
+      "utc": "2026-11-05T17:41:40.059713+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 114,
+      "utc": "2026-11-05T17:41:40.345282+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 617,
+      "utc": "2026-11-05T17:41:42.517703+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 618,
+      "utc": "2026-11-05T17:41:42.886335+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "record_analysis",
+      "ordinal": 115,
+      "utc": "2026-11-05T17:41:42.915415+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 116,
+      "utc": "2026-11-05T17:41:43.200070+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 619,
+      "utc": "2026-11-05T17:42:08.117116+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 117,
+      "utc": "2026-11-05T17:42:11.335505+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 118,
+      "utc": "2026-11-05T17:42:11.619240+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 119,
+      "utc": "2026-11-05T17:42:15.334802+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 120,
+      "utc": "2026-11-05T17:42:15.626938+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 121,
+      "utc": "2026-11-05T17:42:20.070546+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 122,
+      "utc": "2026-11-05T17:42:20.357475+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 123,
+      "utc": "2026-11-05T17:42:21.264689+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 124,
+      "utc": "2026-11-05T17:42:21.544918+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent_repair",
+      "ordinal": 125,
+      "utc": "2026-11-05T17:44:31.747764+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 126,
+      "utc": "2026-11-05T17:44:32.065622+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 620,
+      "utc": "2026-11-05T17:52:22.143388+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 621,
+      "utc": "2026-11-05T17:52:22.317235+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 622,
+      "utc": "2026-11-05T17:52:22.472883+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 623,
+      "utc": "2026-11-05T17:52:22.622289+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 624,
+      "utc": "2026-11-05T17:52:22.785452+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 625,
+      "utc": "2026-11-05T17:52:22.956911+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 626,
+      "utc": "2026-11-05T17:52:23.122034+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 627,
+      "utc": "2026-11-05T17:52:23.316989+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 628,
+      "utc": "2026-11-05T17:52:23.472083+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 629,
+      "utc": "2026-11-05T17:52:23.641936+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 630,
+      "utc": "2026-11-05T17:52:23.793905+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 631,
+      "utc": "2026-11-05T17:52:23.976220+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 632,
+      "utc": "2026-11-05T17:52:24.148268+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 633,
+      "utc": "2026-11-05T17:52:25.351451+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 634,
+      "utc": "2026-11-05T17:52:26.577207+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 635,
+      "utc": "2026-11-05T17:52:27.835351+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 636,
+      "utc": "2026-11-05T17:52:28.718840+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 637,
+      "utc": "2026-11-05T17:52:29.096436+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 638,
+      "utc": "2026-11-05T17:52:29.904811+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 639,
+      "utc": "2026-11-05T17:52:30.811039+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 640,
+      "utc": "2026-11-05T17:52:31.666049+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 641,
+      "utc": "2026-11-05T17:52:32.266654+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 642,
+      "utc": "2026-11-05T17:52:32.469275+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 643,
+      "utc": "2026-11-05T17:52:32.621097+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 644,
+      "utc": "2026-11-05T17:52:32.781820+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 127,
+      "utc": "2026-11-05T17:53:06.905415+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 128,
+      "utc": "2026-11-05T17:53:07.201531+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 129,
+      "utc": "2026-11-05T17:53:10.874348+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 130,
+      "utc": "2026-11-05T17:53:11.171458+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "general_chat",
+      "ordinal": 131,
+      "utc": "2026-11-05T17:53:14.374584+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 132,
+      "utc": "2026-11-05T17:53:14.684959+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 133,
+      "utc": "2026-11-05T17:53:20.593041+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 134,
+      "utc": "2026-11-05T17:53:20.885974+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 645,
+      "utc": "2026-11-05T17:53:26.698962+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 646,
+      "utc": "2026-11-05T17:53:27.723550+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 647,
+      "utc": "2026-11-05T17:53:27.879554+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 648,
+      "utc": "2026-11-05T17:53:28.027585+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 649,
+      "utc": "2026-11-05T17:53:28.182425+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 650,
+      "utc": "2026-11-05T17:53:28.361998+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 651,
+      "utc": "2026-11-05T17:53:28.527884+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 652,
+      "utc": "2026-11-05T17:53:28.703424+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 653,
+      "utc": "2026-11-05T17:53:28.875736+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 654,
+      "utc": "2026-11-05T17:53:29.028576+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 655,
+      "utc": "2026-11-05T17:53:29.195684+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 656,
+      "utc": "2026-11-05T17:53:29.354753+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 657,
+      "utc": "2026-11-05T17:53:29.530585+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 658,
+      "utc": "2026-11-05T17:53:29.694973+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 659,
+      "utc": "2026-11-05T17:53:30.915789+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 660,
+      "utc": "2026-11-05T17:53:32.138863+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 661,
+      "utc": "2026-11-05T17:53:33.386063+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 662,
+      "utc": "2026-11-05T17:53:34.242988+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 663,
+      "utc": "2026-11-05T17:53:34.620415+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 664,
+      "utc": "2026-11-05T17:53:35.471900+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 665,
+      "utc": "2026-11-05T17:53:36.386846+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 666,
+      "utc": "2026-11-05T17:53:37.272793+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 667,
+      "utc": "2026-11-05T17:53:37.876117+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 668,
+      "utc": "2026-11-05T17:53:38.058168+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 669,
+      "utc": "2026-11-05T17:53:38.213065+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 670,
+      "utc": "2026-11-05T17:53:38.380040+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 671,
+      "utc": "2026-11-05T17:53:38.949139+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 135,
+      "utc": "2026-11-05T17:53:42.201575+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 136,
+      "utc": "2026-11-05T17:53:42.484459+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "general_chat",
+      "ordinal": 137,
+      "utc": "2026-11-05T17:53:45.347505+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 138,
+      "utc": "2026-11-05T17:53:45.637716+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 139,
+      "utc": "2026-11-05T17:53:51.307938+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 140,
+      "utc": "2026-11-05T17:53:51.591573+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 141,
+      "utc": "2026-11-05T17:53:57.271135+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 142,
+      "utc": "2026-11-05T17:53:57.573824+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 143,
+      "utc": "2026-11-05T17:54:00.636844+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 144,
+      "utc": "2026-11-05T17:54:00.930346+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 145,
+      "utc": "2026-11-05T17:54:01.841705+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 146,
+      "utc": "2026-11-05T17:54:02.134288+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 672,
+      "utc": "2026-11-05T18:04:02.072287+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 673,
+      "utc": "2026-11-05T18:04:02.240346+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 674,
+      "utc": "2026-11-05T18:04:02.394725+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 675,
+      "utc": "2026-11-05T18:04:02.547771+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 676,
+      "utc": "2026-11-05T18:04:02.715009+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 677,
+      "utc": "2026-11-05T18:04:02.887610+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 678,
+      "utc": "2026-11-05T18:04:03.086794+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 679,
+      "utc": "2026-11-05T18:04:03.265623+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 680,
+      "utc": "2026-11-05T18:04:03.420282+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 681,
+      "utc": "2026-11-05T18:04:03.583102+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 682,
+      "utc": "2026-11-05T18:04:03.737251+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 683,
+      "utc": "2026-11-05T18:04:03.907303+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 684,
+      "utc": "2026-11-05T18:04:04.066649+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 685,
+      "utc": "2026-11-05T18:04:05.259747+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 686,
+      "utc": "2026-11-05T18:04:06.508781+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 687,
+      "utc": "2026-11-05T18:04:07.716569+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 688,
+      "utc": "2026-11-05T18:04:08.589545+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 689,
+      "utc": "2026-11-05T18:04:08.981678+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 690,
+      "utc": "2026-11-05T18:04:09.774433+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 691,
+      "utc": "2026-11-05T18:04:10.642743+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 692,
+      "utc": "2026-11-05T18:04:11.506159+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 693,
+      "utc": "2026-11-05T18:04:12.093800+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 694,
+      "utc": "2026-11-05T18:04:12.277324+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 695,
+      "utc": "2026-11-05T18:04:12.429322+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 696,
+      "utc": "2026-11-05T18:04:12.590475+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 147,
+      "utc": "2026-11-05T18:04:36.261204+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 148,
+      "utc": "2026-11-05T18:04:36.539962+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "general_chat",
+      "ordinal": 149,
+      "utc": "2026-11-05T18:04:38.409536+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 150,
+      "utc": "2026-11-05T18:04:40.076499+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 151,
+      "utc": "2026-11-05T18:04:47.791498+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 152,
+      "utc": "2026-11-05T18:04:48.072843+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "conversation_agent",
+      "ordinal": 153,
+      "utc": "2026-11-05T18:04:52.308320+00:00"
+    },
+    {
+      "kind": "provider",
+      "stage": "provider_transport",
+      "ordinal": 154,
+      "utc": "2026-11-05T18:04:52.591015+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 697,
+      "utc": "2026-11-05T18:04:58.202824+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 698,
+      "utc": "2026-11-05T18:04:59.226253+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 699,
+      "utc": "2026-11-05T18:04:59.371113+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 700,
+      "utc": "2026-11-05T18:04:59.518429+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 701,
+      "utc": "2026-11-05T18:04:59.663640+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 702,
+      "utc": "2026-11-05T18:04:59.858360+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 703,
+      "utc": "2026-11-05T18:05:00.028001+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 704,
+      "utc": "2026-11-05T18:05:00.194901+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 705,
+      "utc": "2026-11-05T18:05:00.365969+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 706,
+      "utc": "2026-11-05T18:05:00.513581+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 707,
+      "utc": "2026-11-05T18:05:00.677309+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 708,
+      "utc": "2026-11-05T18:05:00.828080+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 709,
+      "utc": "2026-11-05T18:05:00.998466+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 710,
+      "utc": "2026-11-05T18:05:01.153601+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 711,
+      "utc": "2026-11-05T18:05:02.351339+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 712,
+      "utc": "2026-11-05T18:05:03.559136+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 713,
+      "utc": "2026-11-05T18:05:04.748068+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 714,
+      "utc": "2026-11-05T18:05:05.582474+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 715,
+      "utc": "2026-11-05T18:05:05.941848+00:00"
+    },
+    {
+      "kind": "native_sql",
+      "stage": "native_send",
+      "ordinal": 716,
+      "utc": "2026-11-05T18:05:06.738756+00:00"
+    }
+  ],
+  "active_mission": {
+    "authorization": "owner-multi-provider-chain-20261105",
+    "started_utc": "2026-11-05T16:37:41.220665+00:00",
+    "description": "\u0627\u06cc\u0646 \u0645\u0623\u0645\u0648\u0631\u06cc\u062a: \u06f1\u06f2\u06f0 SQL\u060c \u06f1\u06f5\u06f0 \u0641\u0631\u0627\u062e\u0648\u0627\u0646\u06cc provider (\u0647\u0645\u0647\u06cc provider\u0647\u0627 \u0628\u0627 \u0647\u0645\u060c \u0647\u0631 \u06a9\u062f\u0627\u0645 \u062c\u062f\u0627 \u0634\u0645\u0631\u062f\u0647 \u0634\u0648\u062f) \u0648 \u06f1 \u0686\u0631\u062e\u0647\u06cc \u0632\u0646\u062f\u0647.",
+    "historical_base_446": {
+      "limit": 446,
+      "label": "\u0628\u062f\u0648\u0646 \u062a\u0623\u06cc\u06cc\u062f \u0645\u0627\u0644\u06a9"
+    },
+    "start": {
+      "native_sql": 596,
+      "provider": 284,
+      "live_cycles": 5
+    },
+    "allowance": {
+      "native_sql": 120,
+      "provider": 150,
+      "live_cycles": 1
+    },
+    "code_commit": "785309e",
+    "status": "in_progress",
+    "chain": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
+      "openai/gpt-oss-120b",
+      "qwen2.5:14B"
+    ]
+  },
+  "missions_history": [
+    {
+      "authorization": "owner-stage-c-20261105",
+      "started_utc": "2026-11-05T15:43:17.026136+00:00",
+      "start": {
+        "native_sql": 446,
+        "provider": 184,
+        "live_cycles": 4
+      },
+      "allowance": {
+        "native_sql": 150,
+        "provider": 100,
+        "live_cycles": 1
+      },
+      "historical_limits": {
+        "native_sql": 446,
+        "provider": 184,
+        "live_cycles": 4
+      },
+      "code_commit": "8798185",
+      "status": "in_progress",
+      "provider_model": "gemini-3.5-flash-lite",
+      "fallback_model": "gemini-3.5-flash"
+    }
+  ]
+}

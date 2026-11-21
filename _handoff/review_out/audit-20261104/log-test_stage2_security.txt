@@ -1,0 +1,20 @@
+test_acl_compares_actual_owner_sid_without_admitting_other_principals (test_stage2_security.CountAdmission.test_acl_compares_actual_owner_sid_without_admitting_other_principals) ... ok
+test_external_client_lifetime_requires_an_explicit_verified_client (test_stage2_security.CountAdmission.test_external_client_lifetime_requires_an_explicit_verified_client) ... ok
+test_only_the_fixed_scoped_count_contract_is_admitted (test_stage2_security.CountAdmission.test_only_the_fixed_scoped_count_contract_is_admitted) ... ok
+test_failed_authorization_write_does_not_grant_or_reset_a_retry (test_stage2_security.Enrollment.test_failed_authorization_write_does_not_grant_or_reset_a_retry) ... ok
+test_failed_preflight_keeps_old_authorization_retry_keeps_window_and_counter (test_stage2_security.Enrollment.test_failed_preflight_keeps_old_authorization_retry_keeps_window_and_counter) ... ok
+test_missing_confirmation_invalid_time_and_changed_review_have_zero_sql (test_stage2_security.Enrollment.test_missing_confirmation_invalid_time_and_changed_review_have_zero_sql) ... ok
+test_missing_retry_ledger_and_post_enrollment_scope_change_fail_closed (test_stage2_security.Enrollment.test_missing_retry_ledger_and_post_enrollment_scope_change_fail_closed) ... ok
+test_restricted_scope_excludes_activities_pending_and_new_columns (test_stage2_security.Enrollment.test_restricted_scope_excludes_activities_pending_and_new_columns) ... ok
+test_driver_error_then_retry_keeps_every_native_attempt (test_stage2_security.Quota.test_driver_error_then_retry_keeps_every_native_attempt) ... ok
+test_exact_automatic_owner_total_limits_and_parallel_connections (test_stage2_security.Quota.test_exact_automatic_owner_total_limits_and_parallel_connections) ... ok
+test_expiry_timeout_and_write_failure_stop_before_send (test_stage2_security.Quota.test_expiry_timeout_and_write_failure_stop_before_send) ... ok
+test_fetch_failure_is_counted_once_without_a_second_submission (test_stage2_security.Quota.test_fetch_failure_is_counted_once_without_a_second_submission) ... ok
+test_missing_corrupt_or_changed_scope_never_sends_and_never_resets (test_stage2_security.Quota.test_missing_corrupt_or_changed_scope_never_sends_and_never_resets) ... ok
+test_native_permission_checks_pool_reuse_reconnect_and_counter_recovery (test_stage2_security.Quota.test_native_permission_checks_pool_reuse_reconnect_and_counter_recovery) ... ok
+test_preflight_is_only_allowed_category_and_failure_is_counted (test_stage2_security.Quota.test_preflight_is_only_allowed_category_and_failure_is_counted) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 6.862s
+
+OK

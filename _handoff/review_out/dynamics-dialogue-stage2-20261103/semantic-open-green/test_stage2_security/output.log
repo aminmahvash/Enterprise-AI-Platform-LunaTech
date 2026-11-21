@@ -1,0 +1,7 @@
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 6.724s
+
+OK
+REVIEW_TARGET backend/test_stage2_security.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 15, "failures": 0, "errors": 0, "skipped": 0}

@@ -1,0 +1,13 @@
+{
+  "gate_source_unchanged": true,
+  "mismatches": [],
+  "secret_findings": [],
+  "owned_files": [
+    "backend/app/sql_agent/sql_budget.py",
+    "backend/app/sql_agent/owner_enrollment.py",
+    "backend/app/sql_agent/owner_runtime.py",
+    "backend/run_owner_pilot.py",
+    "backend/test_stage2_security.py",
+    "backend/test_owner_acceptance_budget.py"
+  ]
+}

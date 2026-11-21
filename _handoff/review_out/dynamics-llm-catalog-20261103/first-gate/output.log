@@ -1,0 +1,69 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+F[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+F[SQL_AGENT] failed to write structured log: Forbidden test file access
+F[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+F[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+..[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+.
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 33, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'full_count_cost_unverified', 'query_executed': False, 'request_id': 'a4ef2d99a3c7', 'llm_calls': 1, 'data_reads': 0, 'sql_agent_invoked': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.442, 'routing': 20.705}}
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 33, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'source_type': 'sql_agent', 'request_id': 'f0281576b422', 'status': 'unsupported', 'intent': 'DATA', 'answer_type': '', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'system', 'model': '', 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'conversation_agent': True, 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.272, 'routing': 3.353}}
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 33, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'full_count_cost_unverified', 'query_executed': False, 'request_id': 'af7378741feb', 'llm_calls': 1, 'data_reads': 0, 'sql_agent_invoked': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.312, 'routing': 3.342}}
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 33, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'source_type': 'sql_agent', 'request_id': '18be4a7e1f51', 'status': 'unsupported', 'intent': 'DATA', 'answer_type': '', 'generated_sql': '', 'generated_sqls': [], 'row_count': 0, 'truncated': False, 'query_executed': False, 'provider': 'system', 'model': '', 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'conversation_agent': True, 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.26, 'routing': 3.376}}
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.318s
+
+FAILED (failures=4)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 44, "tests": 4, "failures": 4, "errors": 0, "skipped": 0}

@@ -1,0 +1,53 @@
+============================================================
+Testing extract_entity_candidate
+============================================================
+
+EXTRACTION TESTS:
+  [PASS] 'مدیران صنعت چند تیکت داره؟' -> expected=(None, 'مدیران صنعت'), got=(None, 'مدیران صنعت')
+  [PASS] 'مدیران صنعت چند تیکت دارد؟' -> expected=(None, 'مدیران صنعت'), got=(None, 'مدیران صنعت')
+  [PASS] 'مدیران صنعت چند تیکت دارد' -> expected=(None, 'مدیران صنعت'), got=(None, 'مدیران صنعت')
+  [PASS] 'نیرو فراب چند تیکت دارد' -> expected=(None, 'نیرو فراب'), got=(None, 'نیرو فراب')
+  [PASS] 'مدیران صنیعت چند تیکت دارند؟' -> expected=(None, 'مدیران صنیعت'), got=(None, 'مدیران صنیعت')
+  [PASS] 'تعداد تیکت نیرو فراب' -> expected=(None, 'نیرو فراب'), got=(None, 'نیرو فراب')
+  [PASS] 'رضایی چند تیکت دارند؟' -> expected=(None, 'رضایی'), got=(None, 'رضایی')
+  [PASS] '؟' -> expected=(None, None), got=None
+  [PASS] 'رضایی چندتاست' -> expected=(None, 'رضایی'), got=(None, 'رضایی')
+  [PASS] 'حسین نظری چندتاست؟' -> expected=(None, 'حسین نظری'), got=(None, 'حسین نظری')
+  [PASS] 'تعداد تیکت های شیخی' -> expected=(None, 'شیخی'), got=(None, 'شیخی')
+  [PASS] 'تعداد تیکت های رضایی' -> expected=(None, 'رضایی'), got=(None, 'رضایی')
+  [PASS] 'داینامیکس چیه' -> expected=(None, None), got=None
+  [PASS] 'چند تیکت داریم؟' -> expected=(None, None), got=None
+
+============================================================
+Testing disambiguate_entity (with mock data)
+============================================================
+
+DISAMBIGUATION TESTS (mock data):
+  [PASS] 'شیخی' -> expected=(owner, 'صبا شیخی'), got=(owner, 'صبا شیخی')
+  [PASS] 'نیرو فراب' -> expected=(customer, 'نیرو فراب پاسارگاد'), got=(customer, 'نیرو فراب پاسارگاد')
+  [PASS] 'رضایی' -> expected=(owner, 'مهسا رضایی'), got=(owner, 'مهسا رضایی')
+  [PASS] 'زرنگی' -> expected=(none, None), got=(none, None)
+  [FAIL] 'صنیعت' -> expected=(customer, 'مدیران صنعت'), got=(none, None)
+
+============================================================
+Testing fuzzy matching: 'صنیعت' -> 'صنعت'
+============================================================
+  _find_entity_matches('صنیعت', ['مدیران صنعت', 'نیرو فراب پاسارگاد']) -> match='مدیران صنعت', alt=None
+  _find_entity_matches('مدیران صنیعت', ['مدیران صنعت', 'نیرو فراب پاسارگاد']) -> match='مدیران صنعت', alt=None
+  disambiguate_entity('مدیران صنیعت') -> kind=customer, matched='مدیران صنعت', note=False
+
+============================================================
+Testing resolve_entity with mock service
+============================================================
+
+RESOLVE_ENTITY TESTS (mock service):
+  [FAIL] 'مدیران صنعت چند تیکت دارند؟' -> expected=(customer, 'مدیران صنعت'), got=(none, None)
+  [PASS] 'نیرو فراب چند تیکت دارد' -> expected=(customer, 'نیرو فراب پاسارگاد'), got=(customer, 'نیرو فراب پاسارگاد')
+  [PASS] 'رضایی چند تیکت دارند؟' -> expected=(owner, 'مهسا رضایی'), got=(owner, 'مهسا رضایی')
+  [FAIL] 'مدیران صنیعت چند تیکت دارند؟' -> expected=(customer, 'مدیران صنعت'), got=(none, None)
+  [PASS] '؟' -> expected=(none, None), got=(none, None)
+
+============================================================
+SOME TESTS FAILED!
+============================================================
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

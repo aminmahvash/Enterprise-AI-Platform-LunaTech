@@ -1,0 +1,93 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4
+...FFFFFF...OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+E.........
+======================================================================
+ERROR: test_record_writer_incomplete_diagnostic_and_fail_closed (__main__.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 92, in test_record_writer_incomplete_diagnostic_and_fail_closed
+    self.assertEqual(len(writers),2);self.assertTrue(all(p['max_tokens']==3200 for p in writers))
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 92, in <genexpr>
+    self.assertEqual(len(writers),2);self.assertTrue(all(p['max_tokens']==3200 for p in writers))
+                                                         ~^^^^^^^^^^^^^^
+KeyError: 'max_tokens'
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تیکت اولی کیست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '4a3eb31a77b0', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.733}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مسئول اولین تیکت چه کسی است؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '9d2c7f00aebf', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.431}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '6c6b7737aa1f', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.221}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مالک تیکت اولی کیست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': 'a5c6c34b6499', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.204}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مسئول اولین تیکت چه کسی است؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '6da93d322abd', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.871}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '827a68fba6e6', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 21.607}}
+
+----------------------------------------------------------------------
+Ran 17 tests in 20.892s
+
+FAILED (failures=6, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 284, "tests": 17, "failures": 6, "errors": 1, "skipped": 0}

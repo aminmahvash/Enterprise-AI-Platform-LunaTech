@@ -1,0 +1,1114 @@
+REVIEW_TARGET backend/test_owner_delivery_contract.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 380, "tests": 57, "failures": 38, "errors": 60, "skipped": 0}
+F.F[CHAT] model_service_failed request_id=57e2df794058 code=PROFILE_UNAVAILABLE
+EFF.[CHAT] model_service_failed request_id=efcb09f507a5 code=PROFILE_UNAVAILABLE
+E.[CHAT] model_service_failed request_id=1a46063d25fc code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=5bf0aec01c88 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=3e7d2c7ee75d code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=4bd5e97333a7 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=9d015540e8b2 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=435c7bd7ffed code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=078d94341e47 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=02b5cf4387c5 code=PROFILE_UNAVAILABLE
+E.[CHAT] model_service_failed request_id=7d70f0dcb9e5 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=3fa6ed71791c code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=45a11b0568ba code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=26f79791aa88 code=PROFILE_UNAVAILABLE
+EFF[CHAT] model_service_failed request_id=1a997fca4ed8 code=PROFILE_UNAVAILABLE
+E.[CHAT] model_service_failed request_id=d0ad30f67b8d code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=b86379429171 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=bca6e2c1815f code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=8202d91e67ea code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=7e35f9e5a0a3 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=012a61d892c3 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=8ef8a2ede8a4 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=7d0515b83487 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=673a611c653d code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=581813c299a6 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=fca54552967f code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=4fba1bc42596 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=c1ccd58fbc4a code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=fe6793963973 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=b69fd483c7a4 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=82d4ae4e3a83 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=b26f153aec2a code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=116f8ff20f34 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=e171b34092d9 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=678be37b5b30 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=a02bc1271b52 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=1f240380cf23 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=b3ce16280032 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=1e8b15ee109d code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=8e0665e6cf2c code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=04158a64be7a code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=d6377a298f30 code=PROFILE_UNAVAILABLE
+EF[CHAT] model_service_failed request_id=b7155794498e code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=60bc184dd9f9 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=1117122791d0 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=4c89c43c92de code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=9e0c01a1eb22 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=484a35312c08 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=36d1198eb647 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=009ce177c3ef code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=4c306ce406e4 code=PROFILE_UNAVAILABLE
+EEEE[CHAT] model_service_failed request_id=535884fbfa6b code=PROFILE_UNAVAILABLE
+EF[CHAT] model_service_failed request_id=87a4a76c62a5 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=bb63a1b55b98 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=edf465406500 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=0ef6fc126862 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=930555719984 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=65f5d9e72c29 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=a89c35b475e1 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=de2826a76fd6 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=f1c7701d3adb code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=8052ef580e71 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=357a1e2c2f4a code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=ab085059940a code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=2ade2edc2c2f code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=fbe16b8828a8 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=515220645d05 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=c992e26792dc code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=f9e48dd42248 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=2016ca94cfd5 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=ed22854c1b04 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=632a6205f7a6 code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=110c7b60f8c7 code=PROFILE_UNAVAILABLE
+EF[CHAT] model_service_failed request_id=295a8c0a3f90 code=PROFILE_UNAVAILABLE
+E.[STREAM] model_service_failed request_id=general-cancel-fixture code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=777fb00bf155 code=PROFILE_UNAVAILABLE
+E[CHAT] model_service_failed request_id=2a4871ecf166 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=f152a6f7159b code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=dfe312267128 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=c7dce678ed4f code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=af61ef907915 code=PROFILE_UNAVAILABLE
+E[STREAM] model_service_failed request_id=3fbe53488deb code=PROFILE_UNAVAILABLE
+F[CHAT] model_service_failed request_id=277d645d9c54 code=PROFILE_UNAVAILABLE
+[CHAT] model_service_failed request_id=d9f10af9d905 code=PROFILE_UNAVAILABLE
+F.F[CHAT] model_service_failed request_id=6b10aa31e768 code=PROFILE_UNAVAILABLE
+EF
+======================================================================
+ERROR: test_all_required_turns_enter_model_and_keep_second (test_owner_llm_response.OwnerLLM.test_all_required_turns_enter_model_and_keep_second)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 42, in test_all_required_turns_enter_model_and_keep_second
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id'];ids=self.ids(first)
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_current_ordinal_route_never_automatically_egresses_crm (test_owner_llm_response.OwnerLLM.test_current_ordinal_route_never_automatically_egresses_crm)
+Historical wire unknown. This test observes the current wire only.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 54, in test_current_ordinal_route_never_automatically_egresses_crm
+    self.assertEqual(first['meta']['status'],'done',first)
+                     ~~~~~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_default_general_budget_is_separate_from_short_sql_default (test_owner_llm_response.OwnerLLM.test_default_general_budget_is_separate_from_short_sql_default)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 232, in test_default_general_budget_is_separate_from_short_sql_default
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_each_read_reaches_validator_and_rechecks_access (test_owner_llm_response.OwnerLLM.test_each_read_reaches_validator_and_rechecks_access)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 76, in test_each_read_reaches_validator_and_rechecks_access
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_errors_timeouts_and_cancel_have_no_success_or_history (test_owner_llm_response.OwnerLLM.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_TIMEOUT', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 128, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_errors_timeouts_and_cancel_have_no_success_or_history (test_owner_llm_response.OwnerLLM.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_QUOTA', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 128, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    self.assertEqual(r['meta']['status'],status,r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_expired_access_and_write_requests_never_call_model_or_sql (test_owner_llm_response.OwnerLLM.test_expired_access_and_write_requests_never_call_model_or_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 124, in test_expired_access_and_write_requests_never_call_model_or_sql
+    self.assertNotEqual(r['meta']['status'],'done',r);self.post.assert_not_called();self.executor.execute.assert_not_called()
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_expired_sql_authorization_does_not_block_general_or_admit_data (test_owner_llm_response.OwnerLLM.test_expired_sql_authorization_does_not_block_general_or_admit_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 114, in test_expired_sql_authorization_does_not_block_general_or_admit_data
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text (test_owner_llm_response.OwnerLLM.test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 81, in test_general_does_not_load_sql_snapshot_or_send_context_and_keeps_current_text
+    sid=first['session_id']
+        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_general_history_storage_failure_is_atomic_and_not_success (test_owner_llm_response.OwnerLLM.test_general_history_storage_failure_is_atomic_and_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 202, in test_general_history_storage_failure_is_atomic_and_not_success
+    self.assertEqual(r['meta']['status'],'pipeline_failed',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_general_keeps_reference_and_local_context_calls_model_without_sql (test_owner_llm_response.OwnerLLM.test_general_keeps_reference_and_local_context_calls_model_without_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 85, in test_general_keeps_reference_and_local_context_calls_model_without_sql
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id']
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success (test_owner_llm_response.OwnerLLM.test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 98, in test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id']
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_many_public_turns_and_bare_pronouns_do_not_erase_current (test_owner_llm_response.OwnerLLM.test_many_public_turns_and_bare_pronouns_do_not_erase_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 62, in test_many_public_turns_and_bare_pronouns_do_not_erase_current
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id']
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='Opportunity را توضیح بده و فرصت\u200cهای شرکت نمونه را هم نشان بده.', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت را توضیح بده و آخرین پنج تیکت باز را نشان بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='وضعیت تیکت را بگو', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='مالک', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='این مشتری چند تیکت دارد؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='سلام، تیکت\u200cهای شرکت نمونه چندتاست؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت\u200cهای دیروز را توضیح بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت\u200cهای باز را توضیح بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='منابع شرکت ما را توضیح بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 108, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    self.assertNotEqual(r['meta'].get('route'),'GENERAL_CHAT',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_deleted_record_is_reread_not_returned_from_cache (test_owner_llm_response.OwnerLLM.test_natural_deleted_record_is_reread_not_returned_from_cache)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 182, in test_natural_deleted_record_is_reread_not_returned_from_cache
+    detail,_=self.turn('اولیش را توضیح بده',stream,first['session_id'])
+                                                   ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_natural_expired_permission_cannot_read_an_old_row_reference (test_owner_llm_response.OwnerLLM.test_natural_expired_permission_cannot_read_an_old_row_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 193, in test_natural_expired_permission_cannot_read_an_old_row_reference
+    result,_=self.turn('اولیش را توضیح بده',session=first['session_id'])
+                                                    ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_natural_first_is_same_displayed_record_and_local (test_owner_llm_response.OwnerLLM.test_natural_first_is_same_displayed_record_and_local)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 103, in test_natural_first_is_same_displayed_record_and_local
+    first=self.ids(r)[0];self.post.reset_mock();self.executor.execute.reset_mock()
+          ~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_natural_forms_unicode_and_important_without_hidden_open_filter (test_owner_llm_response.OwnerLLM.test_natural_forms_unicode_and_important_without_hidden_open_filter) (q='کدام تيكت ها باز هستند؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 114, in test_natural_forms_unicode_and_important_without_hidden_open_filter
+    r,_=self.natural_turn(q);self.assertEqual(r['meta']['status'],'done',r)
+                                              ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_forms_unicode_and_important_without_hidden_open_filter (test_owner_llm_response.OwnerLLM.test_natural_forms_unicode_and_important_without_hidden_open_filter) (q='تیکت\u200cهایی که باز هستند را نمایش بده')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 114, in test_natural_forms_unicode_and_important_without_hidden_open_filter
+    r,_=self.natural_turn(q);self.assertEqual(r['meta']['status'],'done',r)
+                                              ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_forms_unicode_and_important_without_hidden_open_filter (test_owner_llm_response.OwnerLLM.test_natural_forms_unicode_and_important_without_hidden_open_filter) (q='فهرست تیکتهای باز')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 114, in test_natural_forms_unicode_and_important_without_hidden_open_filter
+    r,_=self.natural_turn(q);self.assertEqual(r['meta']['status'],'done',r)
+                                              ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_forms_unicode_and_important_without_hidden_open_filter (test_owner_llm_response.OwnerLLM.test_natural_forms_unicode_and_important_without_hidden_open_filter) (q='تیکت های باز را براساس اولویت مرتب کنید')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 114, in test_natural_forms_unicode_and_important_without_hidden_open_filter
+    r,_=self.natural_turn(q);self.assertEqual(r['meta']['status'],'done',r)
+                                              ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_forms_unicode_and_important_without_hidden_open_filter (test_owner_llm_response.OwnerLLM.test_natural_forms_unicode_and_important_without_hidden_open_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 118, in test_natural_forms_unicode_and_important_without_hidden_open_filter
+    self.assertEqual(first['meta']['reason'],'priority_confirmation')
+                     ~~~~~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_important_confirmation_keeps_open (test_owner_llm_response.OwnerLLM.test_natural_important_confirmation_keeps_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 94, in test_natural_important_confirmation_keeps_open
+    self.assertEqual(r['meta']['status'],'clarify',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_latest_open_singular (test_owner_llm_response.OwnerLLM.test_natural_latest_open_singular)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 86, in test_natural_latest_open_singular
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic (test_owner_llm_response.OwnerLLM.test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 125, in test_natural_ordinal_foreign_conversation_expired_out_of_range_and_new_topic
+    first,_=self.natural_turn('اخرین تیکت باز',stream);sid=first['session_id']
+                                                           ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_natural_priority_sort_is_not_grouping (test_owner_llm_response.OwnerLLM.test_natural_priority_sort_is_not_grouping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 80, in test_natural_priority_sort_is_not_grouping
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_relative_clause_open (test_owner_llm_response.OwnerLLM.test_natural_relative_clause_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 74, in test_natural_relative_clause_open
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_unknown_constraints_do_not_become_unfiltered_lists (test_owner_llm_response.OwnerLLM.test_natural_unknown_constraints_do_not_become_unfiltered_lists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 165, in test_natural_unknown_constraints_do_not_become_unfiltered_lists
+    self.assertNotEqual(r['meta']['status'],'done',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_natural_visible_result_token_is_not_an_authorization (test_owner_llm_response.OwnerLLM.test_natural_visible_result_token_is_not_an_authorization)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 149, in test_natural_visible_result_token_is_not_an_authorization
+    question='اولیش را توضیح بده',session_id=first['session_id'],provider_mode='local',model='ModelA:1',
+                                             ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_natural_which_open_is_not_a_name (test_owner_llm_response.OwnerLLM.test_natural_which_open_is_not_a_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 67, in test_natural_which_open_is_not_a_name
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_newer_turn_during_agent_plan_prevents_sql (test_owner_llm_response.OwnerLLM.test_newer_turn_during_agent_plan_prevents_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 111, in test_newer_turn_during_agent_plan_prevents_sql
+    first,_=self.natural_turn('تیکتهای باز');sid=first['session_id'];callback=self.post.side_effect
+                                                 ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_note_missing_current_error_timeout_permission_keep_reference (test_owner_llm_response.OwnerLLM.test_note_missing_current_error_timeout_permission_keep_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 242, in test_note_missing_current_error_timeout_permission_keep_reference
+    self.assertEqual(r['meta']['reason'],'current_record_missing',r['meta']);self.assertEqual(self.calls,[])
+                     ~~~~~~~~~^^^^^^^^^^
+KeyError: 'reason'
+
+======================================================================
+ERROR: test_note_text_empty_attachment_none_and_tie_both_transports (test_owner_llm_response.OwnerLLM.test_note_text_empty_attachment_none_and_tie_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 223, in test_note_text_empty_attachment_none_and_tie_both_transports
+    self.assertEqual(r['table']['rows'][0]['AnnotationId'],self.id(801))
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'AnnotationId'
+
+======================================================================
+ERROR: test_note_uses_the_current_sales_entity_type (test_owner_llm_response.OwnerLLM.test_note_uses_the_current_sales_entity_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 278, in test_note_uses_the_current_sales_entity_type
+    self.assertEqual(note['meta']['reason'],'no_annotation',note['meta'])
+                     ~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'reason'
+
+======================================================================
+ERROR: test_public_and_error_preserve_list_and_current_record (test_owner_llm_response.OwnerLLM.test_public_and_error_preserve_list_and_current_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_context_continuity.py", line 24, in test_public_and_error_preserve_list_and_current_record
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id'];ids=self.ids(first)
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='داینامیکس را توضیح بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Microsoft Dynamics 365 چیست؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Incident در Dynamics چه کاربردی دارد؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='فرق سرنخ و فرصت فروش چیست؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='چطور معمولاً یک تیکت را در CRM پیگیری می\u200cکنند؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='سلام', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='سلام، حالت چطوره؟', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='درباره مدیریت ارتباط با مشتری یک پاراگراف بنویس', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='کاربرد فعالیت\u200cها در CRM را به زبان ساده شرح بده', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='تفاوت حساب و مخاطب در Dynamics را بیان کن', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 70, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_required_chain_keeps_second_and_original_scope (test_owner_llm_response.OwnerLLM.test_required_chain_keeps_second_and_original_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_context_continuity.py", line 11, in test_required_chain_keeps_second_and_original_scope
+    ids=self.ids(first);sid=first['session_id']
+                            ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_sql_validation_and_execution_failure_never_fall_back_to_general (test_owner_llm_response.OwnerLLM.test_sql_validation_and_execution_failure_never_fall_back_to_general)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 154, in test_sql_validation_and_execution_failure_never_fall_back_to_general
+    self.assertNotEqual(r['meta']['status'],'done',r)
+                        ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+ERROR: test_successful_empty_list_replaces_nonempty_reference (test_owner_llm_response.OwnerLLM.test_successful_empty_list_replaces_nonempty_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_context_continuity.py", line 35, in test_successful_empty_list_replaces_nonempty_reference
+    first,_=self.natural_turn('تیکتهای باز',stream);sid=first['session_id']
+                                                        ~~~~~^^^^^^^^^^^^^^
+KeyError: 'session_id'
+
+======================================================================
+ERROR: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason='length', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 253, in test_truncated_general_is_not_success_or_success_history
+    answer=''.join(e.get('content','') for e in events if e.get('type')=='chunk') if stream else r['answer']
+                                                                                                 ~^^^^^^^^^^
+KeyError: 'answer'
+
+======================================================================
+ERROR: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason='content_filter', stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 253, in test_truncated_general_is_not_success_or_success_history
+    answer=''.join(e.get('content','') for e in events if e.get('type')=='chunk') if stream else r['answer']
+                                                                                                 ~^^^^^^^^^^
+KeyError: 'answer'
+
+======================================================================
+ERROR: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason=None, stream=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 253, in test_truncated_general_is_not_success_or_success_history
+    answer=''.join(e.get('content','') for e in events if e.get('type')=='chunk') if stream else r['answer']
+                                                                                                 ~^^^^^^^^^^
+KeyError: 'answer'
+
+======================================================================
+ERROR: test_user_written_general_content_is_allowed_without_automatic_context (test_owner_llm_response.OwnerLLM.test_user_written_general_content_is_allowed_without_automatic_context)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 209, in test_user_written_general_content_is_allowed_without_automatic_context
+    self.assertEqual(r['meta']['status'],'done',r)
+                     ~^^^^^^^^
+KeyError: 'meta'
+
+======================================================================
+FAIL: test_greeting_cannot_be_reclassified_as_missing_record (__main__.DeliveryContract.test_greeting_cannot_be_reclassified_as_missing_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 17, in test_greeting_cannot_be_reclassified_as_missing_record
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'semantic_ambiguity', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': 'b3da526bd16e', 'entity': '', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.898}}
+
+======================================================================
+FAIL: test_valid_pending_role_reply_is_consumed_without_reinterpretation (__main__.DeliveryContract.test_valid_pending_role_reply_is_consumed_without_reinterpretation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 23, in test_valid_pending_role_reply_is_consumed_without_reinterpretation
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(r['table']['rows'],[{'total_count':4}])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_CLARIFICATION_INVALID', 'query_executed': False, 'request_id': '865ae6beffbe', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.866}}
+
+======================================================================
+FAIL: test_case28_states_scope_sort_and_second_normal_sse (test_owner_llm_response.OwnerLLM.test_case28_states_scope_sort_and_second_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 110, in test_case28_states_scope_sort_and_second_normal_sse
+    self.assertEqual(set(self.ids(r)),set(expected))
+AssertionError: Items in the first set but not the second:
+'00000000-0000-0000-0000-000000000003'
+'00000000-0000-0000-0000-000000000005'
+'00000000-0000-0000-0000-000000000004'
+
+======================================================================
+FAIL: test_case29_count_to_list_and_explicit_customer_change (test_owner_llm_response.OwnerLLM.test_case29_count_to_list_and_explicit_customer_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 149, in test_case29_count_to_list_and_explicit_customer_change
+    self.assertEqual(set(self.ids(listed)),{self.id(n) for n in range(1,5)},listed['meta'])
+AssertionError: Items in the first set but not the second:
+'00000000-0000-0000-0000-000000000005' : {'source_type': 'prepared_sql', 'query_executed': True, 'table': 'incident', 'row_count': 5, 'truncated': False, 'status': 'done', 'entity': 'incident', 'answer_type': 'list', 'response_source': 'prepared_sql', 'request_id': 'f7cad826ca22', 'context_projection': {'IncidentId': 'IncidentId', 'TicketNumber': 'TicketNumber', 'Title': 'Title', 'CreatedOn': 'CreatedOn', 'OwnerIdName': 'OwnerIdName', 'CustomerIdName': 'CustomerIdName', 'PriorityCode': 'PriorityCode', 'StateCode': 'StateCode', 'StatusCode': 'StatusCode'}, 'sort_by': 'created_desc', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'intent': 'DATA', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'result_id': '733a52b19b354ac0bad310ec8e925149', 'dialogue_context_status': 'committed', 'response_row_count': 5, 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.609}}
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (test_owner_llm_response.OwnerLLM.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_TIMEOUT', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 127, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    r,_=self.turn('داینامیکس را توضیح بده',stream)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_errors_timeouts_and_cancel_have_no_success_or_history (test_owner_llm_response.OwnerLLM.test_errors_timeouts_and_cancel_have_no_success_or_history) (code='OPENAI_QUOTA', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 127, in test_errors_timeouts_and_cancel_have_no_success_or_history
+    r,_=self.turn('داینامیکس را توضیح بده',stream)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_general_does_not_depend_on_selected_sql_model_discovery (test_owner_llm_response.OwnerLLM.test_general_does_not_depend_on_selected_sql_model_discovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 222, in test_general_does_not_depend_on_selected_sql_model_discovery
+    self.assertEqual(result.get('meta',{}).get('status'),'done',result)
+AssertionError: None != 'done' : {'detail': '[503] request_id=7d70f0dcb9e5 مدل انتخاب\u200cشده در پروفایل\u200cهای مجاز این اجرا موجود نیست؛ مدل دیگری جایگزین نشد.'}
+
+======================================================================
+FAIL: test_general_payload_guard_cannot_accept_schema_history_or_another_message (test_owner_llm_response.OwnerLLM.test_general_payload_guard_cannot_accept_schema_history_or_another_message)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 142, in test_general_payload_guard_cannot_accept_schema_history_or_another_message
+    with self.assertRaises(ModelServiceError):self.policy.create_from_profile(self.profile).generate(q,system='schema',json_mode=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ModelServiceError not raised
+
+======================================================================
+FAIL: test_history_note_and_repair_sentinels_never_egress (test_owner_llm_response.OwnerLLM.test_history_note_and_repair_sentinels_never_egress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 290, in test_history_note_and_repair_sentinels_never_egress
+    with self.assertRaises(ModelServiceError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ModelServiceError not raised
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='Opportunity را توضیح بده و فرصت\u200cهای شرکت نمونه را هم نشان بده.', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت را توضیح بده و آخرین پنج تیکت باز را نشان بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='وضعیت تیکت را بگو', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='مالک', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='این مشتری چند تیکت دارد؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='سلام، تیکت\u200cهای شرکت نمونه چندتاست؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت\u200cهای دیروز را توضیح بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='تیکت\u200cهای باز را توضیح بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general (test_owner_llm_response.OwnerLLM.test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general) (q='منابع شرکت ما را توضیح بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 107, in test_mixed_data_ambiguity_and_role_fragments_never_egress_as_general
+    r,_=self.turn(q,stream)
+        ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_natural_grouping_clarification_accepts_human_status_role (test_owner_llm_response.OwnerLLM.test_natural_grouping_clarification_accepts_human_status_role)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 210, in test_natural_grouping_clarification_accepts_human_status_role
+    self.assertEqual(first['meta']['status'],'clarify');self.executor.execute.assert_not_called()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'clarify'
+- generation_failed
++ clarify
+
+
+======================================================================
+FAIL: test_redacted_customer_literal_has_a_typed_hint_without_data_egress (test_owner_llm_response.OwnerLLM.test_redacted_customer_literal_has_a_typed_hint_without_data_egress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 171, in test_redacted_customer_literal_has_a_typed_hint_without_data_egress
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '38b15e4942ae', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.832}}
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='داینامیکس را توضیح بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Microsoft Dynamics 365 چیست؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='Incident در Dynamics چه کاربردی دارد؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='فرق سرنخ و فرصت فروش چیست؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='چطور معمولاً یک تیکت را در CRM پیگیری می\u200cکنند؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='سلام', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='سلام، حالت چطوره؟', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='درباره مدیریت ارتباط با مشتری یک پاراگراف بنویس', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='کاربرد فعالیت\u200cها در CRM را به زبان ساده شرح بده', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports (test_owner_llm_response.OwnerLLM.test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports) (q='تفاوت حساب و مخاطب در Dynamics را بیان کن', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 69, in test_reported_failure_and_related_general_forms_call_real_adapter_in_both_transports
+    r,events=self.turn(q,stream)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (test_owner_llm_response.OwnerLLM.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 261, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_STATUS_ENTITY_INVALID', 'query_executed': False, 'request_id': '18942923dc92', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 22.125}}
+
+======================================================================
+FAIL: test_stream_cancel_discards_generation_without_history_or_sql (test_owner_llm_response.OwnerLLM.test_stream_cancel_discards_generation_without_history_or_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 170, in test_stream_cancel_discards_generation_without_history_or_sql
+    self.assertTrue(entered.wait(4))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason='length', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 252, in test_truncated_general_is_not_success_or_success_history
+    r,events=self.turn('داینامیکس را توضیح بده',stream)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason='content_filter', stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 252, in test_truncated_general_is_not_success_or_success_history
+    r,events=self.turn('داینامیکس را توضیح بده',stream)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_truncated_general_is_not_success_or_success_history (test_owner_llm_response.OwnerLLM.test_truncated_general_is_not_success_or_success_history) (reason=None, stream=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 252, in test_truncated_general_is_not_success_or_success_history
+    r,events=self.turn('داینامیکس را توضیح بده',stream)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 54, in turn
+    _,r,events=self.ask(question=q,stream=stream,session_id=session)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_model_selection_contract.py", line 139, in ask
+    self.assertEqual(sum(e.get('type') == 'done' for e in events), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_two_sessions_keep_current_messages_and_payloads_isolated (test_owner_llm_response.OwnerLLM.test_two_sessions_keep_current_messages_and_payloads_isolated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_general_chat.py", line 190, in test_two_sessions_keep_current_messages_and_payloads_isolated
+    self.assertEqual({m[-1]['content'] for m in payloads},set(questions))
+AssertionError: Items in the second set but not the first:
+'داینامیکس را توضیح بده؛ CURRENT_A'
+'Incident در Dynamics چه کاربردی دارد؟ CURRENT_B'
+
+======================================================================
+FAIL: test_unknown_conditions_do_not_receive_customer_literal_hint_or_run_sql (test_owner_llm_response.OwnerLLM.test_unknown_conditions_do_not_receive_customer_literal_hint_or_run_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 192, in test_unknown_conditions_do_not_receive_customer_literal_hint_or_run_sql
+    self.assertNotEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'done' == 'done' : {'source_type': 'prepared_sql', 'query_executed': True, 'table': 'incident', 'row_count': 1, 'truncated': False, 'status': 'done', 'entity': 'incident', 'answer_type': 'count', 'response_source': 'prepared_sql', 'request_id': '194667c60977', 'context_projection': {'total_count': 'total_count'}, 'sort_by': 'created_desc', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'intent': 'DATA', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 1, 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.829}}
+
+======================================================================
+FAIL: test_zero_and_other_customer_and_resolver_failures (test_owner_llm_response.OwnerLLM.test_zero_and_other_customer_and_resolver_failures)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 131, in test_zero_and_other_customer_and_resolver_failures
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(r['table']['rows'],[])
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'IncidentId': '00000000-0000-0000-0000-0[723 chars]: 1}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'IncidentId': '00000000-0000-0000-0000-000000000005', 'TicketNumber': 'FIXTURE-5', 'Title': 'ROW_TITLE_SENTINEL', 'CreatedOn': '2026-01-01T00:00:00', 'OwnerIdName': None, 'CustomerIdName': 'CUSTOMER_DISPLAY_SENTINEL', 'PriorityCode': 1, 'StateCode': 0, 'StatusCode': 1}
+
+Diff is 880 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 57 tests in 21.835s
+
+FAILED (failures=38, errors=60)

@@ -1,0 +1,403 @@
+{
+  "evidence": "SYNTHETIC_IO_NOT_LIVE_SQL",
+  "turns": [
+    {
+      "mode": "Normal_inprocess",
+      "question": "customer_count",
+      "status": "done",
+      "result_rows": 1,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 0,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "Normal_inprocess",
+      "question": "لیست کن",
+      "status": "done",
+      "result_rows": 4,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 4,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "Normal_inprocess",
+      "question": "فقط بازها",
+      "status": "done",
+      "result_rows": 2,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "Normal_inprocess",
+      "question": "براساس اولویت مرتب کن",
+      "status": "done",
+      "result_rows": 2,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY CASE WHEN [PriorityCode] = 1 THEN 0 WHEN [PriorityCode] = 2 THEN 1 WHEN [PriorityCode] = 3 THEN 2 ELSE 3 END ASC, [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "Normal_inprocess",
+      "question": "ردیف دوم را توضیح بده",
+      "status": "done",
+      "result_rows": 1,
+      "execution_boundary_calls": 1,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": 1,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "Normal_inprocess",
+      "question": "آخرین یادداشتش چیست؟",
+      "status": "done",
+      "result_rows": 0,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [IncidentId] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] FROM [dbo].[AnnotationBase] WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": 1,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "customer_count",
+      "status": "done",
+      "result_rows": 1,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 0,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "لیست کن",
+      "status": "done",
+      "result_rows": 4,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 4,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "فقط بازها",
+      "status": "done",
+      "result_rows": 2,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "براساس اولویت مرتب کن",
+      "status": "done",
+      "result_rows": 2,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [AccountId] AS customer_id, [Name] AS name FROM [dbo].[Account] WHERE [Name] = ? ORDER BY [AccountId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 10 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY CASE WHEN [PriorityCode] = 1 THEN 0 WHEN [PriorityCode] = 2 THEN 1 WHEN [PriorityCode] = 3 THEN 2 ELSE 3 END ASC, [CreatedOn] DESC, [IncidentId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": null,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "ردیف دوم را توضیح بده",
+      "status": "done",
+      "result_rows": 1,
+      "execution_boundary_calls": 1,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": 1,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    },
+    {
+      "mode": "SSE_inprocess",
+      "question": "آخرین یادداشتش چیست؟",
+      "status": "done",
+      "result_rows": 0,
+      "execution_boundary_calls": 2,
+      "queries": [
+        {
+          "sql": "SELECT TOP 2 [IncidentId] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            }
+          ]
+        },
+        {
+          "sql": "SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] FROM [dbo].[AnnotationBase] WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC",
+          "params": [
+            {
+              "type": "str",
+              "value": "MASKED"
+            },
+            {
+              "type": "int",
+              "value": "MASKED"
+            }
+          ]
+        }
+      ],
+      "reference_rows": 2,
+      "current_index": 1,
+      "validation": "accepted_by_real_snapshot_and_validator"
+    }
+  ]
+}

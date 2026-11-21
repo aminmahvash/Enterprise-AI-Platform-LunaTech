@@ -1,0 +1,113 @@
+..E.EEEEEEEEEE...E
+======================================================================
+ERROR: test_direct_date_request_without_resolved_range_stops_before_model (test_sql_agent_stabilization_dates.DateAcceptance.test_direct_date_request_without_resolved_range_stops_before_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 116, in test_direct_date_request_without_resolved_range_stops_before_model
+    self.assertIn(result['meta']['status'],('clarify','unsupported'))
+                  ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' OR CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE 1=1 AND CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn <= '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE 1=1 OR CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=False, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn < '2026-10-25T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' OR CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE 1=1 AND CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn <= '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE 1=1 OR CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn < '2026-10-26T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_model_and_repair_cannot_weaken_the_resolved_date_predicate (test_sql_agent_stabilization_dates.DateAcceptance.test_model_and_repair_cannot_weaken_the_resolved_date_predicate) (repair=True, bad="SELECT TOP 2 Title FROM dbo.Incident WHERE CreatedOn >= '2026-10-25T20:30:00' AND CreatedOn < '2026-10-25T20:30:00' ORDER BY IncidentId")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate
+    self.assertEqual(result['meta']['status'],'validation_rejected',result)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+======================================================================
+ERROR: test_two_simultaneous_date_contracts_do_not_share_state (test_sql_agent_stabilization_dates.DateAcceptance.test_two_simultaneous_date_contracts_do_not_share_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_sql_agent_stabilization_dates.py", line 145, in test_two_simultaneous_date_contracts_do_not_share_state
+    self.assertEqual([r['meta']['status'] for r in results],['done','done'])
+                      ~~~~~~~~~^^^^^^^^^^
+KeyError: 'status'
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.242s
+
+FAILED (errors=12)

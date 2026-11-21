@@ -1,0 +1,1606 @@
+{
+  "392dd6d81877": {
+    "trace_id": "392dd6d81877",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "unsupported"
+      },
+      {
+        "event": "interpretation_failed"
+      },
+      {
+        "event": "request_finished"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome",
+        "reason": "agent_plan_unavailable"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "662c488ae792": {
+    "trace_id": "662c488ae792",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "CLARIFY",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "unsupported"
+      },
+      {
+        "event": "interpretation_failed"
+      },
+      {
+        "event": "request_finished"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome",
+        "reason": "agent_plan_unavailable"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "24c6c29b77f4": {
+    "trace_id": "24c6c29b77f4",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "unsupported"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract",
+        "route": "SEMANTIC"
+      },
+      {
+        "event": "dispatch_outcome",
+        "route": "SEMANTIC",
+        "reason": "tool_contract_unavailable"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "bf201bd03f3c": {
+    "trace_id": "bf201bd03f3c",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "this_month"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "da528e976a88": {
+    "trace_id": "da528e976a88",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "this_month"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "1b0778262b21": {
+    "trace_id": "1b0778262b21",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "today"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "de1e8862e9cb": {
+    "trace_id": "de1e8862e9cb",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome",
+        "reason": "customer_not_found"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "58fb87e5fa7f": {
+    "trace_id": "58fb87e5fa7f",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "invoice",
+        "operation": "max_company_invoice"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "invoice"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "7ff2de9d02fe": {
+    "trace_id": "7ff2de9d02fe",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "CLARIFY",
+        "reason": "detail",
+        "entity": "invoice",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "request_finished",
+        "entity": "invoice"
+      },
+      {
+        "event": "response_contract",
+        "route": "SEMANTIC"
+      },
+      {
+        "event": "dispatch_outcome",
+        "route": "SEMANTIC",
+        "reason": "semantic_ambiguity"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "a509d9c56b0b": {
+    "trace_id": "a509d9c56b0b",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "transient_error_retry_wait",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "attempt_failed_go_next",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "CLARIFY",
+        "reason": "detail",
+        "entity": "invoice",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "request_finished",
+        "entity": "invoice"
+      },
+      {
+        "event": "response_contract",
+        "route": "SEMANTIC"
+      },
+      {
+        "event": "dispatch_outcome",
+        "route": "SEMANTIC",
+        "reason": "semantic_ambiguity"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "f1899ad5e36f": {
+    "trace_id": "f1899ad5e36f",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "invoice",
+        "operation": "max_company_invoice"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "this_year"
+      },
+      {
+        "event": "request_finished",
+        "entity": "invoice"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome",
+        "reason": "other"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "de063862bb1d": {
+    "trace_id": "de063862bb1d",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "salesorder",
+        "operation": "count"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "this_year"
+      },
+      {
+        "event": "request_finished",
+        "entity": "salesorder"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome",
+        "reason": "other"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "7f4e17cdef04": {
+    "trace_id": "7f4e17cdef04",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "note",
+        "entity": "incident",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "bd9d01e1c36a": {
+    "trace_id": "bd9d01e1c36a",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "entity": "incident",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "ca25dadc5629": {
+    "trace_id": "ca25dadc5629",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "GENERAL_CHAT",
+        "reason": "detail",
+        "entity": "other",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "request_finished"
+      },
+      {
+        "event": "response_contract",
+        "route": "GENERAL_CHAT"
+      },
+      {
+        "event": "dispatch_outcome",
+        "route": "GENERAL_CHAT"
+      },
+      {
+        "event": "request_failed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  },
+  "59f3ab97d4e1": {
+    "trace_id": "59f3ab97d4e1",
+    "events": [
+      {
+        "event": "request_received"
+      },
+      {
+        "event": "sse_started"
+      },
+      {
+        "event": "http_response_headers"
+      },
+      {
+        "event": "dispatch_entered"
+      },
+      {
+        "event": "request_started"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "advice",
+        "entity": "incident",
+        "operation": "list"
+      },
+      {
+        "event": "semantic_slots",
+        "date_period": "none"
+      },
+      {
+        "event": "stage_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "sql_validation_passed"
+      },
+      {
+        "event": "sql_execution_started"
+      },
+      {
+        "event": "native_sql_send"
+      },
+      {
+        "event": "sql_execution_completed"
+      },
+      {
+        "event": "record_analysis_started",
+        "entity": "incident"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "conversation_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "llm_called"
+      },
+      {
+        "event": "external_model_attempt"
+      },
+      {
+        "event": "provider_chain_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "model_payload_bound"
+      },
+      {
+        "event": "external_model_attempt",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_transport_completed",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "provider_chain_success",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "event": "record_analysis_result"
+      },
+      {
+        "event": "request_finished",
+        "entity": "incident"
+      },
+      {
+        "event": "response_contract"
+      },
+      {
+        "event": "dispatch_outcome"
+      },
+      {
+        "event": "request_completed"
+      },
+      {
+        "event": "sse_terminal"
+      },
+      {
+        "event": "http_body_closed"
+      }
+    ]
+  }
+}

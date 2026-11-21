@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_panel_response_repairs.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+......F
+======================================================================
+FAIL: test_corrected_full_name_is_resolved_again_and_new_request_does_not_reuse_owner (__main__.Panel.test_corrected_full_name_is_resolved_again_and_new_request_does_not_reuse_owner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_panel_response_repairs.py", line 103, in test_corrected_full_name_is_resolved_again_and_new_request_does_not_reuse_owner
+    self.assertEqual(r['meta']['reason'],'owner_not_found',r['meta'])
+AssertionError: 'agent_clarification' != 'owner_not_found'
+- agent_clarification
++ owner_not_found
+ : {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': 'agent_clarification', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': 'b7cd7317df27', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.291}}
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.672s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 88, "tests": 7, "failures": 1, "errors": 0, "skipped": 0}

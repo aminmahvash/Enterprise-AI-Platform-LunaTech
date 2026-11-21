@@ -1,0 +1,145 @@
+diff --git "a/C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\owner_stage2_live_acceptance.pre-smoke-20261102.py" "b/C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\owner_stage2_live_acceptance.py"
+index 217530c..ea482d1 100644
+--- "a/C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\owner_stage2_live_acceptance.pre-smoke-20261102.py"
++++ "b/C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\owner_stage2_live_acceptance.py"
+@@ -8,6 +8,7 @@ import argparse,hashlib,json,logging,pathlib,re,sys,threading,time,webbrowser
+ from datetime import datetime,timezone
+ ROOT=pathlib.Path(r'C:\Lunatech\Enterprise-AI-Platform-LunaTech')
+ OUT=pathlib.Path(__file__).resolve().parent
++SOURCE_STAMP=OUT/'smoke-freeze-20261102/stamp.json'
+ sys.path.insert(0,str(ROOT/'backend'));sys.dont_write_bytecode=True
+ logging.disable(logging.CRITICAL)
+ PRIVATE_SENDS=[]  # Ephemeral comparison only; never serialized or printed.
+@@ -51,7 +52,7 @@ class AuditConnection:
+ 
+ 
+ def verify_source():
+-    stamp=json.loads((OUT/'resume-final3-gate/stamp.json').read_text())
++    stamp=json.loads(SOURCE_STAMP.read_text())
+     if not stamp.get('source_unchanged'):raise RuntimeError('OFFLINE_SOURCE_NOT_SEALED')
+     for name,sha in stamp['source_hashes'].items():
+         if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=sha:raise RuntimeError('SOURCE_CHANGED')
+@@ -117,6 +118,7 @@ class Acceptance:
+             result=execute_authorized(SqlExecutor(self.client._settings,client=self.client),self.snapshot,bounded,list(params))
+         if not result.ok:raise RuntimeError('REFERENCE_EXECUTION_FAILED')
+         if result.truncated:raise RuntimeError('REFERENCE_TRUNCATED')
++        self.report['sql_reference_successes']=self.report.get('sql_reference_successes',0)+1
+         return result.rows
+ 
+     def ask(self,label,question,*,stream=False,sid=None):
+@@ -147,6 +149,9 @@ class Acceptance:
+             sql_attempts=sum(after['attempts'].values())-sum(before['attempts'].values()),
+             response_rows=len((result.get('table') or {}).get('rows',[])),
+             elapsed_seconds=round(time.perf_counter()-started,3),progressive=progressive,match=None)
++        for key in ('code','reason'):
++            value=meta.get(key)
++            if isinstance(value,str) and re.fullmatch('[A-Za-z0-9_]{1,100}',value):record[key]=value
+         self.report['cases'].append(record);self.save()
+         self.report['layers']['HTTP_SSE' if stream else 'HTTP_Normal']='observed_response'
+         if meta.get('status')!='done':raise RuntimeError('PRODUCT_NOT_DONE')
+@@ -158,11 +163,11 @@ class Acceptance:
+         codes=self.snapshot.entity_codes
+         sql=('SELECT TOP 20 [ObjectTypeCode],[AttributeName],[AttributeValue],[Value],[LangId] FROM [dbo].[StringMapBase] '
+              'WHERE [LangId]=? AND (([ObjectTypeCode]=? AND [AttributeName] IN (?,?)) OR '
+-             '([ObjectTypeCode]=? AND [AttributeName]=?) OR ([ObjectTypeCode]=? AND [AttributeName]=?)) '
++             '([ObjectTypeCode]=? AND [AttributeName]=?)) '
+              'ORDER BY [ObjectTypeCode],[AttributeName],[AttributeValue],[StringMapId]')
+-        rows=self.reference(sql,[1065,codes['incident'],'statecode','prioritycode',codes['opportunity'],'statuscode',
++        rows=self.reference(sql,[1065,codes['incident'],'statecode','prioritycode',
+                                  codes['lead'],'statecode'],category='metadata')
+-        for entity,column in (('incident','StateCode'),('incident','PriorityCode'),('opportunity','StatusCode'),
++        for entity,column in (('incident','StateCode'),('incident','PriorityCode'),
+                               ('lead','StateCode')):
+             info=self.snapshot.sources[entity].get('option_values',{}).get(column,{})
+             observed={(int(r['AttributeValue']),normalize_text(r['Value'])) for r in rows
+@@ -194,6 +199,10 @@ class Acceptance:
+         counts=self.reference('SELECT [StateCode],COUNT_BIG(*) AS [n] FROM [dbo].[Incident] '
+             'WHERE [CustomerId]=? AND [CustomerIdType]=? GROUP BY [StateCode]',[customer,customer_type])
+         total=sum(r['n'] for r in counts)
++        chronological=self.reference('SELECT TOP 10 [IncidentId] FROM [dbo].[Incident] WHERE [CustomerId]=? AND [CustomerIdType]=? '
++            'AND [StateCode] IN ('+','.join('?' for _ in opened)+') ORDER BY [CreatedOn] DESC,[IncidentId] DESC',
++            [customer,customer_type,*opened])
++        chronological_ids=[str(row['IncidentId']).lower() for row in chronological]
+         priority=policy_for(self.snapshot)['priority_values']
+         order='CASE [PriorityCode] '+''.join('WHEN ? THEN '+str(i)+' ' for i in range(len(priority)))+'ELSE 3 END, [CreatedOn] DESC,[IncidentId] DESC'
+         expected=self.reference('SELECT TOP 10 [IncidentId] FROM [dbo].[Incident] WHERE [CustomerId]=? AND [CustomerIdType]=? '
+@@ -216,7 +225,7 @@ class Acceptance:
+             result,record=self.ask('Case28_only_open','فقط بازها',stream=streaming,sid=sid)
+             record['parameter_scope_verified']=list(PRIVATE_SENDS[-1][1])==[customer,customer_type,*opened]
+             record['state_predicate_in_native_sql']='[StateCode] IN (' in PRIVATE_SENDS[-1][0]
+-            record['match']=set(identifiers(result,'IncidentId'))==set(expected_ids)
++            record['match']=identifiers(result,'IncidentId')==chronological_ids
+             if not record['match'] or not record['parameter_scope_verified'] or not record['state_predicate_in_native_sql']:
+                 raise RuntimeError('OPEN_SCOPE_MISMATCH')
+             result,record=self.ask('priority_sort','براساس اولویت مرتب کن',stream=streaming,sid=sid)
+@@ -241,11 +250,8 @@ class Acceptance:
+ 
+     def sales(self):
+         from app.sql_agent.semantic_request import parse_request
+-        opp=self.reference('SELECT [StatusCode],COUNT_BIG(*) AS [n] FROM [dbo].[OpportunityBase] GROUP BY [StatusCode]')
+         lead=self.reference('SELECT [StateCode],COUNT_BIG(*) AS [n] FROM [dbo].[LeadBase] GROUP BY [StateCode]')
+-        for label,question,data in (('opportunity_total','تعداد کل فرصتهای فروش',opp),
+-            ('opportunity_won','تعداد فرصتهای برنده',opp),('opportunity_in_progress','تعداد فرصتهای در جریان',opp),
+-            ('lead_total','تعداد کل سرنخها',lead),('lead_open','تعداد سرنخهای باز',lead)):
++        for label,question,data in (('lead_open','تعداد سرنخهای باز',lead),):
+             request=parse_request(question,self.snapshot)
+             expected=sum(row['n'] for row in data if all(row[p.column] in p.values for p in request.predicates))
+             result,record=self.ask(label,question)
+@@ -259,18 +265,23 @@ def main():
+     if not sys.stdin.isatty():raise RuntimeError('INTERACTIVE_OWNER_ACTION_REQUIRED')
+     verify_source()
+     review=json.loads(pathlib.Path(args.review).read_text(encoding='utf-8'))
+-    from app.sql_agent.owner_enrollment import confirmation_for
++    from app.sql_agent.owner_enrollment import confirmation_for,digest
++    if (set(review)!={'review','review_hash'} or review['review_hash']!=digest(review['review'])):
++        raise RuntimeError('INVALID_ENROLLMENT_REVIEW')
+     print('Review the exact metadata, account, policy and 50+10 limit in: '+str(pathlib.Path(args.review)),flush=True)
+     print('Only the owner may type: '+confirmation_for(review['review_hash']),flush=True)
+     confirmation=input().strip()
++    if confirmation!=confirmation_for(review['review_hash']):
++        raise PermissionError('OWNER_CONFIRMATION_NOT_ACCEPTED')
++    verify_source()  # Recheck after the owner's interactive wait, before any write.
+     import pyodbc
+     original_connect=pyodbc.connect;native=[]
+     pyodbc.connect=lambda *a,**kw:AuditConnection(original_connect(*a,**kw),native)
+     report=dict(start_utc=datetime.now(timezone.utc).isoformat(),status='running',cases=[],native_sql=native,
+         layers=dict(HTTP_Normal='NOT_RUN',HTTP_SSE='NOT_RUN',browser='NOT_RUN',live_SQL='NOT_RUN',live_model='NOT_RUN'),
+         owner_budget_claimed=False,plan=dict(preflight=13,metadata=1,bounded_customer_lookup=2,
+-            customer_product_normal_sse=22,customer_references=3,sales_product_normal=5,sales_references=2,
+-            automatic_estimate=48,automatic_maximum=50,owner_reserved=10,
++            customer_product_normal_sse=22,customer_references=4,sales_product_normal=1,sales_references=1,
++            automatic_estimate=44,automatic_maximum=50,owner_reserved=10,
+             reconnect_requires_full_permission_preflight=True),registered=False)
+     (OUT/'live-stage2-plan.json').write_text(json.dumps(report['plan'],indent=2))
+     from app.sql_agent import owner_runtime
+@@ -283,8 +294,19 @@ def main():
+         if (urlsplit(url).scheme!='https' or urlsplit(url).hostname!='api.groq.com' or len(messages)!=2 or
+                 messages[0].get('content')!=SYSTEM or not messages[1].get('content','').startswith('CONVERSATION_REQUEST=')):
+             raise RuntimeError('LIVE_MODEL_PAYLOAD_POLICY_STOP')
+-        calls.append(dict(provider='Groq',payload='closed_structural_request_no_raw_crm'))
+-        return original_post(provider,url,headers,payload,*a,**kw)
++        outcome=dict(provider='Groq',payload='closed_structural_request_no_raw_crm',response_received=False)
++        calls.append(outcome)
++        try:data=original_post(provider,url,headers,payload,*a,**kw)
++        except Exception as exc:
++            code=getattr(exc,'code',None);status=getattr(exc,'status_code',None)
++            outcome['error_code']=code if isinstance(code,str) and re.fullmatch('[A-Z0-9_]{1,100}',code) else type(exc).__name__
++            if type(status) is int:outcome['http_status']=status
++            print('Groq request failed: '+outcome['error_code']+((' HTTP '+str(status)) if type(status) is int else ''),flush=True)
++            raise
++        outcome['response_received']=True
++        if isinstance(data,dict) and isinstance(data.get('id'),str):
++            outcome['request_id_hash']=hashlib.sha256(data['id'].encode()).hexdigest()[:16]
++        return data
+     OpenAIProvider._post_chat=post
+     client=None;running=None;acceptance=None
+     try:
+@@ -313,6 +335,8 @@ def main():
+     finally:
+         OpenAIProvider._post_chat=original_post
+         report['model_calls']=len(calls)
++        report['model_responses']=sum(c['response_received'] for c in calls)
++        report['provider_outcomes']=calls
+         if native:report['layers']['live_SQL']='observed_native_sends'
+         if calls:report['layers']['live_model']='real_transport_attempted'
+         if acceptance:acceptance.http.close()

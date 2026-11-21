@@ -1,0 +1,52 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.FFFF
+======================================================================
+FAIL: test_colloquial_request_words_never_pollute_exact_customer_bind (__main__.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 23, in test_colloquial_request_words_never_pollute_exact_customer_bind
+    self.assertEqual(pending['name'],NAME)
+AssertionError: 'CUSTOMER_SCOPE_SENTINEL رو نشون' != 'CUSTOMER_SCOPE_SENTINEL'
+- CUSTOMER_SCOPE_SENTINEL رو نشون
+?                        --------
++ CUSTOMER_SCOPE_SENTINEL
+
+
+======================================================================
+FAIL: test_customer_scope_pronoun_count_is_not_a_new_name (__main__.Replay.test_customer_scope_pronoun_count_is_not_a_new_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 33, in test_customer_scope_pronoun_count_is_not_a_new_name
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(list(r['table']['rows'][0].values()),[2])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'eb890cf3c8d2', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.413}}
+
+======================================================================
+FAIL: test_number_clarifies_projection_and_detaches_prior_ticket (__main__.Replay.test_number_clarifies_projection_and_detaches_prior_ticket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 42, in test_number_clarifies_projection_and_detaches_prior_ticket
+    self.assertEqual(r['meta']['reason'],'number_kind_ambiguous',r['meta']);self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'number_kind_ambiguous'
+- agent_plan_unavailable
++ number_kind_ambiguous
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'e5567f06155f', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.428}}
+
+======================================================================
+FAIL: test_successful_customer_envelope_satisfies_ui_contract (__main__.Replay.test_successful_customer_envelope_satisfies_ui_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 51, in test_successful_customer_envelope_satisfies_ui_contract
+    self.assertEqual(r['meta']['status'],'done');self.assertEqual(r['meta'].get('intent'),'DATA')
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'DATA'
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.228s
+
+FAILED (failures=4)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 40, "tests": 5, "failures": 4, "errors": 0, "skipped": 0}

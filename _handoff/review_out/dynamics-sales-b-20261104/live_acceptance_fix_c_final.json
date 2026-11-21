@@ -1,0 +1,153 @@
+{
+  "scenario_b_gemini": [
+    {
+      "question": "تیکتای باز",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 3.014139000326395,
+      "status": "done",
+      "session_id": "8a0e9879-c7a3-4d0c-b36e-54442e210b6d",
+      "result_id": "5ddb0006143373a1ca5e3a2d1614bf90",
+      "request_id": "ea56ea965a8b",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "table_footnote": null,
+      "table_rows_count": 10,
+      "executed_models": [
+        "gemini:gemini-3.5-flash-lite (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    },
+    {
+      "question": "اولیش",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 3.0026937001384795,
+      "status": "done",
+      "session_id": "8a0e9879-c7a3-4d0c-b36e-54442e210b6d",
+      "result_id": null,
+      "request_id": "da29bc9e34bd",
+      "answer": "اطلاعات ثبت‌شدهٔ ردیف 1 از همان فهرست قبلی.\nشرح ثبت‌شده:\nشماره حساب بیاد جز فیلد خلاصه درقسمت تعریف اشخاص ولی ستاره دار نباشه",
+      "table_footnote": null,
+      "table_rows_count": 1,
+      "executed_models": [
+        "gemini:gemini-3.5-flash-lite (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    },
+    {
+      "question": "چجوری حلش کنم",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 9.745848499704152,
+      "status": "done",
+      "session_id": "8a0e9879-c7a3-4d0c-b36e-54442e210b6d",
+      "result_id": null,
+      "request_id": "11b9b1816f31",
+      "answer": "واقعیت منبع: در دادهٔ قابل دسترس، یادداشتی پیدا نشد؛ پوشش همهٔ یادداشت‌ها احراز نشده است.\n**واقعیت ثبت‌شده:**\nبر اساس رکورد جاری و آخرین فعالیت، تیکتی با عنوان «تغییرات» برای مشتری «رشد طیور زواره» ثبت شده است. در شرح درخواست ذکر شده که شماره حساب باید جزو فیلدهای بخش خلاصه در قسمت تعریف اشخاص قرار گیرد، اما نباید به صورت ستاره‌دار (اجباری یا دارای ماسک خاص) باشد. وضعیت فعلی رکورد «فعال» و وضعیت جزئی آن «درحال بررسی» است. هیچ یادداشتی در این رکورد ثبت نشده و فایل ضمیمه در این دسترسی مشاهده نشد. همچنین برآورد معتبر موجود نیست.\n\n**برداشت مشروط:**\nبه نظر می‌رسد مشتری درخواست سفارشی‌سازی یا تغییر در فرم «تعریف اشخاص» را دارد تا فیلد شماره حساب در بخش خلاصه نمایش داده شود و الزامی یا محدود به نویسه‌های خاص نباشد.\n\n**راهنمای حل مشکل در داینامیکس (راهنمای عمومی؛ نه بر اساس پیاده‌سازی شما):**\n۱. بررسی و ویرایش فرم مربوط به تعریف اشخاص از طریق ابزار سفارشی‌سازی (Customization) یا Power Apps.\n۲. اضافه‌کردن فیلد شماره حساب به بخش خلاصه (Summary) فرم.\n۳. بررسی تنظیمات فیلد برای اطمینان از اینکه به عنوان فیلد اجباری (Required) یا دارای محدودیت خاص تعریف نشده است.\n\n**سؤال‌های تشخیصی ضروری:**\n- آیا این تغییرات از طریق قابلیت‌های سفارشی‌سازی استاندارد سیستم قابل انجام است یا نیازمند توسعه اختصاصی (کدنویسی/پلاگین) است؟\n- آیا فرم «تعریف اشخاص» برای تمامی کاربران به یک شکل نمایش داده می‌شود یا فرم‌های مجزایی وجود دارد؟\n\n**قدم پیشنهادی:**\nبررسی فرم «تعریف اشخاص» در محیط سفارشی‌سازی سیستم جهت تعیین وضعیت فعلی فیلد شماره حساب و اعمال تغییرات خواسته شده.\n\n**متن پیشنهادی پاسخ:**\n«با سلام، درخواست شما مبنی بر افزودن شماره حساب به قسمت خلاصه در فرم تعریف اشخاص بدون حالت ستاره‌دار، دریافت شد و در دست بررسی است. برای بررسی دقیق‌تر، لطفاً بفرمایید آیا این تغییرات روی فرم استاندارد اعمال می‌شود یا نیاز به سفارشی‌سازی اختصاصی دارد؟ اطلاعات تکمیلی متعاقباً اعلام خواهد شد.»",
+      "table_footnote": null,
+      "table_rows_count": 1,
+      "executed_models": [
+        "gemini:gemini-3.5-flash-lite (conversation_agent)",
+        "gemini:gemini-3.5-flash-lite (record_analysis)"
+      ],
+      "fallback_notices": 0
+    }
+  ],
+  "scenario_c_pagination": [
+    {
+      "question": "تیکت های باز را نشانبده",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 3.8095140997320414,
+      "status": "done",
+      "session_id": "1687dc2e-69d0-429a-8b63-dee6dc0f7fd6",
+      "result_id": "efc5642547a4dcd4ee20c2effc70ba31",
+      "request_id": "b4a2e21819b4",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "table_footnote": null,
+      "table_rows_count": 10,
+      "executed_models": [
+        "gemini:gemini-3.5-flash-lite (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    },
+    {
+      "question": "کامل نشون بده",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 0.5612414004281163,
+      "status": "done",
+      "session_id": "1687dc2e-69d0-429a-8b63-dee6dc0f7fd6",
+      "result_id": "fcd5548ceb15d83a0819d66545e5c943",
+      "request_id": "5b4f494bd9e1",
+      "answer": "فهرست رکوردهای منطبق (نمایش 12 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "table_footnote": null,
+      "table_rows_count": 12,
+      "executed_models": [],
+      "fallback_notices": 0
+    }
+  ],
+  "scenario_d_zero_result": [
+    {
+      "question": "فاکتور آخرین خرید ساتین",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 3.6583270002156496,
+      "status": "done",
+      "session_id": "9c65570d-b9e1-4947-995e-a35e0327795a",
+      "result_id": null,
+      "request_id": "17a370711070",
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "table_footnote": null,
+      "table_rows_count": 0,
+      "executed_models": [
+        "gemini:gemini-3.5-flash-lite (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    }
+  ],
+  "scenario_a_local": [
+    {
+      "question": "تیکتای باز",
+      "profile": "qwen2.5:14B",
+      "duration": 36.30972650041804,
+      "status": "done",
+      "session_id": "575414bb-5997-4277-bd18-468c4b879012",
+      "result_id": "26fcba18337a649f6ca3298ef5f9259c",
+      "request_id": "2b85bf2f3159",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "table_footnote": null,
+      "table_rows_count": 10,
+      "executed_models": [
+        "local:qwen2.5:14B (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    },
+    {
+      "question": "h,gda ]di",
+      "profile": "qwen2.5:14B",
+      "duration": 169.9345736000687,
+      "status": "clarify",
+      "session_id": "575414bb-5997-4277-bd18-468c4b879012",
+      "result_id": null,
+      "request_id": "16eb3a77062d",
+      "answer": "لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.",
+      "table_footnote": null,
+      "table_rows_count": 0,
+      "executed_models": [
+        "local:qwen2.5:14B (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    },
+    {
+      "question": "چجوری حلش کنم",
+      "profile": "qwen2.5:14B",
+      "duration": 103.6879070000723,
+      "status": "clarify",
+      "session_id": "575414bb-5997-4277-bd18-468c4b879012",
+      "result_id": null,
+      "request_id": "046d0b57ab52",
+      "answer": "متوجه منظور شما نشدم. لطفاً سؤال خود را به صورت کامل با ذکر نام یا شماره رکورد بفرمایید.",
+      "table_footnote": null,
+      "table_rows_count": 0,
+      "executed_models": [
+        "local:qwen2.5:14B (conversation_agent)"
+      ],
+      "fallback_notices": 0
+    }
+  ]
+}

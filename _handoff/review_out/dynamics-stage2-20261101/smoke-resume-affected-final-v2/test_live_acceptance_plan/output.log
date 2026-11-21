@@ -1,0 +1,7 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\test_live_acceptance_plan.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+..
+----------------------------------------------------------------------
+Ran 2 tests in 8.986s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 56, "tests": 2, "failures": 0, "errors": 0, "skipped": 0}

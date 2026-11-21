@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+..F.
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 44, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_capabilities');self.assertEqual(self.calls,[]);self.assertIn('فاکتور',value['answer'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': '14dc72ddc7f3', 'query_executed': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 12.727, 'interpretation': 0.12}}
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.772s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 70, "tests": 4, "failures": 1, "errors": 0, "skipped": 0}

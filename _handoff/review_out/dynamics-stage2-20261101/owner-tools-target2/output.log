@@ -1,0 +1,42 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 82, "tests": 6, "failures": 3, "errors": 0, "skipped": 0}
+FF..F.
+======================================================================
+FAIL: test_case28_states_scope_sort_and_second_normal_sse (__main__.OwnerTools.test_case28_states_scope_sort_and_second_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 102, in test_case28_states_scope_sort_and_second_normal_sse
+    r=self.request(q,stream,sid);self.assertEqual(r['meta']['status'],'done',r['meta'])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': 'data_reference_unavailable', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': '44edbc4a046e', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.281}}
+
+======================================================================
+FAIL: test_zero_and_other_customer_and_resolver_failures (__main__.OwnerTools.test_zero_and_other_customer_and_resolver_failures)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 119, in test_zero_and_other_customer_and_resolver_failures
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(r['table']['rows'],[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': 'data_reference_unavailable', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': '6fa45d2b4263', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.263}}
+
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 182, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'full_count_cost_unverified', 'query_executed': False, 'request_id': 'c561a02b676d', 'llm_calls': 1, 'data_reads': 0, 'sql_agent_invoked': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.25, 'routing': 16.326}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 4.905s
+
+FAILED (failures=3)

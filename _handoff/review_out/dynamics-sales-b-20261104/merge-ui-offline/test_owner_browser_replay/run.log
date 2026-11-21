@@ -1,0 +1,55 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 148, "tests": 8, "failures": 4, "errors": 0, "skipped": 0}
+...F.FFF.
+======================================================================
+FAIL: test_number_clarifies_projection_and_detaches_prior_ticket (__main__.Replay.test_number_clarifies_projection_and_detaches_prior_ticket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 47, in test_number_clarifies_projection_and_detaches_prior_ticket
+    self.assertEqual(r['meta']['reason'],'number_kind_ambiguous');self.post.assert_called_once();self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'number_kind_ambiguous'
+- clarification_limit_reached
++ number_kind_ambiguous
+
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 77, in test_owner_chain_one_session_recovers_after_clarification
+    if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'last_reference_ambiguous'
+- clarification_limit_reached
++ last_reference_ambiguous
+
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 77, in test_owner_chain_one_session_recovers_after_clarification
+    if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'last_reference_ambiguous'
+- clarification_limit_reached
++ last_reference_ambiguous
+
+
+======================================================================
+FAIL: test_number_pending_expiry_does_not_poison_next_question (__main__.Replay.test_number_pending_expiry_does_not_poison_next_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 86, in test_number_pending_expiry_does_not_poison_next_question
+    r=self.request('مشتری',stream,sid);self.assertEqual(r['meta']['reason'],'pending_expired');self.post.assert_called_once();self.assertEqual(self.calls,[])
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'pending_expired'
+- clarification_limit_reached
++ pending_expired
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.551s
+
+FAILED (failures=4)

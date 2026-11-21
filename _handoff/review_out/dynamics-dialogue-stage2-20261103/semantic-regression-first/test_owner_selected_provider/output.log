@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_selected_provider.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+F.
+======================================================================
+FAIL: test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse (__main__.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_selected_provider.py", line 51, in test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse
+    first=ask('آخرین تیکت',None,stream);self.assertEqual(first['meta']['status'],'done',first['meta'])
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b1802a62cc84', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 1.347}}
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.537s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 4, "tests": 2, "failures": 1, "errors": 0, "skipped": 0}

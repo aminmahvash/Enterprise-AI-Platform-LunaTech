@@ -1,0 +1,14 @@
+[
+  {
+    "file": "test_owner_semantic_followups.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 284,
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

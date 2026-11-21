@@ -1,0 +1,2 @@
+-- No missing SELECT grant has been verified on an allowlisted object or column.
+-- This file contains no executable statements. See diag-grant-20261110.md.

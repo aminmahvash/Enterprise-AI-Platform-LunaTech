@@ -1,0 +1,62 @@
+{
+  "active_entities": [
+    "incident",
+    "account",
+    "contact",
+    "stringmap",
+    "systemuser",
+    "opportunity",
+    "lead"
+  ],
+  "chat_entities": [
+    "incident"
+  ],
+  "annotation_available": false,
+  "questions": [
+    {
+      "question": "فرصتهای باز را لیست کن",
+      "local_route": "DATA",
+      "schema_entities": [
+        "incident"
+      ],
+      "unknown_values": 1,
+      "operations": [
+        "list"
+      ]
+    },
+    {
+      "question": "سرنخهای باز را لیست کن",
+      "local_route": "DATA",
+      "schema_entities": [
+        "incident"
+      ],
+      "unknown_values": 1,
+      "operations": [
+        "list"
+      ]
+    },
+    {
+      "question": "آخرین یادداشتش چیست؟",
+      "local_route": "CLARIFY",
+      "schema_entities": [
+        "incident"
+      ],
+      "unknown_values": 3,
+      "operations": [
+        "list",
+        "count"
+      ]
+    }
+  ],
+  "invalid_column_count_accepted": [
+    {
+      "total_count": 4
+    }
+  ],
+  "zero_fixture_count": [
+    {
+      "total_count": 3
+    }
+  ],
+  "non_count_on_empty_fixture": []
+}

@@ -1,0 +1,7 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-panel-fixes-20261102\test_accept_panel.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.088s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 26, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}

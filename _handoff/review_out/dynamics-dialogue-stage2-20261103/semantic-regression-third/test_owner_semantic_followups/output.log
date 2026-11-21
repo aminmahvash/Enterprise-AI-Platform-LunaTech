@@ -1,0 +1,22 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+E
+======================================================================
+ERROR: __main__ (unittest.loader._FailedTest.__main__)
+----------------------------------------------------------------------
+AttributeError: 'DateEndpoint' object has no attribute 'test_verified_fixture_date_filters_and_unverified_real_contract'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 227, in load_tests
+    def load_tests(loader,tests,pattern):return unittest.TestSuite([loader.loadTestsFromTestCase(Calendar),*[Followups(n) for n in Followups.__dict__ if n.startswith('test_')],DateEndpoint('test_verified_fixture_date_filters_and_unverified_real_contract')])
+                                                                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py", line 408, in __init__
+    raise ValueError("no such test method in %s: %s" %
+ValueError: no such test method in <class '__main__.DateEndpoint'>: test_verified_fixture_date_filters_and_unverified_real_contract
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 1, "failures": 0, "errors": 1, "skipped": 0}

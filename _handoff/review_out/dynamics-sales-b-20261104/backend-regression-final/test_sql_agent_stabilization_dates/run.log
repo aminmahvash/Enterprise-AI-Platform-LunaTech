@@ -1,0 +1,17 @@
+REVIEW_TARGET backend/test_sql_agent_stabilization_dates.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 24, "tests": 9, "failures": 0, "errors": 0, "skipped": 0}
+....[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=134
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=104
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=136
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=142
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=135
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=134
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=104
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=136
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=142
+[SQL_AGENT] validator_rejected request_id=- qlen=26 sql_len=135
+.....
+----------------------------------------------------------------------
+Ran 9 tests in 1.511s
+
+OK

@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 118, "tests": 6, "failures": 1, "errors": 0, "skipped": 0}
+....F.
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 188, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'a317e46b37c5', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'lead', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.253, 'routing': 1.382}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 6.630s
+
+FAILED (failures=1)

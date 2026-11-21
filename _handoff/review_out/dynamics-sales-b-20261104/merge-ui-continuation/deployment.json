@@ -1,0 +1,10 @@
+{
+  "pid": 7732,
+  "build_id": "3c69bd584f1fe244",
+  "loaded_code_verified": true,
+  "authorization_active": true,
+  "ready": true,
+  "url": "http://127.0.0.1:18004",
+  "frontend_hash": "9621b0a19a7bcaf57b0494fb01d92fd37bd462bcfe4b01196bb9e58b89680d15",
+  "git_head": "22dbe0e6ebf6e8640893e46b4c07c81b8dd06a91"
+}

@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+..E.
+======================================================================
+ERROR: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 47, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(set(str(r['opportunity_id']) for r in value['table']['rows']),{self.id(101),self.id(102),self.id(103)})
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 47, in <genexpr>
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(set(str(r['opportunity_id']) for r in value['table']['rows']),{self.id(101),self.id(102),self.id(103)})
+                                                                                            ~^^^^^^^^^^^^^^^^^^
+KeyError: 'opportunity_id'
+
+----------------------------------------------------------------------
+Ran 4 tests in 5.167s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 78, "tests": 4, "failures": 0, "errors": 1, "skipped": 0}

@@ -1,0 +1,279 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+EEFFFFFFFFEFFFFFFFFFF
+======================================================================
+ERROR: test_whole_tehran_periods_and_half_open_utc (__main__.Calendar.test_whole_tehran_periods_and_half_open_utc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 61, in test_whole_tehran_periods_and_half_open_utc
+    from app.sql_agent.temporal_contract import utc_bounds
+ModuleNotFoundError: No module named 'app.sql_agent.temporal_contract'
+
+======================================================================
+ERROR: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی بهش بدم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                                                                                                     ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+ERROR: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='چه جوابی بهش بدم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                                                                                                     ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه پاسخی به این تیکت بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'record_context', 'response_source': 'record_context', 'route': 'INCIDENT_FOLLOWUP_SQL', 'status': 'clarify', 'intent': 'CLARIFY', 'query_executed': False, 'request_id': '6a23da0d44a0', 'llm_calls': 1, 'data_reads': 0, 'reason': 'reference_missing', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.393, 'routing': 2.099}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'ea917eedf84a', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.394, 'routing': 0.51}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تیکت اولی کیست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'a4605191a11b', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.376}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مسئول اولین تیکت چه کسی است؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': '0f74762b7702', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.352}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': 'ae0122c7dc20', 'query_executed': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.178, 'interpretation': 0.109}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی به تیکت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '067ad62518a2', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.374, 'routing': 0.499}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='برای اولین تیکت پاسخ پیشنهاد کن')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['000[29 chars]0005', '00000000-0000-0000-0000-000000000004',[115 chars]001'] != ['000[29 chars]0005']
+
+First list contains 4 additional elements.
+First extra element 1:
+'00000000-0000-0000-0000-000000000004'
+
+- ['00000000-0000-0000-0000-000000000005',
+?                                        ^
+
++ ['00000000-0000-0000-0000-000000000005']
+?                                        ^
+
+-  '00000000-0000-0000-0000-000000000004',
+-  '00000000-0000-0000-0000-000000000003',
+-  '00000000-0000-0000-0000-000000000002',
+-  '00000000-0000-0000-0000-000000000001']
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه پاسخی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '56c35e0aa981', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.364, 'routing': 0.514}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='چه پاسخی به این تیکت بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'record_context', 'response_source': 'record_context', 'route': 'INCIDENT_FOLLOWUP_SQL', 'status': 'clarify', 'intent': 'CLARIFY', 'query_executed': False, 'request_id': 'a670fcabbad1', 'llm_calls': 1, 'data_reads': 0, 'reason': 'reference_missing', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.4, 'routing': 2.196}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='چه جوابی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'a58a9f11b5dc', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.458, 'routing': 0.592}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مالک تیکت اولی کیست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': 'd8432d832fe6', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.502}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مسئول اولین تیکت چه کسی است؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': '8070df706914', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.364}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': '823c7a92f19f', 'query_executed': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 2.267, 'interpretation': 0.105}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='چه جوابی به تیکت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '49f9503a1844', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.412, 'routing': 0.502}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='برای اولین تیکت پاسخ پیشنهاد کن')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['000[29 chars]0005', '00000000-0000-0000-0000-000000000004',[115 chars]001'] != ['000[29 chars]0005']
+
+First list contains 4 additional elements.
+First extra element 1:
+'00000000-0000-0000-0000-000000000004'
+
+- ['00000000-0000-0000-0000-000000000005',
+?                                        ^
+
++ ['00000000-0000-0000-0000-000000000005']
+?                                        ^
+
+-  '00000000-0000-0000-0000-000000000004',
+-  '00000000-0000-0000-0000-000000000003',
+-  '00000000-0000-0000-0000-000000000002',
+-  '00000000-0000-0000-0000-000000000001']
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='چه پاسخی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 32, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': 'c9cd50c2b0b2', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.37, 'routing': 0.527}}
+
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 41, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept');self.assertEqual(self.calls,[]);self.assertIn('StatusCode',value['answer'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_INVALID', 'query_executed': False, 'request_id': '4d4fd8486bc4', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.592}}
+
+======================================================================
+FAIL: test_pending_role_completion_and_invalid_pending_recovery (__main__.Followups.test_pending_role_completion_and_invalid_pending_recovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 56, in test_pending_role_completion_and_invalid_pending_recovery
+    value=self.request('مشتری',stream,sid);self.assertEqual(value['meta']['reason'],'pending_value_missing');self.assertEqual(self.calls,[]);self.post.assert_not_called()
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'pending_value_missing'
+- agent_plan_unavailable
++ pending_value_missing
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.772s
+
+FAILED (failures=18, errors=3)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 58, "tests": 4, "failures": 18, "errors": 3, "skipped": 0}

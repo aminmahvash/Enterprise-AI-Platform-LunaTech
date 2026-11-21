@@ -1,0 +1,15 @@
+REVIEW_TARGET backend/test_owner_semantic_interpreter.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+....F
+======================================================================
+FAIL: test_active_semantic_policy_is_the_incident_open_mapping (__main__.Semantic.test_active_semantic_policy_is_the_incident_open_mapping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 51, in test_active_semantic_policy_is_the_incident_open_mapping
+    self.assertIn('open',request.document()['state']['status_choices']['incident'])
+AssertionError: 'open' not found in {'StateCode:0': 'فعال', 'StateCode:1': 'حل شده', 'StateCode:2': 'لغو شد'}
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.538s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 30, "tests": 5, "failures": 1, "errors": 0, "skipped": 0}

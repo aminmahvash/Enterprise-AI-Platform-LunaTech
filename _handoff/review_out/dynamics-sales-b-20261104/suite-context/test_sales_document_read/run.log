@@ -1,0 +1,52 @@
+REVIEW_TARGET backend/test_sales_document_read.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 18, "failures": 0, "errors": 3, "skipped": 0}
+.....E....C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py:84: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+  c=self.db.execute(sqlglot.parse_one(sql,read='tsql').sql(dialect='sqlite'),params or [])
+.....EE.
+======================================================================
+ERROR: test_customer_info_has_an_independent_exact_identity_reference (__main__.SalesReads.test_customer_info_has_an_independent_exact_identity_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 99, in test_customer_info_has_an_independent_exact_identity_reference
+    self.assertEqual([r['AccountId'] for r in value['table']['rows']],expected)
+                                              ~~~~~^^^^^^^^^
+KeyError: 'table'
+
+======================================================================
+ERROR: test_pending_natural_role_reply_preserves_dates (__main__.SalesReads.test_pending_natural_role_reply_preserves_dates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 150, in test_pending_natural_role_reply_preserves_dates
+    plan=TurnPlan('منظورم مشتری است','DATA',2);request=prepare(plan.question,self.snapshot,plan,context)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 276, in prepare
+    if snapshot.catalog_llm:return _prepare_semantic(question,snapshot,plan,context)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 166, in _prepare_semantic
+    value.document();return value
+    ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 93, in document
+    raise ValueError('AGENT_CONTRACT')
+ValueError: AGENT_CONTRACT
+
+======================================================================
+ERROR: test_document_scope_count_keeps_customer_and_dates (__main__.SalesReads.test_document_scope_count_keeps_customer_and_dates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sales_document_read.py", line 160, in test_document_scope_count_keeps_customer_and_dates
+    plan=TurnPlan('تعداد همین‌ها','DATA',2);request=prepare(plan.question,self.snapshot,plan,context)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 276, in prepare
+    if snapshot.catalog_llm:return _prepare_semantic(question,snapshot,plan,context)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 166, in _prepare_semantic
+    value.document();return value
+    ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\conversational_agent.py", line 93, in document
+    raise ValueError('AGENT_CONTRACT')
+ValueError: AGENT_CONTRACT
+
+----------------------------------------------------------------------
+Ran 18 tests in 4.987s
+
+FAILED (errors=3)

@@ -1,0 +1,46 @@
+[
+  {
+    "file": "test_panel_response_repairs.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 24,
+      "tests": 3,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_panel_response_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\panel-green-v2\\test_panel_response_repairs"
+    ]
+  },
+  {
+    "file": "test_owner_live_repairs.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 72,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_live_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\panel-green-v2\\test_owner_live_repairs"
+    ]
+  }
+]

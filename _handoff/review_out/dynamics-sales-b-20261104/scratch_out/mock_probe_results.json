@@ -1,0 +1,69 @@
+[
+  {
+    "label": "Gemini Lite",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "total": 3,
+    "success": 3,
+    "failed": 0,
+    "c503": 0,
+    "c429": 0,
+    "median_latency": 2.33,
+    "latencies": [
+      2.9156670570373535,
+      1.6239054203033447,
+      2.330702066421509
+    ],
+    "valid_json": true
+  },
+  {
+    "label": "Gemini Flash",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "total": 3,
+    "success": 2,
+    "failed": 1,
+    "c503": 1,
+    "c429": 0,
+    "median_latency": 3.69,
+    "latencies": [
+      3.3554418087005615,
+      3.689997911453247,
+      20.17430877685547
+    ],
+    "valid_json": true
+  },
+  {
+    "label": "Groq",
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "total": 3,
+    "success": 3,
+    "failed": 0,
+    "c503": 0,
+    "c429": 0,
+    "median_latency": 1.69,
+    "latencies": [
+      1.8009626865386963,
+      1.6633048057556152,
+      1.6912634372711182
+    ],
+    "valid_json": true
+  },
+  {
+    "label": "Local Ollama",
+    "provider": "local",
+    "model": "qwen2.5:14B",
+    "total": 2,
+    "success": 2,
+    "failed": 0,
+    "c503": 0,
+    "c429": 0,
+    "median_latency": 12.27,
+    "latencies": [
+      12.355518579483032,
+      12.187376260757446
+    ],
+    "valid_json": true
+  }
+]

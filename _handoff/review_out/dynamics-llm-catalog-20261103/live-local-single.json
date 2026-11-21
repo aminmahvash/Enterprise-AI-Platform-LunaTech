@@ -1,0 +1,62 @@
+{
+  "start_utc": "2026-11-03T11:13:37.179904+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 14660,
+    "started_utc": "2026-11-03T11:12:52.293110+00:00",
+    "build_id": "ff4ddc6a9c8ba407",
+    "runtime_id": "b9915486c7b6655d",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "native_sql_attempts": 16,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 191
+  },
+  "cases": [
+    {
+      "label": "ticket_count",
+      "layer": "HTTP_Normal",
+      "status": "generation_failed",
+      "reason": "agent_plan_unavailable",
+      "code": "MODEL_TIMEOUT",
+      "trace_id": "82fbf350114d",
+      "sql": 0,
+      "external_model_attempts": 1,
+      "source": null,
+      "provider": "system",
+      "model": "",
+      "done_count": null,
+      "elapsed": 32.89,
+      "result": "FAIL"
+    }
+  ],
+  "http": 1,
+  "retry": 0,
+  "sql_start": 191,
+  "plan": {
+    "max_http": 13,
+    "max_native_delta": 100,
+    "max_provider_estimate": 18,
+    "stop_on_first_failure_or_429": true
+  },
+  "sql_end": 208,
+  "sql_categories": {
+    "lookup": 4,
+    "metadata": 0,
+    "preflight": 160,
+    "product": 32,
+    "reference": 12
+  },
+  "failed_native": 0,
+  "checked_utc": "2026-11-03T11:14:21.608920+00:00",
+  "result": "STOPPED",
+  "stop_code": "PRODUCT_STATUS_FAILED"
+}

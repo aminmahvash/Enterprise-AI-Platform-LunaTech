@@ -1,0 +1,11 @@
+{
+  "reconnect_preflight": 13,
+  "bounded_lookup": 1,
+  "product": 11,
+  "reference": 3,
+  "automatic_estimate": 28,
+  "automatic_maximum": 50,
+  "owner_reserved": 10,
+  "repeat_sales": false,
+  "repeat_tenant_metadata": false
+}

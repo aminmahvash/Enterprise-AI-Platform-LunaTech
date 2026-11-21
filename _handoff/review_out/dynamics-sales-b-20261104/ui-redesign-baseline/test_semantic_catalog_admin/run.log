@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_semantic_catalog_admin.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4
+..[SQL_AGENT] generation_unparsable request_id=b4bb2ef71852 stage=generate outcome=parse_failure raw_chars=24
+.[SQL_AGENT] validator_rejected request_id=1950f0d0f612 qlen=36 sql_len=24
+.Catalog metadata resource cleanup failed
+....F......
+======================================================================
+FAIL: test_service_disabled_source_and_restricted_list_fields_are_not_bypassed (__main__.SemanticAdmin.test_service_disabled_source_and_restricted_list_fields_are_not_bypassed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_semantic_catalog_admin.py", line 170, in test_service_disabled_source_and_restricted_list_fields_are_not_bypassed
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': 'مشتری یا مالکی با این نام یافت نشد؛ نام کامل ثبت\u200cشده را وارد کنید.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 0, 'data_reads': 1, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 4.216}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '7e86a61f-0e65-4144-823e-e40e52045885', 'request_id': '5e6b0547a6b8', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.377s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 10, "tests": 15, "failures": 1, "errors": 0, "skipped": 0}

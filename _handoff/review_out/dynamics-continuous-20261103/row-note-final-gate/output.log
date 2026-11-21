@@ -1,0 +1,23 @@
+REVIEW_TARGET backend/test_customer_followup_admission.py ROOT C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+.[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+.
+----------------------------------------------------------------------
+Ran 2 tests in 2.387s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 2, "failures": 0, "errors": 0, "skipped": 0}

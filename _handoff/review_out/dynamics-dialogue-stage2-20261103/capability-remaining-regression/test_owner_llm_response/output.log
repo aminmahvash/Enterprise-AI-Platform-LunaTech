@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.F..
+======================================================================
+FAIL: test_current_record_analysis_and_refinement_normal_sse (__main__.OwnerLLM.test_current_record_analysis_and_refinement_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 51, in test_current_record_analysis_and_refinement_normal_sse
+    r=self.request(q,stream,sid);self.assertEqual(r['meta']['status'],'done',r['meta'])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'record_context', 'response_source': 'record_context', 'route': 'INCIDENT_FOLLOWUP_SQL', 'status': 'clarify', 'intent': 'CLARIFY', 'query_executed': False, 'request_id': '15f0d5a6852c', 'llm_calls': 1, 'data_reads': 0, 'reason': 'reference_missing', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.376, 'routing': 18.919}}
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.271s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 34, "tests": 4, "failures": 1, "errors": 0, "skipped": 0}

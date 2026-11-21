@@ -1,0 +1,23 @@
+{
+  "root": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+  "same_DSN_pin": true,
+  "same_profile_pin": true,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "same_scope": true,
+  "authorization": "continuous",
+  "sources": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "provider": "custom",
+  "model": "openai/gpt-oss-120b",
+  "owner_decisions": "owner_decision",
+  "SQL_sent": 0,
+  "provider_calls": 0
+}

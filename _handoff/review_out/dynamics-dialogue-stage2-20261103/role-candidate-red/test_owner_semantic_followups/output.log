@@ -1,0 +1,33 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+....F..OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+...F..
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 45, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept');self.assertEqual(self.calls,[]);self.assertIn('StatusCode',value['answer'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '1d616086f940', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'opportunity', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.425, 'routing': 23.032}}
+
+======================================================================
+FAIL: test_role_candidate_does_not_preempt_concept_understanding (__main__.Followups.test_role_candidate_does_not_preempt_concept_understanding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 109, in test_role_candidate_does_not_preempt_concept_understanding
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '62a9f6b6c2e5', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'role_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'opportunity', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.407, 'routing': 14.636}}
+
+----------------------------------------------------------------------
+Ran 13 tests in 13.222s
+
+FAILED (failures=2)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 196, "tests": 13, "failures": 2, "errors": 0, "skipped": 0}

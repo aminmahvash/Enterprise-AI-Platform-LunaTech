@@ -1,0 +1,55 @@
+REVIEW_TARGET backend/test_sales_alias_admission.py ROOT C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree
+FFFFFF.
+======================================================================
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=False, q='تعداد کل فرصتهای فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=False, q='تعداد کل فرصت\u200cهای فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+======================================================================
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 16, "tests": 2, "failures": 6, "errors": 0, "skipped": 0}
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=False, q='تعداد فرصت های فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=True, q='تعداد کل فرصتهای فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=True, q='تعداد کل فرصت\u200cهای فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+======================================================================
+FAIL: test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse (__main__.SalesAdmission.test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse) (stream=True, q='تعداد فرصت های فروش')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_sales_alias_admission.py", line 20, in test_declared_multiword_alias_plural_keeps_complete_count_in_normal_and_sse
+    self.assertIsNotNone(catalog_request(q,self.snapshot))
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.516s
+
+FAILED (failures=6)

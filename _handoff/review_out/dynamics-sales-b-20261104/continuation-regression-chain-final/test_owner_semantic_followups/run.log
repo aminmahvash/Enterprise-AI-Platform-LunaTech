@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 284, "tests": 17, "failures": 1, "errors": 0, "skipped": 0}
+F......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+..........
+======================================================================
+FAIL: test_created_display_once_and_no_owner_decision_as_UTC_proof (__main__.Calendar.test_created_display_once_and_no_owner_decision_as_UTC_proof)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 210, in test_created_display_once_and_no_owner_decision_as_UTC_proof
+    one=display_created('2026-02-03T08:17:21',spec);self.assertEqual(one,'2026-02-03T11:47:21+03:30');self.assertEqual(display_created(one,spec),one)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '1404/11/14 11:47' != '2026-02-03T11:47:21+03:30'
+- 1404/11/14 11:47
++ 2026-02-03T11:47:21+03:30
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 19.865s
+
+FAILED (failures=1)

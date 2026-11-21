@@ -1,0 +1,16 @@
+REVIEW_TARGET backend/test_provider_rate_diagnostics.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......E
+======================================================================
+ERROR: test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry (__main__.StructuredDiagnostics.test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_provider_rate_diagnostics.py", line 179, in test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry
+    settings=Settings(_env_file=None)
+             ^^^^^^^^
+NameError: name 'Settings' is not defined
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.205s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 14, "tests": 8, "failures": 0, "errors": 1, "skipped": 0}

@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_stage2_fixture_launcher.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.517s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}

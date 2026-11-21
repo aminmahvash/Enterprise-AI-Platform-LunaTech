@@ -1,0 +1,862 @@
+{
+  "18205cba9300": [
+    {
+      "utc": "2026-11-03T08:39:30.052091+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:39:30.054079+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:39:30.054079+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:30.055072+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:39:30.060129+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:39:30.302199+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:30.643344+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.712470+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:32.713476+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.727470+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "routing"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.737478+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "semantic_context"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.738474+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "selected_route",
+      "reason": "other",
+      "route": "INCIDENT_COUNT_SQL"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.746470+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "template_match"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.751467+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "unsupported",
+      "route_initial": "DATA",
+      "route_final": "DATA",
+      "policy": "passed",
+      "native_sql_attempts": 0,
+      "external_model_attempts": 1,
+      "query_executed": false,
+      "source_type": "owner_scope"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.751467+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "unsupported"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.752474+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "reason": "other"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.813060+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "request_failed",
+      "status": "unsupported"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.814058+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:39:32.815058+00:00",
+      "trace_id": "18205cba9300",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ],
+  "8b824a060260": [
+    {
+      "utc": "2026-11-03T08:39:41.031042+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:39:41.040044+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:39:41.041047+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:41.042046+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:39:41.046048+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:39:41.281805+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:41.608441+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.418271+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:44.419269+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.422270+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "routing"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.424269+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "semantic_context"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.424269+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "selected_route",
+      "reason": "other",
+      "route": "SQL_AGENT"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.426268+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "template_miss"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.429267+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "clarify",
+      "route_initial": "DATA",
+      "route_final": "CLARIFY",
+      "policy": "passed",
+      "native_sql_attempts": 0,
+      "external_model_attempts": 1,
+      "query_executed": false,
+      "source_type": "structured_request",
+      "response_source": "policy"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.430268+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "clarify",
+      "route": "CLARIFY"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.430268+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "reason": "role_ambiguous",
+      "route": "CLARIFY",
+      "response_source": "policy"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.483266+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "request_completed",
+      "status": "clarify"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.484270+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:39:44.485270+00:00",
+      "trace_id": "8b824a060260",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ],
+  "711286bb3391": [
+    {
+      "utc": "2026-11-03T08:39:51.618150+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:39:51.620150+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:39:51.621150+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:51.622150+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:39:51.625150+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:39:51.871307+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:52.210941+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.928222+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:39:53.930221+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.934220+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "clarify",
+      "route_initial": "DATA",
+      "route_final": "CLARIFY",
+      "policy": "passed",
+      "native_sql_attempts": 0,
+      "external_model_attempts": 1,
+      "query_executed": false,
+      "source_type": "local_context"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.935220+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "clarify",
+      "route": "CLARIFY"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.936221+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "reason": "agent_clarification",
+      "route": "CLARIFY"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.940240+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "request_completed",
+      "status": "clarify"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.940240+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:39:53.942215+00:00",
+      "trace_id": "711286bb3391",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ],
+  "8954d1a3d8ae": [
+    {
+      "utc": "2026-11-03T08:40:59.252741+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:40:59.254741+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:40:59.254741+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:40:59.255739+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:40:59.257742+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:40:59.493598+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:40:59.828791+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:41:01.601265+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:01.602265+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:41:01.615264+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "routing"
+    },
+    {
+      "utc": "2026-11-03T08:41:01.624274+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "sql_validation_passed"
+    },
+    {
+      "utc": "2026-11-03T08:41:01.631264+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "sql_execution_started"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.016927+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "native_sql_send"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.020950+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "sql_execution_completed"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.025929+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "done",
+      "route_initial": "ROW_DETAIL",
+      "route_final": "ROW_DETAIL",
+      "policy": "passed",
+      "native_sql_attempts": 1,
+      "external_model_attempts": 1,
+      "query_executed": true,
+      "source_type": "prepared_sql",
+      "response_source": "prepared_sql"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.025929+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.026929+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "response_source": "prepared_sql"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.062923+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "request_completed",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.063927+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:41:02.064925+00:00",
+      "trace_id": "8954d1a3d8ae",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ],
+  "c4c0cd229caa": [
+    {
+      "utc": "2026-11-03T08:41:19.652053+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:41:19.660051+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:41:19.661051+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:19.662058+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:41:19.666053+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:41:19.936627+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:41:20.281615+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:41:21.966780+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:21.968782+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:41:21.973799+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "routing"
+    },
+    {
+      "utc": "2026-11-03T08:41:21.986797+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "semantic_context"
+    },
+    {
+      "utc": "2026-11-03T08:41:21.986797+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "selected_route",
+      "reason": "other",
+      "route": "SQL_AGENT"
+    },
+    {
+      "utc": "2026-11-03T08:41:21.994790+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "template_miss"
+    },
+    {
+      "utc": "2026-11-03T08:41:22.073405+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "language_interpretation"
+    },
+    {
+      "utc": "2026-11-03T08:41:22.407666+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.237714+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:24.238726+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "other"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.242716+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "clarify",
+      "route_initial": "DATA",
+      "route_final": "CLARIFY",
+      "policy": "passed",
+      "native_sql_attempts": 0,
+      "external_model_attempts": 2,
+      "query_executed": false,
+      "source_type": "owner_scope"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.243720+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "clarify",
+      "route": "CLARIFY"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.243720+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "reason": "language_ambiguous",
+      "route": "CLARIFY"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.280715+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "request_completed",
+      "status": "clarify"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.280715+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:41:24.282710+00:00",
+      "trace_id": "c4c0cd229caa",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ],
+  "008125b38749": [
+    {
+      "utc": "2026-11-03T08:41:40.724148+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "request_received"
+    },
+    {
+      "utc": "2026-11-03T08:41:40.726144+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_started",
+      "status": "other"
+    },
+    {
+      "utc": "2026-11-03T08:41:40.727149+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "http_response_headers",
+      "stage": "http",
+      "policy": "passed",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:40.728147+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_entered"
+    },
+    {
+      "utc": "2026-11-03T08:41:40.732150+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "request_started"
+    },
+    {
+      "utc": "2026-11-03T08:41:41.079267+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "llm_called",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:41:41.409738+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "external_model_attempt",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.855097+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "provider_transport_completed",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "status_code": 200
+    },
+    {
+      "utc": "2026-11-03T08:41:44.856098+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "conversation_agent"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.862098+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "stage_completed",
+      "stage": "routing"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.865097+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "request_finished",
+      "status": "unsupported",
+      "route_initial": "DATA",
+      "route_final": "DATA",
+      "policy": "passed",
+      "native_sql_attempts": 0,
+      "external_model_attempts": 1,
+      "query_executed": false
+    },
+    {
+      "utc": "2026-11-03T08:41:44.866097+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "response_contract",
+      "status": "unsupported"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.866097+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "dispatch_outcome",
+      "reason": "catalog_entity_inactive"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.918106+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "request_failed",
+      "status": "unsupported"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.919104+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "sse_terminal",
+      "status": "done"
+    },
+    {
+      "utc": "2026-11-03T08:41:44.920104+00:00",
+      "trace_id": "008125b38749",
+      "build_id": "fcee0403d778486e",
+      "event": "http_body_closed",
+      "stage": "http",
+      "status_code": 200
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.533s
+
+OK
+REVIEW_TARGET backend/test_stage2_auth.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 8, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}

@@ -1,0 +1,23 @@
+REVIEW_TARGET backend/test_stage2_security.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 15, "failures": 0, "errors": 1, "skipped": 0}
+..E............
+======================================================================
+ERROR: test_only_the_fixed_scoped_count_contract_is_admitted (__main__.CountAdmission.test_only_the_fixed_scoped_count_contract_is_admitted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_security.py", line 269, in test_only_the_fixed_scoped_count_contract_is_admitted
+    snapshot=owner_enrollment.restricted_snapshot()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_enrollment.py", line 98, in restricted_snapshot
+    isolated=config_path().parent/'scope-baseline.json'
+             ^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_runtime.py", line 144, in config_path
+    folder=Path(configured) if configured else Path(os.environ['LOCALAPPDATA'])/'LunaTech'/'sql-agent-owner-pilot'
+                                                    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 714, in __getitem__
+KeyError: 'LOCALAPPDATA'
+
+----------------------------------------------------------------------
+Ran 15 tests in 6.571s
+
+FAILED (errors=1)

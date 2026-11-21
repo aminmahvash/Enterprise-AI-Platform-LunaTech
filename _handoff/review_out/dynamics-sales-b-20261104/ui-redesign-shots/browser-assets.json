@@ -1,0 +1,94 @@
+{
+  "pageUrl": "http://127.0.0.1:18005/",
+  "assets": [
+    {
+      "kind": "script",
+      "url": "http://127.0.0.1:18005/assets/index-C23kPQpV.js",
+      "sources": [
+        "resource",
+        "attribute"
+      ]
+    },
+    {
+      "kind": "stylesheet",
+      "url": "http://127.0.0.1:18005/assets/index-Bg4af5W6.css",
+      "sources": [
+        "resource",
+        "attribute"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/local-owner/status",
+      "sources": [
+        "resource",
+        "resource",
+        "resource"
+      ]
+    },
+    {
+      "kind": "font",
+      "url": "http://127.0.0.1:18005/static/Vazirmatn.woff2",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "image",
+      "url": "http://127.0.0.1:18005/favicon.ico",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/config/sample_questions.json",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/files",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/chat/models",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/local-pilot",
+      "sources": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/ui_info",
+      "sources": [
+        "resource",
+        "resource",
+        "resource",
+        "resource",
+        "resource"
+      ]
+    },
+    {
+      "kind": "other",
+      "url": "http://127.0.0.1:18005/api/chat/stream",
+      "sources": [
+        "resource",
+        "resource",
+        "resource",
+        "resource"
+      ]
+    }
+  ],
+  "console": []
+}

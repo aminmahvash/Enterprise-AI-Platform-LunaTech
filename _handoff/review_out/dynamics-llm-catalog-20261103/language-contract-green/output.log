@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+..........F...
+======================================================================
+FAIL: test_unapproved_relationship_and_inactive_entity_have_specific_stops (__main__.OwnerFollowups.test_unapproved_relationship_and_inactive_entity_have_specific_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_language_followups.py", line 65, in test_unapproved_relationship_and_inactive_entity_have_specific_stops
+    self.assertEqual(result['meta'].get('reason'),reason,result)
+AssertionError: 'entity_unsupported' != 'catalog_entity_inactive'
+- entity_unsupported
++ catalog_entity_inactive
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 112, "tests": 14, "failures": 1, "errors": 0, "skipped": 0}
+ : {'answer': 'فاکتور فروش (InvoiceBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '9aad5f3addde', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'entity_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'invoice', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 10.783}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '7ff9fa13-679d-443e-8eae-b0d2f5c5d369', 'request_id': '9aad5f3addde', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.839s
+
+FAILED (failures=1)

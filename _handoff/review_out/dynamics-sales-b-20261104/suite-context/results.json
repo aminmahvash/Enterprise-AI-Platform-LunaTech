@@ -1,0 +1,50 @@
+[
+  {
+    "file": "test_sales_context_continuity.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 56,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_semantic_followups.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 274,
+      "tests": 17,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_language_followups.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 116,
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_stage2_owner_tools.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 198,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

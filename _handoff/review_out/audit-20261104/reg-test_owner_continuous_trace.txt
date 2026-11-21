@@ -1,0 +1,19 @@
+....E..
+======================================================================
+ERROR: test_loaded_identity_checks_actual_code_and_expected_symbol (test_owner_continuous_trace.TracePrivacy.test_loaded_identity_checks_actual_code_and_expected_symbol)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_owner_continuous_trace.py", line 84, in test_loaded_identity_checks_actual_code_and_expected_symbol
+    value=loaded_identity(owner_runtime.ROOT);self.assertTrue(value['loaded_code_verified'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\audit-20261104\backend\app\sql_agent\owner_diagnostics.py", line 166, in loaded_identity
+    hashes[str(path.relative_to(root))]=hashlib.sha256(path.read_bytes()).hexdigest()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 682, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: 'C:\\Lunatech\\review_out\\audit-20261104\\backend\\app\\sql_agent\\owner_runtime.py' is not in the subpath of 'C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree'
+
+----------------------------------------------------------------------
+Ran 7 tests in 9.372s
+
+FAILED (errors=1)

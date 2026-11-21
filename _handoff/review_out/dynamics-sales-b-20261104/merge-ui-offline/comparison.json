@@ -1,0 +1,108 @@
+{
+  "files": 36,
+  "total": {
+    "collected": 339,
+    "passed": 318,
+    "failed": 21,
+    "skipped": 0
+  },
+  "fix": {
+    "collected": 84,
+    "passed": 81,
+    "failed": 3,
+    "skipped": 0
+  },
+  "failed": {
+    "test_owner_semantic_followups.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed": {
+      "type": "ERROR",
+      "cause": "KeyError: 'max_tokens'"
+    },
+    "test_owner_semantic_followups.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'generation_failed' != 'done'"
+    },
+    "test_stage2_owner_tools.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarify' != 'done'"
+    },
+    "test_stage2_owner_tools.OwnerTools.test_note_uses_the_current_sales_entity_type": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarify' != 'done'"
+    },
+    "test_owner_language_followups.OwnerFollowups.test_list_detail_explain_current_second_summary_share_original_list": {
+      "type": "ERROR",
+      "cause": "AttributeError: 'NoneType' object has no attribute 'get'"
+    },
+    "test_owner_language_followups.OwnerFollowups.test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarify' != 'done'"
+    },
+    "test_owner_language_followups.OwnerFollowups.test_unapproved_relationship_and_inactive_entity_have_specific_stops": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'entity_not_found' != 'entity_unsupported'"
+    },
+    "test_owner_language_followups.OwnerFollowups.test_unknown_span_normalization_sends_only_unknown_token_categories": {
+      "type": "FAIL",
+      "cause": "AssertionError: Expected 'execute' to not have been called. Called 1 times."
+    },
+    "test_owner_language_followups.OwnerFollowups.test_unknown_values_never_egress_and_interpreter_cannot_drop_them": {
+      "type": "FAIL",
+      "cause": "AssertionError: Expected '_post_chat' to have been called once. Called 0 times."
+    },
+    "test_owner_live_repairs.LiveRepairs.test_json_mode_provider_requirement_is_met_before_internal_read": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarify' != 'done'"
+    },
+    "test_provider_rate_diagnostics.OwnerRateDiagnostics.test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending": {
+      "type": "FAIL",
+      "cause": "AssertionError: Expected 'post' to have been called once. Called 3 times."
+    },
+    "test_provider_rate_diagnostics.StructuredDiagnostics.test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry": {
+      "type": "FAIL",
+      "cause": "AssertionError: 2048 != 700"
+    },
+    "test_semantic_catalog_admin.SemanticAdmin.test_service_disabled_source_and_restricted_list_fields_are_not_bypassed": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarify' != 'done'"
+    },
+    "test_owner_selected_provider.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse": {
+      "type": "ERROR",
+      "cause": "app.providers.base.ModelServiceError: مدل انتخابی ممنوع است."
+    },
+    "test_owner_browser_replay.Replay.test_number_clarifies_projection_and_detaches_prior_ticket": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarification_limit_reached' != 'number_kind_ambiguous'"
+    },
+    "test_owner_browser_replay.Replay.test_owner_chain_one_session_recovers_after_clarification": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarification_limit_reached' != 'last_reference_ambiguous'"
+    },
+    "test_owner_browser_replay.Replay.test_number_pending_expiry_does_not_poison_next_question": {
+      "type": "FAIL",
+      "cause": "AssertionError: 'clarification_limit_reached' != 'pending_expired'"
+    },
+    "test_owner_delivery_contract.DeliveryContract.test_permanent_plan_failures_never_retry_or_destroy_reference": {
+      "type": "FAIL",
+      "cause": "AssertionError: Expected '_post_chat' to have been called once. Called 3 times."
+    },
+    "test_fix_verification.disambiguation['صنیعت']": {
+      "type": "FAIL",
+      "cause": "expected=(customer, 'مدیران صنعت'), got=(none, None)"
+    },
+    "test_fix_verification.resolve_entity['مدیران صنعت چند تیکت دارند؟']": {
+      "type": "FAIL",
+      "cause": "expected=(customer, 'مدیران صنعت'), got=(none, None)"
+    },
+    "test_fix_verification.resolve_entity['مدیران صنیعت چند تیکت دارند؟']": {
+      "type": "FAIL",
+      "cause": "expected=(customer, 'مدیران صنعت'), got=(none, None)"
+    }
+  },
+  "new": [
+    "test_fix_verification.disambiguation['صنیعت']",
+    "test_fix_verification.resolve_entity['مدیران صنعت چند تیکت دارند؟']",
+    "test_fix_verification.resolve_entity['مدیران صنیعت چند تیکت دارند؟']"
+  ],
+  "recovered": [],
+  "incomplete": []
+}

@@ -1,0 +1,20 @@
+REVIEW_TARGET backend/test_semantic_catalog_admin.py ROOT C:\Lunatech\review_out\dynamics-stage2-20261101\baseline-6d
+..F.Catalog metadata resource cleanup failed
+...........
+======================================================================
+FAIL: test_generator_format_repair_validator_and_prepared_share_semantic_revision (__main__.SemanticAdmin.test_generator_format_repair_validator_and_prepared_share_semantic_revision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\baseline-6d\backend\test_semantic_catalog_admin.py", line 196, in test_generator_format_repair_validator_and_prepared_share_semantic_revision
+    self.assertEqual(r['meta']['status'],'done',r);self.assertEqual(len(calls),2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': 'پاسخ معتبر از SQL Agent دریافت نشد.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'enabled': False, 'status': 'pipeline_failed', 'query_executed': False, 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 22.363}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'ModelA:1', 'session_id': '320ddeaa-45f6-4a45-8b55-0825f933e3b4', 'request_id': '8e832069ed32', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.395s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 18, "tests": 15, "failures": 1, "errors": 0, "skipped": 0}

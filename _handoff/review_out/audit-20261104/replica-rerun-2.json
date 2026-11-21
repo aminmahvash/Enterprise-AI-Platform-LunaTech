@@ -1,0 +1,41 @@
+{
+  "ran_at_utc": "2026-11-04T19:25:42.089534+00:00",
+  "rows": [
+    {
+      "module": "test_sql_agent_stabilization_dates",
+      "run": 9,
+      "failures": 0,
+      "errors": 0,
+      "ok": true,
+      "refused_egress": [],
+      "detail": []
+    },
+    {
+      "module": "test_crm_semantics_contract",
+      "run": 18,
+      "failures": 0,
+      "errors": 0,
+      "ok": true,
+      "refused_egress": [],
+      "detail": []
+    },
+    {
+      "module": "test_semantic_catalog_admin",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "ok": true,
+      "refused_egress": [],
+      "detail": []
+    },
+    {
+      "module": "test_crm_semantics_contract",
+      "run": 18,
+      "failures": 0,
+      "errors": 0,
+      "ok": true,
+      "refused_egress": [],
+      "detail": []
+    }
+  ]
+}

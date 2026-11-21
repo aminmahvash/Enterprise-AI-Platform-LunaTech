@@ -1,0 +1,1682 @@
+{
+  "active": "57a403f40343476dcfb42b164e565f0b1d8dc98b56a0551b60c14e65614ffc4f",
+  "audit": [
+    {
+      "actor": "owner-authorized-20261105",
+      "previous": "65904af47269fd5c6d8bd44d0b404258678149bffc53299d4f8d91a03392a763",
+      "version": "a33d76951538c51e3a936aec16a8ac353f2a5318b4d11f53d60198d0e65a9564",
+      "action": "verified_scope_extension",
+      "at": "2026-11-05T06:22:37.775164+00:00"
+    },
+    {
+      "actor": "owner-authorized-20261105",
+      "previous": "a33d76951538c51e3a936aec16a8ac353f2a5318b4d11f53d60198d0e65a9564",
+      "version": "9598b58f8daf5ca076e596f58cae34f9442830fe7a3bfe38f4e125ecee7439b5",
+      "action": "verified_scope_extension",
+      "at": "2026-11-05T06:38:11.112403+00:00"
+    },
+    {
+      "actor": "owner-authorized-20261105",
+      "previous": "9598b58f8daf5ca076e596f58cae34f9442830fe7a3bfe38f4e125ecee7439b5",
+      "version": "f6fdc9f7476431db4484ae67a6b975706694c97fda2ce73725d1323c4b8d6f4d",
+      "action": "verified_scope_extension",
+      "at": "2026-11-05T06:46:09.194904+00:00"
+    },
+    {
+      "actor": "owner-authorized-20261105",
+      "previous": "f6fdc9f7476431db4484ae67a6b975706694c97fda2ce73725d1323c4b8d6f4d",
+      "version": "57a403f40343476dcfb42b164e565f0b1d8dc98b56a0551b60c14e65614ffc4f",
+      "action": "verified_scope_extension",
+      "at": "2026-11-05T07:20:56.633183+00:00"
+    }
+  ],
+  "drafts": {},
+  "epoch": 4,
+  "generation": 4,
+  "schema_version": 1,
+  "versions": {
+    "65904af47269fd5c6d8bd44d0b404258678149bffc53299d4f8d91a03392a763": {
+      "column_metadata": {
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 8000,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": -1,
+          "precision": 0,
+          "scale": 0
+        },
+        "IncidentId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "OwnerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 320,
+          "precision": 0,
+          "scale": 0
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "SubjectIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 1000,
+          "precision": 0,
+          "scale": 0
+        },
+        "TicketNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 200,
+          "precision": 0,
+          "scale": 0
+        },
+        "Title": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 400,
+          "precision": 0,
+          "scale": 0
+        }
+      },
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ],
+      "detail_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "enabled": true,
+      "entity": "incident",
+      "list_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "option_values": {
+        "PriorityCode": {
+          "language_id": 1065,
+          "source": "MetadataSchema.Attribute/AttributePicklistValue/LocalizedLabel",
+          "status": "observed_metadata_unambiguous",
+          "values": [
+            {
+              "label": "بالا",
+              "state_value": null,
+              "value": 1
+            },
+            {
+              "label": "عادی",
+              "state_value": null,
+              "value": 2
+            },
+            {
+              "label": "پایین",
+              "state_value": null,
+              "value": 3
+            }
+          ]
+        },
+        "StateCode": {
+          "language_id": 1065,
+          "source": "MetadataSchema.Attribute/AttributePicklistValue/LocalizedLabel",
+          "status": "observed_metadata_unambiguous",
+          "values": [
+            {
+              "label": "فعال",
+              "state_value": 1,
+              "value": 0
+            },
+            {
+              "label": "حل شده",
+              "state_value": 5,
+              "value": 1
+            },
+            {
+              "label": "لغو شد",
+              "state_value": 6,
+              "value": 2
+            }
+          ]
+        }
+      },
+      "policy": {
+        "created_column": "CreatedOn",
+        "date_storage_basis": "unconfirmed",
+        "default_sort": [
+          [
+            "CreatedOn",
+            "desc"
+          ],
+          [
+            "IncidentId",
+            "desc"
+          ]
+        ],
+        "detail_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "entity": "incident",
+        "key_column": "IncidentId",
+        "label_fa": "تیکت",
+        "list_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "open_label": "فعال",
+        "priority_order_labels": [
+          "بالا",
+          "عادی",
+          "پایین"
+        ],
+        "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+        "result_ttl_seconds": 900,
+        "result_turn_ttl": 4,
+        "schema_version": 1,
+        "title_column": "Title"
+      },
+      "provenance": {
+        "checked_at": "2026-10-17T06:22:37.476121+00:00",
+        "primary_key": {
+          "columns": [],
+          "status": "unconfirmed"
+        },
+        "source": "approved_repository_catalog",
+        "timezone": "unconfirmed"
+      },
+      "relationship_metadata": [
+        {
+          "from": "incident",
+          "from_column": "CustomerId",
+          "name": "incident_customer_account",
+          "pilot_enabled": true,
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": "1"
+          },
+          "to": "account",
+          "to_column": "AccountId"
+        }
+      ],
+      "relationships": [
+        "incident_customer_account"
+      ],
+      "schema_version": 1,
+      "source": {
+        "physical_name": "Incident",
+        "schema": "dbo"
+      },
+      "source_version": "sha256:58dfe137f0b2b706ba5eda6009bc229ce56d93b1d93a23638643efc84912978b"
+    },
+    "a33d76951538c51e3a936aec16a8ac353f2a5318b4d11f53d60198d0e65a9564": {
+      "column_metadata": {
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 8000,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": -1,
+          "precision": 0,
+          "scale": 0
+        },
+        "IncidentId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "OwnerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 320,
+          "precision": 0,
+          "scale": 0
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "SubjectIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 1000,
+          "precision": 0,
+          "scale": 0
+        },
+        "TicketNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 200,
+          "precision": 0,
+          "scale": 0
+        },
+        "Title": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 400,
+          "precision": 0,
+          "scale": 0
+        }
+      },
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ],
+      "detail_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "enabled": true,
+      "entity": "incident",
+      "list_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "option_values": {
+        "StateCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statecode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 0,
+              "label": "فعال"
+            },
+            {
+              "value": 1,
+              "label": "حل شده"
+            },
+            {
+              "value": 2,
+              "label": "لغو شد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "cached_Dynamics_metadata_20261017; physical SELECT verified 20261105"
+        },
+        "PriorityCode": {
+          "status": "observed_metadata_unambiguous",
+          "source": "MetadataSchema.Attribute/AttributePicklistValue/LocalizedLabel",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "بالا",
+              "state_value": null
+            },
+            {
+              "value": 2,
+              "label": "عادی",
+              "state_value": null
+            },
+            {
+              "value": 3,
+              "label": "پایین",
+              "state_value": null
+            }
+          ]
+        },
+        "StatusCode": {
+          "status": "conflicting_metadata",
+          "entity": "incident",
+          "attribute": "statuscode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 2,
+              "label": "موقتا متوقف شده است"
+            },
+            {
+              "value": 3,
+              "label": "در انتظار جزئیات است"
+            },
+            {
+              "value": 5,
+              "label": "مسئله رفع شده است"
+            },
+            {
+              "value": 6,
+              "label": "لغو شد"
+            },
+            {
+              "value": 1000,
+              "label": "اطلاعات ارائه شده"
+            },
+            {
+              "value": 2000,
+              "label": "ترکیب شده"
+            },
+            {
+              "value": 100000000,
+              "label": "نیاز به تائید ساعت مصرفی از طرف مشتری دارد"
+            }
+          ],
+          "conflicts": [
+            1,
+            4
+          ],
+          "provenance": "cached_Dynamics_metadata_20261017; physical SELECT verified 20261105"
+        }
+      },
+      "policy": {
+        "created_column": "CreatedOn",
+        "date_storage_basis": "unconfirmed",
+        "default_sort": [
+          [
+            "CreatedOn",
+            "desc"
+          ],
+          [
+            "IncidentId",
+            "desc"
+          ]
+        ],
+        "detail_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "entity": "incident",
+        "key_column": "IncidentId",
+        "label_fa": "تیکت",
+        "list_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "open_label": "فعال",
+        "priority_order_labels": [
+          "بالا",
+          "عادی",
+          "پایین"
+        ],
+        "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+        "result_ttl_seconds": 900,
+        "result_turn_ttl": 4,
+        "schema_version": 1,
+        "title_column": "Title"
+      },
+      "provenance": {
+        "checked_at": "2026-10-17T06:22:37.476121+00:00",
+        "primary_key": {
+          "columns": [],
+          "status": "unconfirmed"
+        },
+        "source": "approved_repository_catalog",
+        "timezone": "unconfirmed"
+      },
+      "relationship_metadata": [
+        {
+          "name": "incident_customer_account",
+          "pilot_enabled": true,
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": "1"
+          }
+        },
+        {
+          "name": "incident_customer_accounts",
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "pilot_enabled": true,
+          "cardinality": "many_to_one",
+          "description": "تیکت به مشتری حقوقی طبق RelationshipMetadata",
+          "metadata_relationship_id": "3D55A7BF-9D07-41E4-925C-5AC66631AD54",
+          "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": 1
+          }
+        },
+        {
+          "name": "incident_customer_contacts",
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "contact",
+          "to_column": "ContactId",
+          "pilot_enabled": true,
+          "cardinality": "many_to_one",
+          "description": "تیکت به مشتری حقیقی طبق RelationshipMetadata",
+          "metadata_relationship_id": "5AD47718-641F-482E-9213-FB6A5E87D799",
+          "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": 2
+          }
+        }
+      ],
+      "relationships": [
+        "incident_customer_account"
+      ],
+      "schema_version": 1,
+      "source": {
+        "physical_name": "Incident",
+        "schema": "dbo"
+      },
+      "source_version": "sha256:07a63c2b9acb97eaded6647acdac0e8a7996db5f44c207ffa680d35305e284e0"
+    },
+    "9598b58f8daf5ca076e596f58cae34f9442830fe7a3bfe38f4e125ecee7439b5": {
+      "column_metadata": {
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 8000,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": -1,
+          "precision": 0,
+          "scale": 0
+        },
+        "IncidentId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "OwnerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 320,
+          "precision": 0,
+          "scale": 0
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "SubjectIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 1000,
+          "precision": 0,
+          "scale": 0
+        },
+        "TicketNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 200,
+          "precision": 0,
+          "scale": 0
+        },
+        "Title": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 400,
+          "precision": 0,
+          "scale": 0
+        }
+      },
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ],
+      "detail_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "enabled": true,
+      "entity": "incident",
+      "list_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "option_values": {
+        "StateCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statecode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 0,
+              "label": "فعال"
+            },
+            {
+              "value": 1,
+              "label": "حل شده"
+            },
+            {
+              "value": 2,
+              "label": "لغو شد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "PriorityCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "prioritycode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "بالا"
+            },
+            {
+              "value": 2,
+              "label": "عادی"
+            },
+            {
+              "value": 3,
+              "label": "پایین"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "StatusCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statuscode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "درحال بررسی"
+            },
+            {
+              "value": 2,
+              "label": "موقتا متوقف شده است"
+            },
+            {
+              "value": 3,
+              "label": "در انتظار جزئیات است"
+            },
+            {
+              "value": 4,
+              "label": "در جریان"
+            },
+            {
+              "value": 5,
+              "label": "مسئله رفع شده است"
+            },
+            {
+              "value": 6,
+              "label": "لغو شد"
+            },
+            {
+              "value": 1000,
+              "label": "اطلاعات ارائه شده"
+            },
+            {
+              "value": 2000,
+              "label": "ترکیب شده"
+            },
+            {
+              "value": 100000000,
+              "label": "نیاز به تائید ساعت مصرفی از طرف مشتری دارد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        }
+      },
+      "policy": {
+        "created_column": "CreatedOn",
+        "date_storage_basis": "unconfirmed",
+        "default_sort": [
+          [
+            "CreatedOn",
+            "desc"
+          ],
+          [
+            "IncidentId",
+            "desc"
+          ]
+        ],
+        "detail_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "entity": "incident",
+        "key_column": "IncidentId",
+        "label_fa": "تیکت",
+        "list_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "open_label": "فعال",
+        "priority_order_labels": [
+          "بالا",
+          "عادی",
+          "پایین"
+        ],
+        "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+        "result_ttl_seconds": 900,
+        "result_turn_ttl": 4,
+        "schema_version": 1,
+        "title_column": "Title"
+      },
+      "provenance": {
+        "checked_at": "2026-10-17T06:22:37.476121+00:00",
+        "primary_key": {
+          "columns": [],
+          "status": "unconfirmed"
+        },
+        "source": "approved_repository_catalog",
+        "timezone": "unconfirmed"
+      },
+      "relationship_metadata": [
+        {
+          "name": "incident_customer_account",
+          "pilot_enabled": true,
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": "1"
+          }
+        },
+        {
+          "name": "incident_customer_accounts",
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "pilot_enabled": true,
+          "cardinality": "many_to_one",
+          "description": "تیکت به مشتری حقوقی طبق RelationshipMetadata",
+          "metadata_relationship_id": "3D55A7BF-9D07-41E4-925C-5AC66631AD54",
+          "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": 1
+          }
+        },
+        {
+          "name": "incident_customer_contacts",
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "contact",
+          "to_column": "ContactId",
+          "pilot_enabled": true,
+          "cardinality": "many_to_one",
+          "description": "تیکت به مشتری حقیقی طبق RelationshipMetadata",
+          "metadata_relationship_id": "5AD47718-641F-482E-9213-FB6A5E87D799",
+          "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": 2
+          }
+        }
+      ],
+      "relationships": [
+        "incident_customer_account"
+      ],
+      "schema_version": 1,
+      "source": {
+        "physical_name": "Incident",
+        "schema": "dbo"
+      },
+      "source_version": "sha256:80d086934446511df65101e8529cd0ddc6af8abe95360dc8104234b5e0e9cdad"
+    },
+    "f6fdc9f7476431db4484ae67a6b975706694c97fda2ce73725d1323c4b8d6f4d": {
+      "column_metadata": {
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 8000,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": -1,
+          "precision": 0,
+          "scale": 0
+        },
+        "IncidentId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "OwnerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 320,
+          "precision": 0,
+          "scale": 0
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "SubjectIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 1000,
+          "precision": 0,
+          "scale": 0
+        },
+        "TicketNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 200,
+          "precision": 0,
+          "scale": 0
+        },
+        "Title": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 400,
+          "precision": 0,
+          "scale": 0
+        }
+      },
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ],
+      "detail_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "enabled": true,
+      "entity": "incident",
+      "list_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "option_values": {
+        "StateCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statecode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 0,
+              "label": "فعال"
+            },
+            {
+              "value": 1,
+              "label": "حل شده"
+            },
+            {
+              "value": 2,
+              "label": "لغو شد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "PriorityCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "prioritycode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "بالا"
+            },
+            {
+              "value": 2,
+              "label": "عادی"
+            },
+            {
+              "value": 3,
+              "label": "پایین"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "StatusCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statuscode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "درحال بررسی"
+            },
+            {
+              "value": 2,
+              "label": "موقتا متوقف شده است"
+            },
+            {
+              "value": 3,
+              "label": "در انتظار جزئیات است"
+            },
+            {
+              "value": 4,
+              "label": "در جریان"
+            },
+            {
+              "value": 5,
+              "label": "مسئله رفع شده است"
+            },
+            {
+              "value": 6,
+              "label": "لغو شد"
+            },
+            {
+              "value": 1000,
+              "label": "اطلاعات ارائه شده"
+            },
+            {
+              "value": 2000,
+              "label": "ترکیب شده"
+            },
+            {
+              "value": 100000000,
+              "label": "نیاز به تائید ساعت مصرفی از طرف مشتری دارد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        }
+      },
+      "policy": {
+        "created_column": "CreatedOn",
+        "date_storage_basis": "unconfirmed",
+        "default_sort": [
+          [
+            "CreatedOn",
+            "desc"
+          ],
+          [
+            "IncidentId",
+            "desc"
+          ]
+        ],
+        "detail_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "entity": "incident",
+        "key_column": "IncidentId",
+        "label_fa": "تیکت",
+        "list_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "open_label": "فعال",
+        "priority_order_labels": [
+          "بالا",
+          "عادی",
+          "پایین"
+        ],
+        "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+        "result_ttl_seconds": 900,
+        "result_turn_ttl": 4,
+        "schema_version": 1,
+        "title_column": "Title"
+      },
+      "provenance": {
+        "checked_at": "2026-10-17T06:22:37.476121+00:00",
+        "primary_key": {
+          "columns": [],
+          "status": "unconfirmed"
+        },
+        "source": "approved_repository_catalog",
+        "timezone": "unconfirmed"
+      },
+      "relationship_metadata": [
+        {
+          "name": "incident_customer_account",
+          "pilot_enabled": true,
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": "1"
+          }
+        }
+      ],
+      "relationships": [
+        "incident_customer_account"
+      ],
+      "schema_version": 1,
+      "source": {
+        "physical_name": "Incident",
+        "schema": "dbo"
+      },
+      "source_version": "sha256:f6ba3df9bfc228e4d0715c7a7ee50f3fcd43dee4d8005878baed4300b4861692"
+    },
+    "57a403f40343476dcfb42b164e565f0b1d8dc98b56a0551b60c14e65614ffc4f": {
+      "column_metadata": {
+        "CreatedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "CustomerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": true,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 8000,
+          "precision": 0,
+          "scale": 0
+        },
+        "CustomerIdType": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "Description": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": -1,
+          "precision": 0,
+          "scale": 0
+        },
+        "IncidentId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "ModifiedOn": {
+          "data_type": "datetime",
+          "is_nullable": true,
+          "max_length": 8,
+          "precision": 23,
+          "scale": 3
+        },
+        "OwnerId": {
+          "data_type": "uniqueidentifier",
+          "is_nullable": false,
+          "max_length": 16,
+          "precision": 0,
+          "scale": 0
+        },
+        "OwnerIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 320,
+          "precision": 0,
+          "scale": 0
+        },
+        "PriorityCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StateCode": {
+          "data_type": "int",
+          "is_nullable": false,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "StatusCode": {
+          "data_type": "int",
+          "is_nullable": true,
+          "max_length": 4,
+          "precision": 10,
+          "scale": 0
+        },
+        "SubjectIdName": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 1000,
+          "precision": 0,
+          "scale": 0
+        },
+        "TicketNumber": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 200,
+          "precision": 0,
+          "scale": 0
+        },
+        "Title": {
+          "data_type": "nvarchar",
+          "is_nullable": true,
+          "max_length": 400,
+          "precision": 0,
+          "scale": 0
+        }
+      },
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ],
+      "detail_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "enabled": true,
+      "entity": "incident",
+      "list_fields": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ],
+      "option_values": {
+        "StateCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statecode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 0,
+              "label": "فعال"
+            },
+            {
+              "value": 1,
+              "label": "حل شده"
+            },
+            {
+              "value": 2,
+              "label": "لغو شد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "PriorityCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "prioritycode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "بالا"
+            },
+            {
+              "value": 2,
+              "label": "عادی"
+            },
+            {
+              "value": 3,
+              "label": "پایین"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        },
+        "StatusCode": {
+          "status": "observed_metadata_unambiguous",
+          "entity": "incident",
+          "attribute": "statuscode",
+          "language_id": 1065,
+          "values": [
+            {
+              "value": 1,
+              "label": "درحال بررسی"
+            },
+            {
+              "value": 2,
+              "label": "موقتا متوقف شده است"
+            },
+            {
+              "value": 3,
+              "label": "در انتظار جزئیات است"
+            },
+            {
+              "value": 4,
+              "label": "در جریان"
+            },
+            {
+              "value": 5,
+              "label": "مسئله رفع شده است"
+            },
+            {
+              "value": 6,
+              "label": "لغو شد"
+            },
+            {
+              "value": 1000,
+              "label": "اطلاعات ارائه شده"
+            },
+            {
+              "value": 2000,
+              "label": "ترکیب شده"
+            },
+            {
+              "value": 100000000,
+              "label": "نیاز به تائید ساعت مصرفی از طرف مشتری دارد"
+            }
+          ],
+          "conflicts": [],
+          "provenance": "current reader SELECT dbo.StringMapBase, ObjectTypeCode+AttributeName+LangId, 20261105"
+        }
+      },
+      "policy": {
+        "created_column": "CreatedOn",
+        "date_storage_basis": "unconfirmed",
+        "default_sort": [
+          [
+            "CreatedOn",
+            "desc"
+          ],
+          [
+            "IncidentId",
+            "desc"
+          ]
+        ],
+        "detail_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "entity": "incident",
+        "key_column": "IncidentId",
+        "label_fa": "تیکت",
+        "list_fields": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "open_label": "فعال",
+        "priority_order_labels": [
+          "بالا",
+          "عادی",
+          "پایین"
+        ],
+        "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+        "result_ttl_seconds": 900,
+        "result_turn_ttl": 4,
+        "schema_version": 1,
+        "title_column": "Title"
+      },
+      "provenance": {
+        "checked_at": "2026-10-17T06:22:37.476121+00:00",
+        "primary_key": {
+          "columns": [],
+          "status": "unconfirmed"
+        },
+        "source": "approved_repository_catalog",
+        "timezone": "unconfirmed"
+      },
+      "relationship_metadata": [
+        {
+          "name": "incident_customer_account",
+          "pilot_enabled": true,
+          "from": "incident",
+          "from_column": "CustomerId",
+          "to": "account",
+          "to_column": "AccountId",
+          "polymorphic": {
+            "from_type_column": "CustomerIdType",
+            "to_type_value": "1"
+          }
+        }
+      ],
+      "relationships": [
+        "incident_customer_account"
+      ],
+      "schema_version": 1,
+      "source": {
+        "physical_name": "Incident",
+        "schema": "dbo"
+      },
+      "source_version": "sha256:6d7a49a0e8674e86cc9cc2007c90c9389776f83539558409adefce021601a622"
+    }
+  }
+}

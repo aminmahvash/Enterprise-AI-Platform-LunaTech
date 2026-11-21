@@ -1,0 +1,8 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-remaining-acceptance-20261102\test_payload_size.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.523s
+
+OK
+SYNTHETIC_PAYLOAD_SIZE {"method": "offline fixture; canonical JSON characters and UTF-8 bytes, not tokens", "message_count": 2, "system_characters": 2360, "user_characters": 650, "serialized_characters": 4010, "serialized_utf8_bytes": 4010}
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 4, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}

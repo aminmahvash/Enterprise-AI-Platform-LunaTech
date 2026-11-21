@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_live_repairs.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.....F
+======================================================================
+FAIL: test_relative_priority_typo_variants_preserve_filter_and_count (__main__.LiveRepairs.test_relative_priority_typo_variants_preserve_filter_and_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_live_repairs.py", line 85, in test_relative_priority_typo_variants_preserve_filter_and_count
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'language_interpretation', 'route': 'CLARIFY', 'code': 'INTERPRETATION_INVALID', 'request_id': 'ca0ed250bcdf', 'query_executed': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 2, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.52, 'routing': 2.21, 'interpretation': 0.069}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.529s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 60, "tests": 6, "failures": 1, "errors": 0, "skipped": 0}

@@ -1,0 +1,233 @@
+[
+  {
+    "object": "Incident",
+    "total_essential": 13,
+    "allowed_count": 13,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "Account",
+    "total_essential": 8,
+    "allowed_count": 8,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "Contact",
+    "total_essential": 12,
+    "allowed_count": 11,
+    "denied_count": 1,
+    "missing_count": 0,
+    "denied_cols": [
+      "ParentCustomerIdType"
+    ],
+    "missing_cols": []
+  },
+  {
+    "object": "SystemUser",
+    "total_essential": 5,
+    "allowed_count": 5,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "LeadBase",
+    "total_essential": 10,
+    "allowed_count": 6,
+    "denied_count": 3,
+    "missing_count": 1,
+    "denied_cols": [
+      "FullName",
+      "OwnerId",
+      "ModifiedOn"
+    ],
+    "missing_cols": [
+      "OwnerIdName"
+    ]
+  },
+  {
+    "object": "OpportunityBase",
+    "total_essential": 13,
+    "allowed_count": 10,
+    "denied_count": 2,
+    "missing_count": 1,
+    "denied_cols": [
+      "CustomerIdType",
+      "ModifiedOn"
+    ],
+    "missing_cols": [
+      "OwnerIdName"
+    ]
+  },
+  {
+    "object": "QuoteBase",
+    "total_essential": 12,
+    "allowed_count": 12,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "QuoteDetailBase",
+    "total_essential": 9,
+    "allowed_count": 9,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "SalesOrderBase",
+    "total_essential": 13,
+    "allowed_count": 13,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "SalesOrderDetailBase",
+    "total_essential": 9,
+    "allowed_count": 9,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "InvoiceBase",
+    "total_essential": 13,
+    "allowed_count": 13,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "InvoiceDetailBase",
+    "total_essential": 9,
+    "allowed_count": 9,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "OpportunityProductBase",
+    "total_essential": 9,
+    "allowed_count": 9,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "ProductBase",
+    "total_essential": 6,
+    "allowed_count": 6,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "TransactionCurrencyBase",
+    "total_essential": 5,
+    "allowed_count": 5,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "AnnotationBase",
+    "total_essential": 6,
+    "allowed_count": 6,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "ActivityPointerBase",
+    "total_essential": 8,
+    "allowed_count": 8,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "ActivityPartyBase",
+    "total_essential": 5,
+    "allowed_count": 5,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "StringMapBase",
+    "total_essential": 6,
+    "allowed_count": 6,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "SubjectBase",
+    "total_essential": 3,
+    "allowed_count": 3,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "UoMBase",
+    "total_essential": 3,
+    "allowed_count": 3,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "ContractBase",
+    "total_essential": 10,
+    "allowed_count": 9,
+    "denied_count": 0,
+    "missing_count": 1,
+    "denied_cols": [],
+    "missing_cols": [
+      "TotalAmount"
+    ]
+  },
+  {
+    "object": "ContractDetailBase",
+    "total_essential": 7,
+    "allowed_count": 7,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  },
+  {
+    "object": "EntitlementBase",
+    "total_essential": 10,
+    "allowed_count": 10,
+    "denied_count": 0,
+    "missing_count": 0,
+    "denied_cols": [],
+    "missing_cols": []
+  }
+]

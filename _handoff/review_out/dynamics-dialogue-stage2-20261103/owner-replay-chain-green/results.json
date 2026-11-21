@@ -1,0 +1,24 @@
+[
+  {
+    "file": "test_owner_browser_replay.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 146,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+      "backend/test_owner_browser_replay.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\owner-replay-chain-green\\test_owner_browser_replay"
+    ]
+  }
+]

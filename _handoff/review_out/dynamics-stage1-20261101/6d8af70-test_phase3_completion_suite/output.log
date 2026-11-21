@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage1-20261101\offline_bootstrap.py", line 31, in <module>
+    import pydantic_settings.sources
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic_settings\__init__.py", line 1, in <module>
+    from .main import BaseSettings, CliApp, SettingsConfigDict
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic_settings\main.py", line 7, in <module>
+    from pydantic import ConfigDict
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic\__init__.py", line 421, in __getattr__
+    module = import_module(module_name, package=package)
+  File "C:\Python314\Lib\importlib\__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic\config.py", line 11, in <module>
+    from .aliases import AliasGenerator
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic\aliases.py", line 8, in <module>
+    from pydantic_core import PydanticUndefined
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\pydantic_core\__init__.py", line 6, in <module>
+    from ._pydantic_core import (
+    ...<22 lines>...
+    )
+ModuleNotFoundError: No module named 'pydantic_core._pydantic_core'

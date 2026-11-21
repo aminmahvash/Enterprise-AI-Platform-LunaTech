@@ -1,0 +1,198 @@
+{
+  "phase": "notewriter",
+  "driver_hash": "38c4a9ae2b36e54802e29b3616d60a516c0f71cdcccc9c6ca0fe21971b4f042c",
+  "start_utc": "2026-11-04T05:38:50.895518+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 15068,
+    "started_utc": "2026-11-03T18:20:10.692681+00:00",
+    "build_id": "095b2f233dede962",
+    "runtime_id": "ca0d395ada8984bb",
+    "loaded_code_verified": true,
+    "frontend_hash": "9f3ce0238843f811331fc6b422c0a712e4d87d45dd61a9c86aec4fee44db3a83",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 114,
+    "provider_attempts": 125,
+    "authorization_active": true,
+    "sql_total": 765
+  },
+  "sql_start": 765,
+  "categories_start": {
+    "lookup": 14,
+    "metadata": 14,
+    "preflight": 432,
+    "product": 167,
+    "reference": 138
+  },
+  "cases": [
+    {
+      "label": "positive_note_status_seed",
+      "question_template": "وضعیت تیکت {ticket_number}",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": "reference_read",
+      "code": null,
+      "trace_id": "2327f5486eeb",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 3235.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2114.546
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "positive_note_advice",
+      "question_template": "چه جوابی بهش بدم؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "2c5f825b29fa",
+      "source": null,
+      "sql": 0,
+      "model_transports": 2,
+      "elapsed_ms": 6187.0,
+      "done_count": null,
+      "result": "FAIL",
+      "response_matches_selected_provider_model": true,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2624.582
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "GENERAL_CHAT",
+          "entity": "other",
+          "operation": "list",
+          "reason": "advice"
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2517.605
+        }
+      ],
+      "record_transport_HMAC_match": false,
+      "reference_note_present": true,
+      "note_state_matches": false,
+      "title_term_observed": false,
+      "description_available": true,
+      "no_note_stated": null,
+      "reference_match": false
+    }
+  ],
+  "references": [
+    {
+      "label": "single_incident_note_candidate",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 ObjectId, CreatedOn FROM [dbo].AnnotationBase WHERE ObjectTypeCode = ? AND NOT ObjectId IS NULL ORDER BY CreatedOn DESC, AnnotationId DESC",
+      "parameter_types": [
+        "int"
+      ]
+    },
+    {
+      "label": "exact_visible_incident_number",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, TicketNumber FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "note_tie",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 AnnotationId, CreatedOn FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ? AND CreatedOn = ? ORDER BY AnnotationId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "str"
+      ]
+    }
+  ],
+  "http": 2,
+  "retry": 0,
+  "plan": {
+    "max_http": 3,
+    "max_provider_transports": 5,
+    "max_native_delta": 35,
+    "spacing_seconds": 6,
+    "spacing_basis": "precaution, not verified rate-limit guarantee",
+    "stop_on_first_unexpected_error_or_429": true,
+    "reference_preflight_count_from_code": 16,
+    "estimated_native": 30,
+    "estimated_provider_transports": 5,
+    "scope": "One bounded latest incident-note candidate; existing exact ticket status tool; actual normal advice and SSE detail. Original unsupported detail seed evidence preserved separately. No retry or raw data retained."
+  },
+  "selected_model": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "primary_configuration_unchanged": true,
+    "selection": "existing consented server-owned per-turn profile"
+  },
+  "checked_utc": "2026-11-04T05:39:28.117762+00:00",
+  "sql_end": 787,
+  "categories_delta": {
+    "lookup": 0,
+    "metadata": 0,
+    "preflight": 16,
+    "product": 1,
+    "reference": 5
+  },
+  "failed_native_subset": 0,
+  "provider_transports": 3,
+  "result": "STOPPED",
+  "stop_code": "REFERENCE_MISMATCH"
+}

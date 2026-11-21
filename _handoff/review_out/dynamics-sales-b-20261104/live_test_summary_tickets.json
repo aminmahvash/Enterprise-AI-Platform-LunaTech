@@ -1,0 +1,67 @@
+{
+  "gemini_test": {
+    "question": "تیکتای باز",
+    "profile": "gemini-3.5-flash-lite",
+    "duration": 3.644740399904549,
+    "status": "done",
+    "row_count": 9,
+    "session_id": "433706de-bd61-417b-8b6e-8abb0a93ab49",
+    "request_id": "cb7db853ec66",
+    "answer": "فهرست رکوردهای منطبق (نمایش 9 از 9)؛ مرجع از دادهٔ مجاز احراز شد.",
+    "table_summary": {
+      "row_count": 9,
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ]
+    },
+    "executed_models": []
+  },
+  "local_test": {
+    "question": "تیکتای باز",
+    "profile": "qwen2.5:14B",
+    "duration": 125.75964999990538,
+    "status": "done",
+    "row_count": 9,
+    "session_id": "b89001fe-1cca-4e73-9d4a-807aaeb89753",
+    "request_id": "6fb42fe2e253",
+    "answer": "فهرست رکوردهای منطبق (نمایش 9 از 9)؛ مرجع از دادهٔ مجاز احراز شد.",
+    "table_summary": {
+      "row_count": 9,
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "CreatedOn",
+        "OwnerIdName",
+        "CustomerIdName",
+        "PriorityCode",
+        "StateCode",
+        "StatusCode"
+      ]
+    },
+    "executed_models": []
+  },
+  "budget_remaining": {
+    "native_sql": 147,
+    "provider": 194,
+    "live_cycles": 2
+  },
+  "budget_consumed": {
+    "native_sql": 1437,
+    "provider": 1031,
+    "live_cycles": 12
+  },
+  "budget_limits": {
+    "native_sql": 1584,
+    "provider": 1225,
+    "live_cycles": 14
+  }
+}

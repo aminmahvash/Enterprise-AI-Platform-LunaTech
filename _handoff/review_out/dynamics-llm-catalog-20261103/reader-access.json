@@ -1,0 +1,62 @@
+{
+  "utc": "2026-11-03T09:20:26.812445+00:00",
+  "readonly": true,
+  "grants_executed": 0,
+  "items": [
+    {
+      "object": "dbo.InvoiceBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.QuoteBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.SalesOrderBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.InvoiceDetailBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.QuoteDetailBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.SalesOrderDetailBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.OpportunityProductBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.ProductBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    },
+    {
+      "object": "dbo.TransactionCurrencyBase",
+      "effective_select": false,
+      "selected_column_count": 0,
+      "whole_object_select": false
+    }
+  ],
+  "native_sql_delta": 25
+}

@@ -1,0 +1,3 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\capture_synthetic.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+SYNTHETIC_TURN_EVIDENCE 12
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 28, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

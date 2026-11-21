@@ -1,0 +1,690 @@
+{
+  "phase": "context",
+  "driver_hash": "4f631b27c5d5a55e7fcb478453f03dc6bbb120176cf277fa39eb60d7d2bb8a7d",
+  "start_utc": "2026-11-04T05:53:57.574815+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 14016,
+    "started_utc": "2026-11-04T05:45:41.343861+00:00",
+    "build_id": "944ddf458443000b",
+    "runtime_id": "a0e6a7364e6674e6",
+    "loaded_code_verified": true,
+    "frontend_hash": "9f3ce0238843f811331fc6b422c0a712e4d87d45dd61a9c86aec4fee44db3a83",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 41,
+    "provider_attempts": 25,
+    "authorization_active": true,
+    "sql_total": 888
+  },
+  "sql_start": 888,
+  "categories_start": {
+    "lookup": 14,
+    "metadata": 14,
+    "preflight": 496,
+    "product": 193,
+    "reference": 171
+  },
+  "cases": [
+    {
+      "label": "pending_initial",
+      "question_template": "تعداد تیکتهای {customer}",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "role_ambiguous",
+      "code": null,
+      "trace_id": "9e3303ed37b3",
+      "source": "policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2219.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1498.815
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "pending_customer",
+      "question_template": "مشتری",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "d5465af757b4",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3406.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1843.096
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "reference_state_groups": 3,
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_list",
+      "question_template": "فهرست تیکت های شرکت «{customer}»",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "710247434e0f",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3812.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1904.48
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_open",
+      "question_template": "فقط بازها",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "69a6dcd9b3e5",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3140.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1570.331
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_sort",
+      "question_template": "بر اساس اولویت مرتب کن",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "8f60b1b056d0",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3110.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1548.65
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "summary"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_row2",
+      "question_template": "ردیف دوم",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "eaf581c49731",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 2797.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1629.957
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_note",
+      "question_template": "آخرین یادداشتش چیست؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": "annotation_text",
+      "code": null,
+      "trace_id": "91294a714707",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3156.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1610.43
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "note"
+        }
+      ],
+      "reference_match": true,
+      "successful_note_retrieval": true
+    },
+    {
+      "label": "pending_initial",
+      "question_template": "تعداد تیکتهای {customer}",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "role_ambiguous",
+      "code": null,
+      "trace_id": "5a7b382f54d9",
+      "source": "policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2453.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1656.977
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "pending_customer",
+      "question_template": "مشتری",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "ae58376f4d2e",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3157.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1559.433
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "reference_state_groups": 3,
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_list",
+      "question_template": "فهرست تیکت های شرکت «{customer}»",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "39db5d1b5da2",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3235.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1620.056
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "summary"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_open",
+      "question_template": "فقط بازها",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "591086d3dce9",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3312.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1607.9
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "summary"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_chain_sort",
+      "question_template": "بر اساس اولویت مرتب کن",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "42b20c2bf4ce",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3844.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2259.836
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "summary"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_row2",
+      "question_template": "ردیف دوم",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "a159eda15c56",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 2656.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1501.66
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "customer_note",
+      "question_template": "آخرین یادداشتش چیست؟",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": "annotation_text",
+      "code": null,
+      "trace_id": "da6fe5ac9488",
+      "source": "prepared_sql",
+      "sql": 2,
+      "model_transports": 1,
+      "elapsed_ms": 3281.0,
+      "done_count": 1,
+      "result": "PASS",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1589.364
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "note"
+        }
+      ],
+      "reference_match": true,
+      "successful_note_retrieval": true
+    }
+  ],
+  "references": [
+    {
+      "label": "bounded_customer_sample",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 CustomerId, COUNT_BIG(*) AS redacted_identifier FROM [dbo].Incident WHERE CustomerIdType = ? AND StateCode = ? AND NOT CustomerId IS NULL GROUP BY CustomerId ORDER BY COUNT_BIG(*) DESC, CustomerId",
+      "parameter_types": [
+        "int",
+        "int"
+      ]
+    },
+    {
+      "label": "single_customer_name",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 AccountId, Name FROM [dbo].Account WHERE AccountId = ? ORDER BY AccountId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "unique_customer",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 AccountId FROM [dbo].Account WHERE Name = ? ORDER BY AccountId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "customer_count",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 StateCode, COUNT_BIG(*) AS redacted_identifier FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? GROUP BY StateCode",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_list",
+      "ok": true,
+      "rows": 10,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? ORDER BY CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_open",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? AND StateCode = ? ORDER BY CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_priority_order",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, PriorityCode, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? AND StateCode = ? ORDER BY PriorityCode ASC, CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "int"
+      ]
+    },
+    {
+      "label": "latest_note_time",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "latest_note_tie",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 AnnotationId, Subject, NoteText, CreatedOn, IsDocument FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ? AND CreatedOn = ? ORDER BY AnnotationId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "str"
+      ]
+    },
+    {
+      "label": "customer_count",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 StateCode, COUNT_BIG(*) AS redacted_identifier FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? GROUP BY StateCode",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_list",
+      "ok": true,
+      "rows": 10,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? ORDER BY CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_open",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? AND StateCode = ? ORDER BY CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "int"
+      ]
+    },
+    {
+      "label": "customer_priority_order",
+      "ok": true,
+      "rows": 3,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, PriorityCode, CreatedOn FROM [dbo].Incident WHERE CustomerId = ? AND CustomerIdType = ? AND StateCode = ? ORDER BY PriorityCode ASC, CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "int"
+      ]
+    },
+    {
+      "label": "latest_note_time",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "latest_note_tie",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 AnnotationId, Subject, NoteText, CreatedOn, IsDocument FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ? AND CreatedOn = ? ORDER BY AnnotationId DESC",
+      "parameter_types": [
+        "str",
+        "int",
+        "str"
+      ]
+    }
+  ],
+  "http": 14,
+  "retry": 0,
+  "plan": {
+    "max_http": 14,
+    "max_provider_transports": 18,
+    "max_native_delta": 75,
+    "spacing_seconds": 6,
+    "spacing_basis": "precaution, not verified rate-limit guarantee",
+    "stop_on_first_unexpected_error_or_429": true,
+    "reference_preflight_count_from_code": 16,
+    "estimated_native": 51,
+    "estimated_provider_transports": 14,
+    "scope": "Bounded customer sample; pending role button -> count -> list -> open -> priority -> row2 -> note, normal/SSE, independent refs, no retry."
+  },
+  "selected_model": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "primary_configuration_unchanged": true,
+    "selection": "existing consented server-owned per-turn profile"
+  },
+  "checked_utc": "2026-11-04T05:57:03.602665+00:00",
+  "sql_end": 941,
+  "categories_delta": {
+    "lookup": 8,
+    "metadata": 0,
+    "preflight": 16,
+    "product": 14,
+    "reference": 15
+  },
+  "failed_native_subset": 0,
+  "provider_transports": 14,
+  "result": "CURRENT_BUILD_CUSTOMER_CONTEXT_NORMAL_AND_SSE_MATCHED"
+}

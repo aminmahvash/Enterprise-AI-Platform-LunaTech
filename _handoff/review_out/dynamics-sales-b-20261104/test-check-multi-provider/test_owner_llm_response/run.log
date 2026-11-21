@@ -1,0 +1,96 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 28, "tests": 4, "failures": 7, "errors": 1, "skipped": 0}
+FFFFFFE.F
+======================================================================
+ERROR: test_current_record_analysis_and_refinement_normal_sse (__main__.OwnerLLM.test_current_record_analysis_and_refinement_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 48, in test_current_record_analysis_and_refinement_normal_sse
+    first=self.request('آخرین تیکت',stream);sid=first['session_id'];self.assertEqual(self.ids(first),[self.id(5)])
+                                                                                     ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '3a84baef9ae6', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.344}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '0477cad9c2b1', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.344}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'fdc2ce0fc91d', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.347}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='عداد تیکت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '6117173d3d04', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.327}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '32e34da68709', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.412}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ({'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '0c93639458e6', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.372}}, 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.')
+
+======================================================================
+FAIL: test_unauthorized_invoice_and_write_never_execute (__main__.OwnerLLM.test_unauthorized_invoice_and_write_never_execute)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 72, in test_unauthorized_invoice_and_write_never_execute
+    self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_called_once();self.assertEqual(r['meta']['error_category'],'invalid_plan')
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 928, in assert_called_once
+    raise AssertionError(msg)
+AssertionError: Expected '_post_chat' to have been called once. Called 0 times.
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.095s
+
+FAILED (failures=7, errors=1)

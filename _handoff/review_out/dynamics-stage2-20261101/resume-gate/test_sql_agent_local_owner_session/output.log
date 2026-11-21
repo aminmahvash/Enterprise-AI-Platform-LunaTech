@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_sql_agent_local_owner_session.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.............E
+======================================================================
+ERROR: test_sql_deadline_blocks_reads_and_closes_a_late_connection (__main__.Sessions.test_sql_deadline_blocks_reads_and_closes_a_late_connection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_local_owner_session.py", line 80, in test_sql_deadline_blocks_reads_and_closes_a_late_connection
+    self.assertEqual(client.metrics()['business_sql_calls'],0)
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 101, in metrics
+    result.update(sql_attempts=state['attempts'],sql_failed=len(state['failed_ids']),
+                               ~~~~~^^^^^^^^^^^^
+TypeError: 'Mock' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.062s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 60, "tests": 14, "failures": 0, "errors": 1, "skipped": 0}

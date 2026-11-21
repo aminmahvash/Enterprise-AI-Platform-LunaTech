@@ -1,0 +1,80 @@
+{
+  "ran_at_utc": "2026-11-04T19:20:01.922494+00:00",
+  "rows": [
+    {
+      "module": "test_owner_continuous_trace",
+      "run": 7,
+      "failures": 0,
+      "errors": 0,
+      "ok": true,
+      "refused_egress": [],
+      "detail": []
+    },
+    {
+      "module": "test_sql_agent_stabilization_dates",
+      "run": 9,
+      "failures": 0,
+      "errors": 12,
+      "ok": false,
+      "refused_egress": [],
+      "detail": [
+        {
+          "test": "DateAcceptance.test_direct_date_request_without_resolved_range_stops_before_model",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_sql_agent_stabilization_dates.py\", line 116, in test_direct_date_request_without_resolved_range_stops_before_model\n    self.assertIn(result['meta']['status'],('clarify','unsupported'))\n                  ~~~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 'status'\n"
+        },
+        {
+          "test": "_SubTest.runTest",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_sql_agent_stabilization_dates.py\", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate\n    self.assertEqual(result['meta']['status'],'validation_rejected',result)\n                     ~~~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 'status'\n"
+        },
+        {
+          "test": "_SubTest.runTest",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_sql_agent_stabilization_dates.py\", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate\n    self.assertEqual(result['meta']['status'],'validation_rejected',result)\n                     ~~~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 'status'\n"
+        },
+        {
+          "test": "_SubTest.runTest",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_sql_agent_stabilization_dates.py\", line 106, in test_model_and_repair_cannot_weaken_the_resolved_date_predicate\n    self.assertEqual(result['meta']['status'],'validation_rejected',result)\n                     ~~~~~~~~~~~~~~^^^^^^^^^^\nKeyError: 'status'\n"
+        }
+      ]
+    },
+    {
+      "module": "test_crm_semantics_contract",
+      "run": 18,
+      "failures": 4,
+      "errors": 1,
+      "ok": false,
+      "refused_egress": [],
+      "detail": [
+        {
+          "test": "CrmSemanticsContract.test_single_record_formatter_never_hides_other_returned_rows",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_crm_semantics_contract.py\", line 164, in test_single_record_formatter_never_hides_other_returned_rows\n    self.assertEqual(len(result['table']['rows']),3)\n                         ~~~~~~~~~~~~~~~^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+        },
+        {
+          "test": "CrmSemanticsContract.test_duplicate_output_name_cannot_prove_record_identity",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_crm_semantics_contract.py\", line 238, in test_duplicate_output_name_cannot_prove_record_identity\n    self.assertEqual(result['meta']['status'],'done')\nAssertionError: 'pipeline_failed' != 'done'\n- pipeline_failed\n+ done\n\n"
+        },
+        {
+          "test": "CrmSemanticsContract.test_model_alias_cannot_promote_a_customer_id_into_ticket_reference",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_crm_semantics_contract.py\", line 228, in test_model_alias_cannot_promote_a_customer_id_into_ticket_reference\n    self.assertEqual(result['meta']['status'],'done')\nAssertionError: 'pipeline_failed' != 'done'\n- pipeline_failed\n+ done\n\n"
+        },
+        {
+          "test": "CrmSemanticsContract.test_prefix_condition_cannot_be_dropped_weakened_or_transliterated",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_crm_semantics_contract.py\", line 258, in test_prefix_condition_cannot_be_dropped_weakened_or_transliterated\n    self.assertEqual(result['meta']['status'],'validation_rejected')\nAssertionError: 'pipeline_failed' != 'validation_rejected'\n- pipeline_failed\n+ validation_rejected\n\n"
+        }
+      ]
+    },
+    {
+      "module": "test_semantic_catalog_admin",
+      "run": 15,
+      "failures": 1,
+      "errors": 0,
+      "ok": false,
+      "refused_egress": [],
+      "detail": [
+        {
+          "test": "SemanticAdmin.test_generator_format_repair_validator_and_prepared_share_semantic_revision",
+          "text": "Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\audit-20261104\\replica\\backend\\test_semantic_catalog_admin.py\", line 197, in test_generator_format_repair_validator_and_prepared_share_semantic_revision\n    self.assertEqual(r['meta']['status'],'done',r);self.assertEqual(len(calls),2)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'pipeline_failed' != 'done'\n- pipeline_failed\n+ done\n : {'answer': 'پاسخ معتبر از SQL Agent دریافت نشد.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'enabled': False, 'status': 'pipeline_failed', 'query_executed': False, 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, '"
+        }
+      ]
+    }
+  ]
+}

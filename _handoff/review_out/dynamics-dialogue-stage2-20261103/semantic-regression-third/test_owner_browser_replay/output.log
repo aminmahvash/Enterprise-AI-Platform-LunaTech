@@ -1,0 +1,16 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.F......
+======================================================================
+FAIL: test_colloquial_request_words_never_pollute_exact_customer_bind (__main__.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 25, in test_colloquial_request_words_never_pollute_exact_customer_bind
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(len(self.ids(r)),4)
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5 != 4
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.475s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 160, "tests": 8, "failures": 1, "errors": 0, "skipped": 0}

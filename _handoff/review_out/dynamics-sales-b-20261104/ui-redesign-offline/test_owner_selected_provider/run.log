@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_selected_provider.py ROOT C:\Lunatech\review_out\dynamics-ui-polish-20261109
+E.
+======================================================================
+ERROR: test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse (__main__.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-ui-polish-20261109\backend\test_owner_selected_provider.py", line 20, in test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse
+    chosen=self.policy.for_profile(local)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-ui-polish-20261109\backend\app\sql_agent\owner_provider.py", line 123, in for_profile
+    raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
+app.providers.base.ModelServiceError: مدل انتخابی ممنوع است.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.262s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 2, "tests": 2, "failures": 0, "errors": 1, "skipped": 0}

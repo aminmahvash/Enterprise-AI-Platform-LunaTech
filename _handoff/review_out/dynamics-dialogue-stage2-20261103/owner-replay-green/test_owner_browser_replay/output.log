@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.F...
+======================================================================
+FAIL: test_colloquial_request_words_never_pollute_exact_customer_bind (__main__.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 25, in test_colloquial_request_words_never_pollute_exact_customer_bind
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(len(self.ids(r)),4)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'customer_not_found', 'query_executed': False, 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 1, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.432, 'routing': 4.144}}
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.442s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 58, "tests": 5, "failures": 1, "errors": 0, "skipped": 0}

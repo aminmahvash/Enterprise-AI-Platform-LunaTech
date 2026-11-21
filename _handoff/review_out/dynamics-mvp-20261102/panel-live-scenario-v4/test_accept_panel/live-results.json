@@ -1,0 +1,159 @@
+{
+  "cases": [
+    {
+      "label": "owner_role_pending",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "role_ambiguous",
+      "code": null,
+      "sql_attempts": 0,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": "d45875d7c2bb",
+      "match": true
+    },
+    {
+      "label": "owner_name_options",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "owner_name_confirmation",
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true,
+      "options_count": 1
+    },
+    {
+      "label": "owner_selected_count",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "owner_count_normal",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "30e0e00fa5a8",
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "8705c124ee88",
+      "match": true
+    },
+    {
+      "label": "active_accounts",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "4214955cdf18",
+      "match": true
+    },
+    {
+      "label": "active_accounts",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "885528851559",
+      "match": true
+    },
+    {
+      "label": "opportunity_total",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "0b5fa84c337b",
+      "match": true
+    },
+    {
+      "label": "lead_total",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "db58c2de0c3c",
+      "match": true
+    },
+    {
+      "label": "opportunity_won",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "c60ba85180e7",
+      "match": true
+    },
+    {
+      "label": "lead_open",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "0c924d782896",
+      "match": true
+    }
+  ],
+  "budget": {
+    "automatic": 20,
+    "owner": 0,
+    "attempts": {
+      "product": 20
+    }
+  },
+  "sql_reference_successes": 6,
+  "status_metadata": "matched_current_StringMap",
+  "customer_chain": "BLOCKED_insufficient_budget_for_independent_references"
+}

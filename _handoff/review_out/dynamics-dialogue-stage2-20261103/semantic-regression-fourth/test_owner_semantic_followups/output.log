@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+......E...
+======================================================================
+ERROR: test_record_constraints_no_current_expiry_and_missing_record (__main__.Followups.test_record_constraints_no_current_expiry_and_missing_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 140, in test_record_constraints_no_current_expiry_and_missing_record
+    value=self.request('چه جوابی بهش بدم؟',stream,sid);self.assertEqual(value['meta']['code'],'AGENT_RECORD_CONTEXT_REQUIRED');self.assertEqual(self.calls,[])
+                                                                        ~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'code'
+
+----------------------------------------------------------------------
+Ran 17 tests in 19.108s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 266, "tests": 17, "failures": 0, "errors": 1, "skipped": 0}

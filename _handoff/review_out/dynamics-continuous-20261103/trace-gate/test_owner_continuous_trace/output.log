@@ -1,0 +1,21 @@
+E....
+======================================================================
+ERROR: test_official_continuous_setup_is_new_and_revocable_not_expired_pilot_edit (__main__.Setup.test_official_continuous_setup_is_new_and_revocable_not_expired_pilot_edit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_continuous_trace.py", line 47, in test_official_continuous_setup_is_new_and_revocable_not_expired_pilot_edit
+    with self.assertRaises(PermissionError):client.exec_readonly('SELECT 1',timeout=15)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 102, in exec_readonly
+    return super().exec_readonly(*args,**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 281, in exec_readonly
+    raise RuntimeError("Read-only SQL execution failed.") from None
+RuntimeError: Read-only SQL execution failed.
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.816s
+
+FAILED (errors=1)
+REVIEW_TARGET backend/test_owner_continuous_trace.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 2, "tests": 5, "failures": 0, "errors": 1, "skipped": 0}

@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+...F.......
+======================================================================
+FAIL: test_redacted_customer_literal_has_a_typed_hint_without_data_egress (__main__.OwnerTools.test_redacted_customer_literal_has_a_typed_hint_without_data_egress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 171, in test_redacted_customer_literal_has_a_typed_hint_without_data_egress
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f369682d84d8', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.524}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 12.922s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 196, "tests": 11, "failures": 1, "errors": 0, "skipped": 0}

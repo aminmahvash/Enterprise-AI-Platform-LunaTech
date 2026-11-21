@@ -1,0 +1,10 @@
+'مدیران صنعت چند تیکت داره؟' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'مدیران صنعت چند تیکت دارد؟' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'مدیران صنعت چند تیکت دارد' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'نیرو فراب چند تیکت دارد' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'مدیران صنیعت چند تیکت دارد؟' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'تعداد تیکت نیرو فراب' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.9, reason=count by bare entity name, params={'kind': 'candidate', 'name': 'نیرو فراب'}
+'رضایی چند تیکت دارد؟' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.92, reason=incident owner count request, params=None
+'چند تیکت داریم؟' -> route=QuestionRoute.INCIDENT_COUNT_SQL, conf=0.95, reason=incident count request, params=None
+'تعداد تیکت های شیخی' -> route=QuestionRoute.INCIDENT_OWNER_SQL, conf=0.9, reason=count by bare entity name, params={'kind': 'candidate', 'name': 'شیخی'}
+'مقایسه نیرو فراب و مدیران صنعت' -> route=QuestionRoute.COMPANY_COMPARE_SQL, conf=0.92, reason=two-entity comparison, params={'first': 'نیرو فراب', 'second': 'مدیران صنعت'}

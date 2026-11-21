@@ -1,0 +1,15 @@
+REVIEW_TARGET backend/test_provider_rate_diagnostics.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+....F
+======================================================================
+FAIL: test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending (__main__.OwnerRateDiagnostics.test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_provider_rate_diagnostics.py", line 152, in test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending
+    self.assertIsNotNone(diagnostic)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.695s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 8, "tests": 5, "failures": 1, "errors": 0, "skipped": 0}

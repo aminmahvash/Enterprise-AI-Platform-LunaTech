@@ -1,0 +1,4 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\debug_reference.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REFERENCE_INPUT opportunity OpportunityId {'columns': ['StatusCode', 'CreatedOn'], 'rows': [{'StatusCode': 3, 'CreatedOn': '2026-01-01'}, {'StatusCode': 2, 'CreatedOn': '2026-01-01'}, {'StatusCode': 1, 'CreatedOn': '2026-01-01'}], 'column_labels': {'StatusCode': 'جزئیات وضعیت', 'CreatedOn': 'تاریخ ثبت (مبنای زمان تأیید نشده)'}, 'value_labels': {'StatusCode': {'3': 'برنده (کد 3)', '2': 'موقتا متوقف شده است (کد 2)', '1': 'در جریان (کد 1)'}}, 'display_notes': []}
+REFERENCE_RESULT None
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 4, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

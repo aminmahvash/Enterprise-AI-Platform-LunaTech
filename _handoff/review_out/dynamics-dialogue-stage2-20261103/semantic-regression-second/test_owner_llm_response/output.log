@@ -1,0 +1,104 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+FFFFFFFFE..
+======================================================================
+ERROR: test_current_record_analysis_and_refinement_normal_sse (__main__.OwnerLLM.test_current_record_analysis_and_refinement_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 52, in test_current_record_analysis_and_refinement_normal_sse
+    self.assertTrue(r['meta']['analysis_grounded']);self.assertIn(marker,r['answer']);self.assertNotIn('راهنمای عمومی',r['answer'])
+                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'analysis_grounded'
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '7af729b0f20f', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 26.486}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='عداد تیکت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '608702a15b10', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.899}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '3c65bf73a56c', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.851}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '40a88afeced4', 'entity': 'account', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.69}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '134132001f2e', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.105}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='عداد تیکت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '8e856a714d13', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.522}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '04895eec7314', 'entity': 'incident', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.572}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد کل مشتریان')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 42, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'execution_failed' != 'done'
+- execution_failed
++ done
+ : ({'status': 'execution_failed', 'reason': 'semantic_tool_failed', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '9e19a4b487e3', 'entity': 'account', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.135}}, 'خواندن داده انجام نشد؛ اعتبار مرجع، دسترسی یا اجرای ابزار با خطا روبه\u200cرو شد.')
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.750s
+
+FAILED (failures=8, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 4, "failures": 8, "errors": 1, "skipped": 0}

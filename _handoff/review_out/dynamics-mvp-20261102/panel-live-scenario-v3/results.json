@@ -1,0 +1,24 @@
+[
+  {
+    "file": "C:\\Lunatech\\review_out\\dynamics-panel-fixes-20261102\\test_accept_panel.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 14,
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "C:\\Lunatech\\review_out\\dynamics-panel-fixes-20261102\\test_accept_panel.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\panel-live-scenario-v3\\test_accept_panel"
+    ]
+  }
+]

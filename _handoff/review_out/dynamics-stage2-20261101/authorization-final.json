@@ -1,0 +1,14 @@
+{
+  "evidence": "READ_ONLY_CONFIG_FIELDS_NO_PROFILE_OR_DSN_LOADED",
+  "registered_in_this_mission": false,
+  "current_authorized_until_utc": "2026-10-31T10:42:11+00:00",
+  "current_authorized_until_tehran": "2026-10-31T14:12:11+03:30",
+  "expired": true,
+  "config_modified_utc": "2026-10-31T07:14:19.584038+00:00",
+  "registered_catalog_fingerprint": "bc752ad19c3650a15ae3d810d08848381a9f4141236a22b741db125188e60d40",
+  "final_catalog_fingerprint": "e8707a467ef9a17e457803c6e704b41b8d5aefde8630ba9b1617b547790bd76f",
+  "match": false,
+  "owner_bin_sha256": "bc1dfcc63c5a00766e3ef8f0d46af7e48d7e1f8483c2766a3003f614488835b6",
+  "writer_process": "unknown",
+  "sql_in_writer_interval": "unknown"
+}

@@ -1,0 +1,7 @@
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 1.530s
+
+OK
+REVIEW_TARGET backend/test_fix_g_offline.py ROOT C:\Lunatech\review_out\dynamics-ui-polish-20261109
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 17, "failures": 0, "errors": 0, "skipped": 0}

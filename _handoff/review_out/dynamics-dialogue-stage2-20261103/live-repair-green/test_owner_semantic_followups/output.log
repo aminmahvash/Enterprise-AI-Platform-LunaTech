@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=1800
+E...
+======================================================================
+ERROR: test_record_writer_incomplete_diagnostic_and_fail_closed (__main__.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 74, in test_record_writer_incomplete_diagnostic_and_fail_closed
+    with patch.object(self.post,'side_effect',incomplete),patch.object(trace,'event',wraps=trace.event) as events:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1597, in __exit__
+    delattr(self.target, self.attribute)
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 823, in __delattr__
+    raise AttributeError(name)
+AttributeError: side_effect
+
+----------------------------------------------------------------------
+Ran 11 tests in 14.248s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 212, "tests": 11, "failures": 0, "errors": 1, "skipped": 0}

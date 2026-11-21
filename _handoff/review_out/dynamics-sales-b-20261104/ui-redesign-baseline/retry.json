@@ -1,0 +1,200 @@
+[
+  {
+    "file": "test_owner_semantic_followups.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_semantic_followups.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_semantic_followups"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 284,
+      "tests": 17,
+      "failures": 6,
+      "errors": 1,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_stage2_owner_tools.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_stage2_owner_tools.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_stage2_owner_tools"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 160,
+      "tests": 11,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_language_followups.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_language_followups.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_language_followups"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 86,
+      "tests": 14,
+      "failures": 4,
+      "errors": 1,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_live_repairs.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_live_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_live_repairs"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 70,
+      "tests": 6,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_provider_rate_diagnostics.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_provider_rate_diagnostics.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_provider_rate_diagnostics"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 8,
+      "tests": 8,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_semantic_catalog_admin.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_semantic_catalog_admin.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_semantic_catalog_admin"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 10,
+      "tests": 15,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_selected_provider.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_selected_provider.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_selected_provider"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 2,
+      "tests": 2,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_browser_replay.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_browser_replay.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_browser_replay"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 148,
+      "tests": 8,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_delivery_contract.py",
+    "command": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-offline\\baseline-636c6b4",
+      "backend/test_owner_delivery_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-sales-b-20261104\\ui-redesign-baseline\\test_owner_delivery_contract"
+    ],
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 84,
+      "tests": 12,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "preflight": 13,
+  "metadata": 1,
+  "bounded_customer_lookup": 2,
+  "customer_product_normal_sse": 22,
+  "customer_references": 4,
+  "sales_product_normal": 1,
+  "sales_references": 1,
+  "automatic_estimate": 44,
+  "automatic_maximum": 50,
+  "owner_reserved": 10,
+  "reconnect_requires_full_permission_preflight": true
+}

@@ -1,0 +1,538 @@
+{
+  "phase": "matrix",
+  "start_utc": "2026-11-03T17:24:59.240625+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 8176,
+    "started_utc": "2026-11-03T17:19:50.804973+00:00",
+    "build_id": "b1687ae482beebf6",
+    "runtime_id": "db6bbd0af9c64507",
+    "loaded_code_verified": true,
+    "frontend_hash": "9f3ce0238843f811331fc6b422c0a712e4d87d45dd61a9c86aec4fee44db3a83",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 29,
+    "provider_attempts": 17,
+    "authorization_active": true,
+    "sql_total": 236
+  },
+  "sql_start": 236,
+  "categories_start": {
+    "lookup": 0,
+    "metadata": 8,
+    "preflight": 160,
+    "product": 45,
+    "reference": 23
+  },
+  "cases": [
+    {
+      "label": "open_list",
+      "question_template": "فهرست تیکت های باز",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "dc9508856490",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 5203.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 3946.568
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "first_detail",
+      "question_template": "تیکت اولی را توضیح بده",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "b13fc8afe11f",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 3485.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2249.455
+        }
+      ],
+      "reference_match": true
+    },
+    {
+      "label": "pronoun_reply",
+      "question_template": "چه جوابی بهش بدم؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "87bac5febe59",
+      "source": "llm_grounded_record",
+      "sql": 2,
+      "model_transports": 2,
+      "elapsed_ms": 6828.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1917.534
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2796.811
+        },
+        {
+          "event": "record_analysis_result",
+          "stage": "record_analysis",
+          "finish_reason": "stop",
+          "output_chars": 2010,
+          "output_tokens": 875,
+          "reasoning_tokens": 188
+        }
+      ],
+      "variant": 1,
+      "record_transport_HMAC_match": true,
+      "reference_note_present": false,
+      "note_state_matches": true,
+      "title_term_observed": true,
+      "description_available": true,
+      "no_note_stated": true,
+      "reference_match": true
+    },
+    {
+      "label": "pronoun_reply",
+      "question_template": "چه پاسخی به این تیکت بدهم؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "6c312a78b80a",
+      "source": "llm_grounded_record",
+      "sql": 2,
+      "model_transports": 2,
+      "elapsed_ms": 6312.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1693.263
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2435.817
+        },
+        {
+          "event": "record_analysis_result",
+          "stage": "record_analysis",
+          "finish_reason": "stop",
+          "output_chars": 1988,
+          "output_tokens": 753,
+          "reasoning_tokens": 81
+        }
+      ],
+      "variant": 2,
+      "record_transport_HMAC_match": true,
+      "reference_note_present": false,
+      "note_state_matches": true,
+      "title_term_observed": true,
+      "description_available": true,
+      "no_note_stated": true,
+      "reference_match": true
+    },
+    {
+      "label": "pronoun_reply",
+      "question_template": "چه جوابی به تکیت اولی بدهم؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "8baaeb04cc50",
+      "source": "llm_grounded_record",
+      "sql": 2,
+      "model_transports": 2,
+      "elapsed_ms": 8297.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 3358.161
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2860.16
+        },
+        {
+          "event": "record_analysis_result",
+          "stage": "record_analysis",
+          "finish_reason": "stop",
+          "output_chars": 2355,
+          "output_tokens": 924,
+          "reasoning_tokens": 133
+        }
+      ],
+      "variant": 3,
+      "record_transport_HMAC_match": true,
+      "reference_note_present": false,
+      "note_state_matches": true,
+      "title_term_observed": true,
+      "description_available": true,
+      "no_note_stated": true,
+      "reference_match": true
+    },
+    {
+      "label": "owner_first",
+      "question_template": "مالک تیکت اولی کیست؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "6274efd7e06f",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 2985.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1698.418
+        }
+      ],
+      "variant": 1,
+      "reference_match": true
+    },
+    {
+      "label": "owner_first",
+      "question_template": "مسئول اولین تیکت چه کسی است؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "78eeaca2da14",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 4766.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 3570.887
+        }
+      ],
+      "variant": 2,
+      "reference_match": true
+    },
+    {
+      "label": "owner_first",
+      "question_template": "مالک تکیت اولی کیه؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "db0153c985de",
+      "source": "prepared_sql",
+      "sql": 1,
+      "model_transports": 1,
+      "elapsed_ms": 3375.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2213.169
+        }
+      ],
+      "variant": 3,
+      "reference_match": true
+    },
+    {
+      "label": "explicit_reply",
+      "question_template": "چه جوابی به تیکت اولی بدهم؟",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "cc86c067ae65",
+      "source": "llm_grounded_record",
+      "sql": 2,
+      "model_transports": 2,
+      "elapsed_ms": 8203.0,
+      "done_count": null,
+      "result": "PASS",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2625.546
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 3224.648
+        },
+        {
+          "event": "record_analysis_result",
+          "stage": "record_analysis",
+          "finish_reason": "stop",
+          "output_chars": 2813,
+          "output_tokens": 1035,
+          "reasoning_tokens": 102
+        }
+      ],
+      "variant": 1,
+      "record_transport_HMAC_match": true,
+      "reference_note_present": false,
+      "note_state_matches": true,
+      "title_term_observed": true,
+      "description_available": true,
+      "no_note_stated": true,
+      "reference_match": true
+    },
+    {
+      "label": "explicit_reply",
+      "question_template": "برای اولین تیکت پاسخ پیشنهاد کن",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "56d41a07d4f6",
+      "source": "llm_grounded_record",
+      "sql": 2,
+      "model_transports": 2,
+      "elapsed_ms": 6718.0,
+      "done_count": null,
+      "result": "FAIL",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1853.207
+        },
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2768.031
+        },
+        {
+          "event": "record_analysis_result",
+          "stage": "record_analysis",
+          "finish_reason": "stop",
+          "output_chars": 2345,
+          "output_tokens": 861,
+          "reasoning_tokens": 90
+        }
+      ],
+      "variant": 2,
+      "record_transport_HMAC_match": true,
+      "reference_note_present": false,
+      "note_state_matches": true,
+      "title_term_observed": true,
+      "description_available": true,
+      "no_note_stated": false,
+      "reference_match": false
+    }
+  ],
+  "references": [
+    {
+      "label": "open_order",
+      "ok": true,
+      "rows": 10,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, CreatedOn FROM [dbo].Incident WHERE StateCode = ? ORDER BY CreatedOn DESC, IncidentId DESC",
+      "parameter_types": [
+        "int"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "owner_display",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 OwnerIdName FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "owner_display",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 OwnerIdName FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "owner_display",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 OwnerIdName FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    },
+    {
+      "label": "current_record",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT TOP 0 IncidentId, Title, Description FROM [dbo].Incident WHERE IncidentId = ? ORDER BY IncidentId",
+      "parameter_types": [
+        "str"
+      ]
+    },
+    {
+      "label": "note_max_date",
+      "ok": true,
+      "rows": 1,
+      "truncated": false,
+      "sql_shape": "SELECT MAX(CreatedOn) AS redacted_identifier FROM [dbo].AnnotationBase WHERE ObjectId = ? AND ObjectTypeCode = ?",
+      "parameter_types": [
+        "str",
+        "int"
+      ]
+    }
+  ],
+  "http": 10,
+  "retry": 0,
+  "plan": {
+    "max_http": 90,
+    "max_provider_transports": 125,
+    "max_native_delta": 220,
+    "spacing_seconds": 6,
+    "spacing_basis": "precaution, not verified rate-limit guarantee",
+    "stop_on_first_unexpected_error_or_429": true,
+    "reference_preflight_count_from_code": 16
+  },
+  "checked_utc": "2026-11-03T17:27:41.234324+00:00",
+  "sql_end": 281,
+  "categories_delta": {
+    "lookup": 0,
+    "metadata": 0,
+    "preflight": 16,
+    "product": 15,
+    "reference": 14
+  },
+  "failed_native_subset": 0,
+  "provider_transports": 15,
+  "result": "STOPPED",
+  "stop_code": "REFERENCE_MISMATCH"
+}

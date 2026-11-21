@@ -1,0 +1,14 @@
+[
+  {
+    "file": "test_sales_document_read.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 36,
+      "tests": 18,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    }
+  }
+]

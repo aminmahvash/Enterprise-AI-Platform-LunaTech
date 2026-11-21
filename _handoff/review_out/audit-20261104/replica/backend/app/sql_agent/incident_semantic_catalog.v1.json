@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "entity": "incident",
+  "label_fa": "تیکت",
+  "key_column": "IncidentId",
+  "title_column": "Title",
+  "created_column": "CreatedOn",
+  "list_fields": ["IncidentId", "TicketNumber", "Title", "CreatedOn", "OwnerIdName", "CustomerIdName", "PriorityCode", "StateCode", "StatusCode"],
+  "detail_fields": ["IncidentId", "TicketNumber", "Title", "Description", "CreatedOn", "OwnerIdName", "CustomerIdName", "PriorityCode", "StateCode", "StatusCode"],
+  "open_label": "فعال",
+  "priority_order_labels": ["بالا", "عادی", "پایین"],
+  "default_sort": [["CreatedOn", "desc"], ["IncidentId", "desc"]],
+  "provenance": "Existing approved source metadata plus explicit owner open/latest/priority decisions; values are resolved by entity-scoped labels, never by numeric option order.",
+  "date_storage_basis": "unconfirmed",
+  "result_ttl_seconds": 900,
+  "result_turn_ttl": 4
+}

@@ -1,0 +1,16 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 42, "tests": 4, "failures": 1, "errors": 0, "skipped": 0}
+...F
+======================================================================
+FAIL: test_unauthorized_invoice_and_write_never_execute (__main__.OwnerLLM.test_unauthorized_invoice_and_write_never_execute)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 63, in test_unauthorized_invoice_and_write_never_execute
+    self.calls.clear();self.post.reset_mock();r=self.request(q);self.assertNotEqual(r['meta']['status'],'done');self.assertEqual(self.calls,[]);self.post.assert_not_called()
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'done' == 'done'
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.426s
+
+FAILED (failures=1)

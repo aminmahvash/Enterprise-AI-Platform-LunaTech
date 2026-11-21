@@ -1,0 +1,88 @@
+{
+  "utc": "2026-11-04T05:30:33.902287+00:00",
+  "database": "LunaGroup_MSCRM",
+  "reader": "lunatech_local_reader",
+  "plan": {
+    "max_metadata_queries": 6,
+    "preflight": 16,
+    "max_native_delta": 22,
+    "timeout_seconds": 15
+  },
+  "metadata": [
+    {
+      "label": "incident_definition_visibility",
+      "rows": [
+        {
+          "can_view_definition": 0,
+          "can_read_base": 0,
+          "definition_available": false,
+          "definition_sha256": null
+        }
+      ]
+    },
+    {
+      "label": "incident_createdon_dependencies",
+      "rows": []
+    },
+    {
+      "label": "lead_owner_columns",
+      "rows": [
+        {
+          "object_name": "LeadBase",
+          "column_name": "OwnerId",
+          "data_type": "uniqueidentifier",
+          "is_computed": false,
+          "can_select_column": 0
+        },
+        {
+          "object_name": "LeadBase",
+          "column_name": "OwnerIdType",
+          "data_type": "int",
+          "is_computed": false,
+          "can_select_column": 0
+        }
+      ]
+    },
+    {
+      "label": "lead_owner_foreign_keys",
+      "rows": []
+    },
+    {
+      "label": "attribute_datetime_metadata_surface",
+      "rows": []
+    },
+    {
+      "label": "owner_source_metadata_only",
+      "rows": [
+        {
+          "schema_name": "dbo",
+          "object_name": "SystemUser",
+          "column_name": "SystemUserId",
+          "data_type": "uniqueidentifier",
+          "can_select_column": 1
+        },
+        {
+          "schema_name": "dbo",
+          "object_name": "SystemUser",
+          "column_name": "FullName",
+          "data_type": "nvarchar",
+          "can_select_column": 1
+        }
+      ]
+    }
+  ],
+  "database_mutations": 0,
+  "provider_requests": 0,
+  "result": "READ_ONLY_METADATA_COMPLETE",
+  "sql_start": 725,
+  "sql_end": 747,
+  "native_delta": 22,
+  "categories_delta": {
+    "lookup": 0,
+    "metadata": 6,
+    "preflight": 16,
+    "product": 0,
+    "reference": 0
+  },
+  "failed_native_subset": 0
+}

@@ -1,0 +1,123 @@
+[
+  {
+    "path": "artifacts/phase4_package1/pkg1_golden_output.txt",
+    "types": [
+      "ticket_identifier_literal"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/phase4_package1_step_d/step_d_golden_output.txt",
+    "types": [
+      "ticket_identifier_literal"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_filter_coverage_20261007_output.txt",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_frozen_harness_20261007_output.txt",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/artifacts/phase3_turn_c/turn_c_golden_offline_20261007_output.txt",
+    "types": [
+      "ticket_identifier_literal"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/backend/app/services/chat_service.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/backend/app/services/incident_sql.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/backend/test_phase3_completion_suite.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c2/backend/test_phase3_turn_c.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c3_20261007_1505/chat_service.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c3_20261007_1505/incident_sql.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c3_20261007_1505/test_golden_offline.py",
+    "types": [
+      "crm_record_field_values",
+      "ticket_identifier_literal"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c3_20261007_1505/test_phase3_completion_suite.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/snapshot_pre_c3_20261007_1505/test_phase3_turn_c2.py",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": true,
+    "classification": "candidate_only_not_proven_live_data"
+  },
+  {
+    "path": "artifacts/sql-agent-findings-20261027/b-red.log",
+    "types": [
+      "crm_record_field_values"
+    ],
+    "synthetic_markers_present": false,
+    "classification": "candidate_only_not_proven_live_data"
+  }
+]

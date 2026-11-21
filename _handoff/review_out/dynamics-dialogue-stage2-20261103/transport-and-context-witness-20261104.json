@@ -1,0 +1,567 @@
+{
+  "records": {
+    "0bca3d309edd": [
+      {
+        "utc": "2026-11-04T05:47:02.047186+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_started",
+        "context_before": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        }
+      },
+      {
+        "utc": "2026-11-04T05:47:02.298194+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "03b98efee480"
+      },
+      {
+        "utc": "2026-11-04T05:47:02.653175+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:47:04.450080+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:47:04.452077+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "advice",
+        "stage": "conversation_agent"
+      },
+      {
+        "utc": "2026-11-04T05:47:04.851075+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+        "parameter_kinds": [
+          "str"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:47:05.270359+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] FROM [dbo].[AnnotationBase] WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC",
+        "parameter_kinds": [
+          "str",
+          "int"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:47:05.345365+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "record_analysis_started"
+      },
+      {
+        "utc": "2026-11-04T05:47:05.346362+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "record_analysis",
+        "payload_reference": "317c107515d6"
+      },
+      {
+        "utc": "2026-11-04T05:47:05.347362+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "317c107515d6"
+      },
+      {
+        "utc": "2026-11-04T05:47:05.677352+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:47:08.413609+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:47:08.414607+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "record_analysis_result",
+        "stage": "record_analysis",
+        "finish_reason": "stop"
+      },
+      {
+        "utc": "2026-11-04T05:47:08.494612+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_finished",
+        "route_initial": "GENERAL_CHAT",
+        "route_final": "ROW_DETAIL",
+        "status": "done",
+        "context_before": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        },
+        "context_after": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        },
+        "native_sql_attempts": 2,
+        "external_model_attempts": 2
+      }
+    ],
+    "ba0d08e88a47": [
+      {
+        "utc": "2026-11-04T05:47:22.225104+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_started",
+        "context_before": {
+          "version": 1,
+          "turn": 3,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        }
+      },
+      {
+        "utc": "2026-11-04T05:47:22.461101+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "8f4c7d0460ac"
+      },
+      {
+        "utc": "2026-11-04T05:47:22.785100+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:47:24.366179+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:47:24.368178+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "advice",
+        "stage": "conversation_agent"
+      },
+      {
+        "utc": "2026-11-04T05:47:24.801155+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [IncidentId] = ? ORDER BY [IncidentId]",
+        "parameter_kinds": [
+          "str"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:47:25.202148+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] FROM [dbo].[AnnotationBase] WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC",
+        "parameter_kinds": [
+          "str",
+          "int"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:47:25.273167+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "record_analysis_started"
+      },
+      {
+        "utc": "2026-11-04T05:47:25.274150+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "record_analysis",
+        "payload_reference": "788a3c2236c3"
+      },
+      {
+        "utc": "2026-11-04T05:47:25.275152+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "788a3c2236c3"
+      },
+      {
+        "utc": "2026-11-04T05:47:25.603141+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:47:29.182993+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:47:29.183992+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "record_analysis_result",
+        "stage": "record_analysis",
+        "finish_reason": "stop"
+      },
+      {
+        "utc": "2026-11-04T05:47:29.265992+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_finished",
+        "route_initial": "ROW_DETAIL",
+        "route_final": "ROW_DETAIL",
+        "status": "done",
+        "context_before": {
+          "version": 1,
+          "turn": 3,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        },
+        "context_after": {
+          "version": 1,
+          "turn": 3,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        },
+        "native_sql_attempts": 2,
+        "external_model_attempts": 2
+      }
+    ],
+    "2c5f825b29fa": [
+      {
+        "utc": "2026-11-04T05:39:15.199538+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "request_started",
+        "context_before": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        }
+      },
+      {
+        "utc": "2026-11-04T05:39:15.440529+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "4362d1dcda00"
+      },
+      {
+        "utc": "2026-11-04T05:39:15.775518+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:39:18.329691+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:39:18.331690+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "agent_proposal",
+        "route": "GENERAL_CHAT",
+        "reason": "advice",
+        "stage": "conversation_agent"
+      },
+      {
+        "utc": "2026-11-04T05:39:18.403705+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "85fca6547277"
+      },
+      {
+        "utc": "2026-11-04T05:39:18.734678+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:39:21.184973+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:39:21.189975+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "request_finished",
+        "route_initial": "GENERAL_CHAT",
+        "route_final": "GENERAL_CHAT",
+        "status": "done",
+        "context_before": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        },
+        "context_after": {
+          "version": 1,
+          "turn": 2,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        },
+        "native_sql_attempts": 0,
+        "external_model_attempts": 2
+      }
+    ],
+    "2327f5486eeb": [
+      {
+        "utc": "2026-11-04T05:39:03.881606+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "request_started",
+        "context_before": {
+          "version": null,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        }
+      },
+      {
+        "utc": "2026-11-04T05:39:04.122601+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "5434a6ae00bd"
+      },
+      {
+        "utc": "2026-11-04T05:39:04.449587+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:39:06.495838+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:39:06.497844+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "stage": "conversation_agent"
+      },
+      {
+        "utc": "2026-11-04T05:39:06.881831+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [IncidentId], [TicketNumber], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [TicketNumber] = ? ORDER BY [IncidentId]",
+        "parameter_kinds": [
+          "str"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:39:06.902833+00:00",
+        "build_id": "095b2f233dede962",
+        "event": "request_finished",
+        "route_initial": "DATA",
+        "route_final": "INCIDENT_FOLLOWUP_SQL",
+        "status": "done",
+        "context_before": {
+          "version": null,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        },
+        "context_after": {
+          "version": 1,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        },
+        "native_sql_attempts": 1,
+        "external_model_attempts": 1
+      }
+    ],
+    "dfe67ee9c6bc": [
+      {
+        "utc": "2026-11-04T05:46:51.091366+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_started",
+        "context_before": {
+          "version": null,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        }
+      },
+      {
+        "utc": "2026-11-04T05:46:51.415359+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "payload_reference": "5434a6ae00bd"
+      },
+      {
+        "utc": "2026-11-04T05:46:51.742359+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "external_model_attempt",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite"
+      },
+      {
+        "utc": "2026-11-04T05:46:53.428630+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "provider_transport_completed",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "status_code": 200
+      },
+      {
+        "utc": "2026-11-04T05:46:53.431631+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "agent_proposal",
+        "route": "SQL",
+        "reason": "detail",
+        "stage": "conversation_agent"
+      },
+      {
+        "utc": "2026-11-04T05:46:53.833630+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "native_sql_send",
+        "sql_template": "SELECT TOP 0 [IncidentId], [TicketNumber], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [TicketNumber] = ? ORDER BY [IncidentId]",
+        "parameter_kinds": [
+          "str"
+        ]
+      },
+      {
+        "utc": "2026-11-04T05:46:53.843624+00:00",
+        "build_id": "944ddf458443000b",
+        "event": "request_finished",
+        "route_initial": "DATA",
+        "route_final": "INCIDENT_FOLLOWUP_SQL",
+        "status": "done",
+        "context_before": {
+          "version": null,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": false,
+          "list_rows": 0,
+          "has_current": false,
+          "current_index": null,
+          "pending_slot": null
+        },
+        "context_after": {
+          "version": 1,
+          "turn": 1,
+          "pending": false,
+          "pending_created_turn": null,
+          "has_list": true,
+          "list_rows": 1,
+          "has_current": true,
+          "current_index": 0,
+          "pending_slot": null
+        },
+        "native_sql_attempts": 1,
+        "external_model_attempts": 1
+      }
+    ]
+  },
+  "exact_model": "API response matched selected registered gemini-3.5-flash-lite; sink emits model=other for alternate model",
+  "raw_payload_saved": false,
+  "raw_rows_saved": false
+}

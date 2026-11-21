@@ -1,0 +1,17 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-panel-fixes-20261102\test_accept_panel.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+E
+======================================================================
+ERROR: test_reference_comparisons_and_normal_sse_roles_use_one_bound_client (__main__.Scenario.test_reference_comparisons_and_normal_sse_roles_use_one_bound_client)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-panel-fixes-20261102\test_accept_panel.py", line 33, in test_reference_comparisons_and_normal_sse_roles_use_one_bound_client
+    ns['exercise'](a,'نمونگی',fixture.OWNER)
+  File "C:\Lunatech\review_out\dynamics-panel-fixes-20261102\accept_panel.py", line 77, in exercise
+    raise RuntimeError('STATUS_METADATA_MISMATCH')
+RuntimeError: STATUS_METADATA_MISMATCH
+
+----------------------------------------------------------------------
+Ran 1 test in 2.859s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 14, "tests": 1, "failures": 0, "errors": 1, "skipped": 0}

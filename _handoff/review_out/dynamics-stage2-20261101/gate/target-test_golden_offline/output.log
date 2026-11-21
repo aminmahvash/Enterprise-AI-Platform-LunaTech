@@ -1,0 +1,76 @@
+REVIEW_TARGET backend/test_golden_offline.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+[INCIDENT_SEMANTIC] keyword search failed request_id=- FIXTURE_SQL_REJECTED
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: ALL)
+Selection: 31 cases selected, 0 deselected, 31 to execute
+======================================================================
+ok   case 1
+ok   case 2
+ok   case 3
+ok   case 4
+ok   case 5
+ok   case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+ok   case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+ok   case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+ok   case 28
+  ok   Case 29 [29a_no_leakage]: Chat B isolated (no customer A name, records, or scope in raw results)
+  ok   Case 29 [29b_route_clarify]: Route is CLARIFY
+ok   case 29
+ok   case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: ALL)
+======================================================================
+Dataset Cases:            31 total (31 selected, 0 deselected, 31 executed)
+Cases Outcome:            31 passed, 0 failed, 0 unexecuted
+Turns Statistics:         41 defined, 41 selected, 41 executed, 0 unexecuted
+Turns Outcome:            41 passed, 0 failed
+Assertions Statistics:    82 evaluated, 0 failed
+Service Verification:     ask vs stream_ask evaluated on Case 28 (HTTP/SSE/UI NOT verified)
+----------------------------------------------------------------------
+WITNESS CASE 28 (Service Level - HTTP/SSE/UI NOT verified):
+  [ASK] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [ASK] Turn 2 (q: 'فقط بازها'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [STREAM] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [STREAM] Turn 2 (q: 'فقط بازها'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+----------------------------------------------------------------------
+Skipped / Deselected:     0 cases deselected by suite filter
+
+Known acceptance failures (0):
+  None
+
+New or unexpected acceptance failures (0):
+  None
+
+Final Suite Result: exit_code=0
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

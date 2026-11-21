@@ -1,0 +1,26 @@
+{
+  "checked_utc": "2026-11-02T07:27:01.630832+00:00",
+  "sql_submissions": 0,
+  "model_calls": 0,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "review_hash": "ab9aaba181a15ad5efd68b774a961ad0c899052d716efa60b09f191dd09b14ed",
+  "previous_authorized_until": "2026-11-02T01:54:27.321412+00:00",
+  "previous_expired": true,
+  "unchanged_owner_bin": true,
+  "catalog_admin_existing": true,
+  "sources": [
+    "incident",
+    "account",
+    "contact",
+    "stringmap",
+    "systemuser",
+    "annotation",
+    "opportunity",
+    "lead"
+  ],
+  "covered": 18,
+  "current_data_access_verified": false,
+  "code_hash": "c01c80b3e8cc907f9130215a492652eb6b7fd17f4552f34eb2dc306d7dbe2e6f",
+  "review_path": "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\enrollment-review.json",
+  "authorization_registered": false
+}

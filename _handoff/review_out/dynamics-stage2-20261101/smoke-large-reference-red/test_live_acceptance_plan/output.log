@@ -1,0 +1,21 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\test_live_acceptance_plan.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.E
+======================================================================
+ERROR: test_more_than_ten_open_rows_may_change_membership_after_sort (__main__.Plan.test_more_than_ten_open_rows_may_change_membership_after_sort)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\test_live_acceptance_plan.py", line 58, in test_more_than_ten_open_rows_may_change_membership_after_sort
+    def test_more_than_ten_open_rows_may_change_membership_after_sort(self):self.run_plan(large=True)
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\test_live_acceptance_plan.py", line 48, in run_plan
+    self.assertTrue(acceptance.customer_chain())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\owner_stage2_live_acceptance.py", line 226, in customer_chain
+    raise RuntimeError('OPEN_SCOPE_MISMATCH')
+RuntimeError: OPEN_SCOPE_MISMATCH
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.772s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 2, "failures": 0, "errors": 1, "skipped": 0}

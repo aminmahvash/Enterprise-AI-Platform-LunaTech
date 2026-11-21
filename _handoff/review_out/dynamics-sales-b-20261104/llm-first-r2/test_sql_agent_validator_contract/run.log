@@ -1,0 +1,84 @@
+REVIEW_TARGET backend/test_sql_agent_validator_contract.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+PROMPT_CHARACTERS {'default': 12675, 'empty': 1621, 'minimum': 3090}
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 12, "failures": 1, "errors": 0, "skipped": 0}
+[SQL_AGENT_VALIDATOR] rejected sql_len=141 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=138 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=143 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=145 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=141 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=76 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=68 rule=SqlValidationError
+..[SQL_AGENT_VALIDATOR] rejected sql_len=170 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=107 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=130 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=139 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=104 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=113 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=29 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=52 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=49 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=72 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=43 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=68 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=60 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=68 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=52 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=48 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=21 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=25 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=59 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=44 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=70 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=73 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=98 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=105 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=121 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=43 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=41 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=57 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=80 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=87 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=103 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=72 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=85 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=82 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=98 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=100 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=65 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=57 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=125 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=122 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=103 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=93 rule=SqlValidationError
+.F.[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=55 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=44 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+.
+======================================================================
+FAIL: test_pilot_blocks_unconfirmed_relationships_and_columns (__main__.ValidatorContract.test_pilot_blocks_unconfirmed_relationships_and_columns)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_sql_agent_validator_contract.py", line 192, in test_pilot_blocks_unconfirmed_relationships_and_columns
+    self.assertFalse(self.pilot_snapshot.relationships)
+AssertionError: (mappingproxy({'name': 'lead_qualifying_opportunity', 'from': 'lead', 'from_column': 'QualifyingOpportunityId', 'to': 'opportunity', 'to_column': 'OpportunityId', 'description': 'ارتباط سرنخ با فرصت حاصل از اعتبارسنجی', 'cardinality': 'many_to_one', 'pilot_enabled': True}), mappingproxy({'name': 'annotation_object_opportunity', 'from': 'annotation', 'from_column': 'ObjectId', 'to': 'opportunity', 'to_column': 'OpportunityId', 'description': 'یادداشت\u200cهای پرونده فرصت فروش', 'polymorphic': mappingproxy({'from_type_column': 'ObjectTypeCode', 'to_type_value': 3}), 'pilot_enabled': True}), mappingproxy({'name': 'annotation_object_lead', 'from': 'annotation', 'from_column': 'ObjectId', 'to': 'lead', 'to_column': 'LeadId', 'description': 'یادداشت\u200cهای سرنخ فروش', 'polymorphic': mappingproxy({'from_type_column': 'ObjectTypeCode', 'to_type_value': 4}), 'pilot_enabled': True})) is not false
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.688s
+
+FAILED (failures=1)

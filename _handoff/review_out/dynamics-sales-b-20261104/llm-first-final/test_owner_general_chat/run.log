@@ -1,0 +1,9 @@
+REVIEW_TARGET backend/test_owner_general_chat.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 160, "tests": 17, "failures": 0, "errors": 0, "skipped": 0}
+......[HISTORY] write_failed request_id=f62813e73278 error_type=RuntimeError
+[HISTORY] write_failed request_id=ef65dcc64d29 error_type=RuntimeError
+...........
+----------------------------------------------------------------------
+Ran 17 tests in 2.916s
+
+OK

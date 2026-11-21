@@ -1,0 +1,26 @@
+[
+  {
+    "file": "test_sales_document_read.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 28,
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_isolated_state.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

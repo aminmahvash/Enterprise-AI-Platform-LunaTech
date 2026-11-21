@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 4.089s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 116, "tests": 14, "failures": 0, "errors": 0, "skipped": 0}

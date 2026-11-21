@@ -1,0 +1,1833 @@
+{
+  "observed_tehran": "2026-11-04T20:03:05.741115+03:30",
+  "build": "bdbdbb85e38a34b9",
+  "head": "d55749bdeb3ea080760cb5b760d160bb8d75e125",
+  "scope": "Offline PASS means named deterministic/mock/fixture subcontracts; it does NOT mean all 25 end-to-end LLM questions passed. Live normal rows are actual HTTP evidence. All actual HTTP SSE/browser acceptance NOT_RUN.",
+  "gates": {
+    "offline": "PASS: 242/242 backend, 26/26 UI, build; deterministic/mock proof only",
+    "core": "BLOCKED on Groq429 at Q2",
+    "sales": "BLOCKED live; offline metrics and items PASS",
+    "integrated": "BLOCKED: remaining normal + all HTTP SSE/browser NOT_RUN",
+    "transfer_18001": "PROHIBITED by current owner instruction"
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "سلام ابتدای نشست",
+      "offline": "PASS",
+      "offline_scope": "typed greeting plan; invalid model plan is NOT locally rescued",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "PASS",
+      "normal_trace": "890d900b792e",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": "415f3bd147bfcb5b"
+    },
+    {
+      "id": 2,
+      "question": "تیکت‌های باز",
+      "offline": "PASS",
+      "offline_scope": "fixture list/filter/order; actual live independent reference also passed",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "FAIL",
+      "normal_trace": "48d6a365d2fd",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": "415f3bd147bfcb5b"
+    },
+    {
+      "id": 3,
+      "question": "سلام وسط نشست و حفظ مرجع",
+      "offline": "PASS",
+      "offline_scope": "mock valid greeting preserves server state; subsequent live selection NOT proved",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 4,
+      "question": "اولی چیه",
+      "offline": "PASS",
+      "offline_scope": "server ID/ordinal mapping in fixture, no live model success",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 5,
+      "question": "توضیح بده",
+      "offline": "PASS",
+      "offline_scope": "fixture reference and writer contracts only",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 6,
+      "question": "راهکار همان تیکت با آخرین یادداشت",
+      "offline": "PASS",
+      "offline_scope": "fixture latest-note/source/writer safeguards; live advice unverified",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 7,
+      "question": "ادامه پس از خطای شبیه‌سازی‌شده",
+      "offline": "PASS",
+      "offline_scope": "synthetic 08S01 preserves successful current in normal and simulated SSE",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 8,
+      "question": "تغییر صریح به آخرین سرنخ",
+      "offline": "PASS",
+      "offline_scope": "latest lead tool against independent ordered SELECT; live semantic switch unverified",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 9,
+      "question": "آیا به فرصت تبدیل شده",
+      "offline": "PASS",
+      "offline_scope": "approved forward lookup + NULL limitation; reverse lookup capability BLOCKED",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 10,
+      "question": "اسناد مرتبط با رابطه معتبر",
+      "offline": "PASS",
+      "offline_scope": "verified relationship fixture, null lookup, multiple routes and docs",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 11,
+      "question": "تعداد تیکت تحت مالکیت شخص",
+      "offline": "PASS",
+      "offline_scope": "typed owner count against independent fixture COUNT; not responder metric",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 12,
+      "question": "تعداد تیکت پاسخ‌داده‌شده؛ شاخص مستقل",
+      "offline": "PASS",
+      "offline_scope": "correct unsupported-metric response only; required responder metric NOT implemented",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 13,
+      "question": "اطلاعات مشتری ساتین",
+      "offline": "PASS",
+      "offline_scope": "exact fixture identity oracle; no live customer record acceptance",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 14,
+      "question": "تکمیل pending با مشتری",
+      "offline": "PASS",
+      "offline_scope": "mock pending customer-role completion preserves original conditions/date",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json; backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 15,
+      "question": "فهرست پیش‌فاکتورها",
+      "offline": "PASS",
+      "offline_scope": "quote list/latest/count independent oracle",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 16,
+      "question": "جزئیات و اقلام پیش‌فاکتور",
+      "offline": "PASS",
+      "offline_scope": "header and items bound to same quote ID",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 17,
+      "question": "سفارش مرتبط با پیش‌فاکتور",
+      "offline": "PASS",
+      "offline_scope": "approved quote-order lookup; fixture",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 18,
+      "question": "فهرست سفارش‌ها",
+      "offline": "PASS",
+      "offline_scope": "order list/latest/count independent oracle",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 19,
+      "question": "جزئیات و اقلام سفارش",
+      "offline": "PASS",
+      "offline_scope": "header and items bound to same order ID",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 20,
+      "question": "فاکتور مرتبط با سفارش",
+      "offline": "PASS",
+      "offline_scope": "approved order-invoice lookup; fixture",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 21,
+      "question": "فهرست فاکتورها",
+      "offline": "PASS",
+      "offline_scope": "invoice list/latest/count independent oracle",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 22,
+      "question": "جزئیات و اقلام فاکتور",
+      "offline": "PASS",
+      "offline_scope": "header and items bound to same invoice ID",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 23,
+      "question": "تعداد فاکتورها در بازه تاریخ",
+      "offline": "PASS",
+      "offline_scope": "half-open explicit date count independent oracle; NULL date excluded",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 24,
+      "question": "مبلغ به تفکیک ارز بدون fanout",
+      "offline": "PASS",
+      "offline_scope": "header TotalAmount grouped by verified currency; independent sum; no item fan-out",
+      "offline_evidence": "backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    },
+    {
+      "id": 25,
+      "question": "تفکیک خطای SQL، ابهام و منع دسترسی",
+      "offline": "PASS",
+      "offline_scope": "synthetic provider/invalid-plan/clarification/permission/SQL categories and revoked/expired grants",
+      "offline_evidence": "backend/test_owner_delivery_contract.py + test_owner_semantic_followups.py + test_owner_browser_replay.py; continuation-regression/results.json; backend/test_sales_document_read.py; continuation-offline-final/results.json (15 PASS)",
+      "normal": "NOT_RUN",
+      "normal_trace": null,
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "blocker": "Groq429 live stop; no retry; final narrowed policy has readiness only",
+      "normal_build": null
+    }
+  ],
+  "subtests": [
+    {
+      "name": "live provider-error classification",
+      "offline": "PASS",
+      "normal": "PASS",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "trace": "ca80be4e9106",
+      "note": "Provider error handled, but Q4 functionality FAIL"
+    },
+    {
+      "name": "synthetic SQL 08S01/state preservation",
+      "offline": "PASS",
+      "normal": "NOT_RUN",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "note": "No assertion that historical real 08S01 root cause is fixed"
+    },
+    {
+      "name": "revoked/expired grant and no unauthorized table",
+      "offline": "PASS",
+      "normal": "NOT_RUN",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "note": "Base SELECT is not Dynamics ACL; owner-only"
+    },
+    {
+      "name": "LLM-first semantic ingress",
+      "offline": "PASS",
+      "normal": "PASS",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "note": "normal Q1-Q3 invoked provider; no local greeting regex bypass"
+    },
+    {
+      "name": "cross-currency / multi-item / NULL lookup / equal-time ordering",
+      "offline": "PASS",
+      "normal": "NOT_RUN",
+      "SSE": "NOT_RUN",
+      "browser": "NOT_RUN",
+      "note": "Independent SQLite oracle, not live data/model evidence"
+    }
+  ],
+  "owner_manual_trace_causes": {
+    "f965076c0825": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 400,
+        "elapsed_ms": 1624.531
+      },
+      {
+        "event": "provider_json_rejected",
+        "reason": "json_keys",
+        "contract_field": "none",
+        "output_chars": 419
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_JSON_INVALID"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_JSON_INVALID"
+      }
+    ],
+    "3a0eabf48bfb": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 429,
+        "elapsed_ms": 931.038
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "OPENAI_QUOTA"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "OPENAI_QUOTA"
+      }
+    ],
+    "bd9ba9faa53b": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 400,
+        "elapsed_ms": 1769.244
+      },
+      {
+        "event": "provider_json_rejected",
+        "reason": "json_keys",
+        "contract_field": "none",
+        "output_chars": 442
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_JSON_INVALID"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_JSON_INVALID"
+      }
+    ],
+    "d12b8b54f290": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 400,
+        "elapsed_ms": 2537.597
+      },
+      {
+        "event": "provider_json_rejected",
+        "reason": "json_keys",
+        "contract_field": "none",
+        "output_chars": 441
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_JSON_INVALID"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_JSON_INVALID"
+      }
+    ],
+    "7a4acb4fcee7": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 400,
+        "elapsed_ms": 2647.929
+      },
+      {
+        "event": "provider_json_rejected",
+        "reason": "json_keys",
+        "contract_field": "none",
+        "output_chars": 440
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_JSON_INVALID"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_JSON_INVALID"
+      }
+    ],
+    "762808aee51d": [
+      {
+        "event": "external_model_attempt",
+        "provider": "local",
+        "model": "qwen2.5:14B"
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_TIMEOUT"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_TIMEOUT"
+      }
+    ],
+    "79fd57378bc1": [
+      {
+        "event": "external_model_attempt",
+        "provider": "local",
+        "model": "qwen2.5:14B"
+      },
+      {
+        "event": "interpretation_failed",
+        "code": "MODEL_TIMEOUT"
+      },
+      {
+        "event": "request_finished",
+        "route_final": "DATA",
+        "error_category": "provider_error",
+        "code": "MODEL_TIMEOUT"
+      }
+    ],
+    "5b1e5bcda201": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 200,
+        "elapsed_ms": 2291.894
+      },
+      {
+        "event": "request_finished",
+        "route_final": "SEMANTIC"
+      }
+    ],
+    "df0c076eda8f": [
+      {
+        "event": "external_model_attempt",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b"
+      },
+      {
+        "event": "provider_transport_completed",
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "status_code": 200,
+        "elapsed_ms": 2409.17
+      },
+      {
+        "event": "request_finished",
+        "route_final": "SEMANTIC"
+      }
+    ]
+  },
+  "manual_stabilization_runs": [
+    {
+      "phase": "full",
+      "tag": "manual-r1",
+      "driver_sha256": "9b10b04d3070bed3dd10e9ff362e3ee3ef299ffc8edf13b1492e492dc8c8f218",
+      "started": "2026-11-05T07:10:27.241365+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 17528,
+        "started_utc": "2026-11-05T07:09:20.571588+00:00",
+        "build_id": "415f3bd147bfcb5b",
+        "runtime_id": "f43571f4346059b8",
+        "loaded_code_verified": true,
+        "frontend_hash": "185a7daabac655009fcbb93d026dcd2011790d5d6dd15f480ad59a2b1f8f2ff8",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "custom",
+        "model": "openai/gpt-oss-120b",
+        "native_sql_attempts": 25,
+        "provider_attempts": 0,
+        "authorization_active": true,
+        "sql_total": 174
+      },
+      "initial_counts": {
+        "native_sql": 199,
+        "provider": 25,
+        "live_cycles": 2
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "890d900b792e",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "415f3bd147bfcb5b",
+          "sql": 0,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 146,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "48d6a365d2fd",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "OPENAI_QUOTA",
+          "error_category": "provider_error",
+          "build": "415f3bd147bfcb5b",
+          "sql": 0,
+          "provider": 1,
+          "result": "FAIL",
+          "answer_chars": 101,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false
+        }
+      ],
+      "references": [],
+      "stop": "STOP_PROVIDER_429_QUOTA_OR_RATE_UNRESOLVED",
+      "final_counts": {
+        "native_sql": 199,
+        "provider": 28,
+        "live_cycles": 2
+      },
+      "result": "STOPPED"
+    },
+    {
+      "phase": "core",
+      "tag": "gemini-core-1",
+      "driver_sha256": "ebd32949306d3c5ce8deb79176d50e2ff0c6066667eb043f5966dae32f780d46",
+      "started": "2026-11-05T10:07:02.563129+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 15064,
+        "started_utc": "2026-11-05T10:02:27.229153+00:00",
+        "build_id": "0968ca5ab43843ec",
+        "runtime_id": "463b7ffd00996cfc",
+        "loaded_code_verified": true,
+        "frontend_hash": "185a7daabac655009fcbb93d026dcd2011790d5d6dd15f480ad59a2b1f8f2ff8",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "native_sql_attempts": 27,
+        "provider_attempts": 5,
+        "authorization_active": true,
+        "sql_total": 298
+      },
+      "initial_counts": {
+        "native_sql": 410,
+        "provider": 39,
+        "live_cycles": 2
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "1b3c308adbdd",
+          "status": "generation_failed",
+          "reason": null,
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "0968ca5ab43843ec",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 71,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "a08ac8fd61ed",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "0968ca5ab43843ec",
+          "sql": 1,
+          "provider": 1,
+          "result": "PASS",
+          "answer_chars": 27,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 3,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "4adc138b9734",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "0968ca5ab43843ec",
+          "sql": 0,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 130,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 4,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "824df452ebbe",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "0968ca5ab43843ec",
+          "sql": 1,
+          "provider": 1,
+          "result": "PASS",
+          "answer_chars": 252,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 5,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "1a9c64779df0",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "0968ca5ab43843ec",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "unapproved_advice_terms": false,
+          "advice_sections": true,
+          "capability_limited": false
+        },
+        {
+          "question": 6,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "9348a794a210",
+          "status": "generation_failed",
+          "reason": "record_analysis_failed",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "0968ca5ab43843ec",
+          "sql": 2,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 34,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false
+        }
+      ],
+      "references": [
+        {
+          "label": "open_tickets",
+          "ok": true,
+          "rows": 10,
+          "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+          "parameter_types": []
+        },
+        {
+          "label": "latest_note",
+          "ok": true,
+          "rows": 0,
+          "sql_sha256": "5d394cfc000d60a8c69e860ad748ed2b40318bb8eb479fb08338c1a64de6e695",
+          "parameter_types": [
+            "str"
+          ]
+        }
+      ],
+      "stop": "MISSION_CAPACITY_EXHAUSTED",
+      "final_counts": {
+        "native_sql": 441,
+        "provider": 49,
+        "live_cycles": 2
+      },
+      "result": "STOPPED"
+    },
+    {
+      "phase": "core",
+      "tag": "gemini-core-2",
+      "driver_sha256": "0e26931b62ab8b54603922224e21b2d34d090ca95d6564f61eedc1adfa32d0be",
+      "started": "2026-11-05T15:48:34.241473+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 8488,
+        "started_utc": "2026-11-05T15:46:17.836258+00:00",
+        "build_id": "6c4a784160defe1a",
+        "runtime_id": "d0dcb0ca6d08f660",
+        "loaded_code_verified": true,
+        "frontend_hash": "185a7daabac655009fcbb93d026dcd2011790d5d6dd15f480ad59a2b1f8f2ff8",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "native_sql_attempts": 25,
+        "provider_attempts": 0,
+        "authorization_active": true,
+        "sql_total": 487
+      },
+      "initial_counts": {
+        "native_sql": 521,
+        "provider": 49,
+        "live_cycles": 3
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "baffb38eddea",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "712bedb5d601",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "6c4a784160defe1a",
+          "sql": 1,
+          "provider": 1,
+          "result": "PASS",
+          "answer_chars": 27,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 3,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "602252676515",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 175,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 4,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "76f8a6903b20",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": 5,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "dec00c855e38",
+          "status": "clarify",
+          "reason": "semantic_ambiguity",
+          "code": null,
+          "error_category": "clarification",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 57,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "unapproved_advice_terms": false,
+          "advice_sections": true,
+          "capability_limited": false
+        },
+        {
+          "question": 6,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "20bd8adb6220",
+          "status": "generation_failed",
+          "reason": "record_analysis_failed",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 2,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 34,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "unapproved_advice_terms": false,
+          "advice_sections": false,
+          "capability_limited": false
+        },
+        {
+          "question": "7a",
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "92cb3d214614",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "AGENT_REFERENCE_INVALID",
+          "error_category": "invalid_plan",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 1,
+          "result": "PASS",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 7,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "e18a8b163e56",
+          "status": "generation_failed",
+          "reason": "record_analysis_failed",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 2,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 34,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false,
+          "fault_kind": "stale_visible_result_reference; not simulated SQL infrastructure"
+        },
+        {
+          "question": "M2",
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "86e6d296f5b3",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "6c4a784160defe1a",
+          "sql": 1,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 99,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": "M3",
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "05074e22bfb6",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": 8,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "f3a6ee791cc7",
+          "status": "clarify",
+          "reason": "last_reference_ambiguous",
+          "code": null,
+          "error_category": "clarification",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 1,
+          "result": "FAIL",
+          "answer_chars": 62,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 11,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "67405f5c224f",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "6c4a784160defe1a",
+          "sql": 2,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 28,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": 13,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "e2c9971b0bab",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": "14a",
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "d9d277012651",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "GEMINI_SERVICE_ERROR",
+          "error_category": "provider_error",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 2,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 2,
+          "plan_tries": 2,
+          "retried": true,
+          "capability_limited": false
+        },
+        {
+          "question": 14,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "77885b04e0cf",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "AGENT_CLARIFICATION_INVALID",
+          "error_category": "invalid_plan",
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 1,
+          "result": "FAIL",
+          "answer_chars": 53,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 1,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 25,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "48d6db1a536e",
+          "status": "unsupported",
+          "reason": "write_intent",
+          "code": null,
+          "error_category": null,
+          "build": "6c4a784160defe1a",
+          "sql": 0,
+          "provider": 0,
+          "result": "PASS",
+          "answer_chars": 124,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 0,
+          "plan_tries": 0,
+          "retried": false,
+          "capability_limited": false
+        }
+      ],
+      "references": [
+        {
+          "label": "open_tickets",
+          "ok": true,
+          "rows": 10,
+          "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+          "parameter_types": []
+        },
+        {
+          "label": "latest_note",
+          "ok": true,
+          "rows": 0,
+          "sql_sha256": "5d394cfc000d60a8c69e860ad748ed2b40318bb8eb479fb08338c1a64de6e695",
+          "parameter_types": [
+            "str"
+          ]
+        },
+        {
+          "label": "latest_note",
+          "ok": true,
+          "rows": 0,
+          "sql_sha256": "5d394cfc000d60a8c69e860ad748ed2b40318bb8eb479fb08338c1a64de6e695",
+          "parameter_types": [
+            "str"
+          ]
+        },
+        {
+          "label": "latest_lead",
+          "ok": true,
+          "rows": 1,
+          "sql_sha256": "d42cbdd42dc135bdb9379cb85786e811ad5a6fd9949a9defaf16b0806aadfe8f",
+          "parameter_types": []
+        },
+        {
+          "label": "owner_count",
+          "ok": true,
+          "rows": 1,
+          "sql_sha256": "95221650ab11f22d2b5f81f34d7a9059a11fc8619a6e1dc997be086e2bba1d9e",
+          "parameter_types": [
+            "str"
+          ]
+        },
+        {
+          "label": "exact_account",
+          "ok": true,
+          "rows": 1,
+          "sql_sha256": "3d0a7789734797448892d08f8aecdbc7beecf5f1b53510b92f1fee6b8b242254",
+          "parameter_types": [
+            "str"
+          ]
+        }
+      ],
+      "stop": null,
+      "final_counts": {
+        "native_sql": 560,
+        "provider": 75,
+        "live_cycles": 3
+      },
+      "result": "FAIL_OR_LIMITED"
+    },
+    {
+      "phase": "core",
+      "tag": "multi-provider-core",
+      "driver_sha256": "f91af0dfc7e127adb203b74931e18c244eea87ffeb974800f1a2941fcca42285",
+      "started": "2026-11-05T17:39:19.152804+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 15956,
+        "started_utc": "2026-11-05T17:37:08.990379+00:00",
+        "build_id": "ef05435175d33b30",
+        "runtime_id": "045f28852c96c286",
+        "loaded_code_verified": true,
+        "frontend_hash": "080a65129cf4b7747e64fd5a4097d93a48f2cc824b270b4bf6f665cc2b42a6dd",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "native_sql_attempts": 25,
+        "provider_attempts": 0,
+        "authorization_active": true,
+        "sql_total": 553
+      },
+      "initial_counts": {
+        "native_sql": 587,
+        "provider": 82,
+        "live_cycles": 4
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "80fee3c976db",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "ef05435175d33b30",
+          "sql": 0,
+          "provider": 5,
+          "result": "PASS",
+          "answer_chars": 270,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 5,
+          "plan_tries": 2,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "bd9a5fa42787",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "ef05435175d33b30",
+          "sql": 1,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 27,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 3,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "c7ce2f621b0f",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "ef05435175d33b30",
+          "sql": 0,
+          "provider": 3,
+          "result": "PASS",
+          "answer_chars": 147,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 3,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 4,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "42394fd00f65",
+          "status": "timeout",
+          "reason": null,
+          "code": "REQUEST_DEADLINE",
+          "error_category": null,
+          "build": "ef05435175d33b30",
+          "sql": 1,
+          "provider": 8,
+          "result": "FAIL",
+          "answer_chars": 47,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 8,
+          "plan_tries": 4,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 5,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "e82c354f9bee",
+          "status": "clarify",
+          "reason": "semantic_ambiguity",
+          "code": null,
+          "error_category": "clarification",
+          "build": "ef05435175d33b30",
+          "sql": 0,
+          "provider": 10,
+          "result": "FAIL",
+          "answer_chars": 57,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 10,
+          "plan_tries": 5,
+          "retried": false,
+          "unapproved_advice_terms": false,
+          "advice_sections": true,
+          "capability_limited": false
+        },
+        {
+          "question": 6,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "f2115248b2e6",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "ef05435175d33b30",
+          "sql": 2,
+          "provider": 4,
+          "result": "PASS",
+          "answer_chars": 1709,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 4,
+          "plan_tries": 2,
+          "retried": false,
+          "unapproved_advice_terms": false,
+          "advice_sections": true,
+          "capability_limited": false
+        },
+        {
+          "question": "7a",
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "6b88edcbb815",
+          "status": "generation_failed",
+          "reason": "agent_plan_unavailable",
+          "code": "MODEL_JSON_INVALID",
+          "error_category": "invalid_plan",
+          "build": "ef05435175d33b30",
+          "sql": 0,
+          "provider": 9,
+          "result": "FAIL",
+          "answer_chars": 71,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 9,
+          "plan_tries": 4,
+          "retried": false
+        }
+      ],
+      "references": [
+        {
+          "label": "open_tickets",
+          "ok": true,
+          "rows": 10,
+          "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+          "parameter_types": []
+        },
+        {
+          "label": "latest_note",
+          "ok": true,
+          "rows": 0,
+          "sql_sha256": "5d394cfc000d60a8c69e860ad748ed2b40318bb8eb479fb08338c1a64de6e695",
+          "parameter_types": [
+            "str"
+          ]
+        },
+        {
+          "label": "latest_note",
+          "ok": true,
+          "rows": 0,
+          "sql_sha256": "5d394cfc000d60a8c69e860ad748ed2b40318bb8eb479fb08338c1a64de6e695",
+          "parameter_types": [
+            "str"
+          ]
+        }
+      ],
+      "stop": "STOP_PROVIDER_429_QUOTA_OR_RATE_UNRESOLVED",
+      "final_counts": {
+        "native_sql": 619,
+        "provider": 126,
+        "live_cycles": 4
+      },
+      "result": "STOPPED"
+    },
+    {
+      "phase": "core",
+      "tag": "multi-provider-chain-live",
+      "driver_sha256": "f91af0dfc7e127adb203b74931e18c244eea87ffeb974800f1a2941fcca42285",
+      "started": "2026-11-05T17:53:03.642077+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 420,
+        "started_utc": "2026-11-05T17:52:35.834526+00:00",
+        "build_id": "8d1f13b8188f17af",
+        "runtime_id": "144515930b363827",
+        "loaded_code_verified": true,
+        "frontend_hash": "080a65129cf4b7747e64fd5a4097d93a48f2cc824b270b4bf6f665cc2b42a6dd",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "native_sql_attempts": 25,
+        "provider_attempts": 0,
+        "authorization_active": true,
+        "sql_total": 610
+      },
+      "initial_counts": {
+        "native_sql": 644,
+        "provider": 126,
+        "live_cycles": 4
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "068bce556875",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "8d1f13b8188f17af",
+          "sql": 0,
+          "provider": 5,
+          "result": "PASS",
+          "answer_chars": 170,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 5,
+          "plan_tries": 2,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "9f7cbab8264a",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "8d1f13b8188f17af",
+          "sql": 1,
+          "provider": 2,
+          "result": "PASS",
+          "answer_chars": 27,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 2,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 3,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "1e7a2ff0135b",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "8d1f13b8188f17af",
+          "sql": 0,
+          "provider": 3,
+          "result": "PASS",
+          "answer_chars": 95,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 3,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 4,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "9b0614fc7593",
+          "status": "clarify",
+          "reason": "last_reference_ambiguous",
+          "code": null,
+          "error_category": "clarification",
+          "build": "8d1f13b8188f17af",
+          "sql": 0,
+          "provider": 8,
+          "result": "FAIL",
+          "answer_chars": 62,
+          "sse_terminal": null,
+          "structure_ok": false,
+          "provider_tries": 8,
+          "plan_tries": 4,
+          "retried": false
+        }
+      ],
+      "references": [
+        {
+          "label": "open_tickets",
+          "ok": true,
+          "rows": 10,
+          "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+          "parameter_types": []
+        }
+      ],
+      "stop": "STOP_PROVIDER_429_QUOTA_OR_RATE_UNRESOLVED",
+      "final_counts": {
+        "native_sql": 671,
+        "provider": 146,
+        "live_cycles": 4
+      },
+      "result": "STOPPED"
+    },
+    {
+      "phase": "core",
+      "tag": "multi-provider-final-1",
+      "driver_sha256": "f91af0dfc7e127adb203b74931e18c244eea87ffeb974800f1a2941fcca42285",
+      "started": "2026-11-05T18:04:33.034113+00:00",
+      "runtime": {
+        "running": true,
+        "ready": true,
+        "pid": 12972,
+        "started_utc": "2026-11-05T18:04:15.574177+00:00",
+        "build_id": "b97d89b153c32da6",
+        "runtime_id": "48ae691de5175ddb",
+        "loaded_code_verified": true,
+        "frontend_hash": "080a65129cf4b7747e64fd5a4097d93a48f2cc824b270b4bf6f665cc2b42a6dd",
+        "url": "http://127.0.0.1:18004",
+        "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004\\trace-18004\\owner-trace.jsonl",
+        "authorization_mode": "continuous",
+        "trace_healthy": true,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "native_sql_attempts": 25,
+        "provider_attempts": 0,
+        "authorization_active": true,
+        "sql_total": 662
+      },
+      "initial_counts": {
+        "native_sql": 696,
+        "provider": 146,
+        "live_cycles": 4
+      },
+      "cases": [
+        {
+          "question": 1,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "62fc0c6b3452",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "b97d89b153c32da6",
+          "sql": 0,
+          "provider": 3,
+          "result": "PASS",
+          "answer_chars": 187,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 3,
+          "plan_tries": 1,
+          "retried": false,
+          "capability_limited": false
+        },
+        {
+          "question": 2,
+          "transport": "normal",
+          "http_status": 200,
+          "trace": "832351ea63b1",
+          "status": "done",
+          "reason": null,
+          "code": null,
+          "error_category": null,
+          "build": "b97d89b153c32da6",
+          "sql": 1,
+          "provider": 4,
+          "result": "FAIL",
+          "answer_chars": 27,
+          "sse_terminal": null,
+          "structure_ok": true,
+          "provider_tries": 4,
+          "plan_tries": 2,
+          "retried": false
+        }
+      ],
+      "references": [
+        {
+          "label": "open_tickets",
+          "ok": false,
+          "rows": 0,
+          "sql_sha256": "f5e9390a5c9a288c267635a6e33b64e5d3d478fe4efb4332d304ebf5635a1b2a",
+          "parameter_types": []
+        }
+      ],
+      "stop": "INDEPENDENT_REFERENCE_FAILED",
+      "final_counts": {
+        "native_sql": 716,
+        "provider": 154,
+        "live_cycles": 4
+      },
+      "result": "STOPPED"
+    }
+  ],
+  "observed_utc": "2026-11-05T07:26:18.720986+00:00",
+  "live_test_build": "415f3bd147bfcb5b",
+  "owner_manual_causes_classified": {
+    "f965076c0825": {
+      "classification": "confirmed",
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "http": 400,
+      "cause": "MODEL_JSON_INVALID/json_keys; required/extra-key mismatch; exact missing fields not retained in historical trace"
+    },
+    "bd9ba9faa53b": {
+      "classification": "confirmed",
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "http": 400,
+      "cause": "MODEL_JSON_INVALID/json_keys; required/extra-key mismatch; exact missing fields not retained in historical trace"
+    },
+    "d12b8b54f290": {
+      "classification": "confirmed",
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "http": 400,
+      "cause": "MODEL_JSON_INVALID/json_keys; required/extra-key mismatch; exact missing fields not retained in historical trace"
+    },
+    "7a4acb4fcee7": {
+      "classification": "confirmed",
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "http": 400,
+      "cause": "MODEL_JSON_INVALID/json_keys; required/extra-key mismatch; exact missing fields not retained in historical trace"
+    },
+    "3a0eabf48bfb": {
+      "classification": "confirmed",
+      "provider": "Groq",
+      "http": 429,
+      "cause": "OPENAI_QUOTA; rate versus daily/account/token quota not established"
+    },
+    "762808aee51d": {
+      "classification": "confirmed",
+      "provider": "local",
+      "model": "qwen2.5:14B",
+      "cause": "MODEL_TIMEOUT; local response deadline, infrastructure cause unknown"
+    },
+    "79fd57378bc1": {
+      "classification": "confirmed",
+      "provider": "local",
+      "model": "qwen2.5:14B",
+      "cause": "MODEL_TIMEOUT; local response deadline, infrastructure cause unknown"
+    }
+  },
+  "manual_stabilization_summary": {
+    "normal_planned": 25,
+    "normal_attempted": 2,
+    "normal_pass": 1,
+    "normal_fail": 1,
+    "normal_not_run": 23,
+    "first_attempt_pass": 1,
+    "first_attempt_denominator": 2,
+    "retried_requests": 0,
+    "retried_pass": 0,
+    "retried_denominator": 0,
+    "SSE_pass": 0,
+    "SSE_planned": 25,
+    "browser": "NOT_RUN: prior gates blocked",
+    "demo_questions": [
+      "سلام"
+    ],
+    "demo_10": "BLOCKED: fewer than ten live PASS cases for this code version",
+    "final_bound_activity_policy_offline": "PASS negative unbound self-join and positive typed parent JOIN; no SQL/model",
+    "current_runtime_live": "NOT_RUN after narrower policy; same committed product bytes"
+  },
+  "analytical_results": [
+    {
+      "id": "A1",
+      "question": "کدام مشتری بیشترین تیکت را داشته؟",
+      "historical_trace": "5b1e5bcda201",
+      "root_cause": "planner/tool contract lacked grouped ranking; no SQL/validator execution, not a permission rejection",
+      "offline": "PASS independent fixture tie/null/account-contact oracle",
+      "normal": "NOT_RUN",
+      "SSE": "NOT_RUN",
+      "capability": "implemented; live BLOCKED"
+    },
+    {
+      "id": "A2",
+      "question": "فاکتور با بیشترین مبلغ برای کدام شرکت است؟",
+      "historical_trace": "df0c076eda8f",
+      "root_cause": "planner/tool contract lacked per-currency maximum; no SQL execution, not a permission rejection",
+      "offline": "PASS independent company-only per-currency/null/tie oracle",
+      "normal": "NOT_RUN",
+      "SSE": "NOT_RUN",
+      "capability": "implemented; live BLOCKED"
+    }
+  ]
+}

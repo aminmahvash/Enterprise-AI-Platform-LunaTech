@@ -1,0 +1,90 @@
+[
+  {
+    "file": "test_owner_continuous.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_continuous.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\core-gate\\test_owner_continuous"
+    ]
+  },
+  {
+    "file": "test_stage2_security.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_security.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\core-gate\\test_stage2_security"
+    ]
+  },
+  {
+    "file": "test_owner_acceptance_budget.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_acceptance_budget.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\core-gate\\test_owner_acceptance_budget"
+    ]
+  },
+  {
+    "file": "test_sql_agent_local_owner_session.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 60,
+      "tests": 14,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sql_agent_local_owner_session.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\core-gate\\test_sql_agent_local_owner_session"
+    ]
+  }
+]

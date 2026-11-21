@@ -1,0 +1,200 @@
+[
+  {
+    "file": "test_mvp_catalog.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 12,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_mvp_catalog.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_mvp_catalog"
+    ]
+  },
+  {
+    "file": "test_stage2_security.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_security.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_stage2_security"
+    ]
+  },
+  {
+    "file": "test_semantic_catalog_admin.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 18,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_semantic_catalog_admin.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_semantic_catalog_admin"
+    ]
+  },
+  {
+    "file": "test_stage2_http_quota.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 10,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_http_quota.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_stage2_http_quota"
+    ]
+  },
+  {
+    "file": "test_stage2_owner_tools.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 198,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_owner_tools.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_stage2_owner_tools"
+    ]
+  },
+  {
+    "file": "test_shared_conversational_agent.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 114,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_shared_conversational_agent.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_shared_conversational_agent"
+    ]
+  },
+  {
+    "file": "test_owner_live_repairs.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 72,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_live_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_owner_live_repairs"
+    ]
+  },
+  {
+    "file": "test_golden_questions_contract.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_golden_questions_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_golden_questions_contract"
+    ]
+  },
+  {
+    "file": "test_stage2_auth.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 8,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_auth.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\gate-v3\\test_stage2_auth"
+    ]
+  }
+]

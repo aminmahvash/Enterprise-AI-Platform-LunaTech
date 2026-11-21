@@ -1,0 +1,36 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=1800
+FF..
+======================================================================
+FAIL: test_record_writer_incomplete_diagnostic_and_fail_closed (__main__.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 78, in test_record_writer_incomplete_diagnostic_and_fail_closed
+    self.assertEqual(evidence,[dict(stage='record_analysis',finish_reason='length',output_chars=0,output_tokens=1800,reasoning_tokens=1800)])
+AssertionError: Lists differ: [] != [{'stage': 'record_analysis', 'finish_reas[78 chars]800}]
+
+Second list contains 1 additional elements.
+First extra element 0:
+{'stage': 'record_analysis', 'finish_reason': 'length', 'output_chars': 0, 'output_tokens': 1800, 'reasoning_tokens': 1800}
+
+- []
++ [{'finish_reason': 'length',
++   'output_chars': 0,
++   'output_tokens': 1800,
++   'reasoning_tokens': 1800,
++   'stage': 'record_analysis'}]
+
+======================================================================
+FAIL: test_metadata_topic_switch_clears_pending_without_cross_session_leak (__main__.Followups.test_metadata_topic_switch_clears_pending_without_cross_session_leak)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 85, in test_metadata_topic_switch_clears_pending_without_cross_session_leak
+    self.assertEqual(value['meta']['status'],'done');self.assertNotIn('semantic_pending',self.service.session_store.get_conversation_context(sid))
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'semantic_pending' unexpectedly found in {'customer': None, 'recent_customers': [], 'owner': None, 'recent_owners': [], 'last_record': None, 'last_result_set': None, 'comparison': None, 'active_domain': None, 'last_retrieval': None, 'opp_last_set': None, 'opp_last_retrieval': None, 'opp_last_record': None, 'lead_company': None, 'lead_last_set': None, 'lead_last_retrieval': None, 'lead_last_record': None, 'account_focus': None, 'record_superseded_by_focus': False, 'semantic_pending': {'question': 'تعداد تیکتهای CUSTOMER_SCOPE_SENTINEL', 'slot': 'role', 'name': 'CUSTOMER_SCOPE_SENTINEL', 'entity': 'incident', 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'source_request_id': '5dc3c01fe88b', 'created_turn': 1, 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0'}, 'dialogue_v1': {'version': 1, 'last_turn': {'turn': 2, 'status': 'done', 'source': 'catalog_capabilities', 'route': 'CAPABILITIES', 'request_id': '2318e4dca8d6', 'sql_ref': None, 'requested_provider': 'custom', 'requested_model': 'fixture-model', 'provider': 'system', 'model': 'catalog'}, 'public_refs': [], 'updated_at': 1793726026.3115401, 'last_success_ref': '2318e4dca8d6'}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 13.207s
+
+FAILED (failures=2)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 200, "tests": 11, "failures": 2, "errors": 0, "skipped": 0}

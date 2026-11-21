@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 110, "tests": 14, "failures": 1, "errors": 0, "skipped": 0}
+....F.........
+======================================================================
+FAIL: test_inactive_entity_has_specific_stop_and_no_language_or_sql_fallback (__main__.OwnerFollowups.test_inactive_entity_has_specific_stop_and_no_language_or_sql_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_language_followups.py", line 62, in test_inactive_entity_has_specific_stop_and_no_language_or_sql_fallback
+    self.assertEqual(result['meta'].get('reason'),'catalog_entity_inactive',result)
+AssertionError: 'relationship_unsupported' != 'catalog_entity_inactive'
+- relationship_unsupported
++ catalog_entity_inactive
+ : {'answer': 'این سؤال به چند موجودیت مربوط است؛ رابطه و دامنهٔ مجاز آن باید مشخص باشد. هیچ JOIN حدسی اجرا نشد.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'source_type': 'structured_request', 'status': 'unsupported', 'query_executed': False, 'request_id': '4f19e4f955cf', 'provider': 'system', 'model': '', 'requested_model': 'ModelA:1', 'route': 'CLARIFY', 'reason': 'relationship_unsupported', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'lead', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 13.288}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '29c9b5e9-5ecb-426a-ba4c-14193c90c15c', 'request_id': '4f19e4f955cf', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.927s
+
+FAILED (failures=1)

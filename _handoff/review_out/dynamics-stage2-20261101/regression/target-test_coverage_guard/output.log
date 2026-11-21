@@ -1,0 +1,67 @@
+REVIEW_TARGET backend/test_coverage_guard.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Canonical resolution failed session_id=p3-2-36a5f5f7 exc_type=RuntimeError
+P2.2) planned_name fallback removed
+  ok   no planned_name symbol
+  ok   no question param
+  ok   plan params: {'status_canonicals', 'statuses', 'effective_range', 'name_param', 'semantic_terms_applied', 'route'}
+P2.2) dimension diff semantics
+  ok   semantic extracted
+  ok   semantic missing
+  ok   entity covered
+  ok   status covered
+  ok   won+entity plan executes: {}
+  ok   swapped status caught
+H4) route-aware status extraction
+  ok   lead statuses: {'lead:contact_failed'}
+  ok   no lead: on opp route
+  ok   unscoped covers lead
+  ok   follow-up plan executes: {}
+H6) shared precedence resolution
+  ok   موقتا متوقف single onhold: ['onhold']
+  ok   متوقف consistent: ['onhold']
+  ok   بازنده lost only: ['lost']
+  ok   disjoint multi kept: ['open', 'won']
+  ok   two-status clarifies
+  ok   single spelling executes: {}
+H5) موقت spelling variants
+  ok   entity موقت متوقف ساتین: 'ساتین'
+  ok   status موقت متوقف ساتین: {'opp:onhold'}
+  ok   entity موقتا متوقف ساتین: 'ساتین'
+  ok   status موقتا متوقف ساتین: {'opp:onhold'}
+  ok   entity موقتاً متوقف ساتین: 'ساتین'
+  ok   status موقتاً متوقف ساتین: {'opp:onhold'}
+  ok   boundary برنده؟
+P2.3) clarification short-circuits before SQL
+  ok   kind: 'clarification'
+  ok   meta reason: 'filter_coverage'
+  ok   query_executed: False
+  ok   missing names semantic
+  ok   executor never reached
+P3) direct multi-status executes
+  ok   direct multi kind: 'incident_sql'
+  ok   direct multi query_executed: True
+  FAIL direct multi status codes: got [1, 2, 3], expected [1, 2, 3, 5]
+  ok   direct multi requested==applied
+  ok   direct multi exactly one fetch: 1
+  FAIL direct multi deduped statuses: got [1, 2, 3], expected [1, 2, 3, 5]
+  ok   direct multi no sources leak
+  ok   direct multi has table
+  ok   global wording
+P3) explicit customer multi-status executes
+  FAIL list_of calls: got 0, expected 1
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py", line 46, in <module>
+    runpy.run_path(str(root/target),run_name='__main__')
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_coverage_guard.py", line 1352, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_coverage_guard.py", line 1308, in main
+    test_phase25_explicit_customer_multi_status()
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_coverage_guard.py", line 271, in test_phase25_explicit_customer_multi_status
+    check("customer kept", calls["list_of"][0]["name"], "نیرو فراب")
+                           ~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+REVIEW_GUARD_RESULT {"denied": {"sql": 1}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

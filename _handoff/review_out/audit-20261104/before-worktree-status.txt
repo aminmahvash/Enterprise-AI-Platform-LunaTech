@@ -1,0 +1,33 @@
+ M backend/app/api/chat.py
+ M backend/app/providers/openai.py
+ M backend/app/services/chat_service.py
+ M backend/app/services/conversation_flow.py
+ M backend/app/services/current_message_intent.py
+ M backend/app/sql/client.py
+ M backend/app/sql_agent/catalog.py
+ M backend/app/sql_agent/conversational_agent.py
+ M backend/app/sql_agent/executor.py
+ M backend/app/sql_agent/incident_natural.py
+ M backend/app/sql_agent/owner_diagnostics.py
+ M backend/app/sql_agent/owner_enrollment.py
+ M backend/app/sql_agent/owner_runtime.py
+ M backend/app/sql_agent/record_analysis.py
+ M backend/app/sql_agent/semantic_catalog.py
+ M backend/app/sql_agent/trace.py
+ M backend/app/sql_agent/validator.py
+ M backend/test_owner_browser_replay.py
+ M backend/test_owner_llm_response.py
+ M backend/test_owner_semantic_followups.py
+ M backend/test_semantic_model_fixture.py
+ M backend/test_sql_agent_validator_contract.py
+ M frontend/src/components/ChatPanel.jsx
+ M frontend/src/utils/messageState.js
+?? backend/app/sql_agent/acceptance_budget.py
+?? backend/app/sql_agent/failure_category.py
+?? backend/app/sql_agent/sales_documents.py
+?? backend/owner_acceptance_25.v1.json
+?? backend/owner_acceptance_fixture.v1.json
+?? backend/test_owner_delivery_contract.py
+?? backend/test_owner_isolated_state.py
+?? backend/test_sales_document_read.py
+?? frontend/tests/failure-categories.test.cjs

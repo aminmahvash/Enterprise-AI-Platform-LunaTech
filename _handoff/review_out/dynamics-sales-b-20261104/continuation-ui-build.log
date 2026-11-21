@@ -1,0 +1,13 @@
+
+> enterprise-ai-frontend@0.1.0 build
+> vite build
+
+vite v6.4.3 building for production...
+transforming...
+✓ 49 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB │ gzip:  0.32 kB
+dist/assets/index-CjDZVqqF.css   23.69 kB │ gzip:  5.22 kB
+dist/assets/index-BEP2lW2E.js   257.44 kB │ gzip: 79.97 kB
+✓ built in 1.25s

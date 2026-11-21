@@ -1,0 +1,11 @@
+{
+  "backend/app/sql_agent/owner_runtime.py": true,
+  "backend/app/sql_agent/catalog.py": true,
+  "backend/app/sql_agent/validator.py": true,
+  "backend/app/sql/client.py": true,
+  "backend/app/core/auth.py": true,
+  "backend/app/sql_agent/owner_provider.py": true,
+  "backend/app/sql_agent/readonly_policy.py": true,
+  "backend/app/schema_catalog.json": true,
+  "start_local.bat": true
+}

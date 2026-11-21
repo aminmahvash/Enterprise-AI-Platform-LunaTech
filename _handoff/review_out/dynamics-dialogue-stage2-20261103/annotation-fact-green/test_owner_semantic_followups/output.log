@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+..F..
+======================================================================
+FAIL: test_no_annotation_fact_is_explicit_even_if_writer_omits_it (__main__.Followups.test_no_annotation_fact_is_explicit_even_if_writer_omits_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 101, in test_no_annotation_fact_is_explicit_even_if_writer_omits_it
+    self.assertEqual(value['meta']['status'],'done');self.assertFalse(value['meta']['notes_found']);self.assertIn('این رکورد یادداشت ندارد',value['answer']);self.assertIn('SYNTHETIC_GROUNDED_REPLY',value['answer'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+
+
+----------------------------------------------------------------------
+Ran 12 tests in 14.724s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 220, "tests": 12, "failures": 1, "errors": 0, "skipped": 0}

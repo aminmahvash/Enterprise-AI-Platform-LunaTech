@@ -1,0 +1,7 @@
+...
+----------------------------------------------------------------------
+Ran 3 tests in 5.692s
+
+OK
+REVIEW_TARGET backend/test_ui_info.py ROOT C:\Lunatech\review_out\dynamics-ui-polish-20261109
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 16, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}

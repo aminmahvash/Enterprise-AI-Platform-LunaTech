@@ -1,0 +1,7 @@
+...
+----------------------------------------------------------------------
+Ran 3 tests in 5.584s
+
+OK
+REVIEW_TARGET backend/test_local_auth_experience.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 22, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}

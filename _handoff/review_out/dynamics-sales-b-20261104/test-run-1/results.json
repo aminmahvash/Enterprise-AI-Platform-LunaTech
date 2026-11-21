@@ -1,0 +1,14 @@
+[
+  {
+    "file": "test_shared_conversational_agent.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 46,
+      "tests": 7,
+      "failures": 5,
+      "errors": 1,
+      "skipped": 0
+    }
+  }
+]

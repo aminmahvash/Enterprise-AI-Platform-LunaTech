@@ -1,0 +1,108 @@
+{
+  "utc": "2026-11-03T16:57:02.312732+00:00",
+  "reader": "lunatech_local_reader",
+  "database": "LunaGroup_MSCRM",
+  "sources": [
+    {
+      "physical_source": "dbo.Incident",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "Incident",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    },
+    {
+      "physical_source": "dbo.OpportunityBase",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "OpportunityBase",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    },
+    {
+      "physical_source": "dbo.LeadBase",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "LeadBase",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    },
+    {
+      "physical_source": "dbo.Account",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "Account",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    },
+    {
+      "physical_source": "dbo.Contact",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "Contact",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    },
+    {
+      "physical_source": "dbo.AnnotationBase",
+      "rows": [
+        {
+          "name": "CreatedOn",
+          "system_type_name": "datetime",
+          "source_schema": "dbo",
+          "source_table": "AnnotationBase",
+          "source_column": "CreatedOn",
+          "is_hidden": false,
+          "is_computed_column": false,
+          "error_type": null
+        }
+      ]
+    }
+  ],
+  "database_mutations": 0,
+  "result": "METADATA_READ_COMPLETE",
+  "native_delta": 22,
+  "categories": {
+    "lookup": 0,
+    "metadata": 6,
+    "preflight": 16,
+    "product": 0,
+    "reference": 0
+  },
+  "failed_delta": 0
+}

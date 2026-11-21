@@ -1,0 +1,76 @@
+{
+  "checked_utc": "2026-11-03T08:22:24.733837+00:00",
+  "authorization_mode": "continuous",
+  "enabled": true,
+  "authorized_from_utc": "2026-11-03T07:45:13.491864+00:00",
+  "authorized_from_tehran": "2026-11-03T11:15:13.491864+03:30",
+  "authorized_until": null,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "scope": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "usage": {
+    "phase": "continuous",
+    "automatic": 388,
+    "owner": 0,
+    "attempts": {
+      "lookup": 24,
+      "metadata": 21,
+      "preflight": 240,
+      "product": 63,
+      "reference": 40
+    },
+    "limits": null,
+    "end": null
+  },
+  "failed_native_attempts": 0,
+  "provider_native_transport_attempts": 63,
+  "provider_response_status_counts": {
+    "200": 63
+  },
+  "trace_files_rotated": false,
+  "chat_http_attempts_by_report": {
+    "a-live.json": 1,
+    "b-smoke.json": 3,
+    "a-owner-final.json": 3,
+    "b-acceptance.json": 16,
+    "b-followup-final.json": 11,
+    "b-row2-note.json": 4,
+    "b-row2-note-final.json": 10,
+    "a-delivery-final.json": 3,
+    "owner-chain-final.json": 10,
+    "owner-behavior-final.json": 5
+  },
+  "chat_http_attempts": 66,
+  "http_count_excludes": "login/control/readiness/static GETs; includes disconnected chat SSE",
+  "provider_count_basis": "persisted actual transport attempt events across runtime IDs; no standalone probe; no driver retry",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 4756,
+    "started_utc": "2026-11-03T08:16:29.421484+00:00",
+    "build_id": "fcee0403d778486e",
+    "runtime_id": "5b9e897549b138d3",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "native_sql_attempts": 39,
+    "provider_attempts": 16,
+    "authorization_active": true,
+    "sql_total": 388
+  },
+  "test_runtime": null,
+  "browser": "NOT_RUN: Computer Use could not confidently determine browser URL; no bypass",
+  "confidentiality": "semantic Q/A templates; no raw CRM/names/IDs/params/notes serialized",
+  "owner_original_legacy_consumption_last_observed": 15
+}

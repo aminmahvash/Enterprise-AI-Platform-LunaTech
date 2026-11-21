@@ -1,0 +1,70 @@
+{
+  "review_hash": "116fc42a969ad8ca0fd74fed1a3938e49665fc9bcea21057c75b4654fa7e0e14",
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "sources": {
+    "incident": {
+      "schema": "dbo",
+      "physical_name": "Incident",
+      "column_count": 15
+    },
+    "account": {
+      "schema": "dbo",
+      "physical_name": "Account",
+      "column_count": 12
+    },
+    "contact": {
+      "schema": "dbo",
+      "physical_name": "Contact",
+      "column_count": 12
+    },
+    "stringmap": {
+      "schema": "dbo",
+      "physical_name": "StringMapBase",
+      "column_count": 6
+    },
+    "systemuser": {
+      "schema": "dbo",
+      "physical_name": "SystemUser",
+      "column_count": 9
+    },
+    "annotation": {
+      "schema": "dbo",
+      "physical_name": "AnnotationBase",
+      "column_count": 9
+    },
+    "opportunity": {
+      "schema": "dbo",
+      "physical_name": "OpportunityBase",
+      "column_count": 9
+    },
+    "lead": {
+      "schema": "dbo",
+      "physical_name": "LeadBase",
+      "column_count": 11
+    }
+  },
+  "relationships": [
+    "incident_customer_account"
+  ],
+  "chat_entities": [
+    "incident",
+    "opportunity",
+    "lead"
+  ],
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b",
+    "policy": "existing_minimal_payload_no_crm"
+  },
+  "limits": {
+    "automatic": 150,
+    "owner": 50,
+    "total": 200,
+    "statement_seconds": 15,
+    "maximum_hours": 4
+  },
+  "previous_authorization_expired": true,
+  "existing_authorization_and_ledger_unchanged": true,
+  "sql_attempts": 0,
+  "provider_attempts": 0
+}

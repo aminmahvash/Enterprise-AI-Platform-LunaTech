@@ -1,0 +1,18 @@
+{
+  "checkpoint": "C:\\Lunatech\\review_out\\dynamics-stage-b\\checkpoint-20261104-200318.patch",
+  "manifest": "C:\\Lunatech\\review_out\\dynamics-stage-b\\checkpoint-20261104-200318.manifest.json",
+  "sha256": "2c3ca7d6d6c03c3db067e3d78b8085616d7c634d6cc54f1d6269f6caa5ff7456",
+  "lines": 1870,
+  "secret_pattern_scan": "PASS",
+  "index_unchanged_since_initial_checkpoint": true,
+  "remaining": {
+    "native_sql": 304,
+    "provider": 154,
+    "live_cycles": 1
+  },
+  "reserve": {
+    "native_sql": 40,
+    "provider": 10
+  },
+  "deployment": "NOT_ATTEMPTED: required normal/SSE gates blocked on provider429"
+}

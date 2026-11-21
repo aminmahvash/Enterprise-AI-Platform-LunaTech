@@ -1,0 +1,13 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\capture.py ROOT C:\Lunatech\review_out\dynamics-ui-polish-20261109
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage=None response_keys=['choices'] completion_limit=3200
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py", line 46, in <module>
+    runpy.run_path(str(root/target),run_name='__main__')
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\capture.py", line 51, in <module>
+    assert listing["meta"]["status"] == detail["meta"]["status"] == "done", [(r["meta"]["status"], r["meta"].get("reason")) for r in (listing, detail)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [('done', None), ('generation_failed', 'model_json_invalid')]
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 18, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

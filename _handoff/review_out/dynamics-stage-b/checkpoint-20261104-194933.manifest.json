@@ -1,0 +1,308 @@
+{
+  "created_tehran": "20261104-194933",
+  "base_head": "60c575729222f21911e1b88c88e3d5b6f02c1734",
+  "branch": "codex/dialogue-time-stage2-20261103",
+  "worktree": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+  "patch": "C:\\Lunatech\\review_out\\dynamics-stage-b\\checkpoint-20261104-194933.patch",
+  "patch_sha256": "d88928600e28b68662c60329d3613fddbe400e6af1ef30434ce0f1222712acc0",
+  "patch_lines": 1767,
+  "tracked_count": 24,
+  "untracked_count": 9,
+  "staged_status": "",
+  "index_sha256": "3b18c7f2cf4106f9666bcb5bfb5e2e2a5604adc64d679922890066c022c9e639",
+  "status_porcelain": [
+    " M backend/app/api/chat.py",
+    " M backend/app/providers/openai.py",
+    " M backend/app/services/chat_service.py",
+    " M backend/app/services/conversation_flow.py",
+    " M backend/app/services/current_message_intent.py",
+    " M backend/app/sql/client.py",
+    " M backend/app/sql_agent/catalog.py",
+    " M backend/app/sql_agent/conversational_agent.py",
+    " M backend/app/sql_agent/executor.py",
+    " M backend/app/sql_agent/incident_natural.py",
+    " M backend/app/sql_agent/owner_diagnostics.py",
+    " M backend/app/sql_agent/owner_enrollment.py",
+    " M backend/app/sql_agent/owner_runtime.py",
+    " M backend/app/sql_agent/record_analysis.py",
+    " M backend/app/sql_agent/semantic_catalog.py",
+    " M backend/app/sql_agent/trace.py",
+    " M backend/app/sql_agent/validator.py",
+    " M backend/test_owner_browser_replay.py",
+    " M backend/test_owner_llm_response.py",
+    " M backend/test_owner_semantic_followups.py",
+    " M backend/test_semantic_model_fixture.py",
+    " M backend/test_sql_agent_validator_contract.py",
+    " M frontend/src/components/ChatPanel.jsx",
+    " M frontend/src/utils/messageState.js",
+    "?? backend/app/sql_agent/acceptance_budget.py",
+    "?? backend/app/sql_agent/failure_category.py",
+    "?? backend/app/sql_agent/sales_documents.py",
+    "?? backend/owner_acceptance_25.v1.json",
+    "?? backend/owner_acceptance_fixture.v1.json",
+    "?? backend/test_owner_delivery_contract.py",
+    "?? backend/test_owner_isolated_state.py",
+    "?? backend/test_sales_document_read.py",
+    "?? frontend/tests/failure-categories.test.cjs"
+  ],
+  "files": [
+    {
+      "path": "backend/app/api/chat.py",
+      "sha256": "22b4b80526ed489aa18701b011d087d0b70c1e20b1ad9e4fde01e91dc813c04f",
+      "bytes": 38165,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/providers/openai.py",
+      "sha256": "10eeb19e9b7f7e4274c190e412e8c069f6798878dd4b697357935212b6968024",
+      "bytes": 24455,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/services/chat_service.py",
+      "sha256": "b7b4cf916e9524c5066d94af9c85cd123294e0b5bfced9abe7f6e87ef1a08819",
+      "bytes": 693814,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/services/conversation_flow.py",
+      "sha256": "30f9f14c96ba55eee3e67708f2fb84e6fd14f1ced1f864b97fc415a6d9ddd52c",
+      "bytes": 16939,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/services/current_message_intent.py",
+      "sha256": "1cb30c76cfaefbe32e2a6752ea8d16769498db22bbdf53bf0198751764fd2994",
+      "bytes": 5489,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/sql/client.py",
+      "sha256": "99d2618e55b20bbc58f140851c3f79ab4a44912e4a9e730807d69afc8c7062d2",
+      "bytes": 30784,
+      "kind": "tracked",
+      "purpose": "approved read-only source/column/relationship enforcement"
+    },
+    {
+      "path": "backend/app/sql_agent/catalog.py",
+      "sha256": "a7145aa5d11dd508356787d614fe45ce367d2d1102a8b5a6defb48b1eef37ce9",
+      "bytes": 22812,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/conversational_agent.py",
+      "sha256": "f97843dff90ec246af39901dcced175905cc875aee1c2f94b2c20ff60c5fadc6",
+      "bytes": 43737,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/sql_agent/executor.py",
+      "sha256": "9fbc83822d111eb6674de5c0bb6626237f3facf81e029300a4b06e0c9b3442fb",
+      "bytes": 31676,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/sql_agent/incident_natural.py",
+      "sha256": "059a793c7d2b258dd140ab29b2503322f9de3934408b5fd7d52147847448dcb0",
+      "bytes": 14973,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "backend/app/sql_agent/owner_diagnostics.py",
+      "sha256": "c2fc600079afd60a9dc8217c48f465901978441494202407da5bb0b264040042",
+      "bytes": 12731,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/owner_enrollment.py",
+      "sha256": "bf6a3065c5ab3cd6ceb17210e83ececa14a31dcad628380758c998fa2232b81b",
+      "bytes": 22158,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/owner_runtime.py",
+      "sha256": "6f2b3f3ada8c6f342bff79f8b17dec2d7fa974f6183465335f30cd438e422229",
+      "bytes": 20022,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/record_analysis.py",
+      "sha256": "2ec67277cf738fc3a4d15c37ac3dba0675b4fde5f90ee7ec49f9c7bf3652224d",
+      "bytes": 9322,
+      "kind": "tracked",
+      "purpose": "grounded writer and source witnesses"
+    },
+    {
+      "path": "backend/app/sql_agent/semantic_catalog.py",
+      "sha256": "7d4158a140989138192848ac857bdfd34d87f9e33d28a05f9e09d2ddaa164ffc",
+      "bytes": 26965,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/trace.py",
+      "sha256": "84564765b56da5c521763ead07a5bfa06eb43bb9fbcdc9ff1ee60e2b66573fd4",
+      "bytes": 16909,
+      "kind": "tracked",
+      "purpose": "isolated scope/state, provenance or accounting"
+    },
+    {
+      "path": "backend/app/sql_agent/validator.py",
+      "sha256": "3feeffbc43d925073e44cb308abff3d5a59e7540004cb289fa99ee91ec68074c",
+      "bytes": 30552,
+      "kind": "tracked",
+      "purpose": "approved read-only source/column/relationship enforcement"
+    },
+    {
+      "path": "backend/test_owner_browser_replay.py",
+      "sha256": "2efb143acd6315eda4d4730378dc46022f21f99ca2c0500b9c9094d2c9f22609",
+      "bytes": 8510,
+      "kind": "tracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_owner_llm_response.py",
+      "sha256": "aec1bf01ef5841517ebe60f3a6b01259132c33578db6bd9bd32cac79dab5bce3",
+      "bytes": 6508,
+      "kind": "tracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_owner_semantic_followups.py",
+      "sha256": "1c30f50c213080246effbcc4e967b40b35066a81ab11c6a0eec7c30aacfa151e",
+      "bytes": 21771,
+      "kind": "tracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_semantic_model_fixture.py",
+      "sha256": "613d880c2e92a9da7c580d82b85e5b3d1b4b0e9858b38d73d9240e946de95667",
+      "bytes": 4478,
+      "kind": "tracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_sql_agent_validator_contract.py",
+      "sha256": "f04adb84eec19f1be6b4ea868faa94508b8e9428f83ba1d953822c6a665d54fd",
+      "bytes": 16923,
+      "kind": "tracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "frontend/src/components/ChatPanel.jsx",
+      "sha256": "f8af086bb38870b6d68a442975faafff9ef9372ebfb136cedcb548a9182e7e17",
+      "bytes": 29292,
+      "kind": "tracked",
+      "purpose": "LLM-first ingress, typed dispatch/session state or UI rendering"
+    },
+    {
+      "path": "frontend/src/utils/messageState.js",
+      "sha256": "d95b0877be8ad1feadca822171b2a6aac8172a0008175465b46c9d2562ae5e1d",
+      "bytes": 14732,
+      "kind": "tracked",
+      "purpose": "typed error categories"
+    },
+    {
+      "path": "backend/app/sql_agent/acceptance_budget.py",
+      "sha256": "b3f161a575633e54f4ec3fd1baae9857ef6521e18f43b3096c0ffccfaea46d27",
+      "bytes": 2864,
+      "kind": "untracked",
+      "purpose": "fixed acceptance contract/fixture/cumulative cap"
+    },
+    {
+      "path": "backend/app/sql_agent/failure_category.py",
+      "sha256": "a3b9cc059ac6aa895c2daefcf021f6aa3307677339e2552c8858236003bd93c3",
+      "bytes": 1566,
+      "kind": "untracked",
+      "purpose": "typed error categories"
+    },
+    {
+      "path": "backend/app/sql_agent/sales_documents.py",
+      "sha256": "b2a7279f9614ea58ad77fb846589e820061af5efee3fe37fdcdc07a9f3ec43bf",
+      "bytes": 19042,
+      "kind": "untracked",
+      "purpose": "parameterized document headers/items/relations/count/currency amounts"
+    },
+    {
+      "path": "backend/owner_acceptance_25.v1.json",
+      "sha256": "c1cf20601c782717849dc5e1079ec8620796a22ff8089679598cca3275604072",
+      "bytes": 17309,
+      "kind": "untracked",
+      "purpose": "fixed acceptance contract/fixture/cumulative cap"
+    },
+    {
+      "path": "backend/owner_acceptance_fixture.v1.json",
+      "sha256": "c3ae8c389c800d463c86edd0e2dfb5b7a1c150bfe4e1cb3cb2143bc3675dfa64",
+      "bytes": 2127,
+      "kind": "untracked",
+      "purpose": "fixed acceptance contract/fixture/cumulative cap"
+    },
+    {
+      "path": "backend/test_owner_delivery_contract.py",
+      "sha256": "f53e0c63e985f3531c9662f0a547e37c0b1d17a31b2008bcc77c15258e409354",
+      "bytes": 6066,
+      "kind": "untracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_owner_isolated_state.py",
+      "sha256": "a4961a03e6cf58b1ab11d042c7df981ab1d4c4593778f6823dd9d395547e5d5b",
+      "bytes": 3300,
+      "kind": "untracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "backend/test_sales_document_read.py",
+      "sha256": "edf4c5cbe4f837147fd6288e33344764bcfaff451110132cf49c83f48148648b",
+      "bytes": 11108,
+      "kind": "untracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "frontend/tests/failure-categories.test.cjs",
+      "sha256": "89e5823229f952f65787de645a09920209a912f43529208908c237b144746af9",
+      "bytes": 935,
+      "kind": "untracked",
+      "purpose": "offline regression/security/independent fixture coverage"
+    },
+    {
+      "path": "handoff/HANDOFF.md",
+      "original": "C:\\Lunatech\\review_out\\HANDOFF.md",
+      "sha256": "432b071d7e1091dc75d9e1fefcf8f44204dc5fe076aa33a29a43b9a5b2e35c79",
+      "bytes": 12710,
+      "purpose": "external handoff"
+    }
+  ],
+  "exclusions": [],
+  "secret_scan": "PASS credential patterns in actual patch/untracked/HANDOFF; sensitive filenames/binary rejected",
+  "coverage": "tracked zero-context diff to HEAD, related text untracked additions, external HANDOFF; no credentials/private runtime/database backup",
+  "restore": "Use clean matching HEAD outside live checkout; git apply --unidiff-zero. handoff/HANDOFF.md maps to external original in manifest. No automatic application.",
+  "concurrency": "HEAD/index/status/source bytes unchanged",
+  "reverse_check": "PASS against current sources; external HANDOFF separately hash-recorded",
+  "normalization": "Git-normalized tracked text; original raw hashes retained, no claim of identical CRLF-only restoration",
+  "normalized_paths_without_hunks": [
+    "backend/app/services/current_message_intent.py"
+  ],
+  "ledger": {
+    "limits": {
+      "native_sql": 360,
+      "provider": 160,
+      "live_cycles": 2
+    },
+    "native_sql": 56,
+    "provider": 6,
+    "live_cycles": 1
+  }
+}

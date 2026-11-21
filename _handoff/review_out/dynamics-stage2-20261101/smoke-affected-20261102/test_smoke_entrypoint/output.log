@@ -1,0 +1,31 @@
+.REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\test_smoke_entrypoint.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpoe0vvvlo\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpoe0vvvlo\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+.Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpgu7iziyp\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpgu7iziyp\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpgu7iziyp\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpgu7iziyp\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+.Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpisty_xhv\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Groq request failed: OPENAI_AUTH_ERROR HTTP 401
+Sanitized result written; no raw CRM response, note, ID, cookie or credential was saved.
+.Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpq2hy7784\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Sanitized result written; no raw CRM response, note, ID, cookie or credential was saved.
+.Review the exact metadata, account, policy and 50+10 limit in: C:\Lunatech\review_out\dynamics-stage2-20261101\smoke-affected-20261102\test_smoke_entrypoint\tmpml33mgso\synthetic-review.json
+Only the owner may type: ENROLL lunatech_local_reader LunaGroup_MSCRM b7b5c55f6ad99873b2a2f81bbe81d686769077118c111376383676958e908307
+Owner panel readiness verified at http://127.0.0.1:18001. SQL keeps its fixed deadline and durable quota.
+To claim the reserved ten attempts, use launcher.bat --claim-owner-reserve in a second owner terminal; no renewal occurs.
+Sanitized result written; no raw CRM response, note, ID, cookie or credential was saved.
+.
+----------------------------------------------------------------------
+Ran 6 tests in 3.308s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}

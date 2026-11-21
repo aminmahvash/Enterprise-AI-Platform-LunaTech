@@ -1,0 +1,64 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4
+......EF..FFF.
+======================================================================
+ERROR: test_list_detail_explain_current_second_summary_share_original_list (__main__.OwnerFollowups.test_list_detail_explain_current_second_summary_share_original_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_language_followups.py", line 12, in test_list_detail_explain_current_second_summary_share_original_list
+    first,_=self.natural_turn('تیکت های باز را لیست کن',stream);ids=self.ids(first);sid=first['session_id']
+                                                                    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter (__main__.OwnerFollowups.test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_language_followups.py", line 143, in test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter
+    self.assertEqual(second['meta']['status'],'done',second)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': 'مالک با این نام پیدا نشد؛ نام کامل ثبت\u200cشدهٔ مالک را وارد کنید.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'clarify', 'reason': 'owner_not_found', 'llm_calls': 0, 'data_reads': 2, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'semantic_version': '', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.926}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'b0370249-1c5b-46d6-9a9a-dd53573f78d9', 'request_id': '01ed07518057', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_unapproved_relationship_and_inactive_entity_have_specific_stops (__main__.OwnerFollowups.test_unapproved_relationship_and_inactive_entity_have_specific_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_language_followups.py", line 65, in test_unapproved_relationship_and_inactive_entity_have_specific_stops
+    self.assertEqual(result['meta'].get('reason'),reason,result)
+AssertionError: 'entity_not_found' != 'entity_unsupported'
+- entity_not_found
++ entity_unsupported
+ : {'answer': 'مشتری یا مالکی با این نام یافت نشد؛ نام کامل ثبت\u200cشده را وارد کنید.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 0, 'data_reads': 2, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 11.972}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'ae805c6f-daa4-49e3-b5d3-72d3b5cddce3', 'request_id': '2f72472fdc8b', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_unknown_span_normalization_sends_only_unknown_token_categories (__main__.OwnerFollowups.test_unknown_span_normalization_sends_only_unknown_token_categories)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_language_followups.py", line 164, in test_unknown_span_normalization_sends_only_unknown_token_categories
+    self.assertEqual(result['meta']['status'],'clarify');self.executor.execute.assert_not_called();self.post.assert_called_once()
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'execute' to not have been called. Called 1 times.
+Calls: [call('SELECT DISTINCT TOP 3 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]', ['ابهام آزمایشی'])].
+
+======================================================================
+FAIL: test_unknown_values_never_egress_and_interpreter_cannot_drop_them (__main__.OwnerFollowups.test_unknown_values_never_egress_and_interpreter_cannot_drop_them)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_language_followups.py", line 49, in test_unknown_values_never_egress_and_interpreter_cannot_drop_them
+    self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 928, in assert_called_once
+    raise AssertionError(msg)
+AssertionError: Expected '_post_chat' to have been called once. Called 0 times.
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.603s
+
+FAILED (failures=4, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 86, "tests": 14, "failures": 4, "errors": 1, "skipped": 0}

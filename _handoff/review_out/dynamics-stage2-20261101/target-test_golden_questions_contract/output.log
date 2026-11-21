@@ -1,0 +1,16 @@
+.......................F.
+======================================================================
+FAIL: test_g24_deterministic_latest_annotation_query (__main__.TestGoldenQuestions25Contract.test_g24_deterministic_latest_annotation_query)
+GQ-24: Deterministic latest note tool with ORDER BY CreatedOn DESC, AnnotationId DESC.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_golden_questions_contract.py", line 321, in test_g24_deterministic_latest_annotation_query
+    self.assertIn("[IsDocument] = 0", call_sql)
+AssertionError: '[IsDocument] = 0' not found in 'SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument] FROM [dbo].[AnnotationBase] WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? ORDER BY [CreatedOn] DESC, [AnnotationId] DESC'
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.504s
+
+FAILED (failures=1)
+REVIEW_TARGET backend/test_golden_questions_contract.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 25, "failures": 1, "errors": 0, "skipped": 0}

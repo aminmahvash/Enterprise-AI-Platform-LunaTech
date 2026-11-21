@@ -1,0 +1,263 @@
+{
+  "ran_at_utc": "2026-11-04T19:28:30.112124+00:00",
+  "modules_recorded": 23,
+  "modules_executed": 23,
+  "total_tests_run": 230,
+  "failed_modules": [],
+  "egress_refused_total": 0,
+  "rows": [
+    {
+      "module": "test_owner_semantic_followups",
+      "run": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_llm_response",
+      "run": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_stage2_owner_tools",
+      "run": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_shared_conversational_agent",
+      "run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_language_followups",
+      "run": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_stage2_security",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_continuous_trace",
+      "run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_local_auth_experience",
+      "run": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_local_owner_session",
+      "run": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_live_repairs",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_provider_rate_diagnostics",
+      "run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_stabilization_dates",
+      "run": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_crm_semantics_contract",
+      "run": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_semantic_catalog_admin",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_selected_provider",
+      "run": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_browser_replay",
+      "run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_semantic_interpreter",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_golden_questions_contract",
+      "run": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_delivery_contract",
+      "run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_owner_isolated_state",
+      "run": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sales_document_read",
+      "run": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_agent_validator_contract",
+      "run": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    },
+    {
+      "module": "test_sql_readonly_timeout",
+      "run": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "refused_egress": [],
+      "guard_attempts": 0,
+      "first_error": ""
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "utc": "2026-11-03T18:20:47.460309+00:00",
+  "isolated_head": "799b4a13e2c5ed49c9518b4f305976e8c63a88e8",
+  "canonical_head": "98c18a3cc01f4a54c45f623d0697ae4f64f6c116",
+  "isolated": {
+    "running": true,
+    "ready": true,
+    "pid": 15068,
+    "started_utc": "2026-11-03T18:20:10.692681+00:00",
+    "build_id": "095b2f233dede962",
+    "runtime_id": "ca0d395ada8984bb",
+    "loaded_code_verified": true,
+    "frontend_hash": "9f3ce0238843f811331fc6b422c0a712e4d87d45dd61a9c86aec4fee44db3a83",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 16,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 467,
+    "git_head_at_start": "799b4a13e2c5ed49c9518b4f305976e8c63a88e8",
+    "disk_sources_match_startup": true,
+    "source_mismatches": []
+  },
+  "canonical": {
+    "ready": false,
+    "version_verified": false
+  },
+  "authorization_mode": "continuous",
+  "authorization_enabled": true,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "scope_unchanged": true,
+  "cloud_policy": "catalog_llm_record_v1",
+  "sources": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "ledger": {
+    "automatic": 467,
+    "categories": {
+      "lookup": 0,
+      "metadata": 8,
+      "preflight": 320,
+      "product": 83,
+      "reference": 56
+    },
+    "failed_native_subset": 0
+  },
+  "offline_gate_source_match": true,
+  "offline_methods": 146,
+  "offline_all_pass": true,
+  "sql_sent": 0,
+  "provider_calls": 0
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "capability": "current/list/pending, greeting, explicit entity switch, errors",
+    "status": "محدود",
+    "implementation": "LLM-first typed plans/server IDs; offline tested",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Quote/Order/Invoice list, latest, header/items, count, TotalAmount per currency",
+    "status": "محدود",
+    "implementation": "implemented, reader source/column preflight and independent fixture PASS",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Quote→Order→Invoice and forward Lead→Opportunity→documents",
+    "status": "محدود",
+    "implementation": "approved lookup edges, multiple documents/NULL fixture; no name-based links",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Reverse Lead→Opportunity through OriginatingLeadId",
+    "status": "محدود",
+    "implementation": "BLOCKED effective SELECT0 on actual relationship field",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Customer/status/explicit raw-date document filters",
+    "status": "محدود",
+    "implementation": "typed discriminator and existing schema only; raw CreatedOn timezone not asserted",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Document owner filtering",
+    "status": "محدود",
+    "implementation": "fails closed where SystemUser/team discriminator mapping unverified",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Opportunity customer filtering",
+    "status": "محدود",
+    "implementation": "CustomerIdType effective SELECT0; keep unsupported",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Ticket ownership count / exact customer info",
+    "status": "محدود",
+    "implementation": "independent offline COUNT / exact identity oracle PASS",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Ticket responder count",
+    "status": "پشتیبانی‌نشده",
+    "implementation": "no verified response event source; never equate ownership/notes/solved",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "UoM names",
+    "status": "پشتیبانی‌نشده",
+    "implementation": "UoM source not visible; return actual UoMId only where available",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Status labels with conflicts",
+    "status": "محدود",
+    "implementation": "Current StringMapBase entity/attribute/language lookup; valid label shown, unknown/conflicting code raw with warning",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "General-user Dynamics record/field ACL",
+    "status": "پشتیبانی‌نشده",
+    "implementation": "Base SELECT not equivalent; owner-only pilot, no public release",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "New RAG / CRM writes",
+    "status": "پشتیبانی‌نشده",
+    "implementation": "outside mission; not activated",
+    "live": "BLOCKED / NOT_RUN (provider429); only greeting had live PASS"
+  },
+  {
+    "capability": "Exact customer ticket ranking with ties and account/contact types",
+    "status": "محدود",
+    "implementation": "prepared SQL + independent fixture PASS; NULL/unknown types explicitly excluded",
+    "live": "BLOCKED"
+  },
+  {
+    "capability": "Maximum company invoice per currency, all ties, header only",
+    "status": "محدود",
+    "implementation": "prepared SQL + independent fixture PASS; no cross-currency comparison",
+    "live": "BLOCKED"
+  },
+  {
+    "capability": "Record-bound notes/emails and opportunity line items",
+    "status": "محدود",
+    "implementation": "18 approved sources; 52 relationships; email summary only via ActivityPointerBase, typed parent JOIN; self-edges denied",
+    "live": "BLOCKED"
+  }
+]

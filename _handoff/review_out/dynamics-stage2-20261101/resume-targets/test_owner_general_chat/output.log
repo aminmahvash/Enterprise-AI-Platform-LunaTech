@@ -1,0 +1,25 @@
+REVIEW_TARGET backend/test_owner_general_chat.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+...E..[HISTORY] write_failed request_id=6b6596f90be0 error_type=RuntimeError
+[HISTORY] write_failed request_id=523d3b0ed359 error_type=RuntimeError
+...........
+======================================================================
+ERROR: test_expired_sql_launcher_builds_general_session_without_connect_or_renewal (__main__.GeneralChat.test_expired_sql_launcher_builds_general_session_without_connect_or_renewal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_general_chat.py", line 291, in test_expired_sql_launcher_builds_general_session_without_connect_or_renewal
+    app=runtime.build_runtime(18002)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 232, in build_runtime
+    settings.sql_agent_log_path=str(config_path().parent/'metrics.jsonl')
+                                    ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 119, in config_path
+    folder=Path(os.environ['LOCALAPPDATA'])/'LunaTech'/'sql-agent-owner-pilot'
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 714, in __getitem__
+KeyError: 'LOCALAPPDATA'
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.623s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 160, "tests": 17, "failures": 0, "errors": 1, "skipped": 0}

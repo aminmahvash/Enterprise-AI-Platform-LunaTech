@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": 1,
+      "question": "سلام ابتدای نشست",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "greeting",
+      "target_entity": "general",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "none",
+      "expected": "SQL0; no invented current",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 2,
+      "question": "تیکت‌های باز",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "list",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "StateCode=0; deterministic CreatedOn/ID; independent ID set",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 3,
+      "question": "سلام وسط نشست و حفظ مرجع",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "greeting",
+      "target_entity": "general",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "none",
+      "expected": "SQL0; current/list preserved",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 4,
+      "question": "اولی چیه",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "select",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "first displayed server ID only",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 5,
+      "question": "توضیح بده",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "summary",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "same current ID; sourced explanation",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 6,
+      "question": "راهکار همان تیکت با آخرین یادداشت",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "advice",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "same ID; typed latest note ordered time/ID; qualified advice",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 7,
+      "question": "ادامه پس از خطای شبیه‌سازی‌شده",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "continuation",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "error preserves current; fresh authorization on reuse",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 8,
+      "question": "تغییر صریح به آخرین سرنخ",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "latest",
+      "target_entity": "lead",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "lead overrides ticket; newest deterministic",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 9,
+      "question": "آیا به فرصت تبدیل شده",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "relationship",
+      "target_entity": "opportunity",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "verified lead opportunity lookups; null not global absence",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 10,
+      "question": "اسناد مرتبط با رابطه معتبر",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "relationship",
+      "target_entity": "sales_documents",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "only approved FK paths; no name join",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 11,
+      "question": "تعداد تیکت تحت مالکیت شخص",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "count_owner",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "exact owner identity; SQL COUNT",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 12,
+      "question": "تعداد تیکت پاسخ‌داده‌شده؛ شاخص مستقل",
+      "gate": "metric",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "count_responder",
+      "target_entity": "incident",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "unsupported responder metric explicit; no substitution",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 13,
+      "question": "اطلاعات مشتری ساتین",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "detail",
+      "target_entity": "account",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "exact account resolution; duplicate/not found distinct",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 14,
+      "question": "تکمیل pending با مشتری",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "pending_completion",
+      "target_entity": "account",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "original name/entity/filters retained; pending cleared on success",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 15,
+      "question": "فهرست پیش‌فاکتورها",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "list",
+      "target_entity": "quote",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "bounded deterministic list",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 16,
+      "question": "جزئیات و اقلام پیش‌فاکتور",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "detail_items",
+      "target_entity": "quote",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "selected header ID and only its details",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 17,
+      "question": "سفارش مرتبط با پیش‌فاکتور",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "relationship",
+      "target_entity": "salesorder",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "SalesOrder.QuoteId; multiplicity preserved",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 18,
+      "question": "فهرست سفارش‌ها",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "list",
+      "target_entity": "salesorder",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "bounded deterministic list",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 19,
+      "question": "جزئیات و اقلام سفارش",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "detail_items",
+      "target_entity": "salesorder",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "selected order and only its details",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 20,
+      "question": "فاکتور مرتبط با سفارش",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "relationship",
+      "target_entity": "invoice",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "Invoice.SalesOrderId; multiplicity preserved",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 21,
+      "question": "فهرست فاکتورها",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "list",
+      "target_entity": "invoice",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "bounded deterministic list",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 22,
+      "question": "جزئیات و اقلام فاکتور",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "detail_items",
+      "target_entity": "invoice",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "selected invoice and only its details",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 23,
+      "question": "تعداد فاکتورها در بازه تاریخ",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "count",
+      "target_entity": "invoice",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "half open verified date range; SQL COUNT",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 24,
+      "question": "مبلغ به تفکیک ارز بدون fanout",
+      "gate": "sales",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "sum_by_currency",
+      "target_entity": "invoice",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "header grain SUM grouped currency; decimal exact; no item join",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    },
+    {
+      "id": 25,
+      "question": "تفکیک خطای SQL، ابهام و منع دسترسی",
+      "gate": "core",
+      "precondition": "authorized source + fixture; selected record/list/pending where required",
+      "intent": "error_security",
+      "target_entity": "security",
+      "target_id": "server-selected fixture/live authorized ID; never model-generated",
+      "source": "independent fixture SELECT and product native SQL",
+      "expected": "provider/plan/clarify/permission/SQL distinct; no unauthorized rows",
+      "evidence": [
+        "fixture oracle",
+        "normal trace/build/runtime",
+        "SSE trace/build/runtime",
+        "browser observation where applicable"
+      ]
+    }
+  ],
+  "live_identifiers": "select from authorized records at run time",
+  "unsupported_is_not_feature_complete": true
+}

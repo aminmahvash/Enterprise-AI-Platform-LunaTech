@@ -1,0 +1,71 @@
+REVIEW_TARGET backend/test_shared_conversational_agent.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 46, "tests": 7, "failures": 5, "errors": 1, "skipped": 0}
+FFFFEF.
+======================================================================
+ERROR: test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success (__main__.SharedAgent.test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 108, in test_invalid_plan_and_model_failure_never_execute_sql_or_erase_success
+    self.assertEqual(self.ids(r),[self.ids(first)[1]])
+                     ^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_all_required_turns_enter_model_and_keep_second (__main__.SharedAgent.test_all_required_turns_enter_model_and_keep_second)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 43, in test_all_required_turns_enter_model_and_keep_second
+    self.assertEqual(first['meta']['llm_calls'],1,first)
+AssertionError: 0 != 1 : {'answer': '3 تیکت در نتیجهٔ محدود این پرس\u200cوجو نمایش داده شد.', 'kind': 'prepared_sql', 'sources': [], 'table': {'columns': ['ticket', 'title', 'description', 'created', 'owner', 'customer', 'customer_id', 'customer_type', 'incident_id', 'status', 'state'], 'rows': [{'ticket': 'SYNTHETIC-3', 'title': 'CRM_TITLE_SENTINEL_3', 'description': 'CRM_DESCRIPTION_SENTINEL_3', 'created': '2026-01-03T01:00:00', 'owner': None, 'customer': None, 'customer_id': None, 'customer_type': None, 'incident_id': '00000000-0000-0000-0000-000000000703', 'status': 1, 'state': 0}, {'ticket': 'SYNTHETIC-2', 'title': 'CRM_TITLE_SENTINEL_2', 'description': 'CRM_DESCRIPTION_SENTINEL_2', 'created': '2026-01-02T01:00:00', 'owner': None, 'customer': None, 'customer_id': None, 'customer_type': None, 'incident_id': '00000000-0000-0000-0000-000000000702', 'status': 1, 'state': 0}, {'ticket': 'SYNTHETIC-1', 'title': 'CRM_TITLE_SENTINEL_1', 'description': 'CRM_DESCRIPTION_SENTINEL_1', 'created': '2026-01-01T01:00:00', 'owner': None, 'customer': None, 'customer_id': None, 'customer_type': None, 'incident_id': '00000000-0000-0000-0000-000000000701', 'status': 1, 'state': 0}], 'column_labels': {'ticket': 'شماره تیکت', 'title': 'عنوان', 'description': 'شرح', 'created': 'زمان ثبت (تهران — قرارداد موقت)', 'owner': 'مالک', 'customer': 'مشتری', 'customer_id': 'CustomerId', 'customer_type': 'نوع مشتری', 'incident_id': 'شناسه تیکت', 'status': 'جزئیات وضعیت (کد)', 'state': 'وضعیت کلی'}, 'value_labels': {'state': {'0': 'فعال (کد 0)'}}, 'display_notes': ['برچسب معتبر برخی کدهای جزئیات وضعیت در این پاسخ موجود نیست؛ کد اصلی نمایش داده می\u200cشود.', 'زبان نگاشت وضعیت: فارسی (1065)؛ زبان رابط Dynamics و زبان پایه محیط از این خواندن احراز نمی\u200cشود.'], 'result_id': '95fb079c3eab90a6456ad60af1b1c46a'}, 'meta': {'source_type': 'prepared_sql', 'response_source': 'prepared_sql', 'route': 'INCIDENT_OPEN_LIST_SQL', 'template_id': 'INCIDENT_OPEN_LIST_SQL', 'entity': 'incident', 'intent': 'DATA', 'answer_type': 'list', 'request_id': '2665e2891f15', 'query_executed': True, 'status_codes': [], 'catalog_version': 'sha256:702de08b0e7216b8c946c6f257a66223ac8b846579eb8a0f1cf0d254ba93e7a2', 'sql_agent_invoked': False, 'table': 'incident', 'row_count': 3, 'truncated': False, 'open_status_code': 0, 'data_reads': 2, 'status': 'done', 'response_row_count': 3, 'llm_calls': 0, 'context_projection': {'ticket': 'TicketNumber', 'title': 'Title', 'description': 'Description', 'created': 'CreatedOn', 'owner': 'OwnerIdName', 'customer': 'CustomerIdName', 'customer_id': 'CustomerId', 'customer_type': 'CustomerIdType', 'incident_id': 'IncidentId', 'status': 'StatusCode', 'state': 'StateCode'}, 'label_language_id': 1065, 'label_resolution': 'partial', 'context_status': 'committed', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'semantic_version': '', 'result_id': '95fb079c3eab90a6456ad60af1b1c46a', 'dialogue_context_status': 'committed', 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.494, 'routing': 23.7}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'template', 'session_id': '1a3fcf2a-b272-4df1-9e5e-b3d8a468c9c7', 'request_id': '2665e2891f15', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_many_public_turns_and_bare_pronouns_do_not_erase_current (__main__.SharedAgent.test_many_public_turns_and_bare_pronouns_do_not_erase_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 67, in test_many_public_turns_and_bare_pronouns_do_not_erase_current
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '7cdb51238661', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.161}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'fbe9bafc-502a-4346-ba92-a45a3bd26ea5', 'request_id': '7cdb51238661', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_each_read_reaches_validator_and_rechecks_access (__main__.SharedAgent.test_each_read_reaches_validator_and_rechecks_access)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 76, in test_each_read_reaches_validator_and_rechecks_access
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b19058b34116', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.195}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '57ad5476-1f3a-4768-b5fc-9433fd712fb6', 'request_id': 'b19058b34116', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_general_keeps_reference_and_local_context_calls_model_without_sql (__main__.SharedAgent.test_general_keeps_reference_and_local_context_calls_model_without_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 91, in test_general_keeps_reference_and_local_context_calls_model_without_sql
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'answer': 'طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '5e5c4a0f643f', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.165}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '52e98017-b6c5-46c5-b735-a895032497ac', 'request_id': '5e5c4a0f643f', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_newer_turn_during_agent_plan_prevents_sql (__main__.SharedAgent.test_newer_turn_during_agent_plan_prevents_sql)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_shared_conversational_agent.py", line 118, in test_newer_turn_during_agent_plan_prevents_sql
+    self.assertEqual(r['meta']['dialogue_context_status'],'rejected_stale')
+AssertionError: 'committed' != 'rejected_stale'
+- committed
++ rejected_stale
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.033s
+
+FAILED (failures=5, errors=1)

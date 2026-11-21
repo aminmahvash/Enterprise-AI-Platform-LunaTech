@@ -1,0 +1,147 @@
+{
+  "start_utc": "2026-11-03T08:08:03.563660+00:00",
+  "cases": [
+    {
+      "label": "customer_list",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "32373a462387",
+      "rows": 10,
+      "done_count": null,
+      "sql_attempts": 2,
+      "external_model_attempts": 1,
+      "elapsed_seconds": 4.156,
+      "result": "PASS"
+    },
+    {
+      "label": "customer_open",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "5897dbf2d08c",
+      "rows": 3,
+      "done_count": null,
+      "sql_attempts": 2,
+      "external_model_attempts": 1,
+      "elapsed_seconds": 6.641,
+      "result": "PASS",
+      "match": true
+    },
+    {
+      "label": "customer_priority",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "68cc02db720a",
+      "rows": 3,
+      "done_count": null,
+      "sql_attempts": 2,
+      "external_model_attempts": 1,
+      "elapsed_seconds": 2.985,
+      "result": "PASS",
+      "match": true
+    },
+    {
+      "label": "customer_row2",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "agent_clarification",
+      "code": null,
+      "trace_id": "9fdde855807c",
+      "rows": 0,
+      "done_count": null,
+      "sql_attempts": 0,
+      "external_model_attempts": 1,
+      "elapsed_seconds": 3.359,
+      "result": "FAIL"
+    }
+  ],
+  "http_requests": 4,
+  "model_probe": false,
+  "retry": 0,
+  "plan": {
+    "max_http_turns": 28,
+    "max_new_sql": 100,
+    "provider_cap": 30,
+    "concurrency": 1,
+    "retry": 0,
+    "stop_first_error_or_429": true
+  },
+  "usage_start": {
+    "phase": "continuous",
+    "automatic": 214,
+    "owner": 0,
+    "attempts": {
+      "lookup": 9,
+      "metadata": 10,
+      "preflight": 144,
+      "product": 31,
+      "reference": 20
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 11696,
+    "started_utc": "2026-11-03T08:05:07.507123+00:00",
+    "build_id": "473915babee1bcff",
+    "runtime_id": "7b58face92c066c0",
+    "loaded_code_verified": true,
+    "frontend_hash": "5c31cfc88ab78f16fdc9d82565aac469a3a4d38106747b61cd573c715c4c53dd",
+    "url": "http://127.0.0.1:18002",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18002\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "native_sql_attempts": 32,
+    "provider_attempts": 10,
+    "authorization_active": true,
+    "sql_total": 214
+  },
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b"
+  },
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "schema_checked": {
+    "incident": {
+      "IncidentId": "uniqueidentifier",
+      "CreatedOn": "datetime"
+    },
+    "opportunity": {
+      "OpportunityId": "uniqueidentifier",
+      "StatusCode": "int"
+    }
+  },
+  "end_utc": "2026-11-03T08:08:33.437269+00:00",
+  "usage_end": {
+    "phase": "continuous",
+    "automatic": 242,
+    "owner": 0,
+    "attempts": {
+      "lookup": 12,
+      "metadata": 13,
+      "preflight": 160,
+      "product": 34,
+      "reference": 23
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "reference_definitions": {
+    "sales": "grouped State/Status aggregates, no join",
+    "customer_list": "typed customer + metadata state, explicit semantic priority, CreatedOn/IncidentId",
+    "note": "max CreatedOn + independent key tie-breaker, typed record, no attachment body"
+  },
+  "result": "STOPPED",
+  "stop_code": "PRODUCT_NOT_EXPECTED"
+}

@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_selected_provider.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+F.
+======================================================================
+FAIL: test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse (__main__.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_selected_provider.py", line 46, in test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse
+    first=ask('آخرین تیکت',None,stream);self.assertEqual(first['meta']['status'],'done',first['meta'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_selected_provider.py", line 40, in ask
+    self.assertEqual(response.status_code,200)
+AssertionError: 400 != 200
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.310s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 4, "tests": 2, "failures": 1, "errors": 0, "skipped": 0}

@@ -1,0 +1,168 @@
+[
+  {
+    "name": "opportunity_lead",
+    "source": "opportunity",
+    "target": "lead",
+    "pilot_enabled": true,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "opportunity_originating_lead"
+    ],
+    "sql_fk_witness": [
+      "opportunity_originating_lead"
+    ],
+    "polymorphic": null
+  },
+  {
+    "name": "lead_qualifying_opportunity",
+    "source": "lead",
+    "target": "opportunity",
+    "pilot_enabled": true,
+    "columns_inside_active_ceiling": true,
+    "crm_metadata_witness": [
+      "lead_qualifying_opportunity"
+    ],
+    "sql_fk_witness": [
+      "lead_qualifying_opportunity"
+    ],
+    "polymorphic": null
+  },
+  {
+    "name": "annotation_object_opportunity",
+    "source": "annotation",
+    "target": "opportunity",
+    "pilot_enabled": true,
+    "columns_inside_active_ceiling": true,
+    "crm_metadata_witness": [
+      "Opportunity_Annotation"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": {
+      "from_type_column": "ObjectTypeCode",
+      "to_type_value": 3
+    }
+  },
+  {
+    "name": "annotation_object_lead",
+    "source": "annotation",
+    "target": "lead",
+    "pilot_enabled": true,
+    "columns_inside_active_ceiling": true,
+    "crm_metadata_witness": [
+      "Lead_Annotation"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": {
+      "from_type_column": "ObjectTypeCode",
+      "to_type_value": 4
+    }
+  },
+  {
+    "name": "opportunity_quotes",
+    "source": "quote",
+    "target": "opportunity",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "opportunity_quotes"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "quote_details",
+    "source": "quotedetail",
+    "target": "quote",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "quote_details"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "opportunity_sales_orders",
+    "source": "salesorder",
+    "target": "opportunity",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "opportunity_sales_orders"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "salesorder_quotes",
+    "source": "salesorder",
+    "target": "quote",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "quote_orders"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "salesorder_details",
+    "source": "salesorderdetail",
+    "target": "salesorder",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "order_details"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "opportunity_invoices",
+    "source": "invoice",
+    "target": "opportunity",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "opportunity_invoices"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "salesorder_invoices",
+    "source": "invoice",
+    "target": "salesorder",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "order_invoices"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "invoice_details",
+    "source": "invoicedetail",
+    "target": "invoice",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "invoice_details"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  },
+  {
+    "name": "opportunity_products",
+    "source": "opportunityproduct",
+    "target": "opportunity",
+    "pilot_enabled": false,
+    "columns_inside_active_ceiling": false,
+    "crm_metadata_witness": [
+      "product_opportunities"
+    ],
+    "sql_fk_witness": [],
+    "polymorphic": null
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "whitelist": 18,
+  "traces": {
+    "2368f577e26b": {
+      "received": "2026-11-09T11:57:06.403147+00:00",
+      "observed_models": [
+        "qwen2.5:14B"
+      ],
+      "request_finished": "2026-11-09T11:59:21.644728+00:00",
+      "request_completed": "2026-11-09T11:59:21.688786+00:00",
+      "sse_terminal": "2026-11-09T11:59:21.689786+00:00",
+      "http_body_closed": "2026-11-09T11:59:21.690786+00:00",
+      "duration_ms": 135287
+    },
+    "8e79378415d4": {
+      "received": "2026-11-09T12:02:45.030608+00:00",
+      "observed_models": [
+        "qwen2.5:14B"
+      ],
+      "request_finished": "2026-11-09T12:04:46.020447+00:00",
+      "request_completed": "2026-11-09T12:04:46.030470+00:00",
+      "sse_terminal": "2026-11-09T12:04:46.031468+00:00",
+      "http_body_closed": "2026-11-09T12:04:46.032466+00:00",
+      "duration_ms": 121001
+    },
+    "32ee6284560c": {
+      "received": "2026-11-09T12:04:56.887631+00:00",
+      "observed_models": [
+        "qwen2.5:14B"
+      ],
+      "automatic_annotation_sql": true,
+      "record_analysis_started": true,
+      "http_body_closed": "2026-11-09T12:09:30.437091+00:00",
+      "request_finished": "2026-11-09T12:14:10.498878+00:00"
+    },
+    "8e5cf4462ecf": {
+      "received": "2026-11-09T12:09:41.323108+00:00",
+      "error_code": "AGENT_PLAN_UNAVAILABLE",
+      "request_finished": "2026-11-09T12:09:51.573365+00:00",
+      "request_failed": "2026-11-09T12:09:51.640561+00:00",
+      "sse_terminal": "2026-11-09T12:09:51.641561+00:00",
+      "http_body_closed": "2026-11-09T12:09:51.643567+00:00",
+      "duration_ms": 10318
+    },
+    "4710bd95aa1c": {
+      "received": "2026-11-09T12:11:13.415815+00:00",
+      "error_code": "AGENT_PLAN_UNAVAILABLE",
+      "request_finished": "2026-11-09T12:11:23.842335+00:00",
+      "request_failed": "2026-11-09T12:11:23.889336+00:00",
+      "sse_terminal": "2026-11-09T12:11:23.890337+00:00",
+      "http_body_closed": "2026-11-09T12:11:23.892347+00:00",
+      "duration_ms": 10475
+    },
+    "bd9878b27147": {
+      "received": "2026-11-09T12:26:38.565589+00:00",
+      "observed_models": [
+        "qwen2.5:14B"
+      ],
+      "request_finished": "2026-11-09T12:28:42.940697+00:00",
+      "request_failed": "2026-11-09T12:28:43.000698+00:00",
+      "sse_terminal": "2026-11-09T12:28:43.001703+00:00",
+      "http_body_closed": "2026-11-09T12:28:43.002700+00:00",
+      "duration_ms": 124436
+    }
+  }
+}

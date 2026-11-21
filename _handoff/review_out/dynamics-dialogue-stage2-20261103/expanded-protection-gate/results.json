@@ -1,0 +1,90 @@
+[
+  {
+    "file": "test_owner_semantic_followups.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 168,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+      "backend/test_owner_semantic_followups.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\expanded-protection-gate\\test_owner_semantic_followups"
+    ]
+  },
+  {
+    "file": "test_owner_llm_response.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 44,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+      "backend/test_owner_llm_response.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\expanded-protection-gate\\test_owner_llm_response"
+    ]
+  },
+  {
+    "file": "test_stage2_owner_tools.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 198,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+      "backend/test_stage2_owner_tools.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\expanded-protection-gate\\test_stage2_owner_tools"
+    ]
+  },
+  {
+    "file": "test_shared_conversational_agent.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 114,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree",
+      "backend/test_shared_conversational_agent.py",
+      "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\expanded-protection-gate\\test_shared_conversational_agent"
+    ]
+  }
+]

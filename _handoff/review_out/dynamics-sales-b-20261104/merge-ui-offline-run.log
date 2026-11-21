@@ -1,0 +1,236 @@
+{"file": "test_owner_semantic_followups.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 284, "tests": 17, "failures": 6, "errors": 1, "skipped": 0}}
+-------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '571a265f6f6c', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.021}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=True, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_reference_invalid', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': 'a5661c84f98f', 'interpretation_attempts': 1, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 22.367}}
+
+----------------------------------------------------------------------
+Ran 17 tests in 20.076s
+
+FAILED (failures=6, errors=1)
+
+{"file": "test_owner_llm_response.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 44, "tests": 4, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_stage2_owner_tools.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 160, "tests": 11, "failures": 2, "errors": 0, "skipped": 0}}
+ols.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 261, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 3, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.372, 'routing': 1.83}}
+
+======================================================================
+FAIL: test_note_uses_the_current_sales_entity_type (__main__.OwnerTools.test_note_uses_the_current_sales_entity_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 274, in test_note_uses_the_current_sales_entity_type
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 3, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.423, 'routing': 2.501}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 10.599s
+
+FAILED (failures=2)
+
+{"file": "test_shared_conversational_agent.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 114, "tests": 7, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_owner_language_followups.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 86, "tests": 14, "failures": 4, "errors": 1, "skipped": 0}}
+ld': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': 'db244c67-02e4-4a20-8dd6-5faef7829c6a', 'request_id': '14b8a04f8d13', 'progress': '', 'elapsed_ms': 0}
+
+======================================================================
+FAIL: test_unknown_span_normalization_sends_only_unknown_token_categories (__main__.OwnerFollowups.test_unknown_span_normalization_sends_only_unknown_token_categories)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_language_followups.py", line 164, in test_unknown_span_normalization_sends_only_unknown_token_categories
+    self.assertEqual(result['meta']['status'],'clarify');self.executor.execute.assert_not_called();self.post.assert_called_once()
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'execute' to not have been called. Called 1 times.
+Calls: [call('SELECT DISTINCT TOP 3 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]', ['ابهام آزمایشی'])].
+
+======================================================================
+FAIL: test_unknown_values_never_egress_and_interpreter_cannot_drop_them (__main__.OwnerFollowups.test_unknown_values_never_egress_and_interpreter_cannot_drop_them)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_language_followups.py", line 49, in test_unknown_values_never_egress_and_interpreter_cannot_drop_them
+    self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 928, in assert_called_once
+    raise AssertionError(msg)
+AssertionError: Expected '_post_chat' to have been called once. Called 0 times.
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.381s
+
+FAILED (failures=4, errors=1)
+
+{"file": "test_stage2_security.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 15, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_owner_continuous_trace.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 2, "tests": 7, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_local_auth_experience.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 22, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_sql_agent_local_owner_session.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 60, "tests": 14, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_owner_live_repairs.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 70, "tests": 6, "failures": 1, "errors": 0, "skipped": 0}}
+.F....
+======================================================================
+FAIL: test_json_mode_provider_requirement_is_met_before_internal_read (__main__.LiveRepairs.test_json_mode_provider_requirement_is_met_before_internal_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_live_repairs.py", line 38, in test_json_mode_provider_requirement_is_met_before_internal_read
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 1, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.434, 'routing': 1.979}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.022s
+
+FAILED (failures=1)
+
+{"file": "test_provider_rate_diagnostics.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 8, "tests": 8, "failures": 2, "errors": 0, "skipped": 0}}
+"tokens": [{"kind": "unknown"}, {"kind": "unknown"}], "unknown_values": 2, "context": {"entity": "incident", "operation": "count", "has_list": false, "has_current": false, "has_bound_scope": true}, "schema": {"incident": ["IncidentId", "StateCode", "PriorityCode", "CreatedOn"]}, "semantic_version": "2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0"}, "proposed_tool": "read", "state": {"has_current": false, "has_pending": false, "has_list": false, "has_scope": true, "scope": {"entity": "incident", "operation": "count", "filters": [], "limit": null}, "local_contract": "named_read"}}'}], 'temperature': 0.2, 'max_completion_tokens': 2048, 'reasoning_effort': 'low', 'response_format': {'type': 'json_schema', 'json_schema': {'name': 'crm_turn_plan', 'strict': True, 'schema': {'type': 'object', 'properties': {'route': {'type': 'string', 'enum': ['SQL', 'CLARIFY']}, 'entity': {'type': 'string', 'enum': ['incident']}, 'operation': {'type': 'string', 'enum': ['list', 'count']}, 'status': {'type': 'string', 'enum': ['preserve']}, 'priority': {'type': 'string', 'enum': ['preserve']}, 'sort': {'type': 'string', 'enum': ['none', 'created', 'created_asc', 'created_desc', 'amount_desc', 'amount_asc']}, 'mode': {'type': 'string', 'enum': ['detail']}, 'reference': {'type': 'string', 'enum': ['none']}, 'limit': {'type': 'string', 'enum': ['preserve']}, 'relationships': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 0}}, 'required': ['route', 'entity', 'operation', 'status', 'priority', 'sort', 'mode', 'reference', 'limit', 'relationships'], 'additionalProperties': False}}}})].
+
+======================================================================
+FAIL: test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry (__main__.StructuredDiagnostics.test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_provider_rate_diagnostics.py", line 186, in test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry
+    self.assertEqual(payload['max_completion_tokens'],700);self.assertNotIn('max_tokens',payload)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2048 != 700
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.801s
+
+FAILED (failures=2)
+
+{"file": "test_sql_agent_stabilization_dates.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 24, "tests": 9, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_crm_semantics_contract.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 88, "tests": 18, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_semantic_catalog_admin.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 10, "tests": 15, "failures": 1, "errors": 0, "skipped": 0}}
+..[SQL_AGENT] generation_unparsable request_id=199e6a71f56f stage=generate outcome=parse_failure raw_chars=24
+.[SQL_AGENT] validator_rejected request_id=b8eaa7735da7 qlen=36 sql_len=24
+.Catalog metadata resource cleanup failed
+....F......
+======================================================================
+FAIL: test_service_disabled_source_and_restricted_list_fields_are_not_bypassed (__main__.SemanticAdmin.test_service_disabled_source_and_restricted_list_fields_are_not_bypassed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_semantic_catalog_admin.py", line 170, in test_service_disabled_source_and_restricted_list_fields_are_not_bypassed
+    self.assertEqual(r['meta']['status'],'done',r)
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'answer': 'مشتری یا مالکی با این نام یافت نشد؛ نام کامل ثبت\u200cشده را وارد کنید.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 0, 'data_reads': 1, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 3.625}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': '', 'session_id': '3e4d83a8-45d0-4785-92c8-15455c4b7e81', 'request_id': '7f0a98972d70', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.136s
+
+FAILED (failures=1)
+
+{"file": "test_owner_selected_provider.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 2, "tests": 2, "failures": 0, "errors": 1, "skipped": 0}}
+E.
+======================================================================
+ERROR: test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse (__main__.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_selected_provider.py", line 20, in test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse
+    chosen=self.policy.for_profile(local)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_provider.py", line 123, in for_profile
+    raise ModelServiceError('PROHIBITED_MODEL', 'مدل انتخابی ممنوع است.', 403)
+app.providers.base.ModelServiceError: مدل انتخابی ممنوع است.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.249s
+
+FAILED (errors=1)
+
+{"file": "test_owner_browser_replay.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 148, "tests": 8, "failures": 4, "errors": 0, "skipped": 0}}
+fter_clarification) (stream=False, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 77, in test_owner_chain_one_session_recovers_after_clarification
+    if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'last_reference_ambiguous'
+- clarification_limit_reached
++ last_reference_ambiguous
+
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 77, in test_owner_chain_one_session_recovers_after_clarification
+    if index==16:self.assertEqual(r['meta']['reason'],'last_reference_ambiguous');self.assertEqual(self.calls,[])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'last_reference_ambiguous'
+- clarification_limit_reached
++ last_reference_ambiguous
+
+
+======================================================================
+FAIL: test_number_pending_expiry_does_not_poison_next_question (__main__.Replay.test_number_pending_expiry_does_not_poison_next_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 86, in test_number_pending_expiry_does_not_poison_next_question
+    r=self.request('مشتری',stream,sid);self.assertEqual(r['meta']['reason'],'pending_expired');self.post.assert_called_once();self.assertEqual(self.calls,[])
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarification_limit_reached' != 'pending_expired'
+- clarification_limit_reached
++ pending_expired
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.551s
+
+FAILED (failures=4)
+
+{"file": "test_owner_semantic_interpreter.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 46, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_golden_questions_contract.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 25, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_owner_delivery_contract.py", "exit": 1, "guard": {"denied": {}, "async_control_socket_events": 84, "tests": 12, "failures": 1, "errors": 0, "skipped": 0}}
+ature': 0.2, 'max_completion_tokens': 2048, 'reasoning_effort': 'low', 'response_format': {'type': 'json_schema', 'json_schema': {'name': 'crm_turn_plan', 'strict': True, 'schema': {'type': 'object', 'properties': {'route': {'type': 'string', 'enum': ['SQL', 'CLARIFY', 'CONCEPT', 'CAPABILITIES', 'GENERAL_CHAT']}, 'entity': {'type': 'string', 'enum': ['', 'incident', 'opportunity', 'lead', 'account', 'contact', 'systemuser']}, 'operation': {'type': 'string', 'enum': ['list', 'count']}, 'status': {'type': 'string', 'enum': ['StateCode:0', 'StateCode:1', 'StateCode:2', 'StatusCode:1', 'StatusCode:1,2,3', 'StatusCode:2', 'StatusCode:3', 'StatusCode:4', 'StatusCode:5', 'open', 'preserve']}, 'priority': {'type': 'string', 'enum': ['preserve', 'high', 'normal', 'low']}, 'sort': {'type': 'string', 'enum': ['none', 'created', 'created_asc', 'created_desc', 'priority', 'amount_desc', 'amount_asc']}, 'mode': {'type': 'string', 'enum': ['detail', 'summary', 'advice', 'effort', 'note', 'owner', 'number', 'last']}, 'reference': {'type': 'string', 'enum': ['none', 'current', 'row:1']}, 'limit': {'type': 'string', 'enum': ['preserve', 'limit:1', 'limit:2', 'limit:3', 'limit:4', 'limit:5', 'limit:6', 'limit:7', 'limit:8', 'limit:9', 'limit:10', 'limit:11', 'limit:12', 'limit:13', 'limit:14', 'limit:15', 'limit:16', 'limit:17', 'limit:18', 'limit:19', 'limit:20']}, 'role': {'type': 'string', 'enum': ['none', 'customer', 'owner', 'record']}, 'topic_action': {'type': 'string', 'enum': ['continue', 'switch']}, 'clarification': {'type': 'string', 'enum': ['none', 'role', 'number_kind', 'last_reference', 'missing_record', 'missing_pending', 'unsupported_field', 'unsupported_relation', 'unsupported_metric']}, 'requested_field': {'type': 'string', 'enum': ['default', 'owner', 'status', 'customer', 'description', 'phone', 'identifier', 'latest_note']}, 'date_period': {'type': 'string', 'enum': ['none']}, 'pending_action': {'type': 'string', 'enum': ['preserve', 'clear']}, 'name': {'type': 'string', 'maxLength': 200}, 'relationships': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 0}}, 'required': ['route', 'entity', 'operation', 'status', 'priority', 'sort', 'mode', 'reference', 'limit', 'role', 'topic_action', 'clarification', 'requested_field', 'date_period', 'pending_action', 'name', 'relationships'], 'additionalProperties': False}}}}, timeout=30.0)].
+
+----------------------------------------------------------------------
+Ran 12 tests in 16.214s
+
+FAILED (failures=1)
+
+{"file": "test_owner_isolated_state.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_sales_document_read.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 36, "tests": 18, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_sql_agent_validator_contract.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 12, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_sql_readonly_timeout.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 5, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_multi_provider_chain.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 9, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_badge_item3.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_budget_isolation_item4.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_errors_item2.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 2, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_g_offline.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 17, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_groq_item5.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 4, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_h_golden.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 12, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_h_offline.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 8, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_i_offline.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_routing_item1.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 5, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_fix_verification.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_ui_info.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 16, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}}
+{"file": "test_ui_demo_fixture.py", "exit": 0, "guard": {"denied": {}, "async_control_socket_events": 0, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}}

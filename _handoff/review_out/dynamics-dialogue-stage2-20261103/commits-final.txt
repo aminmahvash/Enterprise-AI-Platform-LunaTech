@@ -1,0 +1,10 @@
+64492aa docs(stage2): record isolated live results and unresolved release gates
+799b4a1 test(provider): select the scoped entity for local SQL fixture proposals
+3a1127c test(owner): choose the scoped SQL entity independently of enum order
+ecec1a5 fix(catalog): let capability questions leave the prior record entity
+e22c94b fix(language): repair grammatical operator edits without changing literal names
+c6e783d fix(interpreter): keep unproven role hints subordinate to semantic intent
+4a38502 fix(writer): preserve the verified no-note fact in record advice
+1b4218b fix(writer): bound record advice length within a complete response budget
+96a012d fix(context): clear stale metadata pending and trace incomplete record generation
+76a22f1 fix(owner): interpret record followups and catalog intents in isolated stage2

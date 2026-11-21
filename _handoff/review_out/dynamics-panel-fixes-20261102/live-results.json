@@ -1,0 +1,514 @@
+{
+  "status": "stopped",
+  "start_utc": "2026-11-02T10:51:42.531557+00:00",
+  "initial_automatic": 15,
+  "authorized_until": "2026-11-02T13:51:07.471448+00:00",
+  "cases": [
+    {
+      "label": "owner_role_pending",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "role_ambiguous",
+      "code": null,
+      "sql_attempts": 0,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": "f7c95d594e81",
+      "match": true
+    },
+    {
+      "label": "owner_name_options",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "owner_name_confirmation",
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true,
+      "options_count": 1
+    },
+    {
+      "label": "owner_selected_count",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "owner_count_normal",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "1ed881638eb4",
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "9fd6c9ae9efb",
+      "match": true
+    },
+    {
+      "label": "active_accounts",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 10,
+      "llm_calls": 1,
+      "request_id": "4006db7fa4f1",
+      "match": true
+    },
+    {
+      "label": "active_accounts",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 10,
+      "llm_calls": 1,
+      "request_id": "a83e1faa9aaf",
+      "match": true
+    },
+    {
+      "label": "opportunity_total",
+      "layer": "HTTP_Normal",
+      "status": "generation_failed",
+      "reason": "agent_plan_unavailable",
+      "code": "OPENAI_QUOTA",
+      "sql_attempts": 0,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": "a34b1f2551e4",
+      "match": null
+    }
+  ],
+  "native_sql": [
+    {
+      "sql": "SELECT DB_NAME(), USER_NAME(), IS_SRVROLEMEMBER('MASKED')",
+      "params": [],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name FROM sys.FN_MY_PERMISSIONS(NULL, 'MASKED')",
+      "params": [],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name FROM sys.FN_MY_PERMISSIONS(NULL, 'MASKED')",
+      "params": [],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT COUNT(*) FROM sys.database_role_members WHERE member_principal_id = USER_ID()",
+      "params": [],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT permission_name, subentity_name FROM sys.FN_MY_PERMISSIONS(?, 'MASKED')",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "preflight",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT DISTINCT TOP 2 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?, ?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        },
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT DISTINCT TOP 3 [OwnerIdName] FROM [dbo].[Incident] WHERE NOT [OwnerId] IS NULL AND ([OwnerIdName] = ? OR [OwnerIdName] LIKE ? ESCAPE 'MASKED') ORDER BY [OwnerIdName]",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        },
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT DISTINCT TOP 2 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident] WHERE [OwnerId] = ?",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].Incident WHERE OwnerId = ?",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "reference",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT DISTINCT TOP 2 [OwnerId] AS [owner_id], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT COUNT_BIG([IncidentId]) AS [total_count] FROM [dbo].[Incident] WHERE [OwnerId] = ?",
+      "params": [
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 1 IncidentId FROM [dbo].Incident ORDER BY CreatedOn DESC, IncidentId DESC",
+      "params": [],
+      "category": "reference",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 1 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "params": [],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 1 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "params": [],
+      "category": "product",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 20 ObjectTypeCode, AttributeName, AttributeValue, Value FROM [dbo].StringMapBase WHERE LangId = ? AND (([ObjectTypeCode] = ? AND [AttributeName] = ?) OR ([ObjectTypeCode] = ? AND [AttributeName] = ?) OR ([ObjectTypeCode] = ? AND [AttributeName] = ?)) ORDER BY ObjectTypeCode, AttributeName, AttributeValue, StringMapId",
+      "params": [
+        {
+          "type": "int",
+          "value": "MASKED"
+        },
+        {
+          "type": "int",
+          "value": "MASKED"
+        },
+        {
+          "type": "str",
+          "value": "MASKED"
+        },
+        {
+          "type": "int",
+          "value": "MASKED"
+        },
+        {
+          "type": "str",
+          "value": "MASKED"
+        },
+        {
+          "type": "int",
+          "value": "MASKED"
+        },
+        {
+          "type": "str",
+          "value": "MASKED"
+        }
+      ],
+      "category": "metadata",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 10 AccountId FROM [dbo].Account WHERE StateCode IN (?) ORDER BY AccountId DESC",
+      "params": [
+        {
+          "type": "int",
+          "value": "MASKED"
+        }
+      ],
+      "category": "reference",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 10 [AccountId], [Name], [StateCode], [CreatedOn] FROM [dbo].[Account] WHERE [StateCode] IN (?) ORDER BY [AccountId] DESC",
+      "params": [
+        {
+          "type": "int",
+          "value": "MASKED"
+        }
+      ],
+      "category": "lookup",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 10 [AccountId], [Name], [StateCode], [CreatedOn] FROM [dbo].[Account] WHERE [StateCode] IN (?) ORDER BY [AccountId] DESC",
+      "params": [
+        {
+          "type": "int",
+          "value": "MASKED"
+        }
+      ],
+      "category": "lookup",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 20 [StatusCode], COUNT_BIG(*) AS n FROM [dbo].[OpportunityBase] GROUP BY [StatusCode]",
+      "params": [],
+      "category": "reference",
+      "native_error": false
+    },
+    {
+      "sql": "SELECT TOP 20 [StateCode], COUNT_BIG(*) AS n FROM [dbo].[LeadBase] GROUP BY [StateCode]",
+      "params": [],
+      "category": "reference",
+      "native_error": false
+    }
+  ],
+  "model_outcomes": [
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "b3c22db382b4b280"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "f0c3ba1d00ebcd89"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "62cd02c15d951404"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "131e349a15aba53a"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "e8322485fdb55010"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "ab217e28668b04fe"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "ebee3c442c31c414"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": true,
+      "request_id_hash": "023081e42f4315fd"
+    },
+    {
+      "provider": "Groq",
+      "model": "openai/gpt-oss-120b",
+      "response_received": false,
+      "code": "OPENAI_QUOTA"
+    }
+  ],
+  "browser": "NOT_RUN",
+  "plan": {
+    "preflight": 13,
+    "owner": 7,
+    "latest": 3,
+    "accounts": 3,
+    "sales": 6,
+    "metadata": 1,
+    "new_estimate": 33,
+    "owner_reserve": 10
+  },
+  "readiness": true,
+  "budget": {
+    "business_sql_calls": 16,
+    "sql_attempts": {
+      "lookup": 2,
+      "metadata": 1,
+      "preflight": 26,
+      "product": 10,
+      "reference": 5
+    },
+    "sql_failed": 0,
+    "sql_automatic": 44,
+    "sql_owner": 0,
+    "sql_total": 44,
+    "owner_reserve_remaining": 10,
+    "sql_budget_phase": "automatic"
+  },
+  "sql_reference_successes": 6,
+  "status_metadata": "matched_current_StringMap",
+  "stop_code": "UNEXPECTED_PRODUCT_STATUS",
+  "end_utc": "2026-11-02T10:52:13.794462+00:00",
+  "panel_url": "http://127.0.0.1:18001"
+}

@@ -1,0 +1,125 @@
+{
+  "checked_utc": "2026-11-02T10:58:13.750534+00:00",
+  "source_unchanged": true,
+  "scope_equal": true,
+  "review_equal": true,
+  "authorized_from": "2026-11-02T09:51:07.471448+00:00",
+  "authorized_until": "2026-11-02T13:51:07.471448+00:00",
+  "automatic": 44,
+  "automatic_remaining": 6,
+  "owner": 0,
+  "owner_remaining": 10,
+  "attempts": {
+    "lookup": 2,
+    "metadata": 1,
+    "preflight": 26,
+    "product": 10,
+    "reference": 5
+  },
+  "sql_failed": 0,
+  "acceptance_native_sends": 29,
+  "acceptance_final_total": 44,
+  "initial_automatic": 15,
+  "native_count_reconciles": true,
+  "provider_responses": 8,
+  "provider_failures": [
+    "OPENAI_QUOTA"
+  ],
+  "browser": "NOT_RUN_authenticated_owner_browser_not_connected",
+  "sql_submissions": 0,
+  "model_calls": 0,
+  "safe_recent_diagnostics": [
+    {
+      "request_id": "e66afd1ce4c4",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "a57afdffc200",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "e75b868130b9",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "f7c95d594e81",
+      "status": "clarify",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "reason": "role_ambiguous",
+      "route": "CLARIFY",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "331456b1c781",
+      "status": "clarify",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "reason": "owner_name_confirmation",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "b435d989d217",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "955116206816",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "1ed881638eb4",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "9fd6c9ae9efb",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "4006db7fa4f1",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "a83e1faa9aaf",
+      "status": "done",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "provider_status": "response_validated"
+    },
+    {
+      "request_id": "a34b1f2551e4",
+      "status": "generation_failed",
+      "llm_calls": 1,
+      "event": "owner_dispatch",
+      "stage": "owner_dispatch",
+      "code": "OPENAI_QUOTA",
+      "reason": "agent_plan_unavailable",
+      "provider_status": "failed"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "checked_utc": "2026-11-04T06:02:32.913180+00:00",
+  "checked_tehran": "2026-11-04T09:32:32.913180+03:30",
+  "delivery_head": "54d4ae531718473d38c62f519543f6fe45cc013d",
+  "product_commit": "2a11234fced85fd742c4f4142176c9cf3d86e63c",
+  "documentation_commit": "54d4ae531718473d38c62f519543f6fe45cc013d",
+  "build_id": "944ddf458443000b",
+  "pid": 14016,
+  "ready": true,
+  "loaded_code_verified": true,
+  "disk_sources_match_startup": true,
+  "git_head_at_runtime_start": "2a11234fced85fd742c4f4142176c9cf3d86e63c",
+  "isolated_url": "http://127.0.0.1:18004",
+  "canonical": {
+    "ready": false,
+    "version_verified": false
+  },
+  "authorization_mode": "continuous",
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "scope_unchanged": true,
+  "ledger": {
+    "automatic": 941,
+    "categories": {
+      "lookup": 22,
+      "metadata": 14,
+      "preflight": 512,
+      "product": 207,
+      "reference": 186
+    },
+    "failed_native_subset": 0
+  },
+  "offline": {
+    "files": 15,
+    "methods": 148,
+    "pass_all": true,
+    "source_hash_match": true,
+    "network_sql_provider_real_denied": true,
+    "python": "3.12.7",
+    "evidence": "explicit-current-final-gate/evidence.json"
+  },
+  "current_build": {
+    "chat_http": 47,
+    "generation_transports": 51,
+    "results": {
+      "PASS": 35,
+      "FAIL": 0,
+      "BLOCKED": 12
+    },
+    "failed_native_subset": 0,
+    "http_retry": 0,
+    "native_sql": 154,
+    "categories": {
+      "lookup": 8,
+      "metadata": 0,
+      "preflight": 64,
+      "product": 39,
+      "reference": 43
+    }
+  },
+  "main_deployed": false,
+  "browser": "NOT_RUN_OWNER_PENDING",
+  "report": "resume-final-20261104.md",
+  "detailed_summary": "resume-summary-20261104.json",
+  "transport_witness": "transport-and-context-witness-20261104.json",
+  "attestation": "attestation-20261104T060235Z.json"
+}

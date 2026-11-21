@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+........F..
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_stage2_owner_tools.py", line 260, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(set(active.chat_entities),{'incident','lead','opportunity'})
+AssertionError: Items in the first set but not the second:
+'account'
+'contact'
+'systemuser'
+
+----------------------------------------------------------------------
+Ran 11 tests in 12.884s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 188, "tests": 11, "failures": 1, "errors": 0, "skipped": 0}

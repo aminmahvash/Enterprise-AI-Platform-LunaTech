@@ -1,0 +1,245 @@
+test_intent_and_reference_are_independent (test_owner_browser_replay.Replay.test_intent_and_reference_are_independent) ... ERROR
+test_colloquial_request_words_never_pollute_exact_customer_bind (test_owner_browser_replay.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind) ... ERROR
+test_customer_scope_pronoun_count_is_not_a_new_name (test_owner_browser_replay.Replay.test_customer_scope_pronoun_count_is_not_a_new_name) ... ERROR
+test_number_clarifies_projection_and_detaches_prior_ticket (test_owner_browser_replay.Replay.test_number_clarifies_projection_and_detaches_prior_ticket) ... ERROR
+test_successful_customer_envelope_satisfies_ui_contract (test_owner_browser_replay.Replay.test_successful_customer_envelope_satisfies_ui_contract) ... ERROR
+test_owner_chain_one_session_recovers_after_clarification (test_owner_browser_replay.Replay.test_owner_chain_one_session_recovers_after_clarification) ... ERROR
+test_number_pending_expiry_does_not_poison_next_question (test_owner_browser_replay.Replay.test_number_pending_expiry_does_not_poison_next_question) ... ERROR
+test_literal_names_and_unknown_scope_constraints_are_preserved (test_owner_browser_replay.Replay.test_literal_names_and_unknown_scope_constraints_are_preserved) ... ERROR
+
+======================================================================
+ERROR: test_intent_and_reference_are_independent (test_owner_browser_replay.Replay.test_intent_and_reference_are_independent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_colloquial_request_words_never_pollute_exact_customer_bind (test_owner_browser_replay.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_customer_scope_pronoun_count_is_not_a_new_name (test_owner_browser_replay.Replay.test_customer_scope_pronoun_count_is_not_a_new_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_number_clarifies_projection_and_detaches_prior_ticket (test_owner_browser_replay.Replay.test_number_clarifies_projection_and_detaches_prior_ticket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_successful_customer_envelope_satisfies_ui_contract (test_owner_browser_replay.Replay.test_successful_customer_envelope_satisfies_ui_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_owner_chain_one_session_recovers_after_clarification (test_owner_browser_replay.Replay.test_owner_chain_one_session_recovers_after_clarification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_number_pending_expiry_does_not_poison_next_question (test_owner_browser_replay.Replay.test_number_pending_expiry_does_not_poison_next_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+======================================================================
+ERROR: test_literal_names_and_unknown_scope_constraints_are_preserved (test_owner_browser_replay.Replay.test_literal_names_and_unknown_scope_constraints_are_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 11, in setUp
+    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 9, in setUp
+    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot
+    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 76, in setUp
+    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.399s
+
+FAILED (errors=8)

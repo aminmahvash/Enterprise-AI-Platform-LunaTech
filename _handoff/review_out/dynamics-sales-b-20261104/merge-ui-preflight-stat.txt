@@ -1,0 +1,23 @@
+ backend/app/api/ui_info.py                   | 125 +++++++++++
+ backend/app/sql_agent/owner_session.py       |   1 +
+ backend/test_ui_demo_fixture.py              |  31 +++
+ backend/test_ui_info.py                      | 100 +++++++++
+ frontend/public/config/sample_questions.json |  11 +
+ frontend/public/static/Vazirmatn-OFL.txt     |  93 ++++++++
+ frontend/public/static/Vazirmatn.woff2       | Bin 0 -> 111152 bytes
+ frontend/scripts/demo-preview.mjs            | 106 +++++++++
+ frontend/src/App.jsx                         |  28 +--
+ frontend/src/components/AppSidebar.jsx       | 225 ++++++++++---------
+ frontend/src/components/ChatPage.jsx         |  82 ++++---
+ frontend/src/components/ChatPanel.jsx        | 312 ++++++++++++++-------------
+ frontend/src/components/Icon.jsx             |  32 +++
+ frontend/src/components/LocalOwnerGate.jsx   |  11 +-
+ frontend/src/components/OwnerModelPanel.jsx  |   7 +-
+ frontend/src/hooks/useChat.js                |  10 +-
+ frontend/src/main.jsx                        |   1 +
+ frontend/src/services/api.js                 |   5 +
+ frontend/src/styles/demo.css                 | 303 ++++++++++++++++++++++++++
+ frontend/src/utils/demoDisplay.js            | 130 +++++++++++
+ frontend/tests/demo-display.test.cjs         |  44 ++++
+ frontend/tests/fixtures/demo-chat.json       | 238 ++++++++++++++++++++
+ 22 files changed, 1586 insertions(+), 309 deletions(-)

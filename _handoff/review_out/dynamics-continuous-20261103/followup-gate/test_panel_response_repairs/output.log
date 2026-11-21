@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_panel_response_repairs.py ROOT C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 6.692s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 102, "tests": 7, "failures": 0, "errors": 0, "skipped": 0}

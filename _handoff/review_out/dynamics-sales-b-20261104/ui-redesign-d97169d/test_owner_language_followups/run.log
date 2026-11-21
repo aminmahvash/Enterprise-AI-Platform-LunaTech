@@ -1,0 +1,39 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d
+...E..E.....F.
+======================================================================
+ERROR: test_execution_failure_and_unbounded_count_never_fallback_or_become_success (__main__.OwnerFollowups.test_execution_failure_and_unbounded_count_never_fallback_or_become_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_owner_language_followups.py", line 76, in test_execution_failure_and_unbounded_count_never_fallback_or_become_success
+    self.assertEqual(reply['meta']['reason'],'full_count_cost_unverified')
+                     ~~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 'reason'
+
+======================================================================
+ERROR: test_list_detail_explain_current_second_summary_share_original_list (__main__.OwnerFollowups.test_list_detail_explain_current_second_summary_share_original_list)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_owner_language_followups.py", line 12, in test_list_detail_explain_current_second_summary_share_original_list
+    first,_=self.natural_turn('تیکت های باز را لیست کن',stream);ids=self.ids(first);sid=first['session_id']
+                                                                    ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_unknown_values_never_egress_and_interpreter_cannot_drop_them (__main__.OwnerFollowups.test_unknown_values_never_egress_and_interpreter_cannot_drop_them)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_owner_language_followups.py", line 49, in test_unknown_values_never_egress_and_interpreter_cannot_drop_them
+    self.assertNotEqual(reply['meta']['status'],'done');self.post.assert_called_once();self.executor.execute.assert_not_called()
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 928, in assert_called_once
+    raise AssertionError(msg)
+AssertionError: Expected '_post_chat' to have been called once. Called 0 times.
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.663s
+
+FAILED (failures=1, errors=2)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 90, "tests": 14, "failures": 1, "errors": 2, "skipped": 0}

@@ -1,0 +1,100 @@
+[
+  {
+    "file": "test_coverage_guard.py",
+    "exit": 1,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_coverage_guard.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_coverage_guard"
+    ]
+  },
+  {
+    "file": "test_conversation_continuity.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_conversation_continuity.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_conversation_continuity"
+    ]
+  },
+  {
+    "file": "test_incident_count_fix.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_incident_count_fix.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_incident_count_fix"
+    ]
+  },
+  {
+    "file": "test_crm_context_contract.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_crm_context_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_crm_context_contract"
+    ]
+  },
+  {
+    "file": "test_cancel_contract.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_cancel_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_cancel_contract"
+    ]
+  },
+  {
+    "file": "test_incident_customer_count_contract.py",
+    "exit": 1,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_incident_customer_count_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_incident_customer_count_contract"
+    ]
+  },
+  {
+    "file": "test_sales_context_continuity.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sales_context_continuity.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\regression\\target-test_sales_context_continuity"
+    ]
+  }
+]

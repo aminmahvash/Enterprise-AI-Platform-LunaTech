@@ -1,0 +1,11 @@
+{
+  "authorization": "owner-B-20261104",
+  "budget_path": "C:/Lunatech/review_out/dynamics-sales-b-20261104/acceptance-budget.json",
+  "status": "active",
+  "allowed_ports": [
+    18004
+  ],
+  "allowed_roots": [
+    "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree"
+  ]
+}

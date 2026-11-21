@@ -1,0 +1,31 @@
+test_auth_local_boundary_and_extra_crm_inputs_fail_before_network (__main__.GeminiPanelHealthContract.test_auth_local_boundary_and_extra_crm_inputs_fail_before_network) ... ok
+test_fixed_text_reaches_real_provider_and_returns_actual_response (__main__.GeminiPanelHealthContract.test_fixed_text_reaches_real_provider_and_returns_actual_response) ... ok
+test_invalid_empty_output_never_becomes_success (__main__.GeminiPanelHealthContract.test_invalid_empty_output_never_becomes_success) ... ok
+test_ledger_missing_corrupt_exhausted_and_locked_never_fall_back (__main__.GeminiPanelHealthContract.test_ledger_missing_corrupt_exhausted_and_locked_never_fall_back) ... ok
+test_production_missing_flags_and_api_errors_are_not_success (__main__.GeminiPanelHealthContract.test_production_missing_flags_and_api_errors_are_not_success) ... ok
+test_web_and_cli_share_one_exclusive_budget (__main__.GeminiPanelHealthContract.test_web_and_cli_share_one_exclusive_budget) ... ok
+test_auth_model_quota_and_network_failures_no_retry_no_sensitive_exception_chain (__main__.GeminiProviderContract.test_auth_model_quota_and_network_failures_no_retry_no_sensitive_exception_chain) ... ok
+test_budget_and_logs_never_include_secret_or_payload (__main__.GeminiProviderContract.test_budget_and_logs_never_include_secret_or_payload) ... ok
+test_concurrent_scopes_do_not_share_approval_or_model (__main__.GeminiProviderContract.test_concurrent_scopes_do_not_share_approval_or_model) ... ok
+test_default_egress_and_frontend_fixture_claim_are_denied (__main__.GeminiProviderContract.test_default_egress_and_frontend_fixture_claim_are_denied) ... ok
+test_diagnostics_keep_only_safe_phase_and_error_enums (__main__.GeminiProviderContract.test_diagnostics_keep_only_safe_phase_and_error_enums) ... ok
+test_empty_base_uses_official_header_never_query_key_and_parses_usage (__main__.GeminiProviderContract.test_empty_base_uses_official_header_never_query_key_and_parses_usage) ... ok
+test_empty_invalid_json_blocked_and_incomplete_are_not_success (__main__.GeminiProviderContract.test_empty_invalid_json_blocked_and_incomplete_are_not_success) ... ok
+test_exact_approved_texts_block_real_history_results_and_db_error (__main__.GeminiProviderContract.test_exact_approved_texts_block_real_history_results_and_db_error) ... ok
+test_existing_stream_fallback_never_emits_success_after_error (__main__.GeminiProviderContract.test_existing_stream_fallback_never_emits_success_after_error) ... ok
+test_existing_stream_fallback_returns_one_complete_model_response (__main__.GeminiProviderContract.test_existing_stream_fallback_returns_one_complete_model_response) ... ok
+test_list_failure_does_not_assert_inference_permission (__main__.GeminiProviderContract.test_list_failure_does_not_assert_inference_permission) ... ok
+test_malformed_response_fields_are_controlled_and_not_partial_text (__main__.GeminiProviderContract.test_malformed_response_fields_are_controlled_and_not_partial_text) ... ok
+test_pre_cancel_deadline_and_late_response_never_return_success (__main__.GeminiProviderContract.test_pre_cancel_deadline_and_late_response_never_return_success) ... ok
+test_production_and_wrong_settings_cannot_use_fixture_scope (__main__.GeminiProviderContract.test_production_and_wrong_settings_cannot_use_fixture_scope) ... ok
+test_registry_displays_native_gemini_without_granting_app_access (__main__.GeminiProviderContract.test_registry_displays_native_gemini_without_granting_app_access) ... ok
+test_registry_never_exposes_invalid_or_credential_model_setting (__main__.GeminiProviderContract.test_registry_never_exposes_invalid_or_credential_model_setting) ... ok
+test_unsafe_base_missing_key_model_and_disabled_fail_without_network (__main__.GeminiProviderContract.test_unsafe_base_missing_key_model_and_disabled_fail_without_network) ... ok
+test_untrusted_error_details_do_not_change_http_failure_or_leak (__main__.GeminiProviderContract.test_untrusted_error_details_do_not_change_http_failure_or_leak) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 1.091s
+
+OK
+REVIEW_TARGET backend/test_gemini_provider_contract.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 38, "tests": 24, "failures": 0, "errors": 0, "skipped": 0}

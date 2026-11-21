@@ -1,0 +1,24 @@
+[
+  {
+    "file": "C:\\Lunatech\\review_out\\dynamics-remaining-acceptance-20261102\\test_payload_size.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 4,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "C:\\Lunatech\\review_out\\dynamics-remaining-acceptance-20261102\\test_payload_size.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-remaining-acceptance-20261102\\payload-size\\test_payload_size"
+    ]
+  }
+]

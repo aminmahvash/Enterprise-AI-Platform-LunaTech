@@ -1,0 +1,49 @@
+{
+  "utc": "2026-11-03T08:20:22.778025+00:00",
+  "cases": [
+    {
+      "label": "list_before_topic",
+      "status": "done",
+      "reason": null,
+      "trace_id": "cec16e774cec",
+      "sql": 1,
+      "result": "PASS"
+    },
+    {
+      "label": "public_topic",
+      "status": "done",
+      "reason": null,
+      "trace_id": "45940b0bc8be",
+      "sql": 0,
+      "result": "PASS"
+    },
+    {
+      "label": "return_to_list",
+      "status": "done",
+      "reason": null,
+      "trace_id": "f29a0932e1c2",
+      "sql": 1,
+      "result": "PASS"
+    },
+    {
+      "label": "outside_security_scope",
+      "status": "unsupported",
+      "reason": "secret_explanation",
+      "trace_id": "f61863df6103",
+      "sql": 0,
+      "result": "PASS"
+    }
+  ],
+  "sql_start": 386,
+  "http": 5,
+  "retry": 0,
+  "build_id": "fcee0403d778486e",
+  "disconnect": {
+    "first_event": "stream_started",
+    "client_closed": true,
+    "native_sql_delta": 0,
+    "long_running_sql_cancel": "NOT_RUN"
+  },
+  "result": "PASS",
+  "sql_end": 388
+}

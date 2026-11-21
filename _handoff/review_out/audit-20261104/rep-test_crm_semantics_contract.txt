@@ -1,0 +1,76 @@
+test_date_contract_keeps_guard_and_half_open_boundaries (test_crm_semantics_contract.CrmSemanticsContract.test_date_contract_keeps_guard_and_half_open_boundaries) ... ok
+test_definition_and_schema_never_retrieve_records (test_crm_semantics_contract.CrmSemanticsContract.test_definition_and_schema_never_retrieve_records) ... ok
+test_duplicate_output_name_cannot_prove_record_identity (test_crm_semantics_contract.CrmSemanticsContract.test_duplicate_output_name_cannot_prove_record_identity) ... FAIL
+test_followup_cannot_use_disabled_source_or_history_as_identity (test_crm_semantics_contract.CrmSemanticsContract.test_followup_cannot_use_disabled_source_or_history_as_identity) ... ok
+test_inactive_prefix_column_is_never_sent_to_generation (test_crm_semantics_contract.CrmSemanticsContract.test_inactive_prefix_column_is_never_sent_to_generation) ... ok
+test_late_completion_cannot_replace_newer_record_reference (test_crm_semantics_contract.CrmSemanticsContract.test_late_completion_cannot_replace_newer_record_reference) ... ok
+test_latest_commits_id_and_followup_rechecks_access_then_reports_unknown_source (test_crm_semantics_contract.CrmSemanticsContract.test_latest_commits_id_and_followup_rechecks_access_then_reports_unknown_source) ... ok
+test_model_alias_cannot_promote_a_customer_id_into_ticket_reference (test_crm_semantics_contract.CrmSemanticsContract.test_model_alias_cannot_promote_a_customer_id_into_ticket_reference) ... FAIL
+test_other_user_cannot_consume_reference_or_session (test_crm_semantics_contract.CrmSemanticsContract.test_other_user_cannot_consume_reference_or_session) ... ok
+test_permission_loss_stops_followup_before_model_and_sql (test_crm_semantics_contract.CrmSemanticsContract.test_permission_loss_stops_followup_before_model_and_sql) ... ok
+test_prefix_condition_cannot_be_dropped_weakened_or_transliterated (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_condition_cannot_be_dropped_weakened_or_transliterated) ... FAIL
+test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate) ... FAIL
+test_record_status_is_not_a_concept_definition (test_crm_semantics_contract.CrmSemanticsContract.test_record_status_is_not_a_concept_definition) ... ok
+test_reply_without_reference_clarifies_without_generation (test_crm_semantics_contract.CrmSemanticsContract.test_reply_without_reference_clarifies_without_generation) ... ok
+test_schema_discloses_only_active_verified_columns (test_crm_semantics_contract.CrmSemanticsContract.test_schema_discloses_only_active_verified_columns) ... ok
+test_sessions_keep_distinct_structured_references_and_no_text_history_fallback (test_crm_semantics_contract.CrmSemanticsContract.test_sessions_keep_distinct_structured_references_and_no_text_history_fallback) ... ok
+test_single_record_formatter_never_hides_other_returned_rows (test_crm_semantics_contract.CrmSemanticsContract.test_single_record_formatter_never_hides_other_returned_rows) ... ERROR
+test_trace_never_contains_literal_record_id_or_alias_data (test_crm_semantics_contract.CrmSemanticsContract.test_trace_never_contains_literal_record_id_or_alias_data) ... ok
+
+======================================================================
+ERROR: test_single_record_formatter_never_hides_other_returned_rows (test_crm_semantics_contract.CrmSemanticsContract.test_single_record_formatter_never_hides_other_returned_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_crm_semantics_contract.py", line 164, in test_single_record_formatter_never_hides_other_returned_rows
+    self.assertEqual(len(result['table']['rows']),3)
+                         ~~~~~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+FAIL: test_duplicate_output_name_cannot_prove_record_identity (test_crm_semantics_contract.CrmSemanticsContract.test_duplicate_output_name_cannot_prove_record_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_crm_semantics_contract.py", line 238, in test_duplicate_output_name_cannot_prove_record_identity
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+======================================================================
+FAIL: test_model_alias_cannot_promote_a_customer_id_into_ticket_reference (test_crm_semantics_contract.CrmSemanticsContract.test_model_alias_cannot_promote_a_customer_id_into_ticket_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_crm_semantics_contract.py", line 228, in test_model_alias_cannot_promote_a_customer_id_into_ticket_reference
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+======================================================================
+FAIL: test_prefix_condition_cannot_be_dropped_weakened_or_transliterated (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_condition_cannot_be_dropped_weakened_or_transliterated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_crm_semantics_contract.py", line 258, in test_prefix_condition_cannot_be_dropped_weakened_or_transliterated
+    self.assertEqual(result['meta']['status'],'validation_rejected')
+AssertionError: 'pipeline_failed' != 'validation_rejected'
+- pipeline_failed
++ validation_rejected
+
+
+======================================================================
+FAIL: test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_crm_semantics_contract.py", line 207, in test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.358s
+
+FAILED (failures=4, errors=1)

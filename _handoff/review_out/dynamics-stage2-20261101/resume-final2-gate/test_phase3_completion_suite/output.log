@@ -1,0 +1,89 @@
+REVIEW_TARGET backend/test_phase3_completion_suite.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+Canonical resolution failed session_id=mat_exc-coun-ask_52444 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-coun-stream_52550 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-list-ask_52592 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-list-stream_52634 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-date-ask_52674 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-date-stream_52716 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-deta-ask_52757 exc_type=RuntimeError
+Canonical resolution failed session_id=mat_exc-deta-stream_52817 exc_type=RuntimeError
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_INTERNAL_FILTER_COVERAGE_FAULT
+Internal filter coverage exception for route INCIDENT_CUSTOMER_SQL: SIMULATED_INTERNAL_FILTER_COVERAGE_FAULT
+[GUARD SELF-TEST PASSED] Sync, async, and exception-survival verified.
+================================================================================
+PHASE 3 COMPLETION AUDIT RUNNER
+================================================================================
+
+================================================================================
+RUNNING 30-COMBINATION RESOLVE MATRIX (Turn B Completion)
+================================================================================
+  -> Testing EXC-COUN-ASK: question='تعداد تیکت‌های شرکت آزمایشی الف چندتاست؟', channel='ask'
+  -> Testing EXC-COUN-STREAM: question='تعداد تیکت‌های شرکت آزمایشی الف چندتاست؟', channel='stream'
+  -> Testing EXC-LIST-ASK: question='تیکت‌های شرکت آزمایشی الف را نمایش بده', channel='ask'
+  -> Testing EXC-LIST-STREAM: question='تیکت‌های شرکت آزمایشی الف را نمایش بده', channel='stream'
+  -> Testing EXC-DATE-ASK: question='تعداد تیکت‌های شرکت آزمایشی الف در فروردین چندتاست؟', channel='ask'
+  -> Testing EXC-DATE-STREAM: question='تعداد تیکت‌های شرکت آزمایشی الف در فروردین چندتاست؟', channel='stream'
+  -> Testing EXC-DETA-ASK: question='آخرین تیکت شرکت آزمایشی الف', channel='ask'
+  -> Testing EXC-DETA-STREAM: question='آخرین تیکت شرکت آزمایشی الف', channel='stream'
+  -> Testing EXC-ORDI-ASK: question='دومین تیکت شرکت آزمایشی الف', channel='ask'
+  -> Testing EXC-ORDI-STREAM: question='دومین تیکت شرکت آزمایشی الف', channel='stream'
+  -> Testing NON-COUN-ASK: question='تعداد تیکت‌های شرکت موهوم ناشناخته چندتاست؟', channel='ask'
+  -> Testing NON-COUN-STREAM: question='تعداد تیکت‌های شرکت موهوم ناشناخته چندتاست؟', channel='stream'
+  -> Testing NON-LIST-ASK: question='تیکت‌های شرکت موهوم ناشناخته را نمایش بده', channel='ask'
+  -> Testing NON-LIST-STREAM: question='تیکت‌های شرکت موهوم ناشناخته را نمایش بده', channel='stream'
+  -> Testing NON-DATE-ASK: question='تعداد تیکت‌های شرکت موهوم ناشناخته در فروردین چندتاست؟', channel='ask'
+  -> Testing NON-DATE-STREAM: question='تعداد تیکت‌های شرکت موهوم ناشناخته در فروردین چندتاست؟', channel='stream'
+  -> Testing NON-DETA-ASK: question='آخرین تیکت شرکت موهوم ناشناخته', channel='ask'
+  -> Testing NON-DETA-STREAM: question='آخرین تیکت شرکت موهوم ناشناخته', channel='stream'
+  -> Testing NON-ORDI-ASK: question='دومین تیکت شرکت موهوم ناشناخته', channel='ask'
+  -> Testing NON-ORDI-STREAM: question='دومین تیکت شرکت موهوم ناشناخته', channel='stream'
+  -> Testing AMB-COUN-ASK: question='تعداد تیکت‌های شرکت البرز چندتاست؟', channel='ask'
+  -> Testing AMB-COUN-STREAM: question='تعداد تیکت‌های شرکت البرز چندتاست؟', channel='stream'
+  -> Testing AMB-LIST-ASK: question='تیکت‌های شرکت البرز را نمایش بده', channel='ask'
+  -> Testing AMB-LIST-STREAM: question='تیکت‌های شرکت البرز را نمایش بده', channel='stream'
+  -> Testing AMB-DATE-ASK: question='تعداد تیکت‌های شرکت البرز در فروردین چندتاست؟', channel='ask'
+  -> Testing AMB-DATE-STREAM: question='تعداد تیکت‌های شرکت البرز در فروردین چندتاست؟', channel='stream'
+  -> Testing AMB-DETA-ASK: question='آخرین تیکت شرکت البرز', channel='ask'
+  -> Testing AMB-DETA-STREAM: question='آخرین تیکت شرکت البرز', channel='stream'
+  -> Testing AMB-ORDI-ASK: question='دومین تیکت شرکت البرز', channel='ask'
+  -> Testing AMB-ORDI-STREAM: question='دومین تیکت شرکت البرز', channel='stream'
+
+================================================================================
+RUNNING POSITIVE CONTROLS (Details & Ordinal Valid Reference)
+================================================================================
+  [POSITIVE CONTROL] Ordinal referral 'دومیش': passed=True, calls=2
+  [POSITIVE CONTROL] Detail referral 'آخرین تیکتش': passed=True, calls=1
+
+================================================================================
+RUNNING FILTER COVERAGE SENTINEL PROOF & GUARD TIMING
+================================================================================
+  [HEALTHY CONTROL] Sentinel retrieved in table rows: True (rows=5)
+  [FAULT INJECTED] SQL calls during fault: 0
+  [FAULT INJECTED] Sentinel in ask answer: False
+  [FAULT INJECTED] Sentinel in ask table:  False
+  [FAULT INJECTED] Sentinel in ask meta:   False
+  [FAULT INJECTED] Sentinel in stream:     False
+  [GUARD TIMING]  Guard executed before retrieval: True
+
+================================================================================
+RUNNING D1/D2 ENHANCED VERIFICATION (UI Filter, ORDER BY & Tie-Breaker)
+================================================================================
+  [D1 VERIFICATION] GUID bound: True, Type bound: True, Date bound: True, ORDER BY clean: True
+      SQL: SELECT TOP 10 [TicketNumber] AS [ticket], [Title] AS [title], [CreatedOn] AS [created], [OwnerIdName] AS [owner], [CustomerId] AS [customer_id] FROM incident WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [CreatedOn] >= ? AND [CreatedOn] < ? ORDER BY [CreatedOn] DESC, [TicketNumber] DESC
+      Params: ['11111111-2222-3333-4444-555555555555', 1, '2025-03-21', '2025-04-21']
+  [D2 VERIFICATION] Dynamic second rendered ticket: 'CAS-777', Bound in answer: True, Bound in params: True
+
+================================================================================
+EXECUTION SUMMARY & RESULTS
+================================================================================
+  Resolve Matrix (30 combinations): 30 PASSED / 0 FAILED (Total: 30)
+  Positive Controls:                PASS
+  Filter Coverage Sentinel Proof:   PASS
+  D1/D2 Enhanced Verification:      PASS
+
+[PASS] P3-COMP-01: Full 30-combination resolve matrix passed with zero fallback and zero unsafe data SQL
+[PASS] P3-COMP-02: Filter coverage sentinel proof verified with zero leak and pre-retrieval timing
+[PASS] P3-COMP-03: D1 UI-filter and ORDER BY tie-breaker validated in final SQL and params
+[PASS] P3-COMP-04: D2 dynamic second-record binding validated
+  Detailed 30-combination matrix saved to C:\Lunatech\review_out\dynamics-stage2-20261101\resume-final2-gate\test_phase3_completion_suite\matrix.json
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 2, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

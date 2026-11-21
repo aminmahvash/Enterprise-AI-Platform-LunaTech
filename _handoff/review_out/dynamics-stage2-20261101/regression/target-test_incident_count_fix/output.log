@@ -1,0 +1,38 @@
+REVIEW_TARGET backend/test_incident_count_fix.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+unittest.case.FunctionTestCase (test_part_a_and_b_count_big_shape_and_alias)
+الف & ب: SQL uses COUNT_BIG([IncidentId]) AS [total_count] and preserves alias & count. ... ok
+unittest.case.FunctionTestCase (test_part_c_date_filter_and_params)
+ج: Date range filter and parameter ordering are preserved. ... ok
+unittest.case.FunctionTestCase (test_part_d_missing_incident_id_fails_before_db)
+د: Missing incident_id mapping raises ValueError BEFORE database execution. ... ok
+unittest.case.FunctionTestCase (test_part_e_db_error_does_not_convert_to_zero)
+هـ: DB error (permission/timeout) raises exception, NEVER converts to 0 or success. ... ok
+unittest.case.FunctionTestCase (test_part_f_legitimate_zero_count)
+و: Legitimate count of 0 is returned as valid 0 with query_executed=True. ... ok
+unittest.case.FunctionTestCase (test_part_z_catalog_service_mock_pipeline)
+ز: Service SQL reaches a mock executor; this is not a chat/DB test. ... ok
+unittest.case.FunctionTestCase (test_part_h_open_tickets_does_not_route_to_unfiltered_template)
+ح: 'تعداد تیکتهای باز' does NOT match the unfiltered prepared count template. ... ok
+test_client_integer_coercion_preserves_bigint (__main__.CountResultContract.test_client_integer_coercion_preserves_bigint) ... ok
+test_executor_ok_false_is_not_zero (__main__.CountResultContract.test_executor_ok_false_is_not_zero) ... ok
+test_invalid_count_values_both_paths (__main__.CountResultContract.test_invalid_count_values_both_paths) ... ok
+test_invalid_payload_both_paths (__main__.CountResultContract.test_invalid_payload_both_paths) ... ok
+test_invalid_rows_both_paths (__main__.CountResultContract.test_invalid_rows_both_paths) ... ok
+test_missing_id_both_paths_stops_before_execution (__main__.CountResultContract.test_missing_id_both_paths_stops_before_execution) ... ok
+test_permission_error_both_paths (__main__.CountResultContract.test_permission_error_both_paths) ... ok
+test_positive_zero_and_bigint_both_paths (__main__.CountResultContract.test_positive_zero_and_bigint_both_paths) ... ok
+test_query_executed_metadata_contract (__main__.CountResultContract.test_query_executed_metadata_contract) ... ok
+test_timeout_both_paths (__main__.CountResultContract.test_timeout_both_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.646s
+
+OK
+PASS: [A & B] COUNT_BIG([IncidentId]) shape, total_count alias, and count value verified.
+PASS: [C] Date range filter and parameters preserved.
+PASS: [D] Missing incident_id mapping raises ValueError before DB call.
+PASS: [E] Database error raises exception and is not converted to 0.
+PASS: [F] Legitimate count of 0 returns valid answer with query_executed=True.
+PASS: [G] CatalogIncidentSqlService sends COUNT_BIG([IncidentId]) to mock executor; not chat/live DB.
+PASS: [H] 'تعداد تیکتهای باز' is correctly excluded from the unfiltered count template.
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 17, "failures": 0, "errors": 0, "skipped": 0}

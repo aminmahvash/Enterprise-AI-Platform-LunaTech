@@ -1,0 +1,30 @@
+{
+  "start_utc": "2026-11-01T18:47:40.919536+00:00",
+  "real_configuration": true,
+  "sql_submissions": 0,
+  "provider_calls": 0,
+  "registered": false,
+  "denied": {},
+  "status": "review_prepared",
+  "review_hash": "8ac682148a24d2545ba0ce55cc7d3336581c8022a2b4e046314cea3caede7a88",
+  "scope_hash": "af9b5a62ec6823c2fc6f6c57e7ecba9be8a0687c8cfd9de162b50c3c11efd763",
+  "sources": [
+    "incident",
+    "account",
+    "contact",
+    "stringmap",
+    "systemuser",
+    "annotation",
+    "opportunity",
+    "lead"
+  ],
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b",
+    "policy": "existing_minimal_payload_no_crm"
+  },
+  "identity_dsn_profile_pins_match": true,
+  "metadata_review_path": "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\enrollment-review-final-v2.json",
+  "owner_config_unchanged": true,
+  "end_utc": "2026-11-01T18:47:41.324941+00:00"
+}

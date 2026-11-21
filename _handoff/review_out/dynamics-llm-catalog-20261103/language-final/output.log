@@ -1,0 +1,17 @@
+REVIEW_TARGET backend/test_owner_language_followups.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+..........F...
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 112, "tests": 14, "failures": 1, "errors": 0, "skipped": 0}
+======================================================================
+FAIL: test_unapproved_relationship_and_inactive_entity_have_specific_stops (__main__.OwnerFollowups.test_unapproved_relationship_and_inactive_entity_have_specific_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_language_followups.py", line 65, in test_unapproved_relationship_and_inactive_entity_have_specific_stops
+    self.assertEqual(result['meta'].get('reason'),reason,result)
+AssertionError: '' != 'catalog_entity_inactive'
++ catalog_entity_inactive
+ : {'answer': 'لطفاً درخواست عمومی و داده\u200cای را جدا کنید یا مرجع سؤال را مشخص کنید.', 'kind': 'clarification', 'sources': [], 'table': None, 'meta': {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': '', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': 'f65b3578e208', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'system', 'model': 'context', 'session_id': '3a9814f8-388d-4141-8d2b-2a393f4a6886', 'request_id': 'f65b3578e208', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.707s
+
+FAILED (failures=1)

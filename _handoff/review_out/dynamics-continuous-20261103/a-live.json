@@ -1,0 +1,98 @@
+{
+  "start_utc": "2026-11-03T07:47:29.457323+00:00",
+  "cases": [
+    {
+      "label": "sales_total",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "agent_clarification",
+      "code": null,
+      "trace_id": "8547d2800ea7",
+      "rows": 0,
+      "sql_attempts": 0,
+      "elapsed_seconds": 3.703,
+      "result": "FAIL"
+    }
+  ],
+  "http_requests": 1,
+  "model_probe": false,
+  "retry": 0,
+  "plan": {
+    "max_http_turns": 3,
+    "expected_reference_connection_preflight": 16,
+    "metadata": 2,
+    "reference": 3,
+    "product_estimate": 3,
+    "lookup_estimate": 2,
+    "batch_sql_stop": 40,
+    "provider_stop_on_first_error": true
+  },
+  "usage_start": {
+    "phase": "continuous",
+    "automatic": 16,
+    "owner": 0,
+    "attempts": {
+      "lookup": 0,
+      "metadata": 0,
+      "preflight": 16,
+      "product": 0,
+      "reference": 0
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 16428,
+    "started_utc": "2026-11-03T07:45:26.844941+00:00",
+    "build_id": "e4217f8cad87f94c",
+    "runtime_id": "63ed61530724f43b",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "native_sql_attempts": 0,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 16
+  },
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b"
+  },
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "schema_checked": {
+    "incident": {
+      "IncidentId": "uniqueidentifier",
+      "CreatedOn": "datetime"
+    },
+    "opportunity": {
+      "OpportunityId": "uniqueidentifier",
+      "StatusCode": "int"
+    }
+  },
+  "end_utc": "2026-11-03T07:47:39.362747+00:00",
+  "usage_end": {
+    "phase": "continuous",
+    "automatic": 34,
+    "owner": 0,
+    "attempts": {
+      "lookup": 0,
+      "metadata": 2,
+      "preflight": 32,
+      "product": 0,
+      "reference": 0
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "result": "STOPPED",
+  "stop_code": "PRODUCT_NOT_DONE"
+}

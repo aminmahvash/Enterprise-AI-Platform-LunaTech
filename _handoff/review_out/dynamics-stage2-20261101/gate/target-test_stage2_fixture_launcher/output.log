@@ -1,0 +1,30 @@
+REVIEW_TARGET backend/test_stage2_fixture_launcher.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.....E
+======================================================================
+ERROR: test_invalid_origin_and_cross_alias_origin_are_rejected (__main__.OriginHost.test_invalid_origin_and_cross_alias_origin_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_fixture_launcher.py", line 59, in test_invalid_origin_and_cross_alias_origin_are_rejected
+    response=self.client_127.post('/api/local-owner/bootstrap',json={'bootstrap':'SYNTHETIC_INVALID'},headers={'Origin':origin})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 593, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\starlette\testclient.py", line 484, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_offline_guard.py", line 160, in _forbidden_httpx_send
+    raise ForbiddenOfflineAccessError(
+test_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.622s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 1, "skipped": 0}

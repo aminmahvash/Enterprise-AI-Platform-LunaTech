@@ -1,0 +1,9 @@
+REVIEW_TARGET backend/test_sales_document_read.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 28, "tests": 14, "failures": 0, "errors": 0, "skipped": 0}
+......C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py:84: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+  c=self.db.execute(sqlglot.parse_one(sql,read='tsql').sql(dialect='sqlite'),params or [])
+........
+----------------------------------------------------------------------
+Ran 14 tests in 3.961s
+
+OK

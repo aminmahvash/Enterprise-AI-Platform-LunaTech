@@ -1,0 +1,19 @@
+{
+  "utc": "2026-11-03T11:25:00.561940+00:00",
+  "previous_scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "previous_authorized_from": "2026-11-03T09:39:20.014788+00:00",
+  "previous_native_total": 312,
+  "previous_categories": {
+    "lookup": 4,
+    "metadata": 0,
+    "preflight": 224,
+    "product": 58,
+    "reference": 26
+  },
+  "previous_failed": 0,
+  "provider": "custom",
+  "host": "api.groq.com",
+  "model": "openai/gpt-oss-120b",
+  "same_existing_store": true,
+  "authorization_not_manually_changed": true
+}

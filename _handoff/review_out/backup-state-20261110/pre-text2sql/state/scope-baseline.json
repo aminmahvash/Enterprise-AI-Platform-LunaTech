@@ -1,0 +1,1026 @@
+{
+  "sources": {
+    "incident": {
+      "schema": "dbo",
+      "physical_name": "Incident",
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "Title",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "OwnerId",
+        "OwnerIdName",
+        "CustomerId",
+        "CustomerIdName",
+        "CustomerIdType",
+        "SubjectIdName",
+        "StateCode",
+        "StatusCode",
+        "PriorityCode"
+      ]
+    },
+    "account": {
+      "schema": "dbo",
+      "physical_name": "Account",
+      "columns": [
+        "AccountId",
+        "Name",
+        "AccountNumber",
+        "Telephone1",
+        "EMailAddress1",
+        "Address1_City",
+        "Address1_Line1",
+        "StateCode",
+        "OwnerId",
+        "OwnerIdName",
+        "CreatedOn",
+        "ModifiedOn"
+      ]
+    },
+    "contact": {
+      "schema": "dbo",
+      "physical_name": "Contact",
+      "columns": [
+        "ContactId",
+        "FullName",
+        "FirstName",
+        "LastName",
+        "EMailAddress1",
+        "Telephone1",
+        "ParentCustomerId",
+        "StateCode",
+        "OwnerId",
+        "OwnerIdName",
+        "CreatedOn",
+        "ModifiedOn"
+      ]
+    },
+    "stringmap": {
+      "schema": "dbo",
+      "physical_name": "StringMapBase",
+      "columns": [
+        "StringMapId",
+        "ObjectTypeCode",
+        "AttributeName",
+        "AttributeValue",
+        "Value",
+        "LangId"
+      ]
+    },
+    "systemuser": {
+      "schema": "dbo",
+      "physical_name": "SystemUser",
+      "columns": [
+        "SystemUserId",
+        "FullName",
+        "DomainName",
+        "InternalEMailAddress",
+        "IsDisabled",
+        "BusinessUnitId",
+        "Title",
+        "CreatedOn",
+        "ModifiedOn"
+      ]
+    },
+    "annotation": {
+      "schema": "dbo",
+      "physical_name": "AnnotationBase",
+      "columns": [
+        "AnnotationId",
+        "ObjectId",
+        "ObjectTypeCode",
+        "Subject",
+        "NoteText",
+        "CreatedOn",
+        "CreatedBy",
+        "ModifiedOn",
+        "IsDocument"
+      ]
+    },
+    "opportunity": {
+      "schema": "dbo",
+      "physical_name": "OpportunityBase",
+      "columns": [
+        "OpportunityId",
+        "Name",
+        "CustomerId",
+        "CustomerIdName",
+        "StatusCode",
+        "EstimatedValue",
+        "CreatedOn",
+        "ActualCloseDate",
+        "OwnerId"
+      ]
+    },
+    "lead": {
+      "schema": "dbo",
+      "physical_name": "LeadBase",
+      "columns": [
+        "LeadId",
+        "FirstName",
+        "LastName",
+        "CompanyName",
+        "Subject",
+        "StatusCode",
+        "StateCode",
+        "CreatedOn",
+        "QualifyingOpportunityId",
+        "CustomerId",
+        "CustomerIdName"
+      ]
+    },
+    "quote": {
+      "schema": "dbo",
+      "physical_name": "QuoteBase",
+      "columns": [
+        "QuoteId",
+        "Name",
+        "QuoteNumber",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "CustomerId",
+        "CustomerIdType",
+        "OwnerId",
+        "OwnerIdType",
+        "StateCode",
+        "StatusCode",
+        "OpportunityId",
+        "TransactionCurrencyId",
+        "TotalAmount",
+        "TotalTax",
+        "TotalDiscountAmount",
+        "DiscountAmount",
+        "DiscountPercentage",
+        "FreightAmount"
+      ]
+    },
+    "salesorder": {
+      "schema": "dbo",
+      "physical_name": "SalesOrderBase",
+      "columns": [
+        "SalesOrderId",
+        "Name",
+        "OrderNumber",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "CustomerId",
+        "CustomerIdType",
+        "OwnerId",
+        "OwnerIdType",
+        "StateCode",
+        "StatusCode",
+        "OpportunityId",
+        "QuoteId",
+        "TransactionCurrencyId",
+        "TotalAmount",
+        "TotalTax",
+        "TotalDiscountAmount",
+        "DiscountAmount",
+        "DiscountPercentage",
+        "FreightAmount"
+      ]
+    },
+    "invoice": {
+      "schema": "dbo",
+      "physical_name": "InvoiceBase",
+      "columns": [
+        "InvoiceId",
+        "Name",
+        "InvoiceNumber",
+        "Description",
+        "CreatedOn",
+        "ModifiedOn",
+        "CustomerId",
+        "CustomerIdType",
+        "OwnerId",
+        "OwnerIdType",
+        "StateCode",
+        "StatusCode",
+        "OpportunityId",
+        "SalesOrderId",
+        "TransactionCurrencyId",
+        "TotalAmount",
+        "TotalTax",
+        "TotalDiscountAmount",
+        "DiscountAmount",
+        "DiscountPercentage",
+        "FreightAmount"
+      ]
+    },
+    "product": {
+      "schema": "dbo",
+      "physical_name": "ProductBase",
+      "columns": [
+        "ProductId",
+        "Name",
+        "ProductNumber",
+        "Description"
+      ]
+    },
+    "transactioncurrency": {
+      "schema": "dbo",
+      "physical_name": "TransactionCurrencyBase",
+      "columns": [
+        "TransactionCurrencyId",
+        "CurrencyName",
+        "ISOCurrencyCode",
+        "CurrencySymbol",
+        "CurrencyPrecision"
+      ]
+    },
+    "quotedetail": {
+      "schema": "dbo",
+      "physical_name": "QuoteDetailBase",
+      "columns": [
+        "QuoteDetailId",
+        "QuoteId",
+        "ProductId",
+        "ProductDescription",
+        "Quantity",
+        "PricePerUnit",
+        "BaseAmount",
+        "ExtendedAmount",
+        "Tax",
+        "ManualDiscountAmount",
+        "VolumeDiscountAmount",
+        "TransactionCurrencyId",
+        "UoMId",
+        "LineItemNumber",
+        "CreatedOn"
+      ]
+    },
+    "salesorderdetail": {
+      "schema": "dbo",
+      "physical_name": "SalesOrderDetailBase",
+      "columns": [
+        "SalesOrderDetailId",
+        "SalesOrderId",
+        "ProductId",
+        "ProductDescription",
+        "Quantity",
+        "PricePerUnit",
+        "BaseAmount",
+        "ExtendedAmount",
+        "Tax",
+        "ManualDiscountAmount",
+        "VolumeDiscountAmount",
+        "TransactionCurrencyId",
+        "UoMId",
+        "LineItemNumber",
+        "CreatedOn"
+      ]
+    },
+    "invoicedetail": {
+      "schema": "dbo",
+      "physical_name": "InvoiceDetailBase",
+      "columns": [
+        "InvoiceDetailId",
+        "InvoiceId",
+        "ProductId",
+        "ProductDescription",
+        "Quantity",
+        "PricePerUnit",
+        "BaseAmount",
+        "ExtendedAmount",
+        "Tax",
+        "ManualDiscountAmount",
+        "VolumeDiscountAmount",
+        "TransactionCurrencyId",
+        "UoMId",
+        "LineItemNumber",
+        "CreatedOn"
+      ]
+    },
+    "opportunityproduct": {
+      "schema": "dbo",
+      "physical_name": "OpportunityProductBase",
+      "columns": [
+        "OpportunityProductId",
+        "CreatedOn",
+        "BaseAmount",
+        "TransactionCurrencyId",
+        "ExtendedAmount",
+        "IsProductOverridden",
+        "LineItemNumber",
+        "ManualDiscountAmount",
+        "OpportunityId",
+        "PricePerUnit",
+        "ProductDescription",
+        "ProductId",
+        "Quantity",
+        "Tax",
+        "UoMId"
+      ]
+    },
+    "activitypointer": {
+      "schema": "dbo",
+      "physical_name": "ActivityPointerBase",
+      "columns": [
+        "ActivityId",
+        "RegardingObjectId",
+        "RegardingObjectTypeCode",
+        "Subject",
+        "Description",
+        "ActivityTypeCode",
+        "CreatedOn",
+        "OwnerId",
+        "ModifiedOn"
+      ]
+    }
+  },
+  "relationships": [
+    {
+      "name": "incident_customer_account",
+      "pilot_enabled": true,
+      "from": "incident",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": "1"
+      }
+    },
+    {
+      "name": "lead_qualifying_opportunity",
+      "from": "lead",
+      "from_column": "QualifyingOpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "ارتباط سرنخ با فرصت حاصل از اعتبارسنجی",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "opportunity_quotes",
+      "from": "quote",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "پیش‌فاکتورهای مربوط به فرصت فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "quote_details",
+      "from": "quotedetail",
+      "from_column": "QuoteId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "description": "اقلام و ردیف‌های پیش‌فاکتور",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "opportunity_sales_orders",
+      "from": "salesorder",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "سفارش‌های فروش مربوط به فرصت",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "salesorder_quotes",
+      "from": "salesorder",
+      "from_column": "QuoteId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "description": "سفارش فروش بر مبنای پیش‌فاکتور",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "salesorder_details",
+      "from": "salesorderdetail",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "description": "اقلام و ردیف‌های سفارش فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "opportunity_invoices",
+      "from": "invoice",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "description": "فاکتورهای فروش مربوط به فرصت",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "salesorder_invoices",
+      "from": "invoice",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "description": "فاکتور فروش صادرشده بر مبنای سفارش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "invoice_details",
+      "from": "invoicedetail",
+      "from_column": "InvoiceId",
+      "to": "invoice",
+      "to_column": "InvoiceId",
+      "description": "اقلام و ردیف‌های فاکتور فروش",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "quote_currency",
+      "from": "quote",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "salesorder_currency",
+      "from": "salesorder",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "invoice_currency",
+      "from": "invoice",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "cardinality": "many_to_one",
+      "pilot_enabled": true
+    },
+    {
+      "name": "product_opportunities",
+      "from": "opportunityproduct",
+      "from_column": "OpportunityId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم فرصت به فرصت فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "43AAB3E0-70D9-4566-B17D-536F552B8191",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "opportunity_products",
+      "from": "opportunityproduct",
+      "from_column": "ProductId",
+      "to": "product",
+      "to_column": "ProductId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم فرصت به محصول طبق RelationshipMetadata",
+      "metadata_relationship_id": "0FEE1B7F-871F-4373-BD85-CADC8D459B64",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_opportunityproduct",
+      "from": "opportunityproduct",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم فرصت به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "8C0B586A-0A26-4539-BB39-09BC66BC8744",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "quote_customer_accounts",
+      "from": "quote",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "پیش‌فاکتور به مشتری حقوقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "18413B7B-9472-404D-82F4-D92A11A094DC",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "quote_customer_contacts",
+      "from": "quote",
+      "from_column": "CustomerId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "پیش‌فاکتور به مشتری حقیقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "909C1705-1F48-40A8-B831-7E8CC4DCF0E2",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "transactioncurrency_quote",
+      "from": "quote",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "پیش‌فاکتور به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "565F1464-12BF-464D-981E-38DF0B218324",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "product_quote_details",
+      "from": "quotedetail",
+      "from_column": "ProductId",
+      "to": "product",
+      "to_column": "ProductId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم پیش‌فاکتور به محصول طبق RelationshipMetadata",
+      "metadata_relationship_id": "BE3E90A6-4EC8-4601-BDFE-7273101CFF5F",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_quotedetail",
+      "from": "quotedetail",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم پیش‌فاکتور به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "02FB80EB-BD01-43FB-8FBF-718AA8397DF9",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "order_customer_accounts",
+      "from": "salesorder",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "سفارش فروش به مشتری حقوقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "19E556D0-B4BC-4BD0-85F6-64F8DC0B4BF9",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "order_customer_contacts",
+      "from": "salesorder",
+      "from_column": "CustomerId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "سفارش فروش به مشتری حقیقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "327C2E94-3449-4E1C-B0F7-D30DDA70FBDE",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "quote_orders",
+      "from": "salesorder",
+      "from_column": "QuoteId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "سفارش فروش به پیش‌فاکتور طبق RelationshipMetadata",
+      "metadata_relationship_id": "F59A6DD7-4CA8-4B3D-9B27-3B25B3436C61",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_salesorder",
+      "from": "salesorder",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "سفارش فروش به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "8019E666-C8A1-469F-B173-6F0F7144032D",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "product_order_details",
+      "from": "salesorderdetail",
+      "from_column": "ProductId",
+      "to": "product",
+      "to_column": "ProductId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم سفارش به محصول طبق RelationshipMetadata",
+      "metadata_relationship_id": "E7858601-96C4-4D8E-A574-2FD8B4C115BD",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "order_details",
+      "from": "salesorderdetail",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم سفارش به سفارش فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "09D7F9A7-3846-4085-80F3-01AB097512C6",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_salesorderdetail",
+      "from": "salesorderdetail",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم سفارش به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "4BE639A1-207B-4EBD-916F-093F0D058CB4",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "invoice_customer_accounts",
+      "from": "invoice",
+      "from_column": "CustomerId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فاکتور به مشتری حقوقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "76336FBD-7AF3-4895-955D-E34B74EA3918",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "invoice_customer_contacts",
+      "from": "invoice",
+      "from_column": "CustomerId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فاکتور به مشتری حقیقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "E8A11212-A648-4AD4-92E3-728377854A58",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "CustomerIdType",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "order_invoices",
+      "from": "invoice",
+      "from_column": "SalesOrderId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فاکتور به سفارش فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "4F3C310E-3DAE-4D40-8449-A022CBA047D5",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_invoice",
+      "from": "invoice",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فاکتور به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "5ACAE117-9707-48EC-AF8E-17552B21724D",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "product_invoice_details",
+      "from": "invoicedetail",
+      "from_column": "ProductId",
+      "to": "product",
+      "to_column": "ProductId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم فاکتور به محصول طبق RelationshipMetadata",
+      "metadata_relationship_id": "BEF6121F-4353-4140-9992-0F15365EF34E",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "transactioncurrency_invoicedetail",
+      "from": "invoicedetail",
+      "from_column": "TransactionCurrencyId",
+      "to": "transactioncurrency",
+      "to_column": "TransactionCurrencyId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "قلم فاکتور به ارز طبق RelationshipMetadata",
+      "metadata_relationship_id": "8238A7CE-C771-4B9C-91F2-7E21E1E1354A",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "lk_annotationbase_createdby",
+      "from": "annotation",
+      "from_column": "CreatedBy",
+      "to": "systemuser",
+      "to_column": "SystemUserId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به کاربر سیستم طبق RelationshipMetadata",
+      "metadata_relationship_id": "6B25B512-3609-4556-AB81-7336134AE784",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105"
+    },
+    {
+      "name": "Account_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به مشتری حقوقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "A1392CA1-BAE7-4C5A-B541-6F636A6A5579",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "Contact_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به مشتری حقیقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "4F60D900-3A38-46EA-9227-49B968A531C2",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "Incident_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "incident",
+      "to_column": "IncidentId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به تیکت طبق RelationshipMetadata",
+      "metadata_relationship_id": "104765AF-50F6-42A9-8B32-59B02B9CA9F7",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 112
+      }
+    },
+    {
+      "name": "Invoice_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "invoice",
+      "to_column": "InvoiceId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به فاکتور طبق RelationshipMetadata",
+      "metadata_relationship_id": "62516015-3058-43E1-92C3-EDCFC542EAC7",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 1090
+      }
+    },
+    {
+      "name": "Lead_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "lead",
+      "to_column": "LeadId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به سرنخ طبق RelationshipMetadata",
+      "metadata_relationship_id": "D56F2B30-7CA1-4449-AA0D-618E99938B33",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 4
+      }
+    },
+    {
+      "name": "Opportunity_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به فرصت فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "D7FA5072-3E63-497B-ACBF-DCB7D2A97829",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 3
+      }
+    },
+    {
+      "name": "Product_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "product",
+      "to_column": "ProductId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به محصول طبق RelationshipMetadata",
+      "metadata_relationship_id": "F86CA91B-D4A5-4E94-9BA2-BD824DFABC9B",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 1024
+      }
+    },
+    {
+      "name": "Quote_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به پیش‌فاکتور طبق RelationshipMetadata",
+      "metadata_relationship_id": "739479B9-4237-4A53-87F1-14A59DB274B4",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 1084
+      }
+    },
+    {
+      "name": "SalesOrder_Annotation",
+      "from": "annotation",
+      "from_column": "ObjectId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "یادداشت به سفارش فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "9006771D-CC82-4963-B95D-1D2093E39A98",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "ObjectTypeCode",
+        "to_type_value": 1088
+      }
+    },
+    {
+      "name": "Account_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "account",
+      "to_column": "AccountId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به مشتری حقوقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "0904A226-22CF-4973-AC58-488D1418C68E",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 1
+      }
+    },
+    {
+      "name": "Contact_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "contact",
+      "to_column": "ContactId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به مشتری حقیقی طبق RelationshipMetadata",
+      "metadata_relationship_id": "FB83363B-654A-476C-877A-5F20DBEC3C83",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 2
+      }
+    },
+    {
+      "name": "Incident_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "incident",
+      "to_column": "IncidentId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به تیکت طبق RelationshipMetadata",
+      "metadata_relationship_id": "D3AA2C40-C658-45A5-B759-50C8AE134484",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 112
+      }
+    },
+    {
+      "name": "Invoice_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "invoice",
+      "to_column": "InvoiceId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به فاکتور طبق RelationshipMetadata",
+      "metadata_relationship_id": "0CFE04BA-6E3D-4270-8D77-EED88EF1ACCF",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 1090
+      }
+    },
+    {
+      "name": "Lead_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "lead",
+      "to_column": "LeadId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به سرنخ طبق RelationshipMetadata",
+      "metadata_relationship_id": "21DBA829-0D8E-4C83-910D-46211FEE46E3",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 4
+      }
+    },
+    {
+      "name": "Opportunity_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "opportunity",
+      "to_column": "OpportunityId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به فرصت فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "0E717052-3C95-4340-AA9C-3AA719D0D1CC",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 3
+      }
+    },
+    {
+      "name": "Quote_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "quote",
+      "to_column": "QuoteId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به پیش‌فاکتور طبق RelationshipMetadata",
+      "metadata_relationship_id": "4A086C80-56B3-4A65-BCFE-1F673813B3BE",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 1084
+      }
+    },
+    {
+      "name": "SalesOrder_ActivityPointers",
+      "from": "activitypointer",
+      "from_column": "RegardingObjectId",
+      "to": "salesorder",
+      "to_column": "SalesOrderId",
+      "pilot_enabled": true,
+      "cardinality": "many_to_one",
+      "description": "فعالیت مرتبط به سفارش فروش طبق RelationshipMetadata",
+      "metadata_relationship_id": "63DDEC6D-2911-49E5-84B8-7D36F9EE77EA",
+      "provenance": "cached metadata 20261017 + SELECT probe 20261105",
+      "polymorphic": {
+        "from_type_column": "RegardingObjectTypeCode",
+        "to_type_value": 1088
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "file": "test_owner_llm_response.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 44,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_llm_response.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-llm-catalog-20261103\\inactive-source-gate\\test_owner_llm_response"
+    ]
+  },
+  {
+    "file": "test_shared_conversational_agent.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 114,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_shared_conversational_agent.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-llm-catalog-20261103\\inactive-source-gate\\test_shared_conversational_agent"
+    ]
+  },
+  {
+    "file": "test_owner_language_followups.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 116,
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_language_followups.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-llm-catalog-20261103\\inactive-source-gate\\test_owner_language_followups"
+    ]
+  }
+]

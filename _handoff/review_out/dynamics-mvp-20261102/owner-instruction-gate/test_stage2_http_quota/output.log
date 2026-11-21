@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_stage2_http_quota.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.
+----------------------------------------------------------------------
+Ran 1 test in 2.305s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 10, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}

@@ -1,0 +1,9 @@
+REVIEW_TARGET backend/test_mvp_catalog.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+...[SQL_AGENT_VALIDATOR] rejected sql_len=40 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=87 rule=SqlValidationError
+..
+----------------------------------------------------------------------
+Ran 5 tests in 1.305s
+
+OK
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 12, "tests": 5, "failures": 0, "errors": 0, "skipped": 0}

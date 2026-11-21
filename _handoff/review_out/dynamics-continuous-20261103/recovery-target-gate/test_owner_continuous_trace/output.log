@@ -1,0 +1,26 @@
+REVIEW_TARGET backend/test_owner_continuous_trace.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.....FF
+======================================================================
+FAIL: test_private_control_origin_auth_reentry_and_revocation (__main__.Control.test_private_control_origin_auth_reentry_and_revocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_continuous_trace.py", line 144, in test_private_control_origin_auth_reentry_and_revocation
+    self.assertEqual(client.get('/api/files').status_code,200)
+AssertionError: 403 != 200
+
+======================================================================
+FAIL: test_normal_sse_trace_links_templates_native_provider_and_state (__main__.EndpointTrace.test_normal_sse_trace_links_templates_native_provider_and_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_continuous_trace.py", line 109, in test_normal_sse_trace_links_templates_native_provider_and_state
+    self.calls.clear();first=self.request('آخرین تیکت',stream);sid=first['session_id']
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 85, in request
+    self.assertEqual(response.status_code,200)
+AssertionError: 403 != 200
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.282s
+
+FAILED (failures=2)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 6, "tests": 7, "failures": 2, "errors": 0, "skipped": 0}

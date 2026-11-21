@@ -1,0 +1,7 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+REVIEW_TARGET backend/test_ui_demo_fixture.py ROOT C:\Lunatech\review_out\dynamics-ui-polish-20261109
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 1, "failures": 0, "errors": 0, "skipped": 0}

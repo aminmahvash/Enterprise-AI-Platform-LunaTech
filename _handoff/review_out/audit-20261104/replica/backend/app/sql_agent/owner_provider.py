@@ -1,0 +1,218 @@
+"""Local-owner egress: fixed public questions and a process-local call ceiling.
+
+SQL/result-based repair prompts are outside P3's question/schema-only payload.
+The normal agent's repair budget/validation are unchanged for other entrypoints.
+"""
+from threading import Lock
+import json
+from app.providers.base import ModelServiceError
+from app.sql_agent.owner_scope import PUBLIC_SQL_QUESTIONS
+
+
+class OwnerProviderFactory:
+    def __init__(self, settings, profile, *, factory=None, max_calls=5, catalog_snapshot=None, profiles=(), conversational=False, authorization_check=None, catalog_llm=False):
+        if factory is None:
+            from app.providers.factory import ProviderFactory
+            factory=ProviderFactory(settings)
+        self.factory=factory
+        self.settings=settings
+        self.profile=dict(profile)
+        self.profiles=tuple(dict(p) for p in (profile,*profiles))
+        self.max_calls=max_calls
+        self.catalog_snapshot=catalog_snapshot
+        self.conversational=conversational
+        self.authorization_check=authorization_check
+        self.catalog_llm=catalog_llm is True
+        self._lock=Lock()
+        self._counts={'calls':0,'blocked':0}
+
+    @property
+    def calls(self):return self._counts['calls']
+    @calls.setter
+    def calls(self,value):self._counts['calls']=value
+    @property
+    def blocked(self):return self._counts['blocked']
+    @blocked.setter
+    def blocked(self,value):self._counts['blocked']=value
+
+    def for_profile(self,profile):
+        """Request-local selection; approved destinations and counters stay shared."""
+        if not any(dict(profile)==p for p in self.profiles):
+            raise ModelServiceError('PROFILE_CHANGED','پروفایل انتخاب‌شده مجاز نیست.',403)
+        if dict(profile)==self.profile:return self
+        child=OwnerProviderFactory(self.settings,profile,factory=self.factory,max_calls=self.max_calls,
+            catalog_snapshot=self.catalog_snapshot,profiles=self.profiles,conversational=self.conversational,
+            authorization_check=self.authorization_check,catalog_llm=self.catalog_llm)
+        child._counts=self._counts;child._lock=self._lock
+        return child
+
+    def _approved_language_destination(self):
+        from urllib.parse import urlsplit
+        if self.catalog_llm and self.profile.get('provider')=='local':
+            # Local profiles carry only an installed model; URL is server-owned.
+            return self.settings.ollama_base_url.rstrip('/') in self.settings.pilot_allowed_ollama_url_set
+        url=urlsplit(self.profile.get('base_url',''))
+        return bool(url.scheme=='https' and not url.username and not url.password and
+            (url.hostname=='api.groq.com' or self.catalog_llm and self.profile.get('provider')=='gemini'
+             and url.hostname=='generativelanguage.googleapis.com'))
+
+    def metrics(self):
+        with self._lock:return {'provider_calls':self.calls,'payload_policy_checks':self.calls,'blocked_payloads':self.blocked,'provider_call_limit':self.max_calls}
+
+    def create_from_profile(self, profile, *, request_snapshot=None):
+        if self.authorization_check is not None:self.authorization_check()
+        if not any(dict(profile)==p for p in self.profiles):
+            raise ModelServiceError('PROFILE_CHANGED','پروفایل تأییدشده تغییر کرده است؛ اجرا متوقف شد.')
+        delegate=self.factory.create_from_profile(profile)
+        policy=self
+        snapshot=request_snapshot if request_snapshot is not None else self.catalog_snapshot
+        class Guarded:
+            name=getattr(delegate,'name','custom')
+            model=getattr(delegate,'model',profile['model'])
+            def generate(self,prompt,**kwargs):
+                allowed={'system','max_tokens','json_mode','timeout_seconds'}
+                if policy.catalog_llm:
+                    from app.sql_agent.record_analysis import clean_text
+                    if (set(kwargs)-allowed or kwargs.get('json_mode') is not True or not isinstance(kwargs.get('system'),str)):
+                        raise ModelServiceError('CATALOG_PAYLOAD_BLOCKED','قرارداد تولید SQL معتبر نیست.',403)
+                    if policy.authorization_check is not None:policy.authorization_check()
+                    with policy._lock:
+                        if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل پایان یافته است.')
+                        policy.calls+=1
+                    return delegate.generate(clean_text(prompt),**dict(kwargs,system=clean_text(kwargs['system'])))
+                from app.sql_agent.owner_scope import catalog_request
+                contract=catalog_request(prompt,snapshot) if snapshot is not None else None
+                admitted=(contract is not None if snapshot is not None else prompt in PUBLIC_SQL_QUESTIONS)
+                if (not admitted or set(kwargs)-allowed
+                        or kwargs.get('json_mode') is not True or not isinstance(kwargs.get('system'),str)):
+                    with policy._lock:policy.blocked+=1
+                    raise ModelServiceError('LOCAL_PAYLOAD_BLOCKED','این payload یا repair در مجوز سؤال عمومی و schema نیست؛ به مدل ارسال نشد.')
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
+                        raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی مدل این اجرای محلی تمام شد.')
+                    policy.calls+=1
+                # Original question, names, history and CRM rows never cross
+                # this boundary. Only catalog identifiers and observed enums.
+                if contract is not None:
+                    prompt='CATALOG_REQUEST='+json.dumps(contract,ensure_ascii=False)
+                return delegate.generate(prompt,**kwargs)
+        return Guarded()
+
+    def select_profile(self,provider,model):
+        matches=[p for p in self.profiles if p['provider']==provider and p['model']==model]
+        if not matches:
+            raise ModelServiceError('PROFILE_UNAVAILABLE','مدل انتخاب‌شده در پروفایل‌های مجاز این اجرا موجود نیست؛ مدل دیگری جایگزین نشد.')
+        if any(p!=matches[0] for p in matches):
+            raise ModelServiceError('PROFILE_AMBIGUOUS','چند پروفایل متفاوت برای این انتخاب موجود است؛ اجرا متوقف شد.')
+        return dict(matches[0])
+
+    def create_interpreter(self,request,*,request_snapshot):
+        if self.authorization_check is not None:self.authorization_check()
+        from urllib.parse import urlsplit
+        from app.sql_agent.language_interpreter import SafeLanguageRequest,SYSTEM
+        if not isinstance(request,SafeLanguageRequest):raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','قرارداد تفسیر تأیید نشده است.',403)
+        doc=request.document();snapshot=request_snapshot
+        allowed=(set(snapshot.chat_entities or snapshot.sources)|({'account'}&set(snapshot.sources)))-{'stringmap'}
+        compatible=(set(doc['schema'])<=allowed and all(set(cols)<=set(snapshot.sources[k]['columns']) for k,cols in doc['schema'].items()))
+        if (not self._approved_language_destination() or not compatible
+                or doc['semantic_version']!=(snapshot.semantic_version or snapshot.catalog_version)):
+            raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','سقف منابع تفسیر تأیید نشده است.',403)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class Interpreter:
+            name=getattr(delegate,'name',policy.profile['provider'])
+            model=policy.profile['model']
+            def generate(self,prompt,**kwargs):
+                if (prompt!='LANGUAGE_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
+                        or set(kwargs)-{'system','json_mode','max_tokens','timeout_seconds'}):
+                    raise ModelServiceError('INTERPRETATION_PAYLOAD_BLOCKED','متن آزاد در payload تفسیر پذیرفته نمی‌شود.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                return delegate.generate(prompt,**kwargs)
+        return Interpreter()
+
+    def create_conversation_agent(self,request,*,request_snapshot):
+        if self.authorization_check is not None:self.authorization_check()
+        from app.sql_agent.conversational_agent import SafeTurnRequest,SYSTEM,response_schema
+        from app.sql_agent.language_interpreter import SafeLanguageRequest
+        if not isinstance(request,SafeTurnRequest):raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قرارداد Agent تأیید نشده است.',403)
+        doc=request.document()
+        # Reuse the same schema/version/approved-destination ceiling.
+        safe=SafeLanguageRequest(json.dumps(doc['request']))
+        self.create_interpreter(safe,request_snapshot=request_snapshot)
+        requested=doc['state'].get('requested_status')
+        if requested:
+            column,values=requested.split(':',1);entity=doc['state'].get('status_entity')
+            options=request_snapshot.sources.get(entity,{}).get('option_values',{}).get(column,{})
+            if options.get('status')!='observed_metadata_unambiguous' or not {int(v) for v in values.split(',')}<={v['value'] for v in options.get('values',())}:
+                raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','قید وضعیت از metadata همین موجودیت تأیید نشده است.',403)
+        scope=doc['state'].get('scope') or {}
+        for predicate in scope.get('filters',[]):
+            options=request_snapshot.sources.get(scope.get('entity'),{}).get('option_values',{}).get(predicate['column'],{})
+            if (options.get('status')!='observed_metadata_unambiguous' or
+                    not set(predicate['values'])<={v['value'] for v in options.get('values',())}):
+                raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','فیلتر خلاصه گفتگو از metadata مجاز نیست.',403)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class Conversation:
+            def generate(self,prompt,**kwargs):
+                if (prompt!='CONVERSATION_REQUEST='+request.wire or kwargs.get('system')!=SYSTEM or kwargs.get('json_mode') is not True
+                        or kwargs.get('json_schema')!=response_schema(request)
+                        or set(kwargs)-{'system','json_mode','json_schema','max_tokens','timeout_seconds'}):
+                    raise ModelServiceError('AGENT_PAYLOAD_BLOCKED','متن آزاد به Agent داده ارسال نشد.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف مدل پایان یافته است.')
+                    policy.calls+=1
+                if policy.catalog_llm:
+                    from app.sql_agent.record_analysis import clean_text
+                    outbound=request.document();outbound['current_question']=clean_text(request.current_question)
+                    prompt='CONVERSATION_REQUEST='+json.dumps(outbound,ensure_ascii=False)
+                return delegate.generate(prompt,**kwargs)
+        return Conversation()
+
+    def create_general(self,current_message,*,public_window=None):
+        if self.authorization_check is not None:self.authorization_check()
+        """The approved Groq-only public-conversation scope is independent
+        of, and cannot relax, the SQL generation guard above.
+        """
+        from urllib.parse import urlsplit
+        from app.services.current_message_intent import current_message_route,GENERAL_SYSTEM_PROMPT
+        from app.services.conversation_flow import PublicWindow,public_followup,MAX_PUBLIC_CHARS,MAX_PUBLIC_PAIRS
+        if public_window is None:public_window=PublicWindow()
+        if (not isinstance(public_window,PublicWindow) or len(public_window.messages)>MAX_PUBLIC_PAIRS*2
+                or len(public_window.messages)%2 or len(public_window.references)!=len(public_window.messages)//2
+                or any(not isinstance(pair,tuple) or len(pair)!=2 or not isinstance(pair[1],str)
+                    or pair[0]!=('user' if i%2==0 else 'assistant') for i,pair in enumerate(public_window.messages))
+                or sum(len(text) for _,text in public_window.messages)>MAX_PUBLIC_CHARS):
+            raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','منشأ بخش عمومی گفتگو تأیید نشده است.',403)
+        if (not self._approved_language_destination()
+                or not (current_message_route(current_message)=='GENERAL_CHAT'
+                    or public_window.messages and public_followup(current_message))):
+            raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','پیام عمومی یا پروفایل Groq این درخواست تأیید نشد.',403)
+        delegate=self.factory.create_from_profile(dict(self.profile));policy=self
+        class CurrentMessage:
+            name=getattr(delegate,'name',policy.profile['provider'])
+            model=policy.profile['model']
+            def stream(self,prompt,**kwargs):
+                if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
+                        or set(kwargs)-{'system','max_tokens','timeout_seconds','cancel_event'}):
+                    with policy._lock:policy.blocked+=1
+                    raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','قرارداد پاسخ عمومی جریانی تأیید نشده است.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                messages=[dict(role=role,content=text) for role,text in public_window.messages]
+                yield from delegate.stream_chat([*messages,dict(role='user',content=prompt)],**kwargs)
+            def generate(self,prompt,**kwargs):
+                if (prompt!=current_message or kwargs.get('system')!=GENERAL_SYSTEM_PROMPT
+                        or set(kwargs)-{'system','max_tokens','timeout_seconds'}):
+                    with policy._lock:policy.blocked+=1
+                    raise ModelServiceError('GENERAL_PAYLOAD_BLOCKED','فقط پیام عمومی جاری و دستور ثابت قابل ارسال است.',403)
+                with policy._lock:
+                    if policy.max_calls is not None and policy.calls>=policy.max_calls:
+                        raise ModelServiceError('LOCAL_PROVIDER_LIMIT','سقف فراخوانی این اجرا پایان یافته است.')
+                    policy.calls+=1
+                if public_window.messages:
+                    messages=[dict(role=role,content=text) for role,text in public_window.messages]
+                    return delegate.chat([*messages,dict(role='user',content=prompt)],**kwargs)
+                return delegate.generate(prompt,**kwargs)
+        return CurrentMessage()

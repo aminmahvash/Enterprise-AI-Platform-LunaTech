@@ -1,0 +1,40 @@
+{
+  "checked_utc": "2026-11-02T10:50:45.406636+00:00",
+  "head": "61f6bf51011528ac78669e3f9f4ecfe87d6c3d90",
+  "authorized_from": "2026-11-02T09:51:07.471448+00:00",
+  "authorized_until": "2026-11-02T13:51:07.471448+00:00",
+  "scope_equal": true,
+  "review_equal": true,
+  "sources": [
+    "incident",
+    "account",
+    "contact",
+    "stringmap",
+    "systemuser",
+    "annotation",
+    "opportunity",
+    "lead"
+  ],
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b",
+    "policy": "existing_minimal_payload_no_crm"
+  },
+  "automatic": 15,
+  "automatic_remaining": 35,
+  "owner": 0,
+  "owner_remaining": 10,
+  "attempts": {
+    "lookup": 0,
+    "metadata": 0,
+    "preflight": 13,
+    "product": 2,
+    "reference": 0
+  },
+  "phase": "automatic",
+  "sql_submissions": 0,
+  "tests": 106,
+  "ui_tests": 21,
+  "scenario_test": "passed_synthetic_20_business_sends",
+  "new_sql_estimate": 33
+}

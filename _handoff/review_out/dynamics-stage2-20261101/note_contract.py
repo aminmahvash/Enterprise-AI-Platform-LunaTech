@@ -1,0 +1,17 @@
+from pathlib import Path
+r=Path(r'C:\Lunatech\Enterprise-AI-Platform-LunaTech')
+p=r/'backend/app/services/incident_sql.py';s=p.read_text(encoding='utf-8')
+s=s.replace('SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn]','SELECT TOP 1 [AnnotationId], [Subject], [NoteText], [CreatedOn], [IsDocument]')
+s=s.replace('WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL)','WHERE [ObjectId] = ? AND [ObjectTypeCode] = ?')
+s=s.replace('        Filters out file attachments (IsDocument = 1).','        Includes the latest note even with an attachment or an empty body.')
+s=s.replace('SELECT a.[NoteText], a.[CreatedOn]','SELECT TOP 1 a.[AnnotationId], a.[Subject], a.[NoteText], a.[CreatedOn], a.[IsDocument]')
+s=s.replace('WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL\n              AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL)','WHERE i.[TicketNumber] = ? AND a.[ObjectTypeCode] = ?')
+s=s.replace('rows, meta = self._execute(sql, [ticket_no.strip()], "AnnotationBase", 50)','rows, meta = self._execute(sql, [ticket_no.strip(), catalog.object_type_code("incident")], "AnnotationBase", 1)')
+p.write_text(s,encoding='utf-8',newline='\n')
+p=r/'backend/app/sql_agent/executor.py';s=p.read_text(encoding='utf-8');old='if not spec or "AnnotationId" not in spec.get("columns", ()) or "NoteText" not in spec.get("columns", ()):';new='if not spec or not {"AnnotationId","Subject","NoteText","CreatedOn","IsDocument","ObjectId","ObjectTypeCode"} <= set(spec.get("columns", ())):';assert old in s;s=s.replace(old,new);p.write_text(s,encoding='utf-8',newline='\n')
+p=r/'backend/test_golden_questions_contract.py';s=p.read_text(encoding='utf-8');s=s.replace('        self.assertIn("[IsDocument] = 0", call_sql)', '''        # Stage 2 owner definition: latest includes attached and empty notes.
+        self.assertNotIn("[IsDocument] =", call_sql)
+        self.assertNotIn("[NoteText] IS NOT NULL", call_sql)
+        self.assertNotIn("DocumentBody", call_sql)
+        self.assertIn("[ObjectId] = ? AND [ObjectTypeCode] = ?", call_sql)
+        self.assertEqual(mock_exec.execute.call_args[0][1], [test_guid, 112])''');p.write_text(s,encoding='utf-8',newline='\n')

@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_panel_response_repairs.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+F..
+======================================================================
+FAIL: test_active_accounts_are_catalog_bound_and_limited_in_both_endpoints (__main__.Panel.test_active_accounts_are_catalog_bound_and_limited_in_both_endpoints)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_panel_response_repairs.py", line 30, in test_active_accounts_are_catalog_bound_and_limited_in_both_endpoints
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : {'status': 'unsupported', 'reason': 'catalog_entity_inactive', 'query_executed': False, 'request_id': '6c969370d9cd', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.405, 'routing': 22.743}}
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.835s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 24, "tests": 3, "failures": 1, "errors": 0, "skipped": 0}

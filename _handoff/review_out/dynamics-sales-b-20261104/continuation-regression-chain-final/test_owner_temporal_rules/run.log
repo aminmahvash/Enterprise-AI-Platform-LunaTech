@@ -1,0 +1,53 @@
+REVIEW_TARGET backend/test_owner_temporal_rules.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 5, "failures": 5, "errors": 0, "skipped": 0}
+FFFFF
+======================================================================
+FAIL: test_date_only_fields_not_converted (__main__.TestTemporalRules.test_date_only_fields_not_converted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_temporal_rules.py", line 42, in test_date_only_fields_not_converted
+    self.assertEqual(formatted, "2026-11-05")
+AssertionError: '1405/08/14' != '2026-11-05'
+- 1405/08/14
++ 2026-11-05
+
+
+======================================================================
+FAIL: test_datetime_utc_converted_to_tehran_display (__main__.TestTemporalRules.test_datetime_utc_converted_to_tehran_display)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_temporal_rules.py", line 22, in test_datetime_utc_converted_to_tehran_display
+    self.assertEqual(formatted, "2026-11-05 12:00")
+AssertionError: '1405/08/14 12:00' != '2026-11-05 12:00'
+- 1405/08/14 12:00
++ 2026-11-05 12:00
+
+
+======================================================================
+FAIL: test_this_month_bounds_based_on_tehran_wall_clock (__main__.TestTemporalRules.test_this_month_bounds_based_on_tehran_wall_clock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_temporal_rules.py", line 77, in test_this_month_bounds_based_on_tehran_wall_clock
+    self.assertEqual(lo, datetime(2026, 11, 1, 0, 0))
+AssertionError: datetime.datetime(2026, 10, 22, 20, 30) != datetime.datetime(2026, 11, 1, 0, 0)
+
+======================================================================
+FAIL: test_this_year_bounds_based_on_tehran_wall_clock (__main__.TestTemporalRules.test_this_year_bounds_based_on_tehran_wall_clock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_temporal_rules.py", line 94, in test_this_year_bounds_based_on_tehran_wall_clock
+    self.assertEqual(lo, datetime(2027, 1, 1, 0, 0))
+AssertionError: datetime.datetime(2026, 3, 20, 20, 30) != datetime.datetime(2027, 1, 1, 0, 0)
+
+======================================================================
+FAIL: test_today_bounds_based_on_tehran_wall_clock (__main__.TestTemporalRules.test_today_bounds_based_on_tehran_wall_clock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_temporal_rules.py", line 65, in test_today_bounds_based_on_tehran_wall_clock
+    self.assertEqual(lo, datetime(2026, 11, 5, 0, 0))
+AssertionError: datetime.datetime(2026, 11, 4, 20, 30) != datetime.datetime(2026, 11, 5, 0, 0)
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (failures=5)

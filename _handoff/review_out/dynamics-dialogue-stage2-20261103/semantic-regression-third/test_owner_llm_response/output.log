@@ -1,0 +1,16 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+.E..
+======================================================================
+ERROR: test_current_record_analysis_and_refinement_normal_sse (__main__.OwnerLLM.test_current_record_analysis_and_refinement_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_llm_response.py", line 52, in test_current_record_analysis_and_refinement_normal_sse
+    self.assertTrue(r['meta']['analysis_grounded']);self.assertIn(marker,r['answer']);self.assertNotIn('راهنمای عمومی',r['answer'])
+                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'analysis_grounded'
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.800s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 36, "tests": 4, "failures": 0, "errors": 1, "skipped": 0}

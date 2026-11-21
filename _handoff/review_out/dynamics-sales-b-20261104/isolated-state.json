@@ -1,0 +1,25 @@
+{
+  "path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-sales-b-18004",
+  "port": 18004,
+  "sources": {
+    "incident": 15,
+    "account": 12,
+    "contact": 12,
+    "stringmap": 6,
+    "systemuser": 9,
+    "annotation": 9,
+    "opportunity": 9,
+    "lead": 11,
+    "quote": 20,
+    "salesorder": 21,
+    "invoice": 21,
+    "product": 4,
+    "transactioncurrency": 5,
+    "quotedetail": 15,
+    "salesorderdetail": 15,
+    "invoicedetail": 15
+  },
+  "blocked": [],
+  "catalog_version": "sha256:58dfe137f0b2b706ba5eda6009bc229ce56d93b1d93a23638643efc84912978b",
+  "scope_hash": "3f4b5fdb84375e0450b310cb5dffa94951041344d919c22c5e5e55575522e714"
+}

@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 182, "tests": 11, "failures": 1, "errors": 0, "skipped": 0}
+........F..
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 261, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'source_type': 'structured_request', 'status': 'clarify', 'query_executed': False, 'request_id': '842d2c102f47', 'provider': 'system', 'model': '', 'requested_model': 'fixture-model', 'route': 'CLARIFY', 'reason': 'status_ambiguous', 'response_source': 'policy', 'sql_agent_invoked': False, 'entity': 'opportunity', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.279, 'routing': 1.808}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 12.074s
+
+FAILED (failures=1)

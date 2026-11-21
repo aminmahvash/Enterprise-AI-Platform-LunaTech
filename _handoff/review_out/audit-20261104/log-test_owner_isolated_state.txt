@@ -1,0 +1,8 @@
+test_cumulative_pointer_survives_missing_env_and_rejects_alternative_budget (test_owner_isolated_state.Isolation.test_cumulative_pointer_survives_missing_env_and_rejects_alternative_budget) ... ok
+test_default_path_stays_unchanged_and_isolated_catalog_uses_selected_path (test_owner_isolated_state.Isolation.test_default_path_stays_unchanged_and_isolated_catalog_uses_selected_path) ... ok
+test_document_table_select_still_checks_identity_and_rejects_write (test_owner_isolated_state.Isolation.test_document_table_select_still_checks_identity_and_rejects_write) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.065s
+
+OK

@@ -1,0 +1,16 @@
+{
+  "start_utc": "2026-11-03T09:51:57.300845+00:00",
+  "sql_start": 67,
+  "scope": "five selected incident records and their typed latest notes",
+  "provider_calls": 0,
+  "model": "BAAI/bge-m3",
+  "embedding_provider": "existing_local",
+  "offline_weights_only": true,
+  "dynamics_changes": 0,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "index_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\rag-pilot-6dc77cdee0fc",
+  "result": "BLOCKED",
+  "error_type": "PermissionError",
+  "checked_utc": "2026-11-03T09:52:30.717804+00:00",
+  "sql_end": 90
+}

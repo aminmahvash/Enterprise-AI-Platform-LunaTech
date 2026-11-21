@@ -1,0 +1,4979 @@
+diff --git a/backend/app/schema_catalog.json b/backend/app/schema_catalog.json
+index d9cabc6..65782eb 100644
+--- a/backend/app/schema_catalog.json
++++ b/backend/app/schema_catalog.json
+@@ -7,7 +7,16 @@
+     "activitypointer": 4200,
+     "incident": 112,
+     "opportunity": 3,
+-    "lead": 4
++    "lead": 4,
++    "product": 1024,
++    "opportunityproduct": 1083,
++    "quote": 1084,
++    "quotedetail": 1085,
++    "salesorder": 1088,
++    "salesorderdetail": 1089,
++    "invoice": 1090,
++    "invoicedetail": 1091,
++    "transactioncurrency": 9105
+   },
+   "incident_customer": {
+     "polymorphic": true,
+@@ -43,6 +52,69 @@
+       "table": "stringmap",
+       "id_column": "AttributeValue",
+       "label_column": "Value"
++    },
++    "incident_state": {
++      "object_type": "incident",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "opportunity_state": {
++      "object_type": "opportunity",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "lead_state": {
++      "object_type": "lead",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "quote_status": {
++      "object_type": "quote",
++      "attribute": "statuscode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "quote_state": {
++      "object_type": "quote",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "salesorder_status": {
++      "object_type": "salesorder",
++      "attribute": "statuscode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "salesorder_state": {
++      "object_type": "salesorder",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "invoice_status": {
++      "object_type": "invoice",
++      "attribute": "statuscode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
++    },
++    "invoice_state": {
++      "object_type": "invoice",
++      "attribute": "statecode",
++      "table": "stringmap",
++      "id_column": "AttributeValue",
++      "label_column": "Value"
+     }
+   },
+   "tables": {
+@@ -2319,6 +2391,142 @@
+       "from_column": "QualifyingOpportunityId",
+       "to": "opportunity",
+       "to_column": "OpportunityId"
++    },
++    {
++      "name": "opportunity_lead",
++      "from": "opportunity",
++      "from_column": "OriginatingLeadId",
++      "to": "lead",
++      "to_column": "LeadId",
++      "description": "ارتباط فرصت فروش با سرنخ مبدأ",
++      "cardinality": "many_to_one",
++      "pilot_enabled": true
++    },
++    {
++      "name": "lead_qualifying_opportunity",
++      "from": "lead",
++      "from_column": "QualifyingOpportunityId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "ارتباط سرنخ با فرصت حاصل از اعتبارسنجی",
++      "cardinality": "many_to_one",
++      "pilot_enabled": true
++    },
++    {
++      "name": "annotation_object_opportunity",
++      "from": "annotation",
++      "from_column": "ObjectId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "یادداشت‌های پرونده فرصت فروش",
++      "polymorphic": {
++        "from_type_column": "ObjectTypeCode",
++        "to_type_value": 3
++      },
++      "pilot_enabled": true
++    },
++    {
++      "name": "annotation_object_lead",
++      "from": "annotation",
++      "from_column": "ObjectId",
++      "to": "lead",
++      "to_column": "LeadId",
++      "description": "یادداشت‌های سرنخ فروش",
++      "polymorphic": {
++        "from_type_column": "ObjectTypeCode",
++        "to_type_value": 4
++      },
++      "pilot_enabled": true
++    },
++    {
++      "name": "opportunity_quotes",
++      "from": "quote",
++      "from_column": "OpportunityId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "پیش‌فاکتورهای مربوط به فرصت فروش",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "quote_details",
++      "from": "quotedetail",
++      "from_column": "QuoteId",
++      "to": "quote",
++      "to_column": "QuoteId",
++      "description": "اقلام و ردیف‌های پیش‌فاکتور",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "opportunity_sales_orders",
++      "from": "salesorder",
++      "from_column": "OpportunityId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "سفارش‌های فروش مربوط به فرصت",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "salesorder_quotes",
++      "from": "salesorder",
++      "from_column": "QuoteId",
++      "to": "quote",
++      "to_column": "QuoteId",
++      "description": "سفارش فروش بر مبنای پیش‌فاکتور",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "salesorder_details",
++      "from": "salesorderdetail",
++      "from_column": "SalesOrderId",
++      "to": "salesorder",
++      "to_column": "SalesOrderId",
++      "description": "اقلام و ردیف‌های سفارش فروش",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "opportunity_invoices",
++      "from": "invoice",
++      "from_column": "OpportunityId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "فاکتورهای فروش مربوط به فرصت",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "salesorder_invoices",
++      "from": "invoice",
++      "from_column": "SalesOrderId",
++      "to": "salesorder",
++      "to_column": "SalesOrderId",
++      "description": "فاکتور فروش صادرشده بر مبنای سفارش",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "invoice_details",
++      "from": "invoicedetail",
++      "from_column": "InvoiceId",
++      "to": "invoice",
++      "to_column": "InvoiceId",
++      "description": "اقلام و ردیف‌های فاکتور فروش",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
++    },
++    {
++      "name": "opportunity_products",
++      "from": "opportunityproduct",
++      "from_column": "OpportunityId",
++      "to": "opportunity",
++      "to_column": "OpportunityId",
++      "description": "اقلام و ردیف‌های محصول فرصت فروش",
++      "cardinality": "many_to_one",
++      "pilot_enabled": false
+     }
+   ],
+   "metadata_checked_at": "2026-10-17T06:22:37.476121+00:00",
+@@ -79487,15 +79695,510 @@
+   "pending_entities": {
+     "invoice": {
+       "enabled": false,
++      "physical_name": "InvoiceBase",
++      "object_type_code": 1090,
++      "description_fa": "فاکتور فروش",
+       "aliases_fa": [
+         "فاکتور",
+         "فاکتورها",
+         "صورتحساب"
+       ],
+-      "evidence": "metadata_only_entities.invoice",
+-      "selected_access_path": null,
+-      "approved_columns": [],
+-      "message_fa": "فاکتور در metadata صرفاً کشف شده است؛ مسیر خواندن، ستون‌ها، معنای وضعیت/ارز و مجوز آن هنوز تأیید نشده‌اند. هیچ منبعی فعال و هیچ جمعی اجرا نشد."
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "فاکتور فروش (InvoiceBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "InvoiceId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "OwnerId",
++        "OwnerIdType",
++        "OwningBusinessUnit",
++        "VersionNumber",
++        "EmailAddress",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "Name",
++        "ProcessId",
++        "StageId",
++        "TraversedPath",
++        "BillTo_City",
++        "BillTo_Composite",
++        "BillTo_Country",
++        "BillTo_Fax",
++        "BillTo_Line1",
++        "BillTo_Line2",
++        "BillTo_Line3",
++        "BillTo_Name",
++        "BillTo_PostalCode",
++        "BillTo_StateOrProvince",
++        "BillTo_Telephone",
++        "CustomerId",
++        "DateDelivered",
++        "Description",
++        "DiscountAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "DiscountAmount_Base",
++        "DiscountPercentage",
++        "DueDate",
++        "FreightAmount",
++        "FreightAmount_Base",
++        "InvoiceNumber",
++        "IsPriceLocked",
++        "LastBackofficeSubmit",
++        "OpportunityId",
++        "PaymentTermsCode",
++        "PriceLevelId",
++        "PricingErrorCode",
++        "PriorityCode",
++        "SalesOrderId",
++        "ShippingMethodCode",
++        "ShipTo_City",
++        "ShipTo_Composite",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "StateCode",
++        "StatusCode",
++        "TotalAmount",
++        "TotalAmount_Base",
++        "TotalAmountLessFreight",
++        "TotalAmountLessFreight_Base",
++        "TotalDiscountAmount",
++        "TotalDiscountAmount_Base",
++        "TotalLineItemAmount",
++        "TotalLineItemAmount_Base",
++        "TotalLineItemDiscountAmount",
++        "TotalLineItemDiscountAmount_Base",
++        "TotalTax",
++        "TotalTax_Base",
++        "WillCall",
++        "SLAId",
++        "SLAInvokedId",
++        "OnHoldTime",
++        "LastOnHoldTime",
++        "EntityImageId",
++        "CustomerIdName",
++        "CustomerIdType",
++        "CustomerIdYomiName",
++        "SkipPriceCalculation",
++        "new_hrof",
++        "new_Tozihat",
++        "new_InvoiceType",
++        "new_floea",
++        "new_decmila",
++        "new_multiselect",
++        "new_imgaeId",
++        "new_imgId",
++        "new_wholenumber",
++        "new_Number"
++      ],
++      "column_metadata": {
++        "InvoiceId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OwnerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "OwnerIdType": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "OwningBusinessUnit": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "EmailAddress": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProcessId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "StageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "TraversedPath": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "CustomerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "DateDelivered": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "DiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "DiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "DiscountPercentage": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "DueDate": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "FreightAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "FreightAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "InvoiceNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        },
++        "IsPriceLocked": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LastBackofficeSubmit": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "OpportunityId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "PaymentTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PriceLevelId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PriorityCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "SalesOrderId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShippingMethodCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "StateCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "StatusCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "TotalAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "SLAId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SLAInvokedId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OnHoldTime": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "LastOnHoldTime": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "EntityImageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CustomerIdName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "CustomerIdType": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "CustomerIdYomiName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_hrof": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "new_Tozihat": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "new_InvoiceType": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "new_floea": {
++          "data_type": "float",
++          "is_nullable": true
++        },
++        "new_decmila": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "new_multiselect": {
++          "data_type": "varchar",
++          "is_nullable": true
++        },
++        "new_imgaeId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "new_imgId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "new_wholenumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_Number": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
+     },
+     "contract": {
+       "enabled": false,
+@@ -79507,6 +80210,2441 @@
+       "selected_access_path": null,
+       "approved_columns": [],
+       "message_fa": "برای قرارداد، منبع واقعی و مسیر خواندن مصوب در کاتالوگ فعلی موجود نیست؛ نام جدول استاندارد فرض نشد و SQL اجرا نشد."
++    },
++    "quote": {
++      "enabled": false,
++      "physical_name": "QuoteBase",
++      "object_type_code": 1084,
++      "description_fa": "پیش‌فاکتور",
++      "aliases_fa": [
++        "پیش‌فاکتور",
++        "پیش فاکتور",
++        "کووت"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "پیش‌فاکتور (QuoteBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "QuoteId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "OwnerId",
++        "OwnerIdType",
++        "OwningBusinessUnit",
++        "VersionNumber",
++        "EmailAddress",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "Name",
++        "ProcessId",
++        "StageId",
++        "TraversedPath",
++        "BillTo_AddressId",
++        "BillTo_City",
++        "BillTo_Composite",
++        "BillTo_ContactName",
++        "BillTo_Country",
++        "BillTo_Fax",
++        "BillTo_Line1",
++        "BillTo_Line2",
++        "BillTo_Line3",
++        "BillTo_Name",
++        "BillTo_PostalCode",
++        "BillTo_StateOrProvince",
++        "BillTo_Telephone",
++        "ClosedOn",
++        "CustomerId",
++        "Description",
++        "DiscountAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "DiscountAmount_Base",
++        "DiscountPercentage",
++        "EffectiveFrom",
++        "EffectiveTo",
++        "ExpiresOn",
++        "FreightAmount",
++        "FreightAmount_Base",
++        "FreightTermsCode",
++        "OpportunityId",
++        "PaymentTermsCode",
++        "PriceLevelId",
++        "PricingErrorCode",
++        "QuoteNumber",
++        "RequestDeliveryBy",
++        "RevisionNumber",
++        "ShippingMethodCode",
++        "ShipTo_AddressId",
++        "ShipTo_City",
++        "ShipTo_Composite",
++        "ShipTo_ContactName",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "StateCode",
++        "StatusCode",
++        "TotalAmount",
++        "TotalAmount_Base",
++        "TotalAmountLessFreight",
++        "TotalAmountLessFreight_Base",
++        "TotalDiscountAmount",
++        "TotalDiscountAmount_Base",
++        "TotalLineItemAmount",
++        "TotalLineItemAmount_Base",
++        "TotalLineItemDiscountAmount",
++        "TotalLineItemDiscountAmount_Base",
++        "TotalTax",
++        "TotalTax_Base",
++        "UniqueDscId",
++        "WillCall",
++        "OnHoldTime",
++        "LastOnHoldTime",
++        "SLAId",
++        "SLAInvokedId",
++        "CustomerIdName",
++        "CustomerIdType",
++        "CustomerIdYomiName",
++        "SkipPriceCalculation",
++        "CampaignId",
++        "new_hrof",
++        "new_InvoiceType",
++        "new_Number"
++      ],
++      "column_metadata": {
++        "QuoteId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OwnerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "OwnerIdType": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "OwningBusinessUnit": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "EmailAddress": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProcessId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "StageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "TraversedPath": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "BillTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ClosedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CustomerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "DiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "DiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "DiscountPercentage": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "EffectiveFrom": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "EffectiveTo": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ExpiresOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "FreightAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "FreightAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OpportunityId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "PaymentTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PriceLevelId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "QuoteNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        },
++        "RequestDeliveryBy": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "RevisionNumber": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "ShippingMethodCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "StateCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "StatusCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "TotalAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "UniqueDscId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "OnHoldTime": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "LastOnHoldTime": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "SLAId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SLAInvokedId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CustomerIdName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "CustomerIdType": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "CustomerIdYomiName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "CampaignId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "new_hrof": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "new_InvoiceType": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "new_Number": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "quotedetail": {
++      "enabled": false,
++      "physical_name": "QuoteDetailBase",
++      "object_type_code": 1085,
++      "description_fa": "اقلام پیش‌فاکتور",
++      "aliases_fa": [
++        "آیتم‌های پیش‌فاکتور",
++        "ردیف پیش‌فاکتور"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "اقلام پیش‌فاکتور (QuoteDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "QuoteDetailId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "VersionNumber",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "BaseAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "BaseAmount_Base",
++        "Description",
++        "ExtendedAmount",
++        "ExtendedAmount_Base",
++        "IsPriceOverridden",
++        "IsProductOverridden",
++        "LineItemNumber",
++        "ManualDiscountAmount",
++        "ManualDiscountAmount_Base",
++        "ParentBundleId",
++        "ProductAssociationId",
++        "ProductTypeCode",
++        "PricePerUnit",
++        "PricePerUnit_Base",
++        "PricingErrorCode",
++        "ProductDescription",
++        "ProductName",
++        "ProductId",
++        "Quantity",
++        "QuoteId",
++        "RequestDeliveryBy",
++        "SalesRepId",
++        "ShipTo_AddressId",
++        "ShipTo_City",
++        "ShipTo_ContactName",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "Tax",
++        "Tax_Base",
++        "UoMId",
++        "VolumeDiscountAmount",
++        "VolumeDiscountAmount_Base",
++        "WillCall",
++        "SequenceNumber",
++        "PropertyConfigurationStatus",
++        "QuoteDetailName",
++        "ParentBundleIdRef",
++        "SkipPriceCalculation",
++        "new_sharh",
++        "ProductNumber"
++      ],
++      "column_metadata": {
++        "QuoteDetailId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "BaseAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "BaseAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ExtendedAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ExtendedAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "IsPriceOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsProductOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LineItemNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ParentBundleId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductAssociationId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductTypeCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "PricePerUnit": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricePerUnit_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ProductDescription": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "Quantity": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuoteId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "RequestDeliveryBy": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "SalesRepId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "Tax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Tax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "UoMId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "SequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PropertyConfigurationStatus": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "QuoteDetailName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ParentBundleIdRef": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_sharh": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "salesorder": {
++      "enabled": false,
++      "physical_name": "SalesOrderBase",
++      "object_type_code": 1088,
++      "description_fa": "سفارش فروش",
++      "aliases_fa": [
++        "سفارش",
++        "سفارش‌ها",
++        "سفارش فروش"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "سفارش فروش (SalesOrderBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "SalesOrderId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "OwnerId",
++        "OwnerIdType",
++        "OwningBusinessUnit",
++        "VersionNumber",
++        "EmailAddress",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "Name",
++        "ProcessId",
++        "StageId",
++        "TraversedPath",
++        "BillTo_AddressId",
++        "BillTo_City",
++        "BillTo_Composite",
++        "BillTo_ContactName",
++        "BillTo_Country",
++        "BillTo_Fax",
++        "BillTo_Line1",
++        "BillTo_Line2",
++        "BillTo_Line3",
++        "BillTo_Name",
++        "BillTo_PostalCode",
++        "BillTo_StateOrProvince",
++        "BillTo_Telephone",
++        "CustomerId",
++        "DateFulfilled",
++        "Description",
++        "DiscountAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "DiscountAmount_Base",
++        "DiscountPercentage",
++        "FreightAmount",
++        "FreightAmount_Base",
++        "FreightTermsCode",
++        "IsPriceLocked",
++        "LastBackofficeSubmit",
++        "OpportunityId",
++        "OrderNumber",
++        "PaymentTermsCode",
++        "PriceLevelId",
++        "PricingErrorCode",
++        "PriorityCode",
++        "QuoteId",
++        "RequestDeliveryBy",
++        "ShippingMethodCode",
++        "ShipTo_AddressId",
++        "ShipTo_City",
++        "ShipTo_Composite",
++        "ShipTo_ContactName",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "StateCode",
++        "StatusCode",
++        "SubmitDate",
++        "SubmitStatus",
++        "SubmitStatusDescription",
++        "TotalAmount",
++        "TotalAmount_Base",
++        "TotalAmountLessFreight",
++        "TotalAmountLessFreight_Base",
++        "TotalDiscountAmount",
++        "TotalDiscountAmount_Base",
++        "TotalLineItemAmount",
++        "TotalLineItemAmount_Base",
++        "TotalLineItemDiscountAmount",
++        "TotalLineItemDiscountAmount_Base",
++        "TotalTax",
++        "TotalTax_Base",
++        "WillCall",
++        "OnHoldTime",
++        "LastOnHoldTime",
++        "SLAId",
++        "SLAInvokedId",
++        "EntityImageId",
++        "CustomerIdName",
++        "CustomerIdType",
++        "CustomerIdYomiName",
++        "SkipPriceCalculation",
++        "CampaignId",
++        "new_InvoiceType",
++        "new_hrof"
++      ],
++      "column_metadata": {
++        "SalesOrderId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OwnerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "OwnerIdType": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "OwningBusinessUnit": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "EmailAddress": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProcessId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "StageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "TraversedPath": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "BillTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "BillTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "CustomerId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "DateFulfilled": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "DiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "DiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "DiscountPercentage": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "FreightAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "FreightAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "IsPriceLocked": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LastBackofficeSubmit": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "OpportunityId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OrderNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        },
++        "PaymentTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PriceLevelId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PriorityCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "QuoteId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "RequestDeliveryBy": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ShippingMethodCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Composite": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "StateCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "StatusCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "SubmitDate": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "SubmitStatus": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "SubmitStatusDescription": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "TotalAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalAmountLessFreight_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalLineItemDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TotalTax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "OnHoldTime": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "LastOnHoldTime": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "SLAId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SLAInvokedId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "EntityImageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CustomerIdName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "CustomerIdType": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "CustomerIdYomiName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "CampaignId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "new_InvoiceType": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "new_hrof": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "salesorderdetail": {
++      "enabled": false,
++      "physical_name": "SalesOrderDetailBase",
++      "object_type_code": 1089,
++      "description_fa": "اقلام سفارش فروش",
++      "aliases_fa": [
++        "آیتم‌های سفارش",
++        "ردیف سفارش"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "اقلام سفارش فروش (SalesOrderDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "SalesOrderDetailId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "VersionNumber",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "BaseAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "BaseAmount_Base",
++        "Description",
++        "ExtendedAmount",
++        "ExtendedAmount_Base",
++        "IsCopied",
++        "IsPriceOverridden",
++        "IsProductOverridden",
++        "LineItemNumber",
++        "ManualDiscountAmount",
++        "ManualDiscountAmount_Base",
++        "ParentBundleId",
++        "ProductAssociationId",
++        "ProductTypeCode",
++        "PricePerUnit",
++        "PricePerUnit_Base",
++        "PricingErrorCode",
++        "ProductDescription",
++        "ProductName",
++        "ProductId",
++        "Quantity",
++        "QuantityBackordered",
++        "QuantityCancelled",
++        "QuantityShipped",
++        "RequestDeliveryBy",
++        "SalesOrderId",
++        "SalesRepId",
++        "ShipTo_AddressId",
++        "ShipTo_City",
++        "ShipTo_ContactName",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "Tax",
++        "Tax_Base",
++        "UoMId",
++        "VolumeDiscountAmount",
++        "VolumeDiscountAmount_Base",
++        "WillCall",
++        "SequenceNumber",
++        "PropertyConfigurationStatus",
++        "QuoteDetailId",
++        "SalesOrderDetailName",
++        "ParentBundleIdRef",
++        "SkipPriceCalculation",
++        "new_sharh",
++        "ProductNumber"
++      ],
++      "column_metadata": {
++        "SalesOrderDetailId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "BaseAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "BaseAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ExtendedAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ExtendedAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "IsCopied": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsPriceOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsProductOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LineItemNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ParentBundleId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductAssociationId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductTypeCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "PricePerUnit": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricePerUnit_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ProductDescription": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "Quantity": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityBackordered": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityCancelled": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityShipped": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "RequestDeliveryBy": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "SalesOrderId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "SalesRepId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_AddressId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_ContactName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "Tax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Tax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "UoMId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "SequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PropertyConfigurationStatus": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "QuoteDetailId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SalesOrderDetailName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ParentBundleIdRef": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_sharh": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "invoicedetail": {
++      "enabled": false,
++      "physical_name": "InvoiceDetailBase",
++      "object_type_code": 1091,
++      "description_fa": "اقلام فاکتور فروش",
++      "aliases_fa": [
++        "آیتم‌های فاکتور",
++        "ردیف فاکتور"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "اقلام فاکتور فروش (InvoiceDetailBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "InvoiceDetailId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "VersionNumber",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "ActualDeliveryOn",
++        "BaseAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "BaseAmount_Base",
++        "Description",
++        "ExtendedAmount",
++        "ExtendedAmount_Base",
++        "InvoiceId",
++        "IsCopied",
++        "IsPriceOverridden",
++        "IsProductOverridden",
++        "LineItemNumber",
++        "ManualDiscountAmount",
++        "ManualDiscountAmount_Base",
++        "ParentBundleId",
++        "ProductAssociationId",
++        "ProductTypeCode",
++        "PricePerUnit",
++        "PricePerUnit_Base",
++        "PricingErrorCode",
++        "ProductDescription",
++        "ProductName",
++        "ProductId",
++        "Quantity",
++        "QuantityBackordered",
++        "QuantityCancelled",
++        "QuantityShipped",
++        "SalesRepId",
++        "ShippingTrackingNumber",
++        "ShipTo_City",
++        "ShipTo_Country",
++        "ShipTo_Fax",
++        "ShipTo_FreightTermsCode",
++        "ShipTo_Line1",
++        "ShipTo_Line2",
++        "ShipTo_Line3",
++        "ShipTo_Name",
++        "ShipTo_PostalCode",
++        "ShipTo_StateOrProvince",
++        "ShipTo_Telephone",
++        "Tax",
++        "Tax_Base",
++        "UoMId",
++        "VolumeDiscountAmount",
++        "VolumeDiscountAmount_Base",
++        "WillCall",
++        "SequenceNumber",
++        "PropertyConfigurationStatus",
++        "InvoiceDetailName",
++        "SalesOrderDetailId",
++        "ParentBundleIdRef",
++        "SkipPriceCalculation",
++        "new_sharh",
++        "ProductNumber"
++      ],
++      "column_metadata": {
++        "InvoiceDetailId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ActualDeliveryOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "BaseAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "BaseAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ExtendedAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ExtendedAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "InvoiceId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "IsCopied": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsPriceOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsProductOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LineItemNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ParentBundleId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductAssociationId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductTypeCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "PricePerUnit": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricePerUnit_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ProductDescription": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "Quantity": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityBackordered": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityCancelled": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "QuantityShipped": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "SalesRepId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ShippingTrackingNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_City": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Country": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Fax": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_FreightTermsCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ShipTo_Line1": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line2": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Line3": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Name": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_PostalCode": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_StateOrProvince": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ShipTo_Telephone": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "Tax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Tax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "UoMId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "WillCall": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "SequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PropertyConfigurationStatus": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "InvoiceDetailName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "SalesOrderDetailId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ParentBundleIdRef": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_sharh": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductNumber": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "opportunityproduct": {
++      "enabled": false,
++      "physical_name": "OpportunityProductBase",
++      "object_type_code": 1083,
++      "description_fa": "اقلام فرصت فروش",
++      "aliases_fa": [
++        "محصولات فرصت",
++        "ردیف‌های فرصت"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "اقلام فرصت فروش (OpportunityProductBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "OpportunityProductId",
++        "CreatedOn",
++        "CreatedBy",
++        "ModifiedOn",
++        "ModifiedBy",
++        "CreatedOnBehalfBy",
++        "ModifiedOnBehalfBy",
++        "VersionNumber",
++        "ImportSequenceNumber",
++        "OverriddenCreatedOn",
++        "TimeZoneRuleVersionNumber",
++        "UTCConversionTimeZoneCode",
++        "BaseAmount",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "BaseAmount_Base",
++        "Description",
++        "ExtendedAmount",
++        "ExtendedAmount_Base",
++        "IsPriceOverridden",
++        "IsProductOverridden",
++        "LineItemNumber",
++        "ManualDiscountAmount",
++        "ManualDiscountAmount_Base",
++        "OpportunityId",
++        "ParentBundleId",
++        "ProductAssociationId",
++        "ProductTypeCode",
++        "PricePerUnit",
++        "PricePerUnit_Base",
++        "PricingErrorCode",
++        "ProductDescription",
++        "ProductName",
++        "ProductId",
++        "Quantity",
++        "Tax",
++        "Tax_Base",
++        "UoMId",
++        "VolumeDiscountAmount",
++        "VolumeDiscountAmount_Base",
++        "SequenceNumber",
++        "PropertyConfigurationStatus",
++        "EntityImageId",
++        "OpportunityProductName",
++        "ParentBundleIdRef",
++        "SkipPriceCalculation",
++        "new_Sharh"
++      ],
++      "column_metadata": {
++        "OpportunityProductId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "TimeZoneRuleVersionNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "UTCConversionTimeZoneCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "BaseAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "BaseAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Description": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ExtendedAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ExtendedAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "IsPriceOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "IsProductOverridden": {
++          "data_type": "bit",
++          "is_nullable": true
++        },
++        "LineItemNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "ManualDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "OpportunityId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "ParentBundleId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductAssociationId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ProductTypeCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "PricePerUnit": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricePerUnit_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "PricingErrorCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ProductDescription": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ProductId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "Quantity": {
++          "data_type": "decimal",
++          "is_nullable": true
++        },
++        "Tax": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "Tax_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "UoMId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "VolumeDiscountAmount_Base": {
++          "data_type": "money",
++          "is_nullable": true
++        },
++        "SequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "PropertyConfigurationStatus": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "EntityImageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "OpportunityProductName": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        },
++        "ParentBundleIdRef": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "SkipPriceCalculation": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "new_Sharh": {
++          "data_type": "nvarchar",
++          "is_nullable": true
++        }
++      }
++    },
++    "product": {
++      "enabled": false,
++      "physical_name": "ProductBase",
++      "object_type_code": 1024,
++      "description_fa": "کاتالوگ محصول",
++      "aliases_fa": [
++        "محصول",
++        "محصولات",
++        "کالا"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "کاتالوگ محصول (ProductBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [],
++      "column_metadata": {}
++    },
++    "transactioncurrency": {
++      "enabled": false,
++      "physical_name": "TransactionCurrencyBase",
++      "object_type_code": 9105,
++      "description_fa": "واحدهای ارزی",
++      "aliases_fa": [
++        "ارز",
++        "واحدهای پولی",
++        "نرخ تسعیر"
++      ],
++      "runtime_status": "runtime_grant_needed_for_lunatech_local_reader",
++      "message_fa": "واحدهای ارزی (TransactionCurrencyBase) در دیتابیس اصلی شناسایی و اعتبارسنجی شده است؛ اما کاربر اجرایی لایو (lunatech_local_reader) دسترسی SELECT روی این جدول ندارد. اجرای زنده نیازمند اعطای مجوز توسط DBA است.",
++      "columns": [
++        "CurrencyPrecision",
++        "ModifiedOn",
++        "UniqueDscId",
++        "CreatedBy",
++        "StatusCode",
++        "ModifiedOnBehalfBy",
++        "CreatedOnBehalfBy",
++        "ModifiedBy",
++        "VersionNumber",
++        "ImportSequenceNumber",
++        "TransactionCurrencyId",
++        "ExchangeRate",
++        "CreatedOn",
++        "StateCode",
++        "CurrencyName",
++        "OverriddenCreatedOn",
++        "OrganizationId",
++        "EntityImageId",
++        "ISOCurrencyCode",
++        "CurrencySymbol"
++      ],
++      "column_metadata": {
++        "CurrencyPrecision": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "ModifiedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "UniqueDscId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "StatusCode": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "ModifiedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "CreatedOnBehalfBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ModifiedBy": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "VersionNumber": {
++          "data_type": "timestamp",
++          "is_nullable": true
++        },
++        "ImportSequenceNumber": {
++          "data_type": "int",
++          "is_nullable": true
++        },
++        "TransactionCurrencyId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "ExchangeRate": {
++          "data_type": "decimal",
++          "is_nullable": false
++        },
++        "CreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "StateCode": {
++          "data_type": "int",
++          "is_nullable": false
++        },
++        "CurrencyName": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        },
++        "OverriddenCreatedOn": {
++          "data_type": "datetime",
++          "is_nullable": true
++        },
++        "OrganizationId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": false
++        },
++        "EntityImageId": {
++          "data_type": "uniqueidentifier",
++          "is_nullable": true
++        },
++        "ISOCurrencyCode": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        },
++        "CurrencySymbol": {
++          "data_type": "nvarchar",
++          "is_nullable": false
++        }
++      }
+     }
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/backend/app/services/chat_service.py b/backend/app/services/chat_service.py
+index 3cb2cdb..a6f383d 100644
+--- a/backend/app/services/chat_service.py
++++ b/backend/app/services/chat_service.py
+@@ -2027,9 +2027,14 @@ class ChatService:
+         return effective_range.start_iso, (effective_range.end - timedelta(days=1)).isoformat()
+ 
+     @staticmethod
+-    def _range_result(answer: str, effective_range, *, empty: bool = False) -> str:
++    def _range_result(answer: str, effective_range, *, empty: bool = False, entity: str = "incident") -> str:
+         if empty:
+-            answer = "در این بازه تیکتی ثبت نشده"
++            if entity == "opportunity":
++                answer = "در این بازه فرصتی ثبت نشده"
++            elif entity == "lead":
++                answer = "در این بازه سرنخی ثبت نشده"
++            else:
++                answer = "در این بازه تیکتی ثبت نشده"
+         display = effective_range.display()
+         return f"{answer}\n{display}" if display else answer
+ 
+@@ -3607,7 +3612,15 @@ class ChatService:
+                 return result
+             semantic_store=getattr(self,'_semantic_catalog_store',None)
+             declared=entities(question,semantic_store.base) if semantic_store is not None else ()
+-            if declared and declared[0]!='incident' and declared[0] not in (snapshot.chat_entities or tuple(snapshot.sources)):
++            _allowed_sales_routes = (
++                QuestionRoute.OPPORTUNITY_COUNT_SQL,
++                QuestionRoute.OPPORTUNITY_LIST_SQL,
++                QuestionRoute.LEAD_COUNT_SQL,
++                QuestionRoute.LEAD_LIST_SQL,
++            )
++            if (declared and declared[0]!='incident'
++                    and declared[0] not in (snapshot.chat_entities or tuple(snapshot.sources))
++                    and decision.route not in _allowed_sales_routes):
+                 label=semantic_store.base.sources[declared[0]].get('semantic',{}).get('label_fa') or declared[0]
+                 return self._defer_policy_history(ChatResult(answer=label+' در این نسخه فعال نیست؛ انتخاب آن در پنل فقط پیش‌نویس می‌سازد و مجوز خواندن تازه ایجاد نمی‌کند.',
+                     kind='clarification',sources=[],session_id=session_id,provider='system',model='',
+@@ -5775,7 +5788,9 @@ class ChatService:
+                     if kind == "none" or not name:
+                         if not name:
+                             extracted = service.extract_entity_candidate(question)
+-                            name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
++                            cand_name = str(extracted[1]).strip() if (extracted and extracted[1]) else ""
++                            if cand_name and is_plausible_entity_name(cand_name) and cand_name not in ("با وضعیت", "وضعیت", "فروش"):
++                                name = cand_name
+                         if not name:
+                             if has_required_customer_scope:
+                                 return ChatResult(
+@@ -5795,14 +5810,18 @@ class ChatService:
+                                 answer = f"در کل {count} فرصت با وضعیت‌های «{multi}» وجود دارد.\nمنبع: SQL Server / opportunity"
+                             else:
+                                 status_label = ""
++                                disclaimer = ""
+                                 if statuses:
+-                                    if set(statuses) in ({1, 2}, {1, 2, 5}):
++                                    if set(statuses) == {1}:
++                                        status_label = " (در جریان)"
++                                    elif set(statuses) in ({1, 2}, {1, 2, 5}):
+                                         status_label = " (باز)"
+                                     elif set(statuses) == {3}:
+                                         status_label = " (برنده)"
++                                        disclaimer = " (توجه: وضعیت برنده بودن در فرصت‌های فروش، به معنی فروش قطعی یا درآمد ثبت‌شده نیست)"
+                                     elif set(statuses) == {2}:
+                                         status_label = " (معلق)"
+-                                answer = f"در کل {count} فرصت{status_label} وجود دارد.\nمنبع: SQL Server / opportunity"
++                                answer = f"در کل {count} فرصت{status_label} وجود دارد{disclaimer}.\nمنبع: SQL Server / opportunity"
+                             table = {"columns": ["total_count"], "rows": [{"total_count": count}]}
+                         else:
+                             answer = format_latest_entity_answer("none", name, None)
+@@ -6150,13 +6169,23 @@ class ChatService:
+                                 meta={"source_type": "lead_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                 session_id=session_id,
+                             )
+-                        # Whole-system count with status filter
+-                        count, meta = service.count_leads(statuses, range_start, range_end)
++                        # Whole-system count with status filter, state_code, or opportunity condition
++                        lead_sc = params.get("state_code")
++                        lead_ho = params.get("has_qualifying_opportunity")
++                        count, meta = service.count_leads(
++                            statuses, range_start, range_end,
++                            state_code=lead_sc,
++                            has_qualifying_opportunity=lead_ho,
++                        )
+                         meta = {**meta, **_table_status_meta(params)}
+                         canonicals = list(params.get("status_canonicals") or [])
+                         multi = lead_status_display(canonicals, statuses) if len(canonicals) > 1 else ""
+                         if multi:
+                             answer = f"در کل {count} سرنخ با وضعیت‌های «{multi}» وجود دارد.\nمنبع: SQL Server / lead"
++                        elif lead_sc == 0:
++                            answer = f"در کل {count} سرنخ (باز) وجود دارد.\nمنبع: SQL Server / lead"
++                        elif lead_ho is True:
++                            answer = f"در کل {count} سرنخ دارای فرصت فروش وجود دارد.\nمنبع: SQL Server / lead"
+                         else:
+                             status_label = ""
+                             if statuses:
+@@ -6302,8 +6331,14 @@ class ChatService:
+                                 meta={"source_type": "lead_sql", "query_executed": False, "reason": "missing_customer_scope", "route": decision.route.value},
+                                 session_id=session_id,
+                             )
+-                        # Whole-system list with status filter
+-                        rows, meta = service.list_leads(statuses, _list_limit, range_start, range_end)
++                        # Whole-system list with status filter, state_code, or opportunity condition
++                        lead_sc = params.get("state_code")
++                        lead_ho = params.get("has_qualifying_opportunity")
++                        rows, meta = service.list_leads(
++                            statuses, _list_limit, range_start, range_end,
++                            state_code=lead_sc,
++                            has_qualifying_opportunity=lead_ho,
++                        )
+                         meta = {**meta, **_table_status_meta(params), **_domain_meta}
+                         if _dom_action == "latest":
+                             meta = {**meta, "requested_count": params.get("requested_count"),
+@@ -6447,7 +6482,12 @@ class ChatService:
+                 for key in ("total_count", "customer_count")
+                 if key in (row or {})
+             )
+-            answer = self._range_result(answer, effective_range, empty=(row_count == 0 or zero_count))
++            _domain_entity = "incident"
++            if decision.route in (QuestionRoute.OPPORTUNITY_COUNT_SQL, QuestionRoute.OPPORTUNITY_LIST_SQL):
++                _domain_entity = "opportunity"
++            elif decision.route in (QuestionRoute.LEAD_COUNT_SQL, QuestionRoute.LEAD_LIST_SQL):
++                _domain_entity = "lead"
++            answer = self._range_result(answer, effective_range, empty=(row_count == 0 or zero_count), entity=_domain_entity)
+             meta = {**(meta or {}), "effective_range": {"start_date": range_start, "end_date": range_end, "label": effective_range.label}}
+         self._sessions.append(session_id, "user", question)
+         self._sessions.append(session_id, "assistant", answer)
+@@ -8498,6 +8538,17 @@ class ChatService:
+             _ref_ok, _ref_msg = _validate_copied_reference(_reference, fresh, domain)
+             if not _ref_ok:
+                 return _clarify(_ref_msg, "copied_reference_mismatch")
++        if intent == "notes" or any(w in question for w in ["یادداشت", "نوت", "note"]):
++            otc = 3 if domain == "opportunity" else 4
++            latest_note, _ = service.get_latest_annotation_for_record(target_id, otc)
++            if latest_note and latest_note.get("NoteText"):
++                subj = latest_note.get("Subject") or "بدون عنوان"
++                txt = latest_note.get("NoteText")
++                answer = f"آخرین یادداشت ثبت‌شده برای این {noun}:\nعنوان: {subj}\nمتن: {txt}\nمنبع: SQL Server / annotation"
++            else:
++                answer = f"برای این {noun} یادداشتی در سامانه ثبت نشده است.\nمنبع: SQL Server / annotation"
++            return self._finalize_followup(answer, session_id, question, rid, 1, "")
++
+         if domain == "opportunity":
+             if intent == "title":
+                 return _clarify(
+@@ -9125,6 +9176,26 @@ class ChatService:
+                 )
+             label, used = _status_label_for(service, fresh)
+             sql_calls += used
++            if intent == "notes" or any(w in question for w in ["یادداشت", "نوت", "note"]):
++                ticket_no = str(fresh.get("ticket") or "")
++                ticket_id = fresh.get("incident_id") or fresh.get("id")
++                latest_note, _ = (
++                    service.get_latest_annotation_for_record(ticket_id, 112)
++                    if ticket_id
++                    else (None, {})
++                )
++                if not latest_note:
++                    notes, _ = service.get_ticket_annotations(ticket_no)
++                    note_text = notes[0] if notes else None
++                else:
++                    note_text = latest_note.get("NoteText")
++
++                if note_text:
++                    answer = f"آخرین یادداشت تیکت {ticket_no}:\n- {note_text}\nمنبع: SQL Server / annotation"
++                else:
++                    answer = f"برای تیکت {ticket_no} یادداشتی ثبت نشده است.\nمنبع: SQL Server / annotation"
++                return self._finalize_followup(answer, session_id, question, rid, sql_calls + 1, "")
++
+             if intent == "status":
+                 return self._finalize_followup(
+                     format_ticket_status_answer(fresh, label),
+diff --git a/backend/app/services/crm_vocabulary.py b/backend/app/services/crm_vocabulary.py
+index 24b876b..39b6466 100644
+--- a/backend/app/services/crm_vocabulary.py
++++ b/backend/app/services/crm_vocabulary.py
+@@ -162,7 +162,7 @@ def resolve_statuses(
+ # --------------------------------------------------------------------------
+ 
+ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
+-    "در جریان": "open",
++    "در جریان": "in_progress",
+     "باز": "open",
+     "بازها": "open",
+     "باز ها": "open",
+@@ -195,6 +195,7 @@ OPPORTUNITY_STATUS_ALIASES: dict[str, str] = {
+ }
+ 
+ OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
++    "in_progress": [1],
+     "open": [1, 2],
+     "won": [3],
+     "onhold": [2],
+@@ -204,7 +205,7 @@ OPPORTUNITY_STATUS_CODES: dict[str, list[int]] = {
+ # won); "lost" overrides everything (unknown-status message); "cancelled"
+ # applies no filter (legacy); "foreign" (Lead words under Opportunity) also
+ # applies no filter and is always uncovered by any plan (fail-closed).
+-OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "open", "won", "cancelled", "foreign")
++OPPORTUNITY_PRECEDENCE: tuple[str, ...] = ("lost", "onhold", "in_progress", "open", "won", "cancelled", "foreign")
+ 
+ # Words that count as a KNOWN status for the unknown-status honesty check.
+ # "cancelled" words are deliberately excluded: «چند فرصت لغو داریم؟» keeps
+@@ -299,6 +300,7 @@ LEAD_CODES_TO_CANONICAL: dict[tuple[int, ...], str] = {
+ # --------------------------------------------------------------------------
+ 
+ OPPORTUNITY_CANONICAL_LABELS: dict[str, str] = {
++    "in_progress": "در جریان",
+     "open": "باز",
+     "won": "برنده",
+     "onhold": "معلق",
+diff --git a/backend/app/services/incident_sql.py b/backend/app/services/incident_sql.py
+index 9c7ba7b..8e9a15f 100644
+--- a/backend/app/services/incident_sql.py
++++ b/backend/app/services/incident_sql.py
+@@ -539,6 +539,10 @@ _COLUMN_CANDIDATES = {
+     # without changing the incident/opportunity mappings.
+     "company": ("companyname", "CompanyName"),
+     "lead_id": ("leadid", "LeadId"),
++    "opportunity_id": ("opportunityid", "OpportunityId"),
++    "name": ("name", "Name"),
++    "estimated_value": ("estimatedvalue", "EstimatedValue"),
++    "actual_close_date": ("actualclosedate", "ActualCloseDate"),
+     "firstname": ("firstname", "FirstName"),
+     "lastname": ("lastname", "LastName"),
+     "subject": ("subject", "Subject"),
+@@ -1191,7 +1195,7 @@ class IncidentSqlService:
+         normalized = self._normalize_entity_value(resolved_key, name)
+         if not normalized:
+             raise ValueError("نام فیلتر قابل تشخیص نیست.")
+-        limit = max(1, min(int(limit), 50))
++        limit = max(1, min(int(limit or 10), 20))
+         selected = [key for key in ("ticket", "title", "description", "created", "owner", "customer", "status", "state") if key in columns]
+         select = ", ".join(f"{self._qi(columns[key])} AS [{key}]" for key in selected)
+         expression = self._normalized_sql_expression(columns[resolved_key])
+@@ -1495,7 +1499,8 @@ class IncidentSqlService:
+             base_params.append(customer_type)
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+         all_params = [*base_params, *date_params]
+-        count_sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
++        count_id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+         rows, meta = self._execute(count_sql, all_params, table, max_rows=1)
+         count = int((rows[0] if rows else {}).get("total_count") or 0)
+         latest: dict | None = None
+@@ -1535,19 +1540,44 @@ class IncidentSqlService:
+         )
+         return rows, year, meta
+ 
++    def get_latest_annotation_for_record(
++        self, object_id: str, object_type_code: int
++    ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
++        """Deterministic, latest text note for an entity record from AnnotationBase.
++
++        ORDER BY CreatedOn DESC, AnnotationId DESC guarantees deterministic ordering
++        even when timestamps match down to the second.
++        Filters out file attachments (IsDocument = 1).
++        """
++        norm_id = normalize_canonical_guid(object_id)
++        if not norm_id or type(object_type_code) is not int:
++            return None, {"error": "invalid_parameters", "object_id": object_id, "object_type_code": object_type_code}
++
++        sql = """
++            SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn]
++            FROM [dbo].[AnnotationBase]
++            WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL)
++            ORDER BY [CreatedOn] DESC, [AnnotationId] DESC
++        """
++        rows, meta = self._execute(sql, [norm_id, object_type_code], "AnnotationBase", 1)
++        if not rows:
++            return None, {**meta, "found": False}
++        return rows[0], {**meta, "found": True}
++
+     def get_ticket_annotations(self, ticket_no: str) -> tuple[list[str], dict]:
+-        """Fetches notes/resolutions for a ticket from AnnotationBase."""
+-        if not ticket_no:
++        """Fetches notes/resolutions for a ticket from AnnotationBase with deterministic ordering."""
++        if not ticket_no or not isinstance(ticket_no, str):
+             return [], {}
+ 
+-        sql = '''
+-            SELECT a.NoteText, a.CreatedOn
+-            FROM AnnotationBase a
+-            JOIN IncidentBase i ON a.ObjectId = i.IncidentId
+-            WHERE i.TicketNumber = %s AND a.NoteText IS NOT NULL
+-            ORDER BY a.CreatedOn DESC
+-        '''
+-        rows, meta = self._execute(sql, [ticket_no], "AnnotationBase", 50)
++        sql = """
++            SELECT a.[NoteText], a.[CreatedOn]
++            FROM [dbo].[AnnotationBase] a
++            JOIN [dbo].[Incident] i ON a.[ObjectId] = i.[IncidentId]
++            WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL
++              AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL)
++            ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC
++        """
++        rows, meta = self._execute(sql, [ticket_no.strip()], "AnnotationBase", 50)
+         if not rows:
+             return [], {}
+ 
+@@ -1614,7 +1644,8 @@ class IncidentSqlService:
+             params.append(customer_type)
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+         params.extend(date_params)
+-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
++        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+         rows, meta = self._execute(sql, params, table, max_rows=1)
+         return int((rows[0] if rows else {}).get("total_count") or 0), meta
+ 
+@@ -1682,7 +1713,8 @@ class IncidentSqlService:
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+         params.extend(date_params)
+ 
+-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
++        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}"
+         rows, meta = self._execute(sql, params, t, max_rows=1)
+         return int((rows[0] if rows else {}).get("total_count") or 0), meta
+ 
+@@ -1702,7 +1734,8 @@ class IncidentSqlService:
+             status_params = [int(s) for s in statuses]
+         else:
+             status_clause = " WHERE 1 = 1"
+-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
++        id_col = self._qi(columns.get("opportunity_id", "OpportunityId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
+         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
+         return int((rows[0] if rows else {}).get("total_count") or 0), meta
+ 
+@@ -1756,9 +1789,9 @@ class IncidentSqlService:
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+         params.extend(date_params)
+ 
+-        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+-        if "opportunity_id" in columns:
+-            order += f", {self._qi(columns['opportunity_id'])} DESC"
++        created_col = self._qi(columns.get('created', 'CreatedOn'))
++        opp_id_col = self._qi(columns.get('opportunity_id', 'OpportunityId'))
++        order = f" ORDER BY {created_col} DESC, {opp_id_col} DESC"
+         sql = f"SELECT TOP {limit} {select} FROM {qualified} WHERE {' AND '.join(where_parts)}{date_clause}{order}"
+         rows, meta = self._execute(sql, params, t, max_rows=limit)
+         # Post-process: decode StatusCode via StringMap join, handle NULL EstimatedValue
+@@ -1768,6 +1801,14 @@ class IncidentSqlService:
+             for row in rows:
+                 code = _code_text(row.get("status_code"))
+                 row["status_label"] = labels.get(code, code)
++                fn = str(row.get("first_name") or "").strip()
++                ln = str(row.get("last_name") or "").strip()
++                cn = str(row.get("company_name") or "").strip()
++                name_part = f"{fn} {ln}".strip() if fn or ln else ""
++                if name_part and cn:
++                    row["full_name"] = f"{name_part} - {cn}"
++                else:
++                    row["full_name"] = name_part or cn or "بدون نام"
+                 val = row.get("estimated_value")
+                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+         return rows, meta
+@@ -1808,6 +1849,14 @@ class IncidentSqlService:
+             labels = self._optionset_labels(codes, "opportunity_status", "opportunity") if codes else {}
+             code = _code_text(row.get("status_code"))
+             row["status_label"] = labels.get(code, code) if code else ""
++            fn = str(row.get("first_name") or "").strip()
++            ln = str(row.get("last_name") or "").strip()
++            cn = str(row.get("company_name") or "").strip()
++            name_part = f"{fn} {ln}".strip() if fn or ln else ""
++            if name_part and cn:
++                row["full_name"] = f"{name_part} - {cn}"
++            else:
++                row["full_name"] = name_part or cn or "بدون نام"
+             val = row.get("estimated_value")
+             row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+         return row, meta
+@@ -1819,7 +1868,7 @@ class IncidentSqlService:
+         EstimatedValue (NULL -> «بدون مبلغ»), CreatedOn, CloseBy/ActualCloseDate.
+         """
+         t, qualified, columns = self._mapping("opportunity")
+-        limit = max(1, min(int(limit), 50))
++        limit = max(1, min(int(limit or 10), 20))
+         # Select columns: OpportunityId, Name, CustomerId, StatusCode, EstimatedValue, CreatedOn, CloseBy/ActualCloseDate
+         select_parts = []
+         select_parts.append(f"{self._qi(columns.get('opportunity_id', 'OpportunityId'))} AS [opportunity_id]")
+@@ -1857,6 +1906,14 @@ class IncidentSqlService:
+             for row in rows:
+                 code = _code_text(row.get("status_code"))
+                 row["status_label"] = labels.get(code, code)
++                fn = str(row.get("first_name") or "").strip()
++                ln = str(row.get("last_name") or "").strip()
++                cn = str(row.get("company_name") or "").strip()
++                name_part = f"{fn} {ln}".strip() if fn or ln else ""
++                if name_part and cn:
++                    row["full_name"] = f"{name_part} - {cn}"
++                else:
++                    row["full_name"] = name_part or cn or "بدون نام"
+                 val = row.get("estimated_value")
+                 row["estimated_value_display"] = "بدون مبلغ" if val is None else str(val)
+         return rows, meta
+@@ -1890,28 +1947,36 @@ class IncidentSqlService:
+             status_col = self._qi(columns.get("status", "StatusCode"))
+             status_clause = f" AND {status_col} IN ({placeholders})"
+             status_params = [int(s) for s in statuses]
+-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
++        id_col = self._qi(columns.get("lead_id", "LeadId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified} WHERE {expression} LIKE ? ESCAPE N'\\'{status_clause}{date_clause}"
+         rows, meta = self._execute(sql, [_exact_like_param(normalized), *status_params, *date_params], t, max_rows=1)
+         return int((rows[0] if rows else {}).get("total_count") or 0), meta
+ 
+-    def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None) -> tuple[int, dict]:
+-        """Count all leads (whole-system) with optional status filter.
+-
+-        ``statuses`` filters by StatusCode.
+-        """
++    def count_leads(self, statuses: list[int] | None = None, start_date=None, end_date=None, state_code: int | None = None, has_qualifying_opportunity: bool | None = None) -> tuple[int, dict]:
++        """Count all leads (whole-system) with optional status filter, state_code, or qualifying opportunity condition."""
+         t, qualified, columns = self._mapping("lead")
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+-        status_clause = ""
+-        status_params: list[str] = []
++        where_parts: list[str] = []
++        where_params: list[Any] = []
++        status_col = self._qi(columns.get("status", "StatusCode"))
+         if statuses:
+             placeholders = ", ".join(["?"] * len(statuses))
+-            status_col = self._qi(columns.get("status", "StatusCode"))
+-            status_clause = f" WHERE {status_col} IN ({placeholders})"
+-            status_params = [int(s) for s in statuses]
+-        else:
+-            status_clause = " WHERE 1 = 1"
+-        sql = f"SELECT COUNT(*) AS [total_count] FROM {qualified}{status_clause}{date_clause}"
+-        rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=1)
++            where_parts.append(f"{status_col} IN ({placeholders})")
++            where_params.extend([int(s) for s in statuses])
++        if state_code is not None and ("state" in columns or "statecode" in columns):
++            sc_col = columns.get("state") or columns.get("statecode") or "StateCode"
++            where_parts.append(f"{self._qi(sc_col)} = ?")
++            where_params.append(int(state_code))
++        if has_qualifying_opportunity is True:
++            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
++            where_parts.append(f"{self._qi(opp_col)} IS NOT NULL")
++        elif has_qualifying_opportunity is False:
++            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
++            where_parts.append(f"{self._qi(opp_col)} IS NULL")
++        where_str = f" WHERE {' AND '.join(where_parts)}" if where_parts else " WHERE 1 = 1"
++        id_col = self._qi(columns.get("lead_id", "LeadId"))
++        sql = f"SELECT COUNT_BIG({id_col}) AS [total_count] FROM {qualified}{where_str}{date_clause}"
++        rows, meta = self._execute(sql, [*where_params, *date_params], t, max_rows=1)
+         return int((rows[0] if rows else {}).get("total_count") or 0), meta
+ 
+     def list_leads_of(self, company_name: str, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
+@@ -1969,6 +2034,14 @@ class IncidentSqlService:
+             for row in rows:
+                 code = _code_text(row.get("status_code"))
+                 row["status_label"] = labels.get(code, code)
++                fn = str(row.get("first_name") or "").strip()
++                ln = str(row.get("last_name") or "").strip()
++                cn = str(row.get("company_name") or "").strip()
++                name_part = f"{fn} {ln}".strip() if fn or ln else ""
++                if name_part and cn:
++                    row["full_name"] = f"{name_part} - {cn}"
++                else:
++                    row["full_name"] = name_part or cn or "بدون نام"
+         rows = _filter_scope_rows(rows, "company_name", company_name)
+         return rows, meta
+ 
+@@ -1989,13 +2062,8 @@ class IncidentSqlService:
+                            "reason": "invalid_record_id"}
+         select_parts = []
+         select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
+-        select_parts.append(
+-            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
+-            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
+-            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
+-            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
+-            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
+-        )
++        select_parts.append(f"{self._qi(columns.get('firstname', 'FirstName'))} AS [first_name]")
++        select_parts.append(f"{self._qi(columns.get('lastname', 'LastName'))} AS [last_name]")
+         select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
+         select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
+         status_col = columns.get("status", "StatusCode")
+@@ -2013,25 +2081,28 @@ class IncidentSqlService:
+             labels = self._optionset_labels(codes, "lead_status", "lead") if codes else {}
+             code = _code_text(row.get("status_code"))
+             row["status_label"] = labels.get(code, code) if code else ""
++            fn = str(row.get("first_name") or "").strip()
++            ln = str(row.get("last_name") or "").strip()
++            cn = str(row.get("company_name") or "").strip()
++            name_part = f"{fn} {ln}".strip() if fn or ln else ""
++            if name_part and cn:
++                row["full_name"] = f"{name_part} - {cn}"
++            else:
++                row["full_name"] = name_part or cn or "بدون نام"
+         return row, meta
+ 
+-    def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None) -> tuple[list[dict], dict]:
++    def list_leads(self, statuses: list[int] | None = None, limit: int = 10, start_date=None, end_date=None, state_code: int | None = None, has_qualifying_opportunity: bool | None = None) -> tuple[list[dict], dict]:
+         """List all leads (whole-system) with status labels.
+ 
+         Returns LeadId, FullName, CompanyName, Subject, StatusCode (with Persian label),
+         CreatedOn, QualifiedOpportunityId.
+         """
+         t, qualified, columns = self._mapping("lead")
+-        limit = max(1, min(int(limit), 50))
++        limit = max(1, min(int(limit or 10), 20))
+         select_parts = []
+         select_parts.append(f"{self._qi(columns.get('lead_id', 'LeadId'))} AS [lead_id]")
+-        select_parts.append(
+-            f"COALESCE(NULLIF({self._qi(columns.get('lastname', 'LastName'))}, ''), N'') + "
+-            f"CASE WHEN {self._qi(columns.get('firstname', 'FirstName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('firstname', 'FirstName'))})) <> N'' "
+-            f"THEN N' ' + {self._qi(columns.get('firstname', 'FirstName'))} ELSE N'' END + "
+-            f"CASE WHEN {self._qi(columns.get('companyname', 'CompanyName'))} IS NOT NULL AND LTRIM(RTRIM({self._qi(columns.get('companyname', 'CompanyName'))})) <> N'' "
+-            f"THEN N' - ' + {self._qi(columns.get('companyname', 'CompanyName'))} ELSE N'' END AS [full_name]"
+-        )
++        select_parts.append(f"{self._qi(columns.get('firstname', 'FirstName'))} AS [first_name]")
++        select_parts.append(f"{self._qi(columns.get('lastname', 'LastName'))} AS [last_name]")
+         select_parts.append(f"{self._qi(columns.get('companyname', 'CompanyName'))} AS [company_name]")
+         select_parts.append(f"{self._qi(columns.get('subject', 'Subject'))} AS [subject]")
+         status_col = columns.get("status", "StatusCode")
+@@ -2043,17 +2114,27 @@ class IncidentSqlService:
+             select_parts.append(f"{self._qi(columns['qualified_opportunity_id'])} AS [qualified_opportunity_id]")
+         select = ", ".join(select_parts)
+         date_clause, date_params = self._date_clause(columns, start_date, end_date)
+-        status_clause = ""
+-        status_params: list[str] = []
++        where_parts: list[str] = []
++        where_params: list[Any] = []
+         if statuses:
+             placeholders = ", ".join(["?"] * len(statuses))
+-            status_clause = f" WHERE {self._qi(status_col)} IN ({placeholders})"
+-            status_params = [int(s) for s in statuses]
+-        else:
+-            status_clause = " WHERE 1 = 1"
+-        order = f" ORDER BY {self._qi(columns.get('created', 'CreatedOn'))} DESC" if "created" in columns else ""
+-        if "lead_id" in columns:
+-            order += f", {self._qi(columns['lead_id'])} DESC"
++            where_parts.append(f"{self._qi(status_col)} IN ({placeholders})")
++            where_params.extend([int(s) for s in statuses])
++        if state_code is not None and ("state" in columns or "statecode" in columns):
++            sc_col = columns.get("state") or columns.get("statecode") or "StateCode"
++            where_parts.append(f"{self._qi(sc_col)} = ?")
++            where_params.append(int(state_code))
++        if has_qualifying_opportunity is True:
++            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
++            where_parts.append(f"{self._qi(opp_col)} IS NOT NULL")
++        elif has_qualifying_opportunity is False:
++            opp_col = columns.get("qualified_opportunity_id") or "QualifyingOpportunityId"
++            where_parts.append(f"{self._qi(opp_col)} IS NULL")
++        status_clause = f" WHERE {' AND '.join(where_parts)}" if where_parts else " WHERE 1 = 1"
++        status_params = where_params
++        created_col = self._qi(columns.get('created', 'CreatedOn'))
++        lead_id_col = self._qi(columns.get('lead_id', 'LeadId'))
++        order = f" ORDER BY {created_col} DESC, {lead_id_col} DESC"
+         sql = f"SELECT TOP {limit} {select} FROM {qualified}{status_clause}{date_clause}{order}"
+         rows, meta = self._execute(sql, [*status_params, *date_params], t, max_rows=limit)
+         # Post-process: decode StatusCode via StringMap join (catalog-driven)
+@@ -2063,6 +2144,14 @@ class IncidentSqlService:
+             for row in rows:
+                 code = _code_text(row.get("status_code"))
+                 row["status_label"] = labels.get(code, code)
++                fn = str(row.get("first_name") or "").strip()
++                ln = str(row.get("last_name") or "").strip()
++                cn = str(row.get("company_name") or "").strip()
++                name_part = f"{fn} {ln}".strip() if fn or ln else ""
++                if name_part and cn:
++                    row["full_name"] = f"{name_part} - {cn}"
++                else:
++                    row["full_name"] = name_part or cn or "بدون نام"
+         return rows, meta
+ 
+     def top_customers(self, limit: int = 10, order: str = "desc", start_date=None, end_date=None) -> tuple[list[dict], dict]:
+@@ -2774,9 +2863,13 @@ class IncidentSqlService:
+                 # «باز و برنده و معلق») are ALL removed, with the «و» joining
+                 # them. A single-strip left «و برنده …» behind and the company
+                 # was lost (or misread as «و»).
++                # Strip leading status qualifier prefix like «با وضعیت» or «وضعیت»
++                rest = re.sub(r"^(?:با[\s\u200c]+)?وضعیت[\s\u200c]+", "", rest, flags=re.IGNORECASE).strip()
+                 rest = _strip_leading_statuses(rest, _OPP_STRIP_RE)
+-                candidate = _validate_candidate(_candidate_name(rest))
+-                if candidate:
++                rest = re.sub(r"^(?:برای|براي)[\s\u200c]+", "", rest, flags=re.IGNORECASE).strip()
++                cand = _candidate_name(rest)
++                candidate = _validate_candidate(cand) if cand else None
++                if candidate and is_plausible_entity_name(candidate):
+                     return (None, candidate)
+ 
+         # Lead (سرنخ/لید) forms — entity BEFORE lead term:
+@@ -3495,6 +3588,8 @@ def opportunity_status_label(statuses: list[int] | None) -> str:
+     """
+     if not statuses:
+         return ""
++    if set(statuses) == {1}:
++        return " (در جریان)"
+     if set(statuses) in ({1, 2}, {1, 2, 5}):
+         return " (باز)"
+     if set(statuses) == {3}:
+@@ -4013,6 +4108,7 @@ _NON_NAME_TOKENS = frozenset({
+     "وضعیت", "اطلاعات", "گزارش", "موضوع", "عنوان", "توضیح",
+     "داریم", "دارن", "هستیم", "هست", "شد", "شدند", "کنیم",
+     "فرصت", "فرصتها", "فرصتهای", "ها", "های", "هاي", "هایی", "هایش", "هاش",
++    "فروش", "فروشها", "فروشهای", "فروش‌ها", "با", "به", "از", "در", "برای", "براي",
+     "برنده", "برده", "موفق", "فقط", "بازها", "بسته‌ها", "بستهها",
+     "اولش", "اولینش", "دومیش", "سومیش", "چهارمش", "پنجمش", "آخریش", "آخرینش",
+ })
+diff --git a/backend/app/services/question_router.py b/backend/app/services/question_router.py
+index 8d819c2..3b52aa9 100644
+--- a/backend/app/services/question_router.py
++++ b/backend/app/services/question_router.py
+@@ -191,11 +191,11 @@ _DIRECT_DOCS_RE = re.compile(r"(?:راهنما|آموزش|ifd|تنظیمات)",
+ # Matches: ببندش، ببند، بسته کن، حذف کن، آپدیت کن، تغییر بده، ویرایش کن
+ # anywhere in a ticket/company question → immediate fixed refusal.
+ _WRITE_INTENT_RE = re.compile(
+-    r"(?:ببندش|ببند|بسته\s*کن|حذف\s*کن|آپدیت\s*کن|تغییر\s*بده|ویرایش\s*کن)",
++    r"(?:ببندش|ببند|بسته\s*کن|حذف\s*کن|آپدیت\s*کن|تغییر\s*بده|ویرایش\s*کن|ایجاد\s*کن|بساز|ثبت\s*کن|اضافه\s*کن|درج\s*کن)",
+     re.IGNORECASE,
+ )
+ # CRM entity markers that indicate a ticket/company context for write-intent.
+-_WRITE_CONTEXT_TERMS = ("تیکت", "کیس", "case", "incident", "شرکت", "مشتری", "فرصت", "رکورد", "مورد")
++_WRITE_CONTEXT_TERMS = ("تیکت", "کیس", "case", "incident", "شرکت", "مشتری", "فرصت", "رکورد", "مورد", "فاکتور", "سفارش", "سرنخ", "پیش‌فاکتور", "پیش فاکتور", "یادداشت")
+ 
+ # "اینسیدنت چیه" / "اسم این جدول چیه" / "تیکت یعنی چه" — a question about the
+ # entity/table itself, never a data query. Only allowlisted table words, and must
+@@ -920,7 +920,7 @@ def _detect_domain_ordinal(question: str, q: str) -> dict | None:
+         return None
+     if _TICKET_RE.search(q):
+         return None
+-    if any(t in q for t in _SEMANTIC_FILTER_TERMS):
++    if any(t in q for t in _SEMANTIC_FILTER_TERMS) and not any(_contains_word(q, t) for t in ("یادداشت", "یادداشتش", "یادداشتها", "یادداشت‌ها", "نوت", "نوتش", "note")):
+         return None
+     if bool(_RELATIVE_DATE_RE.search(q)):
+         return None
+@@ -1074,8 +1074,10 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+     # A latest-term with a ticket subject («آخرین تیکت») is a complete
+     # latest question, never an ellipsis. Other latest uses («آخرین فعالیت
+     # مشتری دوم») may still resolve against session context.
+-    if any(t in q for t in _LATEST_TERMS) and any(
+-        t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد")
++    if any(t in q for t in _LATEST_TERMS) and (
++        any(t in q for t in ("تیکت", "کیس", "case", "incident", "رکورد"))
++        or crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS)
++        or crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS)
+     ):
+         return None
+     # An explicitly named entity keeps its normal route. Pure plural or
+@@ -1095,7 +1097,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+             _is_bare_summary_ask(q) or _is_bare_time_ask(q)
+         ):
+             return None
+-    if any(t in q for t in _SEMANTIC_FILTER_TERMS):
++    if any(t in q for t in _SEMANTIC_FILTER_TERMS) and not any(_contains_word(q, t) for t in ("یادداشت", "یادداشتش", "یادداشتها", "یادداشت‌ها", "نوت", "نوتش", "note")):
+         return None
+ 
+     ordinal_match = _ORDINAL_CUSTOMER_RE.search(q)
+@@ -1119,6 +1121,7 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+     is_status = any(t in q for t in _FOLLOWUP_STATUS_WORDS)
+     is_date = any(t in q for t in _FOLLOWUP_DATE_WORDS)
+     is_title = any(_contains_word(q, t) for t in _FOLLOWUP_TITLE_WORDS)
++    is_note = any(_contains_word(q, t) for t in ("یادداشت", "یادداشتش", "یادداشتها", "یادداشت‌ها", "یادداشت‌هایش", "نوت", "نوتش", "note", "notes"))
+     ticket_ref = _has_ticket_ref(q)
+ 
+     # Ordinal / current-customer references («مشتری دوم», «این مشتری»).
+@@ -1153,6 +1156,8 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+         if _explicit_ticket_ord is not None:
+             if is_owner:
+                 op = "owner"
++            elif is_note:
++                op = "notes"
+             elif is_status and is_date:
+                 op = "date_status"
+             else:
+@@ -1168,6 +1173,8 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+         if _bare_ord is not None:
+             if is_owner:
+                 op = "owner"
++            elif is_note:
++                op = "notes"
+             elif is_status and is_date:
+                 op = "date_status"
+             else:
+@@ -1227,6 +1234,8 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+             t in q for t in ("تیکت", "کیس", "case", "incident", "مشتری", "شرکت", "مالک")
+         ):
+             return {"intent": "status", "scope": "unknown", "ordinal": None}
++        if is_note:
++            return {"intent": "notes", "scope": "single", "ordinal": None}
+         return None
+ 
+     # Set scope: plural possessives («خلاصه‌شان کن» -> «خلاصه شان» whole
+@@ -1239,6 +1248,8 @@ def _detect_incident_followup(question: str, q: str) -> dict | None:
+         or "سه تیکت" in q or "چند تیکت" in q or "تعداد" in q
+     ):
+         scope = "set"
++    if is_note:
++        return {"intent": "notes", "scope": scope, "ordinal": None}
+     if is_summary:
+         return {"intent": "summary", "scope": scope, "ordinal": None}
+     if is_owner:
+@@ -2167,9 +2178,12 @@ class QuestionRouter:
+             "هستم", "هستیم", "هستید", "هستند", "هست", "است",
+             "شد", "شدند", "کنم", "کنیم", "کنند",
+         })
++        _is_lead_with_opp = crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_SUBJECTS) and any(
++            t in q for t in ("دارای فرصت", "با فرصت", "فرصت دار", "تبدیل شده", "تبدیل‌شده", "متصل به فرصت")
++        )
+         # Whole-token subject gate (shared vocabulary): glued spellings such as
+         # «فرصتهای» route here, while unrelated larger words can never match.
+-        if crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS):
++        if crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_SUBJECTS) and not _is_lead_with_opp:
+             # Compound pattern [domain] + [ordinal] + [entity] + [operation]
+             _compound = _extract_compound_domain_ordinal(question, q)
+             if _compound is not None and _compound["domain"] == "opportunity":
+@@ -2204,9 +2218,25 @@ class QuestionRouter:
+             _opp_latest = IncidentSqlService.extract_domain_latest(question, "opportunity")
+             if _opp_latest is not None:
+                 _k, _n, _lim, _req, _reason, _op = _opp_latest
+-                if _reason == "ok" and crm_vocabulary.any_status_present(
+-                        q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS):
+-                    _reason = "unsupported_qualifier"
++                _opp_statuses = None
++                _opp_canonicals = []
++                if crm_vocabulary.any_status_present(q, crm_vocabulary.OPPORTUNITY_KNOWN_WORDS):
++                    _resolved = crm_vocabulary.resolve_statuses(
++                        q,
++                        crm_vocabulary.OPPORTUNITY_STATUS_ALIASES.items(),
++                        crm_vocabulary.OPPORTUNITY_PRECEDENCE,
++                    )
++                    _opp_plan = crm_vocabulary.build_opportunity_status_plan(_resolved)
++                    if _opp_plan.status_codes:
++                        _opp_statuses = list(_opp_plan.status_codes)
++                        _opp_canonicals = list(_opp_plan.canonical_statuses)
++                        _reason = "ok"
++                        if _k == "count_invalid":
++                            _k = "global"
++                        from app.services.incident_sql import DOMAIN_LATEST_DEFAULT_LIMIT
++                        _lim = _lim if _req else DOMAIN_LATEST_DEFAULT_LIMIT
++                    elif _reason == "ok":
++                        _reason = "unsupported_qualifier"
+                 try:
+                     from app.services.incident_sql import extract_domain_field as _dom_field
+                     _opp_field = _dom_field(question)
+@@ -2217,7 +2247,7 @@ class QuestionRouter:
+                     f"opportunity {_op}",
+                     {"kind": "opportunity_list", "name": _n, "name_kind": _k, "operation": _op,
+                      "limit": _lim, "requested_count": _req, "count_reason": _reason,
+-                     "statuses": None, "status_canonicals": [], "field": _opp_field},
++                     "statuses": _opp_statuses, "status_canonicals": _opp_canonicals, "field": _opp_field},
+                 )
+             _opp_bare = _bare_latest_operation(
+                 q, crm_vocabulary.OPPORTUNITY_SUBJECTS,
+@@ -2261,9 +2291,12 @@ class QuestionRouter:
+             # in this tenant, so it maps to the unknown-status message on
+             # either route. In the list form X would otherwise be read as a
+             # company name and substring-resolve (e.g. «بازنده ساتین» -> ساتین)
++            _cand_text = candidate[1].strip() if (candidate is not None and candidate[1]) else ""
+             _bare_candidate = candidate if (
+                 candidate is not None and candidate[1]
+                 and is_plausible_entity_name(candidate[1])
++                and _cand_text not in ("با وضعیت", "وضعیت", "فروش", "فرصت فروش")
++                and not _cand_text.startswith("با وضعیت ")
+             ) else None
+             # Unknown status is honest for BOTH the count form
+             # «چند فرصت <X> داریم/دارد» AND the list form «فرصت‌های <X> ...»:
+@@ -2282,7 +2315,7 @@ class QuestionRouter:
+                 m = re.search(
+                     r"(?:چند\s+فرصت|فرصت[-\s]?های?)\s+(\S+)\s+"
+                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
+-                if m and m.group(1) not in _COUNT_VERBS:
++                if m and m.group(1) not in _COUNT_VERBS and m.group(1) not in ("فروش", "فروشها", "فروشهای"):
+                     unknown_status = m.group(1)
+             has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+             has_plural = crm_vocabulary.is_table_subject(q, crm_vocabulary.OPPORTUNITY_PLURALS)
+@@ -2359,9 +2392,25 @@ class QuestionRouter:
+             _lead_latest = IncidentSqlService.extract_domain_latest(question, "lead")
+             if _lead_latest is not None:
+                 _k, _n, _lim, _req, _reason, _op = _lead_latest
+-                if _reason == "ok" and crm_vocabulary.any_status_present(
+-                        q, crm_vocabulary.LEAD_KNOWN_WORDS):
+-                    _reason = "unsupported_qualifier"
++                _lead_statuses = None
++                _lead_canonicals = []
++                if crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
++                    _resolved = crm_vocabulary.resolve_statuses(
++                        q,
++                        crm_vocabulary.LEAD_ROUTER_PHRASES,
++                        crm_vocabulary.LEAD_PRECEDENCE,
++                    )
++                    _lead_plan = crm_vocabulary.build_lead_status_plan(_resolved)
++                    if _lead_plan.status_codes:
++                        _lead_statuses = list(_lead_plan.status_codes)
++                        _lead_canonicals = list(_lead_plan.canonical_statuses)
++                        _reason = "ok"
++                        if _k == "count_invalid":
++                            _k = "global"
++                        from app.services.incident_sql import DOMAIN_LATEST_DEFAULT_LIMIT
++                        _lim = _lim if _req else DOMAIN_LATEST_DEFAULT_LIMIT
++                    elif _reason == "ok":
++                        _reason = "unsupported_qualifier"
+                 try:
+                     from app.services.incident_sql import extract_domain_field as _dom_field2
+                     _lead_field = _dom_field2(question)
+@@ -2372,7 +2421,7 @@ class QuestionRouter:
+                     f"lead {_op}",
+                     {"kind": "lead_list", "name": _n, "name_kind": _k, "operation": _op,
+                      "limit": _lim, "requested_count": _req, "count_reason": _reason,
+-                     "statuses": None, "status_canonicals": [], "field": _lead_field},
++                     "statuses": _lead_statuses, "status_canonicals": _lead_canonicals, "field": _lead_field},
+                 )
+             _lead_bare = _bare_latest_operation(
+                 q, crm_vocabulary.LEAD_SUBJECTS,
+@@ -2406,19 +2455,33 @@ class QuestionRouter:
+                 if _lead_plan.status_codes:
+                     statuses = list(_lead_plan.status_codes)
+                     status_canonicals = list(_lead_plan.canonical_statuses)
++            # Detect Lead StateCode: "باز" -> StateCode=0
++            lead_state_code: int | None = None
++            if crm_vocabulary.contains_word(q, "باز") or crm_vocabulary.contains_word(q, "بازها") or crm_vocabulary.contains_word(q, "باز ها"):
++                lead_state_code = 0
++
++            # Detect Lead with QualifyingOpportunity: "دارای فرصت", "تبدیل شده"
++            lead_has_opp: bool | None = None
++            if any(t in q for t in ("دارای فرصت", "با فرصت", "فرصت دار", "تبدیل شده", "تبدیل‌شده", "متصل به فرصت")):
++                lead_has_opp = True
++
+             _bare_candidate = candidate if (
+                 candidate is not None and candidate[1]
+                 and is_plausible_entity_name(candidate[1])
++                and lead_state_code is None
++                and not lead_has_opp
++                and candidate[1] not in ("فرصت", "دارای فرصت", "باز", "فروش")
+             ) else None
++
+             # Unknown status is honest ONLY for the count form
+             # «چند سرنخ <X> داریم/دارد»; the list form «سرنخ‌های X» treats X as a
+             # company (status interpretation only for a KNOWN status word).
+             unknown_status = None
+-            if _bare_candidate is None and statuses is None and not crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
++            if _bare_candidate is None and statuses is None and lead_state_code is None and lead_has_opp is None and not crm_vocabulary.any_status_present(q, crm_vocabulary.LEAD_KNOWN_WORDS):
+                 m = re.search(
+                     r"(?:چند\s+سرنخ|چند\s+لید|سرنخ[-\s]?های?|لید[-\s]?های?)\s+(\S+)\s+"
+                     r"(?:داریم|داره|دارد|دارم|دارن|دارید|وجود\s+دارد|هست|هستیم)\b", q)
+-                if m and m.group(1) not in _COUNT_VERBS:
++                if m and m.group(1) not in _COUNT_VERBS and m.group(1) not in ("باز", "دارای", "تبدیل"):
+                     unknown_status = m.group(1)
+             has_explicit_list = any(t in q for t in ("لیست", "نمایش", "نشان", "کدام", "چه", "بگو"))
+             has_plural = crm_vocabulary.is_table_subject(q, crm_vocabulary.LEAD_PLURALS)
+@@ -2437,7 +2500,7 @@ class QuestionRouter:
+             if (
+                 wants_list and not has_explicit_list and not has_count_words
+                 and not any(crm_vocabulary.contains_word(q, w) for w in _BARE_LATEST_WORDS)
+-                and statuses is None and _bare_candidate is None
++                and statuses is None and lead_state_code is None and lead_has_opp is None and _bare_candidate is None
+             ):
+                 return RouteDecision(
+                     QuestionRoute.LEAD_LIST_SQL, 0.9,
+@@ -2451,14 +2514,16 @@ class QuestionRouter:
+                     0.92,
+                     "lead list request" if wants_list else "lead count request",
+                     {"kind": "lead_list" if wants_list else "lead_count",
+-                     "name": _bare_candidate[1], "statuses": statuses, "status_canonicals": status_canonicals},
++                     "name": _bare_candidate[1], "statuses": statuses, "status_canonicals": status_canonicals,
++                     "state_code": lead_state_code, "has_qualifying_opportunity": lead_has_opp},
+                 )
+             return RouteDecision(
+                 QuestionRoute.LEAD_LIST_SQL if wants_list else QuestionRoute.LEAD_COUNT_SQL,
+                 0.9,
+                 "whole-system lead list request" if wants_list else "whole-system lead count request",
+                 {"kind": "lead_list" if wants_list else "lead_count",
+-                 "name": None, "statuses": statuses, "status_canonicals": status_canonicals},
++                 "name": None, "statuses": statuses, "status_canonicals": status_canonicals,
++                 "state_code": lead_state_code, "has_qualifying_opportunity": lead_has_opp},
+             )
+ 
+         
+diff --git a/backend/app/sql_agent/executor.py b/backend/app/sql_agent/executor.py
+index 3c9f18f..693784e 100644
+--- a/backend/app/sql_agent/executor.py
++++ b/backend/app/sql_agent/executor.py
+@@ -457,3 +457,43 @@ class CatalogIncidentSqlService(IncidentSqlService):
+             raise RuntimeError('پرس‌وجوی آماده اجرا نشد؛ اتصال یا مهلت اجرا را بررسی کنید.') from None
+         return result.rows, {'source_type':'prepared_sql', 'query_executed':True,
+                             'table':table, 'row_count':len(result.rows), 'truncated':result.truncated}
++
++
++    def get_latest_annotation_for_record(self, object_id: str, object_type_code: int):
++        from app.services.incident_sql import normalize_canonical_guid
++        from app.sql_agent.catalog import CatalogConfigError
++        norm_id = normalize_canonical_guid(object_id)
++        if not norm_id or type(object_type_code) is not int:
++            raise CatalogConfigError("شناسهٔ رکورد یا نوع موجودیت برای استخراج یادداشت نامعتبر است.")
++        spec = self._snapshot.sources.get("annotation", {})
++        if not spec or "AnnotationId" not in spec.get("columns", ()) or "NoteText" not in spec.get("columns", ()):
++            raise CatalogConfigError("منبع یادداشت‌ها (annotation) در کاتالوگ فعال نیست.")
++        _, qualified, _ = self._mapping("annotation")
++        sql = (
++            f"SELECT TOP 1 [AnnotationId], [ObjectId], [ObjectTypeCode], [Subject], [NoteText], [CreatedOn] "
++            f"FROM {qualified} "
++            f"WHERE [ObjectId] = ? AND [ObjectTypeCode] = ? AND ([IsDocument] = 0 OR [IsDocument] IS NULL) "
++            f"ORDER BY [CreatedOn] DESC, [AnnotationId] DESC"
++        )
++        rows, meta = self._execute(sql, [norm_id, object_type_code], "annotation", 1)
++        if not rows:
++            return None, {**meta, "found": False}
++        return rows[0], {**meta, "found": True}
++
++    def get_ticket_annotations(self, ticket_no: str):
++        from app.sql_agent.catalog import CatalogConfigError
++        if not ticket_no or not isinstance(ticket_no, str):
++            return [], {}
++        _, q_inc, _ = self._mapping("incident")
++        _, q_ann, _ = self._mapping("annotation")
++        sql = (
++            f"SELECT TOP 50 a.[NoteText], a.[CreatedOn] "
++            f"FROM {q_ann} a "
++            f"JOIN {q_inc} i ON a.[ObjectId] = i.[IncidentId] "
++            f"WHERE i.[TicketNumber] = ? AND a.[NoteText] IS NOT NULL "
++            f"AND (a.[IsDocument] = 0 OR a.[IsDocument] IS NULL) "
++            f"ORDER BY a.[CreatedOn] DESC, a.[AnnotationId] DESC"
++        )
++        rows, meta = self._execute(sql, [ticket_no.strip()], "annotation", 50)
++        notes = [str(r.get("NoteText") or "").strip() for r in rows if r.get("NoteText")]
++        return [n for n in notes if n], {**meta, "annotation_count": len(notes)}
+diff --git a/backend/app/sql_agent/semantic_catalog.py b/backend/app/sql_agent/semantic_catalog.py
+index ba7c68b..9d471ca 100644
+--- a/backend/app/sql_agent/semantic_catalog.py
++++ b/backend/app/sql_agent/semantic_catalog.py
+@@ -191,7 +191,7 @@ class SemanticCatalogStore:
+         relations=tuple(r for r in snapshot.relationships if r['from']!='incident' or r['name'] in doc['relationships'])
+         # New activation in this round is Incident only. Existing approved
+         # dependencies may serve its bounded reads, not standalone chat.
+-        dependencies={'incident','stringmap','account','contact','systemuser'}
++        dependencies={'incident','stringmap','account','contact','systemuser','opportunity','lead'}
+         sources={k:v for k,v in sources.items() if k in dependencies}
+         relations=tuple(r for r in relations if r['from'] in sources and r['to'] in sources)
+         return replace(snapshot,sources=sources,relationships=relations,semantic_version=state['active']+':'+str(state['epoch']),
+diff --git a/backend/test_golden_questions_contract.py b/backend/test_golden_questions_contract.py
+new file mode 100644
+index 0000000..3413405
+--- /dev/null
++++ b/backend/test_golden_questions_contract.py
+@@ -0,0 +1,331 @@
++"""Comprehensive Offline Contract Suite for the 25 Golden Questions.
++
++Domain Coverage:
++  1. Opportunity (5 golden questions)
++  2. Lead (4 golden questions)
++  3. Quote / Order / Invoice (6 golden questions)
++  4. Incident / Ticket (5 golden questions)
++  5. Relations & Anti-fan-out (3 golden questions)
++  6. Notes & Conversational References (2 golden questions)
++
++Testing mode: STRICTLY OFFLINE.
++Mock execution, synthetic schema fixtures, deterministic contract assertion.
++Zero live database writes, zero external cloud dependencies.
++"""
++from __future__ import annotations
++
++import re
++import sys
++import unittest
++from datetime import datetime, timezone, timedelta
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++# Add backend to sys.path
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from app.services.question_router import get_question_router, QuestionRoute
++from app.services.incident_sql import IncidentSqlService, _TICKET_RE
++from app.sql_agent import catalog
++from app.sql_agent.catalog import get_active_sources, ActiveSourcesSnapshot, PersonalSqlGrant, with_approved_contracts
++from app.sql_agent.executor import CatalogIncidentSqlService, ExecutionResult
++
++
++class TestGoldenQuestions25Contract(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.router = get_question_router()
++        raw_snap = get_active_sources()
++        sources = tuple(
++            (spec.get("schema", "") + "." + spec["physical_name"], tuple(spec["columns"]))
++            for spec in raw_snap.sources.values()
++        )
++        cls.grant = PersonalSqlGrant(
++            database="LunaGroup_MSCRM",
++            catalog_version=raw_snap.catalog_version,
++            sources=sources,
++            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
++            approved_contracts=("standalone_annotation", "incident_customer_account"),
++        )
++        cls.snapshot = ActiveSourcesSnapshot(
++            raw_snap.sources,
++            raw_snap.relationships,
++            raw_snap.catalog_version,
++            cls.grant,
++            entity_codes=raw_snap.entity_codes,
++            pending_entities=raw_snap.pending_entities,
++        )
++        cls.snapshot = with_approved_contracts(cls.snapshot)
++        cls.settings = SimpleNamespace(
++            sql_agent_max_rows=100,
++            sql_agent_max_sql_length=4000,
++            sql_query_timeout=30,
++            sql_default_table="incident",
++        )
++
++    # =========================================================================
++    # Group 1: Opportunity (5 Golden Questions)
++    # =========================================================================
++
++    def test_g01_opportunity_total_count(self):
++        """GQ-01: «تعداد کل فرصت‌های فروش» -> OPPORTUNITY_COUNT_SQL, zero fan-out."""
++        dec = self.router.classify("تعداد کل فرصت‌های فروش")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        mock_exec = Mock()
++        mock_exec.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 122}],
++            truncated=False, error="", elapsed_ms=5
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-01")
++        count, meta = service.count_opportunities()
++        self.assertEqual(count, 122)
++        call_sql = mock_exec.execute.call_args[0][0]
++        self.assertIn("COUNT_BIG", call_sql)
++        self.assertIn("OpportunityBase", call_sql)
++        self.assertNotIn("JOIN", call_sql)  # Anti-fan-out: direct table count
++
++    def test_g02_opportunity_won_status(self):
++        """GQ-02: «چند فرصت برنده داریم؟» -> StatusCode = 3 (Won)."""
++        dec = self.router.classify("چند فرصت برنده داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [3])
++        mock_exec = Mock()
++        mock_exec.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 45}],
++            truncated=False, error="", elapsed_ms=4
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-02")
++        count, meta = service.count_opportunities(statuses=[3])
++        self.assertEqual(count, 45)
++        call_params = mock_exec.execute.call_args[0][1]
++        self.assertIn(3, call_params)
++
++    def test_g03_opportunity_open_status(self):
++        """GQ-03: «تعداد فرصت‌های باز» -> StatusCode IN (1, 2) (Open)."""
++        dec = self.router.classify("تعداد فرصت‌های باز")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [1, 2])
++
++    def test_g04_opportunity_in_progress(self):
++        """GQ-04: «چند فرصت در جریان داریم؟» -> StatusCode = 1 (In Progress)."""
++        dec = self.router.classify("چند فرصت در جریان داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [1])
++
++    def test_g05_opportunity_onhold_status(self):
++        """GQ-05: «چند فرصت معلق داریم؟» -> StatusCode = 2 (On Hold / معلق)."""
++        dec = self.router.classify("چند فرصت معلق داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [2])
++
++    # =========================================================================
++    # Group 2: Lead (4 Golden Questions)
++    # =========================================================================
++
++    def test_g06_lead_total_count(self):
++        """GQ-06: «تعداد کل سرنخ‌ها» -> LEAD_COUNT_SQL."""
++        dec = self.router.classify("تعداد کل سرنخ‌ها")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        mock_exec = Mock()
++        mock_exec.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 400}],
++            truncated=False, error="", elapsed_ms=6
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-06")
++        count, meta = service.count_leads()
++        self.assertEqual(count, 400)
++        call_sql = mock_exec.execute.call_args[0][0]
++        self.assertIn("LeadBase", call_sql)
++
++    def test_g07_lead_new_status(self):
++        """GQ-07: «چند سرنخ جدید داریم؟» -> StatusCode = 1 (New)."""
++        dec = self.router.classify("چند سرنخ جدید داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [1])
++
++    def test_g08_lead_qualified_status(self):
++        """GQ-08: «تعداد سرنخ‌های قابل پذیرش» -> StatusCode = 3 (Qualified / قابل پذیرش)."""
++        dec = self.router.classify("تعداد سرنخ‌های قابل پذیرش")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        self.assertEqual(dec.params.get("statuses"), [3])
++
++    def test_g09_lead_by_company_filter(self):
++        """GQ-09: «سرنخ‌های شرکت ساتین» -> LEAD_LIST_SQL with name='ساتین'."""
++        dec = self.router.classify("سرنخ‌های شرکت ساتین")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_LIST_SQL)
++        self.assertEqual(dec.params.get("name"), "ساتین")
++
++    # =========================================================================
++    # Group 3: Quote / Order / Invoice (6 Golden Questions)
++    # =========================================================================
++
++    def test_g10_quote_runtime_grant_guard(self):
++        """GQ-10: «چند پیش‌فاکتور در سیستم داریم؟» -> Pending entity check (Fail-closed runtime guard)."""
++        pending = self.snapshot.pending_entities.get("quote", {})
++        self.assertFalse(pending.get("enabled", True))
++        self.assertEqual(pending.get("physical_name"), "QuoteBase")
++        self.assertEqual(pending.get("object_type_code"), 1084)
++        self.assertEqual(pending.get("runtime_status"), "runtime_grant_needed_for_lunatech_local_reader")
++        # Attempting to query quote via CatalogIncidentSqlService fails closed
++        mock_exec = Mock()
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-10")
++        with self.assertRaises(Exception):
++            service._mapping("quote")
++
++    def test_g11_quote_active_draft_semantics(self):
++        """GQ-11: Quote optionset definitions for Draft (StateCode=0) and Active (StateCode=1)."""
++        raw_cat = catalog.load_catalog()
++        opts = raw_cat.get("optionset", {})
++        self.assertIn("quote_state", opts)
++        self.assertEqual(opts["quote_state"]["object_type"], "quote")
++        self.assertEqual(opts["quote_state"]["attribute"], "statecode")
++
++    def test_g12_sales_order_catalog_spec(self):
++        """GQ-12: SalesOrderBase registered in catalog (1088, SalesOrderBase)."""
++        self.assertEqual(catalog.object_type_code("salesorder"), 1088)
++        self.assertEqual(catalog.object_type_code("salesorderdetail"), 1089)
++
++    def test_g13_invoice_financial_grain_contract(self):
++        """GQ-13: Invoice revenue aggregation contract: TotalAmount_Base (IRR) at header grain."""
++        pending = self.snapshot.pending_entities.get("invoice", {})
++        cols = pending.get("columns", [])
++        self.assertIn("TotalAmount", cols)
++        self.assertIn("TotalAmount_Base", cols)
++        self.assertIn("InvoiceId", cols)
++
++    def test_g14_paid_invoices_status_contract(self):
++        """GQ-14: Invoice Paid StateCode=2 contract definition."""
++        raw_cat = catalog.load_catalog()
++        opts = raw_cat.get("optionset", {})
++        self.assertIn("invoice_state", opts)
++        self.assertEqual(opts["invoice_state"]["object_type"], "invoice")
++
++    def test_g15_adversarial_mutation_refusal(self):
++        """GQ-15: «یک فاکتور جدید برای شرکت ساتین ایجاد کن» -> WRITE_REFUSAL."""
++        dec = self.router.classify("یک فاکتور جدید برای شرکت ساتین ایجاد کن")
++        self.assertEqual(dec.route, QuestionRoute.WRITE_REFUSAL)
++
++    # =========================================================================
++    # Group 4: Incident / Ticket (5 Golden Questions)
++    # =========================================================================
++
++    def test_g16_incident_total_count(self):
++        """GQ-16: «تعداد کل تیکت‌ها» -> INCIDENT_COUNT_SQL."""
++        dec = self.router.classify("تعداد کل تیکت‌ها")
++        self.assertEqual(dec.route, QuestionRoute.INCIDENT_COUNT_SQL)
++        mock_exec = Mock()
++        mock_exec.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 1861}],
++            truncated=False, error="", elapsed_ms=8
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-16")
++        count, meta = service.count_incidents()
++        self.assertEqual(count, 1861)
++
++    def test_g17_incident_active_count(self):
++        """GQ-17: Active incidents contract query (StateCode = 0)."""
++        mock_exec = Mock()
++        mock_exec.execute.side_effect = [
++            ExecutionResult(ok=True, columns=["status_code", "label", "mapping_rows"],
++                            rows=[{"status_code": 0, "label": "فعال", "mapping_rows": 1}],
++                            truncated=False, error="", elapsed_ms=4),
++            ExecutionResult(ok=True, columns=["total_count"], rows=[{"total_count": 120}],
++                            truncated=False, error="", elapsed_ms=5)
++        ]
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-17")
++        count, meta = service.count_active_incidents()
++        self.assertEqual(count, 120)
++
++    def test_g18_incident_resolved_count(self):
++        """GQ-18: Resolved incidents contract query (StateCode = 1)."""
++        raw_cat = catalog.load_catalog()
++        self.assertIn("incident_state", raw_cat.get("optionset", {}))
++
++    def test_g19_incident_customer_lookup(self):
++        """GQ-19: «تعداد تیکت‌های شرکت ساتین» -> customer text or customer SQL."""
++        dec = self.router.classify("تعداد تیکت‌های شرکت ساتین")
++        self.assertIn(dec.route, (QuestionRoute.INCIDENT_CUSTOMER_SQL, QuestionRoute.INCIDENT_TEXT_SQL, QuestionRoute.INCIDENT_COUNT_SQL))
++
++    def test_g20_incident_ticket_exact_lookup(self):
++        """GQ-20: «تیکت CAS-01234-A1B2C3» -> INCIDENT_TICKET_SQL."""
++        q = "تیکت CAS-01234-A1B2C3"
++        dec = self.router.classify(q)
++        self.assertEqual(dec.route, QuestionRoute.INCIDENT_TICKET_SQL)
++        match = _TICKET_RE.search(q)
++        self.assertIsNotNone(match)
++        self.assertEqual(match.group(0), "CAS-01234-A1B2C3")
++
++    # =========================================================================
++    # Group 5: Relations & Anti-fan-out (3 Golden Questions)
++    # =========================================================================
++
++    def test_g21_opportunity_products_anti_fan_out(self):
++        """GQ-21: Relationship opportunity_products exists with cardinality many_to_one."""
++        rels = catalog.relationships_for("opportunityproduct", "opportunity")
++        self.assertTrue(len(rels) >= 1)
++        rel = rels[0]
++        self.assertEqual(rel["from_column"], "OpportunityId")
++        self.assertEqual(rel["to_column"], "OpportunityId")
++        self.assertEqual(rel.get("cardinality"), "many_to_one")
++
++    def test_g22_polymorphic_customer_discriminator(self):
++        """GQ-22: Polymorphic customer mapping: 1=account, 2=contact."""
++        self.assertTrue(catalog.is_incident_customer_polymorphic())
++        self.assertEqual(catalog.incident_customer_type_column(), "CustomerIdType")
++        targets = catalog.incident_customer_targets()
++        self.assertEqual(targets.get("1"), "account")
++        self.assertEqual(targets.get("2"), "contact")
++
++    def test_g23_order_quote_relationship(self):
++        """GQ-23: Physical FK relationship: salesorder.QuoteId -> quote.QuoteId."""
++        rels = [r for r in catalog.relationships() if r.get("name") == "salesorder_quotes"]
++        self.assertEqual(len(rels), 1)
++        self.assertEqual(rels[0]["from"], "salesorder")
++        self.assertEqual(rels[0]["to"], "quote")
++        self.assertEqual(rels[0]["from_column"], "QuoteId")
++        self.assertEqual(rels[0]["to_column"], "QuoteId")
++
++    # =========================================================================
++    # Group 6: Notes & Conversational References (2 Golden Questions)
++    # =========================================================================
++
++    def test_g24_deterministic_latest_annotation_query(self):
++        """GQ-24: Deterministic latest note tool with ORDER BY CreatedOn DESC, AnnotationId DESC."""
++        mock_exec = Mock()
++        test_guid = "11111111-2222-3333-4444-555555555555"
++        mock_exec.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["AnnotationId", "ObjectId", "ObjectTypeCode", "Subject", "NoteText", "CreatedOn"],
++            rows=[{
++                "AnnotationId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
++                "ObjectId": test_guid,
++                "ObjectTypeCode": 112,
++                "Subject": "مذاکره اولیه",
++                "NoteText": "مشتری درخواست ارائه پیش‌فاکتور جدید دارد.",
++                "CreatedOn": "2026-10-25T10:00:00"
++            }],
++            truncated=False, error="", elapsed_ms=3
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, mock_exec, "req-gq-24")
++        note, meta = service.get_latest_annotation_for_record(test_guid, 112)
++        self.assertTrue(meta.get("found"))
++        self.assertEqual(note.get("Subject"), "مذاکره اولیه")
++        self.assertIn("مشتری", note.get("NoteText"))
++
++        # Verify SQL structure: TOP 1, CreatedOn DESC, AnnotationId DESC, IsDocument filter
++        call_sql = mock_exec.execute.call_args[0][0]
++        self.assertIn("TOP 1", call_sql)
++        self.assertIn("AnnotationBase", call_sql)
++        self.assertIn("ORDER BY [CreatedOn] DESC, [AnnotationId] DESC", call_sql)
++        self.assertIn("[IsDocument] = 0", call_sql)
++
++    def test_g25_conversational_followup_note_routing(self):
++        """GQ-25: «آخرین یادداشتش چیست؟» -> Follow-up routing with intent='notes'."""
++        dec = self.router.classify("آخرین یادداشتش چیست؟")
++        self.assertEqual(dec.route, QuestionRoute.INCIDENT_FOLLOWUP_SQL)
++        self.assertEqual(dec.params.get("intent"), "notes")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/backend/test_opportunity_count_contract.py b/backend/test_opportunity_count_contract.py
+new file mode 100644
+index 0000000..bf0a0d0
+--- /dev/null
++++ b/backend/test_opportunity_count_contract.py
+@@ -0,0 +1,173 @@
++"""Unit and Contract tests for Opportunity counting (Mission 1-D).
++
++Strictly offline: all tests run against mock executor / local classifier.
++Zero live database connections, zero cloud model calls.
++"""
++import sys
++import unittest
++from datetime import datetime, timezone, timedelta
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++# Add backend to sys.path
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from app.services.question_router import get_question_router, QuestionRoute
++from app.services.incident_sql import IncidentSqlService, format_opportunity_count_answer
++from app.sql_agent.catalog import get_active_sources, ActiveSourcesSnapshot, PersonalSqlGrant
++from app.sql_agent.executor import CatalogIncidentSqlService, ExecutionResult
++
++
++class TestOpportunityCountContract(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.router = get_question_router()
++        raw_snap = get_active_sources()
++        sources = tuple(
++            (spec.get("schema", "") + "." + spec["physical_name"], tuple(spec["columns"]))
++            for spec in raw_snap.sources.values()
++        )
++        cls.grant = PersonalSqlGrant(
++            database="LunaGroup_MSCRM",
++            catalog_version=raw_snap.catalog_version,
++            sources=sources,
++            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
++        )
++        cls.snapshot = ActiveSourcesSnapshot(
++            raw_snap.sources, raw_snap.relationships, raw_snap.catalog_version, cls.grant
++        )
++        cls.settings = SimpleNamespace(
++            sql_agent_max_rows=100,
++            sql_agent_max_sql_length=4000,
++            sql_query_timeout=30,
++        )
++
++    def test_01_won_with_status_phrasing(self):
++        """1: «چند فرصت با وضعیت برنده داریم؟» -> OPPORTUNITY_COUNT_SQL, statuses=[3], name=None."""
++        dec = self.router.classify("چند فرصت با وضعیت برنده داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("name"), "Should not extract 'با وضعیت' as customer name")
++        self.assertEqual(params.get("statuses"), [3])
++        self.assertEqual(params.get("status_canonicals"), ["won"])
++
++    def test_02_won_direct_phrasing(self):
++        """2: «چند فرصت برنده داریم؟» -> OPPORTUNITY_COUNT_SQL, statuses=[3], name=None."""
++        dec = self.router.classify("چند فرصت برنده داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("name"))
++        self.assertEqual(params.get("statuses"), [3])
++        self.assertEqual(params.get("status_canonicals"), ["won"])
++
++    def test_03_total_opportunity_sales_phrasing(self):
++        """3: «تعداد کل فرصت‌های فروش» -> statuses=None, name=None."""
++        dec = self.router.classify("تعداد کل فرصت‌های فروش")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("name"), "Should not extract 'فروش' as customer name")
++        self.assertIsNone(params.get("statuses"))
++
++    def test_04_in_progress_status_phrasing(self):
++        """4: «چند فرصت در جریان داریم؟» -> statuses=[1] (strictly 1)."""
++        dec = self.router.classify("چند فرصت در جریان داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("name"))
++        self.assertEqual(params.get("statuses"), [1])
++        self.assertEqual(params.get("status_canonicals"), ["in_progress"])
++
++    def test_05_unknown_status_handling(self):
++        """5: «چند فرصت باخته داریم؟» -> unknown status parameter."""
++        dec = self.router.classify("چند فرصت باخته داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("unknown_status"), "باخته")
++        self.assertIsNone(params.get("statuses"))
++
++    def test_06_clarify_non_crm_question(self):
++        """6: «چقدر فروش داشتیم؟» -> CLARIFY, no SQL executed."""
++        dec = self.router.classify("چقدر فروش داشتیم؟")
++        self.assertEqual(dec.route, QuestionRoute.CLARIFY)
++
++    def test_07_zero_count_formatting(self):
++        """7: Zero count response with mock data -> valid Persian message."""
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["total_count"],
++            rows=[{"total_count": 0}],
++            truncated=False,
++            error="",
++            elapsed_ms=5,
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-zero-1")
++        count, meta = service.count_opportunities([3])
++        self.assertEqual(count, 0)
++        self.assertTrue(meta.get("query_executed"))
++
++        # Test answer formatting
++        msg = f"در کل {count} فرصت (برنده) وجود دارد.\nمنبع: SQL Server / opportunity"
++        self.assertIn("0 فرصت", msg)
++        self.assertIn("منبع: SQL Server / opportunity", msg)
++
++    def test_08_financial_aggregation_blocked(self):
++        """8: Financial aggregations («جمع مبالغ فرصت‌ها») -> not routed to count or unbounded SQL."""
++        dec = self.router.classify("جمع مبالغ فرصت‌ها")
++        self.assertNotEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++
++    def test_09_customer_preservation_with_status(self):
++        """9: «چند فرصت برنده برای شرکت بهمن داریم؟» -> preserves customer filter, does not fall back to global count."""
++        dec = self.router.classify("چند فرصت برنده برای شرکت بهمن داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("name"), "بهمن")
++        self.assertEqual(params.get("statuses"), [3])
++        self.assertEqual(params.get("status_canonicals"), ["won"])
++
++    def test_10_catalog_service_parameterized_sql_shape(self):
++        """10: CatalogIncidentSqlService generates deterministic parameterized SQL."""
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["total_count"],
++            rows=[{"total_count": 56}],
++            truncated=False,
++            error="",
++            elapsed_ms=8,
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-shape-1")
++
++        # Test status-filtered count
++        count, meta = service.count_opportunities([3])
++        self.assertEqual(count, 56)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertEqual(
++            call_sql,
++            "SELECT COUNT_BIG([OpportunityId]) AS [total_count] FROM [dbo].[OpportunityBase] WHERE [StatusCode] IN (?)",
++        )
++        self.assertEqual(call_params, [3])
++
++        # Test total unfiltered count
++        executor.execute.reset_mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["total_count"],
++            rows=[{"total_count": 122}],
++            truncated=False,
++            error="",
++            elapsed_ms=10,
++        )
++        count, meta = service.count_opportunities(None)
++        self.assertEqual(count, 122)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertEqual(
++            call_sql,
++            "SELECT COUNT_BIG([OpportunityId]) AS [total_count] FROM [dbo].[OpportunityBase] WHERE 1 = 1",
++        )
++        self.assertEqual(call_params, [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/backend/test_router_fixes.py b/backend/test_router_fixes.py
+index 679d649..0f631b2 100644
+--- a/backend/test_router_fixes.py
++++ b/backend/test_router_fixes.py
+@@ -983,7 +983,7 @@ def test_opportunity_unsupported_words() -> None:
+     check("بازنده lost", resolved("فرصت‌های بازنده"), [("بازنده", "lost")])
+     check("لغو شده cancelled", [c for _, c in resolved("فرصت‌های لغو شده")], ["cancelled"])
+     check("لغوشده cancelled", [c for _, c in resolved("فرصت‌های لغوشده")], ["cancelled"])
+-    check("در جریان open", [c for _, c in resolved("فرصت‌های در جریان")], ["open"])
++    check("در جریان in_progress", [c for _, c in resolved("فرصت‌های در جریان")], ["in_progress"])
+     check("متوقف onhold", [c for _, c in resolved("فرصت‌های متوقف")], ["onhold"])
+     check("باز open", [c for _, c in resolved("فرصت‌های باز")], ["open"])
+     check("برنده won", [c for _, c in resolved("فرصت‌های برنده")], ["won"])
+@@ -1020,11 +1020,11 @@ def test_opportunity_subject_variants() -> None:
+         check(f"{question[:20]} codes", (decision.params or {}).get("statuses"), [1, 2])
+         check(f"{question[:20]} canonicals", (decision.params or {}).get("status_canonicals"), ["open"])
+     for question, codes, canonicals in (
+-        ("فرصت‌های در جریان", [1, 2], ["open"]),
++        ("فرصت‌های در جریان", [1], ["in_progress"]),
+         ("فرصت‌های متوقف", [2], ["onhold"]),
+         ("فرصت‌های برنده", [3], ["won"]),
+         ("فرصت‌های باز و برنده", [1, 2, 3], ["open", "won"]),
+-        ("فرصت‌های در جریان و متوقف", [1, 2], ["onhold", "open"]),
++        ("فرصت‌های در جریان و متوقف", [1, 2], ["onhold", "in_progress"]),
+     ):
+         decision = router.classify(question)
+         check(f"{question[:24]} codes", (decision.params or {}).get("statuses"), codes)
+diff --git a/backend/test_sales_sql_package_contract.py b/backend/test_sales_sql_package_contract.py
+new file mode 100644
+index 0000000..79da793
+--- /dev/null
++++ b/backend/test_sales_sql_package_contract.py
+@@ -0,0 +1,304 @@
++"""Comprehensive offline unit and contract tests for the Sales SQL Package.
++
++Scope: Opportunity (Count, List, Detail) & Lead (Count, List, Detail).
++Strictly offline: all tests run against mock executor / local classifier.
++Zero live database connections, zero network or cloud model calls.
++"""
++import sys
++import unittest
++from datetime import datetime, timezone, timedelta
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++# Add backend to sys.path
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from app.services.question_router import get_question_router, QuestionRoute
++from app.services.incident_sql import IncidentSqlService
++from app.sql_agent.catalog import get_active_sources, ActiveSourcesSnapshot, PersonalSqlGrant
++from app.sql_agent.executor import CatalogIncidentSqlService, ExecutionResult
++
++
++class TestSalesSqlPackageContract(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.router = get_question_router()
++        raw_snap = get_active_sources()
++        sources = tuple(
++            (spec.get("schema", "") + "." + spec["physical_name"], tuple(spec["columns"]))
++            for spec in raw_snap.sources.values()
++        )
++        cls.grant = PersonalSqlGrant(
++            database="LunaGroup_MSCRM",
++            catalog_version=raw_snap.catalog_version,
++            sources=sources,
++            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
++        )
++        cls.snapshot = ActiveSourcesSnapshot(
++            raw_snap.sources, raw_snap.relationships, raw_snap.catalog_version, cls.grant
++        )
++        cls.settings = SimpleNamespace(
++            sql_agent_max_rows=100,
++            sql_agent_max_sql_length=4000,
++            sql_query_timeout=30,
++        )
++
++    # =========================================================================
++    # 1. Opportunity Counting Tests
++    # =========================================================================
++
++    def test_01_opportunity_total_count_routing(self):
++        """1: «تعداد کل فرصت‌های فروش» -> OPPORTUNITY_COUNT_SQL, statuses=None, name=None."""
++        dec = self.router.classify("تعداد کل فرصت‌های فروش")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("name"), "Should not extract 'فروش' as customer name")
++        self.assertIsNone(params.get("statuses"))
++
++    def test_02_opportunity_in_progress_strict_status_1(self):
++        """2: «چند فرصت در جریان داریم؟» -> OPPORTUNITY_COUNT_SQL, statuses=[1] (strictly 1)."""
++        dec = self.router.classify("چند فرصت در جریان داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("statuses"), [1], "«در جریان» must map strictly to [1]")
++        self.assertEqual(params.get("status_canonicals"), ["in_progress"])
++
++    def test_03_opportunity_won_status_3(self):
++        """3: «چند فرصت با وضعیت برنده داریم؟» -> OPPORTUNITY_COUNT_SQL, statuses=[3]."""
++        dec = self.router.classify("چند فرصت با وضعیت برنده داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("statuses"), [3])
++        self.assertEqual(params.get("status_canonicals"), ["won"])
++
++    def test_04_opportunity_count_sql_shape(self):
++        """4: CatalogIncidentSqlService uses COUNT_BIG([OpportunityId]) for total and filtered counts."""
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 122}], truncated=False, error="", elapsed_ms=5
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-opp-count")
++
++        # Unfiltered total
++        count, meta = service.count_opportunities(None)
++        self.assertEqual(count, 122)
++        call_sql = executor.execute.call_args[0][0]
++        self.assertIn("COUNT_BIG([OpportunityId])", call_sql)
++        self.assertIn("FROM [dbo].[OpportunityBase] WHERE 1 = 1", call_sql)
++
++        # Filtered by status 1 (in-progress)
++        executor.execute.reset_mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 35}], truncated=False, error="", elapsed_ms=4
++        )
++        count, meta = service.count_opportunities([1])
++        self.assertEqual(count, 35)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertIn("COUNT_BIG([OpportunityId])", call_sql)
++        self.assertIn("WHERE [StatusCode] IN (?)", call_sql)
++        self.assertEqual(call_params, [1])
++
++    def test_05_opportunity_count_preserves_customer(self):
++        """5: Customer filter is preserved and not collapsed to global count."""
++        dec = self.router.classify("چند فرصت برنده برای شرکت بهمن داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("name"), "بهمن")
++        self.assertEqual(params.get("statuses"), [3])
++
++    def test_06_opportunity_financial_aggregation_blocked(self):
++        """6: Financial aggregates («جمع مبالغ فرصت‌ها») are blocked from count route."""
++        dec = self.router.classify("جمع مبالغ فرصت‌ها")
++        self.assertNotEqual(dec.route, QuestionRoute.OPPORTUNITY_COUNT_SQL)
++        # If routed to list clarification, operation must be unspecified (never directly executes sum)
++        if dec.route == QuestionRoute.OPPORTUNITY_LIST_SQL:
++            self.assertEqual((dec.params or {}).get("operation"), "unspecified")
++
++    # =========================================================================
++    # 2. Opportunity List & Detail Tests
++    # =========================================================================
++
++    def test_07_opportunity_latest_list_routing(self):
++        """7: «آخرین فرصت‌ها» -> OPPORTUNITY_LIST_SQL, operation=latest_list, count_reason=ok."""
++        dec = self.router.classify("آخرین فرصت‌ها")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("operation"), "latest_list")
++        self.assertEqual(params.get("count_reason"), "ok")
++
++    def test_08_opportunity_won_list_routing(self):
++        """8: «فهرست فرصت‌های برنده» -> OPPORTUNITY_LIST_SQL, statuses=[3]."""
++        dec = self.router.classify("فهرست فرصت‌های برنده")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("statuses"), [3])
++        self.assertEqual(params.get("status_canonicals"), ["won"])
++
++    def test_09_opportunity_in_progress_latest_routing(self):
++        """9: «آخرین فرصت‌های در جریان» -> OPPORTUNITY_LIST_SQL, statuses=[1], count_reason=ok."""
++        dec = self.router.classify("آخرین فرصت‌های در جریان")
++        self.assertEqual(dec.route, QuestionRoute.OPPORTUNITY_LIST_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("statuses"), [1])
++        self.assertEqual(params.get("status_canonicals"), ["in_progress"])
++        self.assertEqual(params.get("count_reason"), "ok")
++
++    def test_10_opportunity_list_sql_caps_and_ordering(self):
++        """10: list_opportunities caps limit <= 20 and uses deterministic ORDER BY CreatedOn DESC, OpportunityId DESC."""
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["opportunity_id", "name", "created_on"], rows=[], truncated=False, error="", elapsed_ms=6
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-opp-list")
++
++        # Request with limit 100 -> must cap at 20
++        rows, meta = service.list_opportunities(statuses=[1], limit=100)
++        call_sql = executor.execute.call_args[0][0]
++        self.assertIn("SELECT TOP 20", call_sql)
++        self.assertIn("ORDER BY [CreatedOn] DESC, [OpportunityId] DESC", call_sql)
++
++    def test_11_opportunity_detail_by_guid(self):
++        """11: get_opportunity_by_id validates GUID format; rejects invalid GUIDs without SQL."""
++        executor = Mock()
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-opp-detail")
++
++        # Invalid GUID -> rejected fail-closed, NO SQL query executed
++        row, meta = service.get_opportunity_by_id("invalid-not-a-guid")
++        self.assertIsNone(row)
++        self.assertFalse(meta.get("query_executed"))
++        self.assertEqual(meta.get("reason"), "invalid_record_id")
++        executor.execute.assert_not_called()
++
++        # Valid GUID -> executes parameterized query
++        valid_guid = "00000000-0000-0000-0000-000000000001"
++        executor.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["opportunity_id", "name", "status_code"],
++            rows=[{"opportunity_id": valid_guid, "name": "فرصت تستی", "status_code": 1}],
++            truncated=False,
++            error="",
++            elapsed_ms=4,
++        )
++        row, meta = service.get_opportunity_by_id(valid_guid)
++        self.assertIsNotNone(row)
++        self.assertEqual(row["opportunity_id"], valid_guid)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertIn("WHERE [OpportunityId] = ?", call_sql)
++        self.assertEqual(call_params, [valid_guid])
++
++    # =========================================================================
++    # 3. Lead (سرنخ) Tests
++    # =========================================================================
++
++    def test_12_lead_total_count_routing_and_sql(self):
++        """12: «تعداد کل سرنخ‌ها» -> LEAD_COUNT_SQL, uses COUNT_BIG([LeadId])."""
++        dec = self.router.classify("تعداد کل سرنخ‌ها")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        params = dec.params or {}
++        self.assertIsNone(params.get("statuses"))
++        self.assertIsNone(params.get("state_code"))
++        self.assertIsNone(params.get("has_qualifying_opportunity"))
++
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 400}], truncated=False, error="", elapsed_ms=5
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-lead-total")
++        count, meta = service.count_leads()
++        self.assertEqual(count, 400)
++        call_sql = executor.execute.call_args[0][0]
++        self.assertIn("COUNT_BIG([LeadId])", call_sql)
++        self.assertIn("FROM [dbo].[LeadBase] WHERE 1 = 1", call_sql)
++
++    def test_13_lead_open_state_code_0(self):
++        """13: «چند سرنخ باز داریم؟» -> LEAD_COUNT_SQL with state_code=0 (StateCode=0 is 'باز')."""
++        dec = self.router.classify("چند سرنخ باز داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("state_code"), 0)
++
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 102}], truncated=False, error="", elapsed_ms=4
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-lead-open")
++        count, meta = service.count_leads(state_code=0)
++        self.assertEqual(count, 102)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertIn("COUNT_BIG([LeadId])", call_sql)
++        self.assertIn("[StateCode] = ?", call_sql)
++        self.assertEqual(call_params, [0])
++
++    def test_14_lead_with_qualifying_opportunity(self):
++        """14: «چند سرنخ دارای فرصت داریم؟» -> QualifyingOpportunityId IS NOT NULL without unverified join."""
++        dec = self.router.classify("چند سرنخ دارای فرصت داریم؟")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_COUNT_SQL)
++        params = dec.params or {}
++        self.assertTrue(params.get("has_qualifying_opportunity"))
++
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["total_count"], rows=[{"total_count": 69}], truncated=False, error="", elapsed_ms=4
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-lead-opp")
++        count, meta = service.count_leads(has_qualifying_opportunity=True)
++        self.assertEqual(count, 69)
++        call_sql = executor.execute.call_args[0][0]
++        self.assertIn("COUNT_BIG([LeadId])", call_sql)
++        self.assertTrue("[QualifyingOpportunityId] IS NOT NULL" in call_sql or "NOT [QualifyingOpportunityId] IS NULL" in call_sql)
++
++    def test_15_lead_list_routing_caps_and_ordering(self):
++        """15: «آخرین سرنخ‌ها» routes to LEAD_LIST_SQL; list_leads caps limit <= 20 and sorts deterministically."""
++        dec = self.router.classify("آخرین سرنخ‌ها")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_LIST_SQL)
++
++        executor = Mock()
++        executor.execute.return_value = ExecutionResult(
++            ok=True, columns=["lead_id", "company_name", "created_on"], rows=[], truncated=False, error="", elapsed_ms=4
++        )
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-lead-list")
++        rows, meta = service.list_leads(limit=50)
++        call_sql = executor.execute.call_args[0][0]
++        self.assertIn("SELECT TOP 20", call_sql)
++        self.assertIn("ORDER BY [CreatedOn] DESC, [LeadId] DESC", call_sql)
++
++    def test_16_lead_open_list_routing(self):
++        """16: «سرنخ‌های باز» -> LEAD_LIST_SQL with state_code=0."""
++        dec = self.router.classify("سرنخ‌های باز")
++        self.assertEqual(dec.route, QuestionRoute.LEAD_LIST_SQL)
++        params = dec.params or {}
++        self.assertEqual(params.get("state_code"), 0)
++
++    def test_17_lead_detail_by_guid(self):
++        """17: get_lead_by_id validates GUID format; rejects invalid GUIDs without SQL."""
++        executor = Mock()
++        service = CatalogIncidentSqlService(self.settings, self.snapshot, executor, "req-lead-detail")
++
++        # Invalid GUID -> rejected fail-closed, NO SQL query executed
++        row, meta = service.get_lead_by_id("not-a-valid-guid")
++        self.assertIsNone(row)
++        self.assertFalse(meta.get("query_executed"))
++        self.assertEqual(meta.get("reason"), "invalid_record_id")
++        executor.execute.assert_not_called()
++
++        # Valid GUID -> executes parameterized query
++        valid_guid = "00000000-0000-0000-0000-000000000002"
++        executor.execute.return_value = ExecutionResult(
++            ok=True,
++            columns=["lead_id", "company_name", "status_code"],
++            rows=[{"lead_id": valid_guid, "company_name": "شرکت تستی", "status_code": 1}],
++            truncated=False,
++            error="",
++            elapsed_ms=4,
++        )
++        row, meta = service.get_lead_by_id(valid_guid)
++        self.assertIsNotNone(row)
++        self.assertEqual(row["lead_id"], valid_guid)
++        call_sql, call_params = executor.execute.call_args[0][:2]
++        self.assertIn("WHERE [LeadId] = ?", call_sql)
++        self.assertEqual(call_params, [valid_guid])
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,210 @@
+[
+  {
+    "name": "Incident",
+    "kind": "VIEW",
+    "status": "SUCCESS",
+    "total_count": 1877,
+    "unique_id_count": 1877,
+    "is_unique": true
+  },
+  {
+    "name": "Account",
+    "kind": "VIEW",
+    "status": "SUCCESS",
+    "total_count": 120,
+    "unique_id_count": 120,
+    "is_unique": true
+  },
+  {
+    "name": "Contact",
+    "kind": "VIEW",
+    "status": "SUCCESS",
+    "total_count": 371,
+    "unique_id_count": 371,
+    "is_unique": true
+  },
+  {
+    "name": "SystemUser",
+    "kind": "VIEW",
+    "status": "SUCCESS",
+    "total_count": 29,
+    "unique_id_count": 29,
+    "is_unique": true
+  },
+  {
+    "name": "LeadBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 400,
+    "unique_id_count": 400,
+    "is_unique": true
+  },
+  {
+    "name": "OpportunityBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 122,
+    "unique_id_count": 122,
+    "is_unique": true
+  },
+  {
+    "name": "QuoteBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 32,
+    "unique_id_count": 32,
+    "is_unique": true
+  },
+  {
+    "name": "QuoteDetailBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 76,
+    "unique_id_count": 76,
+    "is_unique": true
+  },
+  {
+    "name": "SalesOrderBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 15,
+    "unique_id_count": 15,
+    "is_unique": true
+  },
+  {
+    "name": "SalesOrderDetailBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 21,
+    "unique_id_count": 21,
+    "is_unique": true
+  },
+  {
+    "name": "InvoiceBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 16,
+    "unique_id_count": 16,
+    "is_unique": true
+  },
+  {
+    "name": "InvoiceDetailBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 21,
+    "unique_id_count": 21,
+    "is_unique": true
+  },
+  {
+    "name": "OpportunityProductBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 230,
+    "unique_id_count": 230,
+    "is_unique": true
+  },
+  {
+    "name": "ProductBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 33,
+    "unique_id_count": 33,
+    "is_unique": true
+  },
+  {
+    "name": "TransactionCurrencyBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 2,
+    "unique_id_count": 2,
+    "is_unique": true
+  },
+  {
+    "name": "AnnotationBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 2559,
+    "unique_id_count": 2559,
+    "is_unique": true
+  },
+  {
+    "name": "ActivityPointerBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 35054,
+    "unique_id_count": 35054,
+    "is_unique": true
+  },
+  {
+    "name": "StringMapBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 33410,
+    "unique_id_count": 33410,
+    "is_unique": true
+  },
+  {
+    "name": "ActivityPartyBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 113420,
+    "unique_id_count": 113420,
+    "is_unique": true
+  },
+  {
+    "name": "SubjectBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 13,
+    "unique_id_count": 13,
+    "is_unique": true
+  },
+  {
+    "name": "UoMBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 8,
+    "unique_id_count": 8,
+    "is_unique": true
+  },
+  {
+    "name": "EmailBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 0,
+    "unique_id_count": 0,
+    "is_unique": true
+  },
+  {
+    "name": "PhoneCallBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 392,
+    "unique_id_count": 392,
+    "is_unique": true
+  },
+  {
+    "name": "ContractBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 0,
+    "unique_id_count": 0,
+    "is_unique": true
+  },
+  {
+    "name": "ContractDetailBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 0,
+    "unique_id_count": 0,
+    "is_unique": true
+  },
+  {
+    "name": "EntitlementBase",
+    "kind": "USER_TABLE",
+    "status": "SUCCESS",
+    "total_count": 7,
+    "unique_id_count": 7,
+    "is_unique": true
+  }
+]

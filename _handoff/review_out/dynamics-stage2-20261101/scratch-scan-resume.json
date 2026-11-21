@@ -1,0 +1,44 @@
+[
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\discover_sales_details.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\discover_schema.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\live_sales_validation.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\live_service_verify.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\live_verify.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\test_connections.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  },
+  {
+    "path": "C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\e9f2b8fd-b6ea-4e0c-8b3d-5b75f4639edf\\scratch\\test_live_smoke.py",
+    "types": [
+      "runtime_config_or_database_access_code"
+    ]
+  }
+]

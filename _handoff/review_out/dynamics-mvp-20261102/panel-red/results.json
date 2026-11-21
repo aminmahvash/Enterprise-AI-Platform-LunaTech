@@ -1,0 +1,24 @@
+[
+  {
+    "file": "test_panel_response_repairs.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 16,
+      "tests": 3,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_panel_response_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\panel-red\\test_panel_response_repairs"
+    ]
+  }
+]

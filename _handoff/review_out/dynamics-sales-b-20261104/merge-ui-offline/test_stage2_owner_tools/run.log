@@ -1,0 +1,29 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 160, "tests": 11, "failures": 2, "errors": 0, "skipped": 0}
+........FF.
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 261, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 3, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.372, 'routing': 1.83}}
+
+======================================================================
+FAIL: test_note_uses_the_current_sales_entity_type (__main__.OwnerTools.test_note_uses_the_current_sales_entity_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 274, in test_note_uses_the_current_sales_entity_type
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 3, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '2f12691bb4c7615340d6149042e28d37d6acc21b451fdce6484d3caa1846f061:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.423, 'routing': 2.501}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 10.599s
+
+FAILED (failures=2)

@@ -1,0 +1,124 @@
+{
+  "utc": "2026-11-04T06:00:46.972612+00:00",
+  "result": "PARTIAL_SOURCE_BLOCKERS_NO_MAIN_DEPLOY",
+  "head": "2a11234fced85fd742c4f4142176c9cf3d86e63c",
+  "product_commit": "2a11234fced85fd742c4f4142176c9cf3d86e63c",
+  "build_id": "944ddf458443000b",
+  "pid": 14016,
+  "loaded_code_verified": true,
+  "source_matches_manifest": true,
+  "source_scope_unchanged": true,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "authorization": "continuous_enabled_revocable",
+  "primary_provider_model": "custom / openai/gpt-oss-120b (unchanged)",
+  "effective_acceptance_provider_model": "gemini / gemini-3.5-flash-lite (existing selected per-turn profile)",
+  "offline": {
+    "files": 15,
+    "methods": 148,
+    "pass_all": true,
+    "source_hash_match": true,
+    "network_sql_provider_real_denied": true,
+    "python": "3.12.7",
+    "evidence": "explicit-current-final-gate/evidence.json"
+  },
+  "today": {
+    "chat_http": 69,
+    "generation_transports": 74,
+    "results": {
+      "PASS": 43,
+      "FAIL": 2,
+      "BLOCKED": 24
+    },
+    "failed_native_subset": 0,
+    "http_retry": 0,
+    "native_sql": 248,
+    "categories": {
+      "lookup": 8,
+      "metadata": 6,
+      "preflight": 128,
+      "product": 47,
+      "reference": 59
+    },
+    "opening_ledger": 693,
+    "closing_ledger": 941
+  },
+  "current_build": {
+    "chat_http": 47,
+    "generation_transports": 51,
+    "results": {
+      "PASS": 35,
+      "FAIL": 0,
+      "BLOCKED": 12
+    },
+    "failed_native_subset": 0,
+    "http_retry": 0,
+    "native_sql": 154,
+    "categories": {
+      "lookup": 8,
+      "metadata": 0,
+      "preflight": 64,
+      "product": 39,
+      "reference": 43
+    }
+  },
+  "all_stage2": {
+    "native_sql": 859,
+    "generation_transports": 253,
+    "chat_http": 221,
+    "categories": {
+      "lookup": 22,
+      "metadata": 12,
+      "preflight": 464,
+      "product": 184,
+      "reference": 177
+    },
+    "opening_ledger_derived": 82,
+    "closing_ledger": 941
+  },
+  "source_blockers": [
+    "Incident view definition unavailable and IncidentBase SELECT=0; raw CreatedOn UTC lineage unverified.",
+    "LeadBase.OwnerId and OwnerIdType effective column SELECT=0; no guessed owner/user/team relation."
+  ],
+  "remaining": [
+    "Full date retrieval and latest-lead-owner acceptance BLOCKED.",
+    "Owner browser NOT RUN.",
+    "Direct ticket-number detail wording failed on build095b; not fixed or freshly accepted on build944dd.",
+    "Main switch not performed; old 18001 listener absent."
+  ],
+  "evidence": [
+    {
+      "path": "live-remaining-20261104.json",
+      "sha256": "730a44403b5b7ce5d69e6811ff0e37b95a10da623b0a2d684d8937a97dfd2f31"
+    },
+    {
+      "path": "live-sourceguards-20261104.json",
+      "sha256": "f1375bd931d2d2d42823040d172f392d84ff9f371cbd3b1274ca0f9ff7d16416"
+    },
+    {
+      "path": "live-notewriter-20261104.json",
+      "sha256": "d0fd8a70a11b893245e9027df15c4e555924c970a9ad1c46b2c6c42e8720b577"
+    },
+    {
+      "path": "live-notewriter-status-seed-20261104.json",
+      "sha256": "ce73bb452c081154632f3e128e6a0db16ab7adcbbf1a99dc8184d2bca5dfb3ec"
+    },
+    {
+      "path": "live-notewriter-fixed-20261104.json",
+      "sha256": "81aa57b01bf2988ff5ca05a9647fc36c932329f822920600205ef68e9914c771"
+    },
+    {
+      "path": "live-regression-fixed-20261104.json",
+      "sha256": "58802e48245b09d04c3d679e798b39939989e20b1ae8577ea9c6d8c33d8dbe6f"
+    },
+    {
+      "path": "live-context-fixed-20261104.json",
+      "sha256": "f0fc6b9212373eff269eddf905d8672d356e2ab646d9a934fc72142fb51b8e3a"
+    },
+    {
+      "path": "live-sourceguards-fixed-20261104.json",
+      "sha256": "79a03ef083dee48c18f4d2153df5fe81eeb99fbb45581b62919a7aa0e003ccbf"
+    }
+  ],
+  "counters_definition": "SQL=native attempts including mandatory preflight, lookup, metadata, product and independent reference. Failed attempts are a subset. Provider=generation transport attempts, not all network HTTP or billing; chat excludes control/bootstrap/status/profile-list. No owner cumulative quota.",
+  "attestation": "attestation-20261104T060046Z.json"
+}

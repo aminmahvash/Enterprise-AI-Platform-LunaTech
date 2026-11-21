@@ -1,0 +1,74 @@
+# مقایسهٔ ۱۸ روش ناموفق بک‌اند
+
+علت هر ردیف مشاهدهٔ شکست assertion یا exception است. زیرآزمون‌ها با روش والد شمرده شده‌اند.
+
+| نام کامل تست | علت مشاهده‌شده در worktree | 636c6b4 | d97169d |
+|---|---|---|---|
+| `test_owner_semantic_followups.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed` | کلید max_tokens در payload نویسنده نبود و تست KeyError داد. | شکست | شکست |
+| `test_owner_semantic_followups.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse` | شش زیرآزمونِ پرسش مالک در normal/SSE وضعیت generation_failed گرفتند؛ انتظار done بود. | شکست | موفق |
+| `test_stage2_owner_tools.OwnerTools.test_note_uses_the_current_sales_entity_type` | درخواست یادداشت موجودیت فروش clarify برگشت؛ تست done را انتظار داشت. | شکست | موفق |
+| `test_stage2_owner_tools.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports` | درخواست فروش clarify برگشت؛ تست done را انتظار داشت. | شکست | موفق |
+| `test_owner_language_followups.OwnerFollowups.test_list_detail_explain_current_second_summary_share_original_list` | context مورد انتظار None بود و فراخوانی .get با AttributeError شکست خورد. | شکست | شکست |
+| `test_owner_language_followups.OwnerFollowups.test_owner_not_found_then_full_name_keeps_the_original_count_and_open_filter` | نام کامل به clarify ختم شد؛ تست done را انتظار داشت. | شکست | موفق |
+| `test_owner_language_followups.OwnerFollowups.test_unapproved_relationship_and_inactive_entity_have_specific_stops` | دلیل entity_not_found برگشت؛ انتظار entity_unsupported بود. | شکست | موفق |
+| `test_owner_language_followups.OwnerFollowups.test_unknown_span_normalization_sends_only_unknown_token_categories` | execute یک بار فراخوانی شد؛ تست صفر فراخوانی را انتظار داشت. | شکست | موفق |
+| `test_owner_language_followups.OwnerFollowups.test_unknown_values_never_egress_and_interpreter_cannot_drop_them` | هیچ فراخوانی _post_chat ثبت نشد؛ انتظار یک فراخوانی بود. | شکست | شکست |
+| `test_owner_live_repairs.LiveRepairs.test_json_mode_provider_requirement_is_met_before_internal_read` | مسیر JSON mode با clarify خاتمه یافت؛ تست done را انتظار داشت. | شکست | شکست |
+| `test_provider_rate_diagnostics.OwnerRateDiagnostics.test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending` | سه فراخوانی post ثبت شد؛ انتظار یک فراخوانی بود. | شکست | شکست |
+| `test_provider_rate_diagnostics.StructuredDiagnostics.test_groq_reasoning_contract_keeps_schema_and_completion_ceiling_without_retry` | مقدار سقف توکن ۲۰۴۸ بود؛ انتظار ۷۰۰ بود. | شکست | شکست |
+| `test_semantic_catalog_admin.SemanticAdmin.test_service_disabled_source_and_restricted_list_fields_are_not_bypassed` | وضعیت clarify برگشت؛ تست done را انتظار داشت. | شکست | موفق |
+| `test_owner_selected_provider.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse` | for_profile مدل fixture محلی را با PROHIBITED_MODEL رد کرد. | شکست | شکست |
+| `test_owner_browser_replay.Replay.test_number_clarifies_projection_and_detaches_prior_ticket` | دلیل clarification_limit_reached جای number_kind_ambiguous برگشت. | شکست | شکست |
+| `test_owner_browser_replay.Replay.test_number_pending_expiry_does_not_poison_next_question` | دلیل clarification_limit_reached جای pending_expired برگشت. | شکست | شکست |
+| `test_owner_browser_replay.Replay.test_owner_chain_one_session_recovers_after_clarification` | در نوبت ۱۶ هر دو مسیر، clarification_limit_reached جای last_reference_ambiguous برگشت. | شکست | شکست |
+| `test_owner_delivery_contract.DeliveryContract.test_permanent_plan_failures_never_retry_or_destroy_reference` | سه فراخوانی _post_chat ثبت شد؛ انتظار یک فراخوانی بود. | شکست | شکست |
+
+از این ۱۸ روش، 11 مورد در d97169d هم ناموفق بود.
+
+## فرمان‌های دقیق ui-redesign-offline
+
+```powershell
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_semantic_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_semantic_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_stage2_owner_tools.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_stage2_owner_tools'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_language_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_language_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_live_repairs.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_live_repairs'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_provider_rate_diagnostics.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_provider_rate_diagnostics'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_semantic_catalog_admin.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_semantic_catalog_admin'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_selected_provider.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_selected_provider'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_browser_replay.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_browser_replay'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-ui-polish-20261109' 'backend/test_owner_delivery_contract.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\test_owner_delivery_contract'
+```
+
+لاگ خام هر فایل در پوشهٔ هم‌نام آن کنار JSON فرمان‌ها ذخیره شده است.
+
+## فرمان‌های دقیق ui-redesign-baseline
+
+```powershell
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_semantic_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_semantic_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_stage2_owner_tools.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_stage2_owner_tools'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_language_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_language_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_live_repairs.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_live_repairs'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_provider_rate_diagnostics.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_provider_rate_diagnostics'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_semantic_catalog_admin.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_semantic_catalog_admin'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_selected_provider.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_selected_provider'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_browser_replay.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_browser_replay'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4' 'backend/test_owner_delivery_contract.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-baseline\test_owner_delivery_contract'
+```
+
+لاگ خام هر فایل در پوشهٔ هم‌نام آن کنار JSON فرمان‌ها ذخیره شده است.
+
+## فرمان‌های دقیق ui-redesign-d97169d
+
+```powershell
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_semantic_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_semantic_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_stage2_owner_tools.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_stage2_owner_tools'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_language_followups.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_language_followups'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_live_repairs.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_live_repairs'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_provider_rate_diagnostics.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_provider_rate_diagnostics'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_semantic_catalog_admin.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_semantic_catalog_admin'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_selected_provider.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_selected_provider'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_browser_replay.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_browser_replay'
+& 'C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\.venv\Scripts\python.exe' '-I' '-S' '-B' 'C:\Lunatech\review_out\dynamics-stage2-20261101\offline_bootstrap_agent_enabled.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d' 'backend/test_owner_delivery_contract.py' 'C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-d97169d\test_owner_delivery_contract'
+```
+
+لاگ خام هر فایل در پوشهٔ هم‌نام آن کنار JSON فرمان‌ها ذخیره شده است.

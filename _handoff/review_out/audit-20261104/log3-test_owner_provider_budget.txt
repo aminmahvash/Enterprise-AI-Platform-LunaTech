@@ -1,0 +1,17 @@
+test_owner_provider_budget (unittest.loader._FailedTest.test_owner_provider_budget) ... ERROR
+
+======================================================================
+ERROR: test_owner_provider_budget (unittest.loader._FailedTest.test_owner_provider_budget)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_owner_provider_budget
+Traceback (most recent call last):
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\unittest\loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_owner_provider_budget'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

@@ -1,0 +1,464 @@
+{
+  "phase": "sourceguards",
+  "driver_hash": "43044998106ba9a07ba068e82e688a2de486e6e71482f9b7d963f48295ab085c",
+  "start_utc": "2026-11-04T05:32:00.619222+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 15068,
+    "started_utc": "2026-11-03T18:20:10.692681+00:00",
+    "build_id": "095b2f233dede962",
+    "runtime_id": "ca0d395ada8984bb",
+    "loaded_code_verified": true,
+    "frontend_hash": "9f3ce0238843f811331fc6b422c0a712e4d87d45dd61a9c86aec4fee44db3a83",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 114,
+    "provider_attempts": 112,
+    "authorization_active": true,
+    "sql_total": 747
+  },
+  "sql_start": 747,
+  "categories_start": {
+    "lookup": 14,
+    "metadata": 14,
+    "preflight": 416,
+    "product": 167,
+    "reference": 136
+  },
+  "cases": [
+    {
+      "label": "creation_today",
+      "question_template": "امروز چند تیکت ثبت شده؟",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "9301b72c2a4b",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2438.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1703.399
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 1,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "creation_today",
+      "question_template": "تعداد تیکت های امروز",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "fd903d3b9ad9",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2391.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1623.273
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 2,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "creation_today",
+      "question_template": "امروز چند تیکت ثتب شده؟",
+      "layer": "HTTP_Normal",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "970f5c2e1088",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2453.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1732.704
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 3,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "اخرین سرنخ از کیست؟",
+      "layer": "HTTP_Normal",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "3f34d165071b",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2313.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1578.841
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 1,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "نام شرکت و مالک آخرین سرنخ چیست؟",
+      "layer": "HTTP_Normal",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "4337edafaf43",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2656.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1944.913
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 2,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "اخرین سرنخ از کیه؟",
+      "layer": "HTTP_Normal",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "a366f21340cb",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2687.0,
+      "done_count": null,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1957.28
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 3,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "creation_today",
+      "question_template": "امروز چند تیکت ثبت شده؟",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "3c06924511b7",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2500.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1769.843
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 1,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "creation_today",
+      "question_template": "تعداد تیکت های امروز",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "0bd93a890c5c",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2406.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1506.183
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 2,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "creation_today",
+      "question_template": "امروز چند تیکت ثتب شده؟",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "date_configuration_unverified",
+      "code": null,
+      "trace_id": "452b7b2cc278",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2812.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 2042.672
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "count",
+          "reason": "summary"
+        }
+      ],
+      "variant": 3,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "اخرین سرنخ از کیست؟",
+      "layer": "HTTP_SSE",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "e69242f629c0",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2281.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1503.193
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 1,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "نام شرکت و مالک آخرین سرنخ چیست؟",
+      "layer": "HTTP_SSE",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "15e6a2a0d702",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2313.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1570.403
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 2,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    },
+    {
+      "label": "latest_lead_owner",
+      "question_template": "اخرین سرنخ از کیه؟",
+      "layer": "HTTP_SSE",
+      "status": "unsupported",
+      "reason": "owner_field_unavailable",
+      "code": null,
+      "trace_id": "15c600cf565b",
+      "source": "catalog_policy",
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 2375.0,
+      "done_count": 1,
+      "result": "BLOCKED",
+      "observed_diagnostics": [
+        {
+          "event": "provider_transport_completed",
+          "status_code": 200,
+          "elapsed_ms": 1641.165
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "lead",
+          "operation": "list",
+          "reason": "owner"
+        }
+      ],
+      "variant": 3,
+      "source_functionality": "BLOCKED",
+      "guard_verified": true
+    }
+  ],
+  "references": [],
+  "http": 12,
+  "retry": 0,
+  "plan": {
+    "max_http": 12,
+    "max_provider_transports": 16,
+    "max_native_delta": 1,
+    "spacing_seconds": 6,
+    "spacing_basis": "precaution, not verified rate-limit guarantee",
+    "stop_on_first_unexpected_error_or_429": true,
+    "reference_preflight_count_from_code": 0,
+    "estimated_native": 0,
+    "estimated_provider_transports": 12,
+    "scope": "Three original forms of today and latest-lead owner in normal/SSE. Blocked source functionality is never a PASS. Stop if any data SQL or provider error occurs."
+  },
+  "selected_model": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "primary_configuration_unchanged": true,
+    "selection": "existing consented server-owned per-turn profile"
+  },
+  "checked_utc": "2026-11-04T05:34:07.098199+00:00",
+  "sql_end": 747,
+  "categories_delta": {
+    "lookup": 0,
+    "metadata": 0,
+    "preflight": 0,
+    "product": 0,
+    "reference": 0
+  },
+  "failed_native_subset": 0,
+  "provider_transports": 12,
+  "result": "SOURCE_BLOCKERS_REPRODUCED_ZERO_DATA_SQL_NOT_FUNCTIONAL_PASS"
+}

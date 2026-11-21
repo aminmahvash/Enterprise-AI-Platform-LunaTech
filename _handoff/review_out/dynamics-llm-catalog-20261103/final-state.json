@@ -1,0 +1,80 @@
+{
+  "checked_utc": "2026-11-03T10:08:17.970042+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 11256,
+    "started_utc": "2026-11-03T10:01:11.339391+00:00",
+    "build_id": "095e07ed2c839944",
+    "runtime_id": "a992479b43ae6cd8",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "native_sql_attempts": 16,
+    "provider_attempts": 1,
+    "authorization_active": true,
+    "sql_total": 175
+  },
+  "cloud_policy": "catalog_llm_record_v1",
+  "authorized_from": "2026-11-03T09:39:20.014788+00:00",
+  "authorized_until": null,
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "scope": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "usage": {
+    "automatic": 175,
+    "owner": 0,
+    "attempts": {
+      "lookup": 4,
+      "metadata": 0,
+      "preflight": 128,
+      "product": 32,
+      "reference": 11
+    },
+    "end": null,
+    "limits": null
+  },
+  "failed_native": 0,
+  "provider_attempts": 26,
+  "provider_status_counts": {
+    "200": 24,
+    "429": 1
+  },
+  "provider_timeouts": 1,
+  "latest_live_acceptance": "BLOCKED_GEMINI_TIMEOUT",
+  "rag_pilot": "PASS_SCOPED_INDEX_AND_RETRIEVAL",
+  "dynamics_changes": 0,
+  "provider_timeout_evidence": "HTTP result code; trace privacy allowlist reduced unknown Gemini code to other",
+  "provider_transport_without_response": 1,
+  "chat_http_attempts": 20,
+  "results_by_build": {
+    "live-owner-results.json": {
+      "result": "STOPPED",
+      "stop_code": "PRODUCT_STATUS_FAILED",
+      "http": 12
+    },
+    "live-owner-continuation.json": {
+      "result": "PASS_REMAINING_CURRENT_SCOPE_INVOICE_BLOCKED",
+      "stop_code": null,
+      "http": 7
+    },
+    "live-final-build.json": {
+      "result": "STOPPED",
+      "stop_code": "PRODUCT_STATUS_FAILED",
+      "http": 1
+    }
+  }
+}

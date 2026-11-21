@@ -1,0 +1,194 @@
+{
+  "phase": "chain",
+  "driver_hash": "e5cff87199037c26bcd6450e4b8d52d3f28e95376c6b9ff62dbd1fab319e2aad",
+  "start_utc": "2026-11-04T07:49:52.415310+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 17584,
+    "started_utc": "2026-11-04T07:49:09.085735+00:00",
+    "build_id": "27b96fc81949962c",
+    "runtime_id": "b66c5708f8cda6cf",
+    "loaded_code_verified": true,
+    "frontend_hash": "36ef9f0e3e6de4ef374b503e9d3c04c38a90022fc57238bb11dc0ee25eb4dd85",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "native_sql_attempts": 16,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 1031
+  },
+  "sql_start": 1031,
+  "categories_start": {
+    "lookup": 26,
+    "metadata": 14,
+    "preflight": 576,
+    "product": 220,
+    "reference": 195
+  },
+  "cases": [
+    {
+      "label": "owner_turn_1",
+      "variant": "original",
+      "selected_provider": "custom",
+      "selected_model": "openai/gpt-oss-120b",
+      "header_build": "27b96fc81949962c",
+      "header_port": "18004",
+      "question_template": "سلام",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "647dd781011a",
+      "source": null,
+      "sql": 0,
+      "model_transports": 2,
+      "elapsed_ms": 5562.0,
+      "done_count": null,
+      "result": "PASS",
+      "response_matches_selected_provider_model": true,
+      "observed_diagnostics": [
+        {
+          "event": "external_model_attempt",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "event": "provider_transport_completed",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b",
+          "status_code": 200,
+          "elapsed_ms": 3196.683
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "GENERAL_CHAT",
+          "entity": "other",
+          "operation": "list",
+          "reason": "summary"
+        },
+        {
+          "event": "semantic_slots",
+          "stage": "conversation_agent",
+          "reference_kind": "none",
+          "role": "none",
+          "topic_action": "continue",
+          "requested_field": "default",
+          "clarification": "none",
+          "date_period": "none"
+        },
+        {
+          "event": "external_model_attempt",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "event": "provider_transport_completed",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b",
+          "status_code": 200,
+          "elapsed_ms": 1068.194
+        }
+      ],
+      "owner_turn": 1,
+      "reference_match": true
+    },
+    {
+      "label": "owner_turn_2",
+      "variant": "original",
+      "selected_provider": "custom",
+      "selected_model": "openai/gpt-oss-120b",
+      "header_build": "27b96fc81949962c",
+      "header_port": "18004",
+      "question_template": "تیکت های باز رو لیست کن",
+      "layer": "HTTP_Normal",
+      "status": "generation_failed",
+      "reason": "agent_plan_unavailable",
+      "code": "AGENT_STATUS_ENTITY_INVALID",
+      "trace_id": "1fedeeb9c1e4",
+      "source": null,
+      "sql": 0,
+      "model_transports": 1,
+      "elapsed_ms": 3125.0,
+      "done_count": null,
+      "result": "FAIL",
+      "response_matches_selected_provider_model": false,
+      "observed_diagnostics": [
+        {
+          "event": "external_model_attempt",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "event": "provider_transport_completed",
+          "provider": "custom",
+          "model": "openai/gpt-oss-120b",
+          "status_code": 200,
+          "elapsed_ms": 2471.335
+        },
+        {
+          "event": "agent_proposal",
+          "stage": "conversation_agent",
+          "route": "SQL",
+          "entity": "incident",
+          "operation": "list",
+          "reason": "detail"
+        },
+        {
+          "event": "semantic_slots",
+          "stage": "conversation_agent",
+          "reference_kind": "none",
+          "role": "none",
+          "topic_action": "continue",
+          "requested_field": "default",
+          "clarification": "none",
+          "date_period": "none"
+        },
+        {
+          "event": "interpretation_failed",
+          "stage": "conversation_agent",
+          "code": "AGENT_STATUS_ENTITY_INVALID",
+          "error_type": "other"
+        }
+      ]
+    }
+  ],
+  "references": [],
+  "http": 2,
+  "retry": 0,
+  "plan": {
+    "max_http": 90,
+    "max_provider_transports": 120,
+    "max_native_delta": 220,
+    "spacing_seconds": 20.0,
+    "spacing_basis": "precaution, not verified rate-limit guarantee",
+    "stop_on_first_unexpected_error_or_429": true,
+    "reference_preflight_count_from_code": 16,
+    "variant_contract": "original plus three alternatives per initial failure; each variant labelled"
+  },
+  "selected_model": {
+    "provider": "custom",
+    "model": "openai/gpt-oss-120b",
+    "primary_configuration_unchanged": true,
+    "selection": "existing consented server-owned per-turn profile"
+  },
+  "checked_utc": "2026-11-04T07:50:44.880795+00:00",
+  "sql_end": 1031,
+  "categories_delta": {
+    "lookup": 0,
+    "metadata": 0,
+    "preflight": 0,
+    "product": 0,
+    "reference": 0
+  },
+  "failed_native_subset": 0,
+  "reference_native_attempts": 0,
+  "provider_transports": 3,
+  "result": "STOPPED",
+  "stop_code": "PRODUCT_OR_PROVIDER_FAILED"
+}

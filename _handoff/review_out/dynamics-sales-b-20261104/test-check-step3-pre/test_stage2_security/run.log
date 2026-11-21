@@ -1,0 +1,29 @@
+REVIEW_TARGET backend/test_stage2_security.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 15, "failures": 0, "errors": 2, "skipped": 0}
+..E....E.......
+======================================================================
+ERROR: test_only_the_fixed_scoped_count_contract_is_admitted (__main__.CountAdmission.test_only_the_fixed_scoped_count_contract_is_admitted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_security.py", line 269, in test_only_the_fixed_scoped_count_contract_is_admitted
+    snapshot=owner_enrollment.restricted_snapshot()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_enrollment.py", line 110, in restricted_snapshot
+    raise CatalogConfigError('OWNER_SCOPE_COLUMN_NOT_PREVIOUSLY_APPROVED')
+app.sql_agent.catalog.CatalogConfigError: OWNER_SCOPE_COLUMN_NOT_PREVIOUSLY_APPROVED
+
+======================================================================
+ERROR: test_restricted_scope_excludes_activities_pending_and_new_columns (__main__.Enrollment.test_restricted_scope_excludes_activities_pending_and_new_columns)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_security.py", line 212, in test_restricted_scope_excludes_activities_pending_and_new_columns
+    snapshot=owner_enrollment.restricted_snapshot()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_enrollment.py", line 110, in restricted_snapshot
+    raise CatalogConfigError('OWNER_SCOPE_COLUMN_NOT_PREVIOUSLY_APPROVED')
+app.sql_agent.catalog.CatalogConfigError: OWNER_SCOPE_COLUMN_NOT_PREVIOUSLY_APPROVED
+
+----------------------------------------------------------------------
+Ran 15 tests in 7.102s
+
+FAILED (errors=2)

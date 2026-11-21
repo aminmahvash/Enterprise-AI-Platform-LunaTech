@@ -1,0 +1,55 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+FFFFFF...
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='incident', operation='count', predicates=(), grouping=(), order_column='', limit=None, issue='role_ambiguous', message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط\u200cهای سؤال حفظ می\u200cشوند.', slot='role', unresolved_name='تاست', date_column='', start_date='', end_date='', sort_by='')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='عداد تیکت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='incident', operation='list', predicates=(), grouping=(), order_column='', limit=None, issue='role_ambiguous', message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط\u200cهای سؤال حفظ می\u200cشوند.', slot='role', unresolved_name='عداد', date_column='', start_date='', end_date='', sort_by='')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='', operation='', predicates=(), grouping=(), order_column='', limit=None, issue='', message='', slot='', unresolved_name='', date_column='', start_date='', end_date='', sort_by='')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='incident', operation='count', predicates=(), grouping=(), order_column='', limit=None, issue='role_ambiguous', message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط\u200cهای سؤال حفظ می\u200cشوند.', slot='role', unresolved_name='تاست', date_column='', start_date='', end_date='', sort_by='')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='عداد تیکت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 32, "tests": 4, "failures": 6, "errors": 0, "skipped": 0}
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='incident', operation='list', predicates=(), grouping=(), order_column='', limit=None, issue='role_ambiguous', message='این نام چه نقشی دارد: نام خود رکورد، مالک یا مشتری مرتبط؟ شرط\u200cهای سؤال حفظ می\u200cشوند.', slot='role', unresolved_name='عداد', date_column='', start_date='', end_date='', sort_by='')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تکیت ها')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 38, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertTrue(bounded_catalog_count(parsed,snapped),repr(parsed))
+AssertionError: False is not true : SemanticRequest(entity='', operation='', predicates=(), grouping=(), order_column='', limit=None, issue='', message='', slot='', unresolved_name='', date_column='', start_date='', end_date='', sort_by='')
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.747s
+
+FAILED (failures=6)

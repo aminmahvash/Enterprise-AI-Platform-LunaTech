@@ -1,0 +1,123 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 58, "tests": 11, "failures": 8, "errors": 1, "skipped": 0}
+EFFF..FFFFF
+======================================================================
+ERROR: test_case28_states_scope_sort_and_second_normal_sse (__main__.OwnerTools.test_case28_states_scope_sort_and_second_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 121, in test_case28_states_scope_sort_and_second_normal_sse
+    self.assertEqual(self.ids(ordered),[self.id(2),self.id(1)],ordered['meta'])
+                     ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+FAIL: test_zero_and_other_customer_and_resolver_failures (__main__.OwnerTools.test_zero_and_other_customer_and_resolver_failures)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 129, in test_zero_and_other_customer_and_resolver_failures
+    sid=self.start_customer();self.db.execute('DELETE FROM dbo.Incident WHERE CustomerId=? AND StateCode=0',[CUSTOMER])
+        ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 101, in start_customer
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '1aaf35342f2e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.308}}
+
+======================================================================
+FAIL: test_case29_count_to_list_and_explicit_customer_change (__main__.OwnerTools.test_case29_count_to_list_and_explicit_customer_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 145, in test_case29_count_to_list_and_explicit_customer_change
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '28b4f72c8eae', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.264}}
+
+======================================================================
+FAIL: test_redacted_customer_literal_has_a_typed_hint_without_data_egress (__main__.OwnerTools.test_redacted_customer_literal_has_a_typed_hint_without_data_egress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 171, in test_redacted_customer_literal_has_a_typed_hint_without_data_egress
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '3455cefe9f52', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.249}}
+
+======================================================================
+FAIL: test_note_text_empty_attachment_none_and_tie_both_transports (__main__.OwnerTools.test_note_text_empty_attachment_none_and_tie_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 215, in test_note_text_empty_attachment_none_and_tie_both_transports
+    sid,record=self.current(stream)
+               ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 210, in current
+    sid=self.start_customer(stream);r=self.request('اولی را توضیح بده',stream,sid)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 101, in start_customer
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '3022ee50161c', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.245}}
+
+======================================================================
+FAIL: test_note_missing_current_error_timeout_permission_keep_reference (__main__.OwnerTools.test_note_missing_current_error_timeout_permission_keep_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 242, in test_note_missing_current_error_timeout_permission_keep_reference
+    self.assertEqual(r['meta']['reason'],'current_record_missing',r['meta']);self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'current_record_missing'
+- agent_plan_unavailable
++ current_record_missing
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '252ceff69c9e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.235}}
+
+======================================================================
+FAIL: test_sales_installed_agent_and_catalog_gate_in_both_transports (__main__.OwnerTools.test_sales_installed_agent_and_catalog_gate_in_both_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 261, in test_sales_installed_agent_and_catalog_gate_in_both_transports
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '085916b3f78f', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.238}}
+
+======================================================================
+FAIL: test_note_uses_the_current_sales_entity_type (__main__.OwnerTools.test_note_uses_the_current_sales_entity_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 274, in test_note_uses_the_current_sales_entity_type
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '2b2e77b8e589', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.247}}
+
+======================================================================
+FAIL: test_history_note_and_repair_sentinels_never_egress (__main__.OwnerTools.test_history_note_and_repair_sentinels_never_egress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 284, in test_history_note_and_repair_sentinels_never_egress
+    sid,record=self.current(stream);self.insert('annotation',AnnotationId=self.id(801),ObjectId=record,ObjectTypeCode=112,
+               ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 210, in current
+    sid=self.start_customer(stream);r=self.request('اولی را توضیح بده',stream,sid)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 101, in start_customer
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '57cc80a1bdff', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.248}}
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.753s
+
+FAILED (failures=8, errors=1)

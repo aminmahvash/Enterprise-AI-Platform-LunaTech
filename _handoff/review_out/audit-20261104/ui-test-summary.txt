@@ -1,0 +1,4 @@
+tests/failure-categories.test.cjs :: ℹ tests 1 ℹ pass 1 ℹ fail 0 
+tests/owner-creation-display.test.cjs :: ℹ tests 1 ℹ pass 1 ℹ fail 0 
+tests/owner-pilot-ui.test.cjs :: ℹ tests 22 ℹ pass 22 ℹ fail 0 
+tests/owner-runtime-contract.test.cjs :: ℹ tests 2 ℹ pass 2 ℹ fail 0 

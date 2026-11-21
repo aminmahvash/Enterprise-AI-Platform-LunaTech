@@ -1,0 +1,57 @@
+REVIEW_TARGET backend/test_owner_semantic_interpreter.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 24, "tests": 6, "failures": 4, "errors": 0, "skipped": 0}
+.FF.FF
+======================================================================
+FAIL: test_one_context_agreement_and_scope_count_after_name_read (__main__.Semantic.test_one_context_agreement_and_scope_count_after_name_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 23, in test_one_context_agreement_and_scope_count_after_name_read
+    self.assertEqual(first['meta']['status'],'done',first['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '4dec9ba3ecff', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.379}}
+
+======================================================================
+FAIL: test_model_cannot_invent_name_or_execute_unsupported_relation (__main__.Semantic.test_model_cannot_invent_name_or_execute_unsupported_relation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 34, in test_model_cannot_invent_name_or_execute_unsupported_relation
+    r=self.request('تیکت های '+NAME,stream);self.assertEqual(r['meta']['code'],'AGENT_VALUE_INVALID');self.assertEqual(self.calls,[])
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'AGENT_PLAN_UNAVAILABLE' != 'AGENT_VALUE_INVALID'
+- AGENT_PLAN_UNAVAILABLE
++ AGENT_VALUE_INVALID
+
+
+======================================================================
+FAIL: test_active_semantic_policy_is_the_incident_open_mapping (__main__.Semantic.test_active_semantic_policy_is_the_incident_open_mapping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 56, in test_active_semantic_policy_is_the_incident_open_mapping
+    self.propose(status='open');r=self.request('تیکت های باز رو لیست کن');self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(len(self.ids(r)),3)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f096adece675', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.415}}
+
+======================================================================
+FAIL: test_invalid_role_plan_does_not_create_poisoned_pending_or_destroy_current (__main__.Semantic.test_invalid_role_plan_does_not_create_poisoned_pending_or_destroy_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_interpreter.py", line 59, in test_invalid_role_plan_does_not_create_poisoned_pending_or_destroy_current
+    first=self.seed(stream);sid=first['session_id'];before=self.service.session_store.get_conversation_context(sid)['dialogue_v1']['current_record']
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '7771f16d60ed', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.581}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.938s
+
+FAILED (failures=4)

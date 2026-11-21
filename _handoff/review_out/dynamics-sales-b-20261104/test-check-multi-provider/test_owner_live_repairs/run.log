@@ -1,0 +1,48 @@
+REVIEW_TARGET backend/test_owner_live_repairs.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 24, "tests": 6, "failures": 4, "errors": 0, "skipped": 0}
+..FFFF
+======================================================================
+FAIL: test_colloquial_advice_rereads_current_and_labels_policy_b (__main__.LiveRepairs.test_colloquial_advice_rereads_current_and_labels_policy_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_live_repairs.py", line 46, in test_colloquial_advice_rereads_current_and_labels_policy_b
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'source_type': 'general_chat', 'route': 'GENERAL_CHAT', 'intent': 'GENERAL', 'status': 'generation_failed', 'query_executed': False, 'history_sent': False, 'context_scope': 'current_message_only', 'request_id': '4e52282dba08', 'code': 'GENERAL_PROVIDER_FAILED', 'error_category': 'provider_error', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'generation': 0.307}}
+
+======================================================================
+FAIL: test_repeat_and_sort_followups_use_the_existing_list_scope (__main__.LiveRepairs.test_repeat_and_sort_followups_use_the_existing_list_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_live_repairs.py", line 56, in test_repeat_and_sort_followups_use_the_existing_list_scope
+    self.assertEqual(second['meta']['status'],'done',second['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'fa06fa98c81e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.176}}
+
+======================================================================
+FAIL: test_unproven_answer_actor_never_falls_into_customer_count (__main__.LiveRepairs.test_unproven_answer_actor_never_falls_into_customer_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_live_repairs.py", line 73, in test_unproven_answer_actor_never_falls_into_customer_count
+    self.assertIn(result['meta'].get('reason'),('response_relationship_unverified','relationship_unsupported'),result['meta'])
+AssertionError: 'agent_plan_unavailable' not found in ('response_relationship_unverified', 'relationship_unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f883f76f5b19', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.28}}
+
+======================================================================
+FAIL: test_relative_priority_typo_variants_preserve_filter_and_count (__main__.LiveRepairs.test_relative_priority_typo_variants_preserve_filter_and_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_live_repairs.py", line 85, in test_relative_priority_typo_variants_preserve_filter_and_count
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '15740a010b05', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.185}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.983s
+
+FAILED (failures=4)

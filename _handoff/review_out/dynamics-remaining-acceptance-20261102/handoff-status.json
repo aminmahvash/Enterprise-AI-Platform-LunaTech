@@ -1,0 +1,87 @@
+{
+  "checked_utc": "2026-11-02T12:11:25.423709+00:00",
+  "private_acl_valid": true,
+  "budget_checked": true,
+  "dsn_profile_identity_pins_equal": true,
+  "authorization_start_utc": "2026-11-02T09:51:07.471448+00:00",
+  "authorization_end_utc": "2026-11-02T13:51:07.471448+00:00",
+  "automatic": 44,
+  "automatic_remaining": 6,
+  "owner": 0,
+  "owner_remaining": 10,
+  "attempts": {
+    "lookup": 2,
+    "metadata": 1,
+    "preflight": 26,
+    "product": 10,
+    "reference": 5
+  },
+  "failed_subset": 0,
+  "stored_review_digest_equal": true,
+  "stored_review_scope_equal": true,
+  "scope_equal": true,
+  "sources": [
+    "account",
+    "annotation",
+    "contact",
+    "incident",
+    "lead",
+    "opportunity",
+    "stringmap",
+    "systemuser"
+  ],
+  "source_stamp_fields": [
+    "source_unchanged",
+    "source_hashes"
+  ],
+  "source_stamp_entries": 139,
+  "source_mismatches": [
+    "backend\\app\\providers\\openai.py",
+    "backend\\app\\services\\chat_service.py",
+    "backend\\app\\sql_agent\\log.py",
+    "backend\\app\\sql_agent\\trace.py"
+  ],
+  "live_report_fields": [
+    "status",
+    "start_utc",
+    "initial_automatic",
+    "authorized_until",
+    "cases",
+    "native_sql",
+    "model_outcomes",
+    "browser",
+    "plan",
+    "readiness",
+    "budget",
+    "sql_reference_successes",
+    "status_metadata",
+    "stop_code",
+    "end_utc",
+    "panel_url"
+  ],
+  "sql_attempts_this_task": 0,
+  "provider_attempts_this_task": 0,
+  "head": "ed49ac73b8e6bc15cf769f57b0346a5b46b96a07",
+  "product_commit": "57732786856827c7f72f35ea9c3bc9d5bf4c278f",
+  "documentation_commit": "ed49ac73b8e6bc15cf769f57b0346a5b46b96a07",
+  "target_tests": 92,
+  "target_files": 9,
+  "payload_measurement_tests": 1,
+  "live_this_mission": {
+    "normal": "BLOCKED",
+    "sse": "BLOCKED",
+    "sql": "BLOCKED",
+    "groq": "NOT_RUN",
+    "browser": "NOT_RUN"
+  },
+  "readiness": {
+    "observed_utc": "2026-11-02T11:59:14.615034+00:00",
+    "status": 200,
+    "ready": true
+  },
+  "git_remaining": [
+    "docs/artifacts/sql-agent-stage2-20261101/scope-comparison.json (prior end-of-line-only change)",
+    "scratch/ (prior untracked, untouched)"
+  ],
+  "complete": false
+}

@@ -1,0 +1,9 @@
+{
+  "checked_utc": "2026-11-03T08:28:01.6155535Z",
+  "gate": "owner-context-gate",
+  "tests": 20,
+  "source_mismatches": [],
+  "source_unchanged": true,
+  "runtime_build": "fcee0403d778486e",
+  "runtime_code_commit": "cbf9c3c"
+}

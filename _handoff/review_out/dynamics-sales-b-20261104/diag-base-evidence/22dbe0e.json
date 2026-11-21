@@ -1,0 +1,202 @@
+[
+  {
+    "case": "warm",
+    "question": "سلام",
+    "request_id": "b3d25075-b054-413b-bdef-28935f79204a",
+    "trace_id": "cadb2f968500",
+    "duration_ms": 140642,
+    "status": "done",
+    "reason": null,
+    "code": null,
+    "response_model": "qwen2.5:14B",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "سلام! چطور می‌توانم به شما کمک کنم؟ هر سوال یا موضوعی که در مورد دینامیکس 365 دارید، با خوشحالی به آن پاسخ خواهم داد.",
+    "http": 200,
+    "query_executed": false,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "a",
+    "question": "قدیمی‌ترین تیکت باز کدام است؟",
+    "request_id": "bc275b38-e1d8-403e-9ab3-d7fbf0e9d972",
+    "trace_id": "69dee3cec90c",
+    "duration_ms": 125024,
+    "status": "done",
+    "reason": null,
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 1,
+    "tickets": [],
+    "row_tickets": [
+      [
+        "CAS-02919-T7K3V8"
+      ]
+    ],
+    "fields": [
+      {
+        "TicketNumber": "CAS-02919-T7K3V8",
+        "OwnerIdName": "علی مختاری",
+        "StateCode": 0,
+        "StatusCode": 2
+      }
+    ],
+    "line": "فهرست رکوردهای منطبق (نمایش 1 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+    "http": 200,
+    "query_executed": true,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "b",
+    "question": "نیرو فراب چند تیکت زده؟",
+    "request_id": "4ce7cb76-b9eb-42a2-936c-b3a77374f6e8",
+    "trace_id": "9e01eca96720",
+    "duration_ms": 126237,
+    "status": "unsupported",
+    "reason": "sales_contract_unavailable",
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "این شاخص فعلاً برای کل دامنهٔ مجاز و بدون فیلتر اضافی پشتیبانی می‌شود؛ شرط سؤال حذف نشد.",
+    "http": 200,
+    "query_executed": false,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "c",
+    "question": "تیکت‌های باز مائده خراسانی",
+    "request_id": "2ad1800d-11ad-438e-ad27-4c0a0897c4c3",
+    "trace_id": "2af7b5cde953",
+    "duration_ms": 123593,
+    "status": "unsupported",
+    "reason": "tool_contract_unavailable",
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "این ترکیب فیلد و فیلتر در ابزارهای مجاز فعلی پشتیبانی نمی‌شود؛ SQL جایگزین اجرا نشد.",
+    "http": 200,
+    "query_executed": false,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "c2",
+    "question": "اولیش چی بوده",
+    "error": true,
+    "reason": "safe_two_row_reference_not_verified",
+    "line": "ارجاع امن به ردیف اول احراز نشد"
+  },
+  {
+    "case": "d",
+    "question": "چند فرصت باز داریم؟",
+    "request_id": "be32d3fc-55b0-4051-b430-5c3ba65faef3",
+    "trace_id": "b1e238f987ea",
+    "duration_ms": 121220,
+    "status": "execution_failed",
+    "reason": "semantic_tool_failed",
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+    "http": 200,
+    "query_executed": false,
+    "error": true,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "e",
+    "question": "بزرگ‌ترین فرصت باز کدام است؟",
+    "request_id": "a52c4cee-15b5-480c-b382-a16f21aa7e7a",
+    "trace_id": "fc24f2014002",
+    "duration_ms": 121772,
+    "status": "unsupported",
+    "reason": "sales_contract_unavailable",
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "این شاخص فعلاً برای کل دامنهٔ مجاز و بدون فیلتر اضافی پشتیبانی می‌شود؛ شرط سؤال حذف نشد.",
+    "http": 200,
+    "query_executed": false,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  },
+  {
+    "case": "f",
+    "question": "بیشترین مبلغ فاکتور نگین سنگ کریمی",
+    "request_id": "e9030c66-3737-44e7-a07f-6a0c2c752690",
+    "trace_id": "f9538d5a4c7b",
+    "duration_ms": 125008,
+    "status": "unsupported",
+    "reason": "sales_contract_unavailable",
+    "code": null,
+    "response_model": "catalog",
+    "requested": "local:qwen2.5:14B",
+    "rows": 0,
+    "tickets": [],
+    "row_tickets": [],
+    "fields": [],
+    "line": "این شاخص فعلاً برای کل دامنهٔ مجاز و بدون فیلتر اضافی پشتیبانی می‌شود؛ شرط سؤال حذف نشد.",
+    "http": 200,
+    "query_executed": false,
+    "error": false,
+    "ollama_before": [
+      "qwen2.5:14B"
+    ],
+    "ollama_after": [
+      "qwen2.5:14B"
+    ]
+  }
+]

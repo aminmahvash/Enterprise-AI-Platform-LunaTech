@@ -1,0 +1,23 @@
+REVIEW_TARGET backend/test_owner_llm_policy.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+E.
+======================================================================
+ERROR: test_provider_change_needs_explicit_policy_update_and_never_changes_dsn_or_identity (__main__.Review.test_provider_change_needs_explicit_policy_update_and_never_changes_dsn_or_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_policy.py", line 16, in test_provider_change_needs_explicit_policy_update_and_never_changes_dsn_or_identity
+    doc,pins,_=e.review_document(settings,allow_policy_update=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\app\sql_agent\owner_enrollment.py", line 171, in review_document
+    private_acl(runtime.config_path().parent)
+                ^^^^^^^^^^^^^^^^^^^^^
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 2, "failures": 0, "errors": 1, "skipped": 0}
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\app\sql_agent\owner_runtime.py", line 143, in config_path
+    folder=Path(os.environ['LOCALAPPDATA'])/'LunaTech'/'sql-agent-owner-pilot'
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 714, in __getitem__
+KeyError: 'LOCALAPPDATA'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.738s
+
+FAILED (errors=1)

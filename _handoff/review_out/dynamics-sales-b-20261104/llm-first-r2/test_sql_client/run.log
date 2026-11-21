@@ -1,0 +1,5 @@
+REVIEW_TARGET backend/test_sql_client.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+SQL connection: unknown_error
+NOT VERIFIED: REVIEW_GUARD_DENIED_sql
+REVIEW_GUARD_RESULT {"denied": {"sql": 1}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+[SQL] Connection failed: REVIEW_GUARD_DENIED_sql (unknown_error)

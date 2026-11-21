@@ -1,0 +1,114 @@
+REVIEW_TARGET backend/test_owner_delivery_contract.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 56, "tests": 12, "failures": 5, "errors": 5, "skipped": 0}
+FE.E.EEFFEFF
+======================================================================
+ERROR: test_greeting_preserves_pending_until_role_completion (__main__.DeliveryContract.test_greeting_preserves_pending_until_role_completion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 40, in test_greeting_preserves_pending_until_role_completion
+    self.assertEqual(r['table']['rows'],[{'total_count':4}])
+                     ~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+ERROR: test_model_first_ingress_and_error_preserve_server_reference_normal_sse (__main__.DeliveryContract.test_model_first_ingress_and_error_preserve_server_reference_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 66, in test_model_first_ingress_and_error_preserve_server_reference_normal_sse
+    expected=self.ids(first);before=dict(self.service.session_store.get_conversation_context(sid)['dialogue_v1']['current_record'])
+             ^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_incident_natural_catalog.py", line 35, in ids
+    rows=result.get('table',{}).get('rows',[])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get'
+
+======================================================================
+ERROR: test_pending_retry_keeps_original_count_and_commits_once (__main__.DeliveryContract.test_pending_retry_keeps_original_count_and_commits_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 180, in test_pending_retry_keeps_original_count_and_commits_once
+    self.assertEqual(result['table']['rows'],[{'total_count':4}]);self.assertEqual(len(attempts),2)
+                     ~~~~~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+ERROR: test_permanent_plan_failures_never_retry_or_destroy_reference (__main__.DeliveryContract.test_permanent_plan_failures_never_retry_or_destroy_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 142, in test_permanent_plan_failures_never_retry_or_destroy_reference
+    before=self.service.session_store.get_conversation_context(sid)['dialogue_v1'];current=dict(before['current_record']);last=dict(before['last_list'])
+                                                                                                ~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'current_record'
+
+======================================================================
+ERROR: test_transient_plan_retry_once_before_sql_and_history_normal_sse (__main__.DeliveryContract.test_transient_plan_retry_once_before_sql_and_history_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 120, in test_transient_plan_retry_once_before_sql_and_history_normal_sse
+    current=dict(before['current_record']);last=dict(before['last_list'])
+                 ~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'current_record'
+
+======================================================================
+FAIL: test_failure_categories_are_distinct_in_actual_envelopes (__main__.DeliveryContract.test_failure_categories_are_distinct_in_actual_envelopes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 47, in test_failure_categories_are_distinct_in_actual_envelopes
+    r=self.request('فهرست تیکت‌ها');self.assertEqual(r['meta']['error_category'],'provider_error')
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'invalid_plan' != 'provider_error'
+- invalid_plan
++ provider_error
+
+
+======================================================================
+FAIL: test_retry_after_wait_is_observed_before_the_only_retry (__main__.DeliveryContract.test_retry_after_wait_is_observed_before_the_only_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 166, in test_retry_after_wait_is_observed_before_the_only_retry
+    self.assertEqual(value['meta']['status'],'done');self.assertEqual(len(attempts),2);wait.assert_any_call(3)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+
+
+======================================================================
+FAIL: test_rotated_owner_key_is_used_in_normal_and_sse_without_shared_store (__main__.DeliveryContract.test_rotated_owner_key_is_used_in_normal_and_sse_without_shared_store)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 110, in test_rotated_owner_key_is_used_in_normal_and_sse_without_shared_store
+    self.assertEqual(value['meta']['status'],'done',value['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '52da2b737826', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.383}}
+
+======================================================================
+FAIL: test_valid_pending_role_reply_uses_raw_model_plan (__main__.DeliveryContract.test_valid_pending_role_reply_uses_raw_model_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 22, in test_valid_pending_role_reply_uses_raw_model_plan
+    r=self.request('تعداد تیکتهای '+NAME);self.assertEqual(r['meta']['reason'],'role_ambiguous')
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'role_ambiguous'
+- agent_plan_unavailable
++ role_ambiguous
+
+
+======================================================================
+FAIL: test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model (__main__.DeliveryContract.test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_delivery_contract.py", line 19, in test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model
+    r=self.request('سلام');self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertGreaterEqual(r['meta']['llm_calls'],1);self.assertEqual(self.calls,[])
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '358220d245d0', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.334}}
+
+----------------------------------------------------------------------
+Ran 12 tests in 5.723s
+
+FAILED (failures=5, errors=5)

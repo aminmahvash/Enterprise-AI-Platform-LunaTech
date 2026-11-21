@@ -1,0 +1,38 @@
+[
+  {
+    "file": "test_sales_document_read.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 36,
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_delivery_contract.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 80,
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  {
+    "file": "test_owner_isolated_state.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+]

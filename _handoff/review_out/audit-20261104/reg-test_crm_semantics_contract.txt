@@ -1,0 +1,58 @@
+..F....F..FF....E.
+======================================================================
+ERROR: test_single_record_formatter_never_hides_other_returned_rows (test_crm_semantics_contract.CrmSemanticsContract.test_single_record_formatter_never_hides_other_returned_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_crm_semantics_contract.py", line 164, in test_single_record_formatter_never_hides_other_returned_rows
+    self.assertEqual(len(result['table']['rows']),3)
+                         ~~~~~~~~~~~~~~~^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+FAIL: test_duplicate_output_name_cannot_prove_record_identity (test_crm_semantics_contract.CrmSemanticsContract.test_duplicate_output_name_cannot_prove_record_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_crm_semantics_contract.py", line 238, in test_duplicate_output_name_cannot_prove_record_identity
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+======================================================================
+FAIL: test_model_alias_cannot_promote_a_customer_id_into_ticket_reference (test_crm_semantics_contract.CrmSemanticsContract.test_model_alias_cannot_promote_a_customer_id_into_ticket_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_crm_semantics_contract.py", line 228, in test_model_alias_cannot_promote_a_customer_id_into_ticket_reference
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+======================================================================
+FAIL: test_prefix_condition_cannot_be_dropped_weakened_or_transliterated (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_condition_cannot_be_dropped_weakened_or_transliterated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_crm_semantics_contract.py", line 258, in test_prefix_condition_cannot_be_dropped_weakened_or_transliterated
+    self.assertEqual(result['meta']['status'],'validation_rejected')
+AssertionError: 'pipeline_failed' != 'validation_rejected'
+- pipeline_failed
++ validation_rejected
+
+
+======================================================================
+FAIL: test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate (test_crm_semantics_contract.CrmSemanticsContract.test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\backend\test_crm_semantics_contract.py", line 207, in test_prefix_repair_preserves_snapshot_model_and_mandatory_predicate
+    self.assertEqual(result['meta']['status'],'done')
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.444s
+
+FAILED (failures=4, errors=1)

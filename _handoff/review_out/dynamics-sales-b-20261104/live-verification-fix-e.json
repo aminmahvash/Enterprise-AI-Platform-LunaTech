@@ -1,0 +1,110 @@
+{
+  "test_1a_gemini_greeting": {
+    "test_name": "test_1a_gemini_greeting",
+    "question": "سلام",
+    "profile_selected": {
+      "id": "prof-794900fbf254",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "duration_s": 6.06,
+    "status": "done",
+    "row_count": 0,
+    "executed_model": "gemini-3.5-flash-lite",
+    "executed_provider": "gemini",
+    "fallback_model": null,
+    "fallback_notice": "",
+    "trace_models": [],
+    "answer_snippet": "سلام! روزتان بخیر. چطور می‌توانم در زمینه داینامیکس ۳۶۵ یا مباحث دیگر به شما کمک کنم؟",
+    "error_detail": null,
+    "ollama_before": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_after": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_cpu_delta": 0.0
+  },
+  "test_1b_gemini_tickets": {
+    "test_name": "test_1b_gemini_tickets",
+    "question": "تیکتای باز",
+    "profile_selected": {
+      "id": "prof-794900fbf254",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "duration_s": 3.32,
+    "status": "done",
+    "row_count": 9,
+    "executed_model": "gemini-3.5-flash-lite",
+    "executed_provider": "gemini",
+    "fallback_model": null,
+    "fallback_notice": "",
+    "trace_models": [],
+    "answer_snippet": "فهرست رکوردهای منطبق (نمایش 9 از 9)؛ مرجع از دادهٔ مجاز احراز شد.",
+    "error_detail": null,
+    "ollama_before": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_after": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_cpu_delta": 0.0
+  },
+  "test_2_groq_tickets": {
+    "test_name": "test_2_groq_tickets",
+    "question": "تیکتای باز",
+    "profile_selected": {
+      "id": "prof-b4fa9d2540c8",
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b"
+    },
+    "duration_s": 2.56,
+    "status": "done",
+    "row_count": 9,
+    "executed_model": "openai/gpt-oss-120b",
+    "executed_provider": "custom",
+    "fallback_model": null,
+    "fallback_notice": "",
+    "trace_models": [],
+    "answer_snippet": "فهرست رکوردهای منطبق (نمایش 9 از 9)؛ مرجع از دادهٔ مجاز احراز شد.",
+    "error_detail": null,
+    "ollama_before": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_after": {
+      "pid": 7432,
+      "cpu": 30.828125,
+      "memory_mb": 34.48
+    },
+    "ollama_cpu_delta": 0.0
+  },
+  "budget": {
+    "limits": {
+      "native_sql": 1584,
+      "provider": 1225,
+      "live_cycles": 14
+    },
+    "consumed": {
+      "native_sql": 1441,
+      "provider": 1097,
+      "live_cycles": 13
+    },
+    "remaining": {
+      "native_sql": 143,
+      "provider": 128,
+      "live_cycles": 1
+    }
+  },
+  "timestamp_utc": "2026-11-08T16:33:47.032754+00:00"
+}

@@ -1,0 +1,173 @@
+[
+  {
+    "case": 28,
+    "turn": 1,
+    "route": "INCIDENT_LATEST_ENTITY_SQL",
+    "kind": "incident_sql",
+    "reason": null,
+    "sql_calls": [
+      {
+        "service": "incident_sql",
+        "sql": "SELECT [OwnerIdName] AS [v], COUNT(*) AS [n] FROM [dbo].[Incident] WHERE [OwnerIdName] IS NOT NULL AND LTRIM(RTRIM([OwnerIdName])) <> '' GROUP BY [OwnerIdName] ORDER BY COUNT(*) DESC, LEN([OwnerIdName]) ASC, [OwnerIdName] ASC",
+        "params": [],
+        "table": "incident"
+      },
+      {
+        "service": "incident_sql",
+        "sql": "SELECT [CustomerIdName] AS [v], COUNT(*) AS [n] FROM [dbo].[Incident] WHERE [CustomerIdName] IS NOT NULL AND LTRIM(RTRIM([CustomerIdName])) <> '' GROUP BY [CustomerIdName] ORDER BY COUNT(*) DESC, LEN([CustomerIdName]) ASC, [CustomerIdName] ASC",
+        "params": [],
+        "table": "incident"
+      },
+      {
+        "service": "company_360",
+        "sql": "SELECT TOP 21 AccountId AS [account_id], Name AS [name], Telephone1 AS [telephone], Address1_City AS [city] FROM [OFFLINE_MOCK_DB].[dbo].[Account] WHERE Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' ORDER BY Name",
+        "params": [
+          "%نیرو فراب پاسارگاد%",
+          "%نیرو فراب%",
+          "%نیرو%",
+          "%فراب%",
+          "%پاسارگاد%"
+        ]
+      },
+      {
+        "service": "incident_sql",
+        "sql": "SELECT TOP 1 [TicketNumber] AS [ticket], [Title] AS [title], [Description] AS [description], [CreatedOn] AS [created], [OwnerIdName] AS [owner], [CustomerIdName] AS [customer], [CustomerId] AS [customer_id], [StatusCode] AS [status], [StateCode] AS [state] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [TicketNumber] DESC",
+        "params": [
+          "99999999-8888-7777-6666-555555555555",
+          1
+        ],
+        "table": "incident"
+      },
+      {
+        "service": "incident_sql",
+        "sql": "SELECT [code], [label] FROM (SELECT AttributeValue AS [code], Value AS [label], ROW_NUMBER() OVER (PARTITION BY ObjectTypeCode, AttributeName, AttributeValue ORDER BY CASE WHEN LangId = 1065 THEN 0 WHEN LangId = 1033 THEN 1 ELSE 2 END, LangId, Value) AS [rn] FROM [dbo].[StringMap] WHERE ObjectTypeCode = ? AND AttributeName = ? AND LangId IN (1065, 1033)) t WHERE [rn] = 1",
+        "params": [
+          112,
+          "statuscode"
+        ],
+        "table": "StringMap"
+      }
+    ],
+    "context_customer_bound": true
+  },
+  {
+    "case": 28,
+    "turn": 2,
+    "route": "INCIDENT_CUSTOMER_SQL",
+    "kind": "clarification",
+    "reason": "filter_coverage",
+    "sql_calls": [],
+    "context_customer_bound": true
+  },
+  {
+    "case": 29,
+    "turn": 1,
+    "route": "INCIDENT_OWNER_SQL",
+    "kind": "incident_sql",
+    "reason": null,
+    "sql_calls": [
+      {
+        "service": "incident_sql",
+        "sql": "SELECT [OwnerIdName] AS [v], COUNT(*) AS [n] FROM [dbo].[Incident] WHERE [OwnerIdName] IS NOT NULL AND LTRIM(RTRIM([OwnerIdName])) <> '' GROUP BY [OwnerIdName] ORDER BY COUNT(*) DESC, LEN([OwnerIdName]) ASC, [OwnerIdName] ASC",
+        "params": [],
+        "table": "incident"
+      },
+      {
+        "service": "incident_sql",
+        "sql": "SELECT [CustomerIdName] AS [v], COUNT(*) AS [n] FROM [dbo].[Incident] WHERE [CustomerIdName] IS NOT NULL AND LTRIM(RTRIM([CustomerIdName])) <> '' GROUP BY [CustomerIdName] ORDER BY COUNT(*) DESC, LEN([CustomerIdName]) ASC, [CustomerIdName] ASC",
+        "params": [],
+        "table": "incident"
+      },
+      {
+        "service": "company_360",
+        "sql": "SELECT TOP 21 AccountId AS [account_id], Name AS [name], Telephone1 AS [telephone], Address1_City AS [city] FROM [OFFLINE_MOCK_DB].[dbo].[Account] WHERE Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' OR Name LIKE ? ESCAPE N'\\' ORDER BY Name",
+        "params": [
+          "%نیرو فراب پاسارگاد%",
+          "%نیرو فراب%",
+          "%نیرو%",
+          "%فراب%",
+          "%پاسارگاد%"
+        ]
+      },
+      {
+        "service": "incident_sql",
+        "sql": "SELECT COUNT(*) AS [total_count] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+        "params": [
+          "99999999-8888-7777-6666-555555555555",
+          1
+        ],
+        "table": "incident"
+      }
+    ],
+    "context_customer_bound": true
+  },
+  {
+    "case": 29,
+    "turn": 2,
+    "route": "INCIDENT_DATE_LIST_SQL",
+    "kind": "incident_sql",
+    "reason": null,
+    "sql_calls": [
+      {
+        "service": "incident_sql",
+        "sql": "SELECT TOP 10 [TicketNumber] AS [ticket], [Title] AS [title], [CreatedOn] AS [created], [OwnerIdName] AS [owner], [CustomerId] AS [customer_id] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [TicketNumber] DESC",
+        "params": [
+          "99999999-8888-7777-6666-555555555555",
+          1
+        ],
+        "table": "incident"
+      }
+    ],
+    "context_customer_bound": true
+  },
+  {
+    "case": 29,
+    "turn": 3,
+    "route": null,
+    "kind": "clarification",
+    "reason": "empty_context_list_ask",
+    "sql_calls": [],
+    "context_customer_bound": false
+  },
+  {
+    "probe": "failed_resolver_none",
+    "kind": "clarification",
+    "reason": "missing_customer_identity",
+    "sql_calls": []
+  },
+  {
+    "probe": "failed_resolver_exception",
+    "kind": "clarification",
+    "reason": "missing_customer_identity",
+    "sql_calls": []
+  },
+  {
+    "probe": "incident_coverage_without_status_plan",
+    "question": "تیکتهای باز",
+    "requested_statuses": [
+      "opp:open"
+    ],
+    "guard_rejected": true
+  },
+  {
+    "probe": "incident_coverage_without_status_plan",
+    "question": "تیکتهای بسته",
+    "requested_statuses": [],
+    "guard_rejected": false
+  },
+  {
+    "probe": "incident_coverage_without_status_plan",
+    "question": "تیکتهای لغوشده",
+    "requested_statuses": [
+      "lead:cancelled",
+      "opp:cancelled"
+    ],
+    "guard_rejected": true
+  },
+  {
+    "probe": "incident_coverage_without_status_plan",
+    "question": "تیکتهای با وضعیت 6",
+    "requested_statuses": [],
+    "guard_rejected": false
+  }
+]

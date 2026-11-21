@@ -1,0 +1,16 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+..F.
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 44, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_capabilities');self.assertEqual(self.calls,[]);self.assertIn('فاکتور',value['answer'])
+                                                                                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'فاکتور' not found in 'قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• سرنخ — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• مشتری حقوقی — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• شخص — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• کاربر CRM — شمارش دقیق، فهرست محدود، گروه\u200cبندی مجاز\n• آخرین یادداشت رکورد جاریِ اثبات\u200cشده، از مسیر SQL و بدون محتوای فایل پیوست.\nهنوز پشتیبانی اجرایی نشده/خارج از مجوز فعلی برنامه: invoice، contract، quote، quotedetail، salesorder، salesorderdetail، invoicedetail، opportunityproduct، product، transactioncurrency.\nوجود metadata، دسترسی SELECT را ثابت نمی\u200cکند؛ وضعیت SELECT منابع غیرفعال از این پاسخ احراز نمی\u200cشود. سایر حوزه\u200cها خارج از دامنه MVP فروش و تیکت\u200cاند. شناخت منبع نیز پشتیبانی از همه سؤال\u200cها یا JOINهای آن نیست.'
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.664s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 70, "tests": 4, "failures": 1, "errors": 0, "skipped": 0}

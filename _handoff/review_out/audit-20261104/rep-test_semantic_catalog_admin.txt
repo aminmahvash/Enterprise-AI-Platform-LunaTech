@@ -1,0 +1,32 @@
+test_actual_owner_contracts_are_not_reapplied_after_scope_narrowing (test_semantic_catalog_admin.SemanticAdmin.test_actual_owner_contracts_are_not_reapplied_after_scope_narrowing) ... ok
+test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf (test_semantic_catalog_admin.SemanticAdmin.test_admin_http_requires_server_role_on_every_api_and_real_cookie_csrf) ... ok
+test_generator_format_repair_validator_and_prepared_share_semantic_revision (test_semantic_catalog_admin.SemanticAdmin.test_generator_format_repair_validator_and_prepared_share_semantic_revision) ... FAIL
+test_metadata_instructions_cannot_authorize_sql_or_enter_general_payload (test_semantic_catalog_admin.SemanticAdmin.test_metadata_instructions_cannot_authorize_sql_or_enter_general_payload) ... ok
+test_metadata_reader_uses_only_bound_approved_objects_fields_and_boolean_presence (test_semantic_catalog_admin.SemanticAdmin.test_metadata_reader_uses_only_bound_approved_objects_fields_and_boolean_presence) ... ok
+test_missing_admin_binding_identity_denies_without_reading_private_config (test_semantic_catalog_admin.SemanticAdmin.test_missing_admin_binding_identity_denies_without_reading_private_config) ... ok
+test_restricted_snapshot_can_be_carried_through_another_dispatch_guard (test_semantic_catalog_admin.SemanticAdmin.test_restricted_snapshot_can_be_carried_through_another_dispatch_guard) ... ok
+test_semantic_option_order_and_open_value_come_from_labels_not_numbers (test_semantic_catalog_admin.SemanticAdmin.test_semantic_option_order_and_open_value_come_from_labels_not_numbers) ... ok
+test_service_disabled_source_and_restricted_list_fields_are_not_bypassed (test_semantic_catalog_admin.SemanticAdmin.test_service_disabled_source_and_restricted_list_fields_are_not_bypassed) ... ok
+test_store_disable_serializes_with_inflight_read_and_old_snapshot_cannot_start (test_semantic_catalog_admin.SemanticAdmin.test_store_disable_serializes_with_inflight_read_and_old_snapshot_cannot_start) ... ok
+test_store_discovery_bounded_boolean_cache_and_other_entities_draft_only (test_semantic_catalog_admin.SemanticAdmin.test_store_discovery_bounded_boolean_cache_and_other_entities_draft_only) ... ok
+test_store_real_draft_review_publish_disable_rollback_restart (test_semantic_catalog_admin.SemanticAdmin.test_store_real_draft_review_publish_disable_rollback_restart) ... ok
+test_store_rejects_unknown_columns_sources_relations_and_silent_overwrite (test_semantic_catalog_admin.SemanticAdmin.test_store_rejects_unknown_columns_sources_relations_and_silent_overwrite) ... ok
+test_store_save_failure_and_corruption_never_activate_defaults (test_semantic_catalog_admin.SemanticAdmin.test_store_save_failure_and_corruption_never_activate_defaults) ... ok
+test_two_simultaneous_publishers_have_one_cas_winner (test_semantic_catalog_admin.SemanticAdmin.test_two_simultaneous_publishers_have_one_cas_winner) ... ok
+
+======================================================================
+FAIL: test_generator_format_repair_validator_and_prepared_share_semantic_revision (test_semantic_catalog_admin.SemanticAdmin.test_generator_format_repair_validator_and_prepared_share_semantic_revision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\audit-20261104\replica\backend\test_semantic_catalog_admin.py", line 197, in test_generator_format_repair_validator_and_prepared_share_semantic_revision
+    self.assertEqual(r['meta']['status'],'done',r);self.assertEqual(len(calls),2)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': 'پاسخ معتبر از SQL Agent دریافت نشد.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'enabled': False, 'status': 'pipeline_failed', 'query_executed': False, 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'semantic_version': '20372b00e1c35f33af763f6b8de0fee5da2a0849ca6b784749595aa38cc8a07d:0', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 23.891}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'ModelA:1', 'session_id': 'f5772a20-2ba8-4e79-92ea-051fc5f19fed', 'request_id': '5642d9fa16de', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.330s
+
+FAILED (failures=1)

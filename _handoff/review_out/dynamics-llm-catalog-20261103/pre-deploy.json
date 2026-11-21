@@ -1,0 +1,37 @@
+{
+  "utc": "2026-11-03T09:35:42.634161+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 4756,
+    "started_utc": "2026-11-03T08:16:29.421484+00:00",
+    "build_id": "fcee0403d778486e",
+    "runtime_id": "5b9e897549b138d3",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "native_sql_attempts": 47,
+    "provider_attempts": 29,
+    "authorization_active": true,
+    "sql_total": 421
+  },
+  "mode": "continuous",
+  "cloud_policy": "existing_minimal_payload_no_crm",
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "usage": {
+    "automatic": 421,
+    "owner": 0,
+    "attempts": {
+      "lookup": 24,
+      "metadata": 30,
+      "preflight": 256,
+      "product": 71,
+      "reference": 40
+    },
+    "end": null,
+    "limits": null
+  }
+}

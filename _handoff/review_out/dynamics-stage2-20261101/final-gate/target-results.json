@@ -1,0 +1,198 @@
+[
+  {
+    "file": "test_stage2_auth.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_auth.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_stage2_auth"
+    ]
+  },
+  {
+    "file": "test_stage2_fixture_launcher.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_fixture_launcher.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_stage2_fixture_launcher"
+    ]
+  },
+  {
+    "file": "test_local_auth_experience.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_local_auth_experience.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_local_auth_experience"
+    ]
+  },
+  {
+    "file": "test_stage2_owner_tools.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_stage2_owner_tools.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_stage2_owner_tools"
+    ]
+  },
+  {
+    "file": "test_golden_offline.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_golden_offline.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_golden_offline"
+    ]
+  },
+  {
+    "file": "test_golden_questions_contract.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_golden_questions_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_golden_questions_contract"
+    ]
+  },
+  {
+    "file": "test_sales_sql_package_contract.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sales_sql_package_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_sales_sql_package_contract"
+    ]
+  },
+  {
+    "file": "test_phase3_completion_suite.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_phase3_completion_suite.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_phase3_completion_suite"
+    ]
+  },
+  {
+    "file": "test_sql_agent_local_owner_session.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sql_agent_local_owner_session.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_sql_agent_local_owner_session"
+    ]
+  },
+  {
+    "file": "test_owner_live_repairs.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_live_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_owner_live_repairs"
+    ]
+  },
+  {
+    "file": "test_semantic_catalog_admin.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_semantic_catalog_admin.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_semantic_catalog_admin"
+    ]
+  },
+  {
+    "file": "test_incident_natural_catalog.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_incident_natural_catalog.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_incident_natural_catalog"
+    ]
+  },
+  {
+    "file": "test_shared_conversational_agent.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_shared_conversational_agent.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_shared_conversational_agent"
+    ]
+  },
+  {
+    "file": "test_sql_agent_owner_company.py",
+    "exit": 0,
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sql_agent_owner_company.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\final-gate\\target-test_sql_agent_owner_company"
+    ]
+  }
+]

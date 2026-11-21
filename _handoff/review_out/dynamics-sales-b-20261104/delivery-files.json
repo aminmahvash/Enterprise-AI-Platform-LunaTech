@@ -1,0 +1,15 @@
+{
+  "observed_tehran": "2026-11-04T20:03:05.741115+03:30",
+  "files": {
+    "acceptance-budget.json": "79d6e478eab10b1ab8b91291876e51e802634dbd587b1934ef2d5ea52c2e3a70",
+    "capability-matrix.json": "a7508a8a6b2bfa766b93153347b8587938bc27af88fd3723f1288b0c2154db87",
+    "capability-matrix.md": "f6440b2b98f93b55e21aec4e00191ad2e42b1bb80886ff5992a12281d3c844f0",
+    "continuation-attestation.json": "c9171e65684efab05d8ea0971a7dddb406c3896eb780c5442bd5d7fff24a51f2",
+    "continuation-next.md": "4279955e7f8d60add1cf2597ee60e1c2f8d1adb33a9825247e642a8fad1735d4",
+    "delivery-stage-b.md": "076a898d61e192f2d625d6a412deba73eb9d984f73fe8276a11eb521c7526310",
+    "gate-matrix.json": "361bf1dadcc30d0b89153a31766fdf0329c56c86f619830e21639d55bf750bd7",
+    "gate-matrix.md": "5024366e2051c7cb9fe9edc85f7f731ede4360611d80ef8b482723c826d5d1b2",
+    "owner-checklist.md": "dd2e14ea7d9f9d4e177484de327867661879b578531341624b293d41a49a794e",
+    "permission-request.md": "21522c3c7adc5909235552b3685987d1b3fd5404f9f48cb3fb6f5f8ad074de05"
+  }
+}

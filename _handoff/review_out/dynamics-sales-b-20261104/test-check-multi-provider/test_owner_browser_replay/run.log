@@ -1,0 +1,366 @@
+REVIEW_TARGET backend/test_owner_browser_replay.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 102, "tests": 8, "failures": 40, "errors": 1, "skipped": 0}
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEF
+======================================================================
+ERROR: test_number_pending_expiry_does_not_poison_next_question (__main__.Replay.test_number_pending_expiry_does_not_poison_next_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 83, in test_number_pending_expiry_does_not_poison_next_question
+    sid=r['session_id'];ctx=self.service.session_store.get_conversation_context(sid);ctx['semantic_pending']['created_turn']-=20
+                                                                                     ~~~^^^^^^^^^^^^^^^^^^^^
+KeyError: 'semantic_pending'
+
+======================================================================
+FAIL: test_intent_and_reference_are_independent (__main__.Replay.test_intent_and_reference_are_independent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 15, in test_intent_and_reference_are_independent
+    self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertTrue(r['meta']['analysis_grounded'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '9da9932258ee', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.547}}
+
+======================================================================
+FAIL: test_colloquial_request_words_never_pollute_exact_customer_bind (__main__.Replay.test_colloquial_request_words_never_pollute_exact_customer_bind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 21, in test_colloquial_request_words_never_pollute_exact_customer_bind
+    self.assertEqual(r['meta']['reason'],'role_ambiguous')
+AssertionError: 'agent_plan_unavailable' != 'role_ambiguous'
+- agent_plan_unavailable
++ role_ambiguous
+
+
+======================================================================
+FAIL: test_customer_scope_pronoun_count_is_not_a_new_name (__main__.Replay.test_customer_scope_pronoun_count_is_not_a_new_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 30, in test_customer_scope_pronoun_count_is_not_a_new_name
+    self.propose();sid=self.start_customer(stream)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 101, in start_customer
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'cf42d4a1d1d2', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.368}}
+
+======================================================================
+FAIL: test_number_clarifies_projection_and_detaches_prior_ticket (__main__.Replay.test_number_clarifies_projection_and_detaches_prior_ticket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 39, in test_number_clarifies_projection_and_detaches_prior_ticket
+    first=self.seed(stream);sid=first['session_id'];self.calls.clear()
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'fe4c801f4a4b', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.364}}
+
+======================================================================
+FAIL: test_successful_customer_envelope_satisfies_ui_contract (__main__.Replay.test_successful_customer_envelope_satisfies_ui_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 52, in test_successful_customer_envelope_satisfies_ui_contract
+    self.assertEqual(r['meta']['status'],'done');self.assertEqual(r['meta'].get('intent'),'DATA')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '43b0579080c8', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.361}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '71e256ca6e55', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.363}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'e081a37c2c02', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.32}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '4e83898fe706', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.316}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b2e749aa142d', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.319}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'c99d931af751', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.328}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'e66d23d7496a', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.323}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '7cde07809335', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.328}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '3ac1a5c97776', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.514}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=10)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'dd1f6c03cfc2', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.35}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=11)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '92e86cdf372d', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.318}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=12)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'c1ce7e2f96ba', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.316}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=13)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '5baafb5e121a', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.317}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=14)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '93227bdf637e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.349}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=15)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f4defefa534b', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.325}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'e9d2ab8ac633', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.323}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=False, turn=17)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b1d9e68b5ed9', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.327}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'fe508189c55e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.455}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '0617b57c65cb', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.322}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'e6dfb02b860e', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.324}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'ce1faa9c8f56', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.339}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b8793e4dfce3', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.32}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '3c065af1165f', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.32}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f5269ff816c5', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.33}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '72ec771ba29b', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.342}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=9)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'e2cbb8a4c1e1', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.315}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=10)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'db2cb0142719', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.351}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=11)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '96fa2dc06fdc', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.325}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=12)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'a537c32e8a65', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.32}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=13)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '1384417efce6', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.337}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=14)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'fae7f671e374', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.427}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=15)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '998aead9af31', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.314}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=16)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '25e4852b0f90', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.324}}
+
+======================================================================
+FAIL: test_owner_chain_one_session_recovers_after_clarification (__main__.Replay.test_owner_chain_one_session_recovers_after_clarification) (stream=True, turn=17)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 71, in test_owner_chain_one_session_recovers_after_clarification
+    self.assertIn(r['meta']['status'],('done','clarify','unsupported'),r['meta'])
+AssertionError: 'generation_failed' not found in ('done', 'clarify', 'unsupported') : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'a9f51e836c23', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.322}}
+
+======================================================================
+FAIL: test_literal_names_and_unknown_scope_constraints_are_preserved (__main__.Replay.test_literal_names_and_unknown_scope_constraints_are_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_browser_replay.py", line 96, in test_literal_names_and_unknown_scope_constraints_are_preserved
+    self.propose();sid=self.start_customer(stream)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_stage2_owner_tools.py", line 101, in start_customer
+    self.assertEqual(r['meta']['status'],'done',r['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b5834c97b925', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.36}}
+
+----------------------------------------------------------------------
+Ran 8 tests in 5.411s
+
+FAILED (failures=40, errors=1)

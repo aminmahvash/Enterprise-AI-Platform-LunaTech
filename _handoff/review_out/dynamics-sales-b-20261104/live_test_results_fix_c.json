@@ -1,0 +1,337 @@
+{
+  "scenario_a_local": [
+    {
+      "question": "تیکتای باز",
+      "profile": "qwen2.5:14B",
+      "duration": 167.01813519978896,
+      "status": "clarify",
+      "session_id": "32a8f966-9b1e-4d0d-ac3c-2d7f96d29455",
+      "result_id": null,
+      "request_id": "9ca33cbc2be4",
+      "answer": "لطفاً موجودیت، فیلد یا مرجع موردنظر را مشخص کنید.",
+      "table": {},
+      "executed_models": [],
+      "fallback_notices": []
+    },
+    {
+      "question": "h,gda ]di",
+      "profile": "qwen2.5:14B",
+      "duration": 166.06262199999765,
+      "status": "generation_failed",
+      "session_id": "32a8f966-9b1e-4d0d-ac3c-2d7f96d29455",
+      "result_id": null,
+      "request_id": "c196dba47b83",
+      "answer": "طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.",
+      "table": {},
+      "executed_models": [],
+      "fallback_notices": []
+    },
+    {
+      "question": "چجوری حلش کنم",
+      "profile": "qwen2.5:14B",
+      "duration": 96.2597246998921,
+      "status": "generation_failed",
+      "session_id": "32a8f966-9b1e-4d0d-ac3c-2d7f96d29455",
+      "result_id": null,
+      "request_id": "cc146feef340",
+      "answer": "طرح مکالمه معتبر دریافت نشد؛ هیچ ابزار داده اجرا نشد.",
+      "table": {},
+      "executed_models": [],
+      "fallback_notices": []
+    }
+  ],
+  "scenario_b_gemini": [
+    {
+      "question": "تیکتای باز",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 3.191660700365901,
+      "status": "done",
+      "session_id": "cdfe6090-156a-436f-ad9b-2d2761960b6b",
+      "result_id": "69968c188debfd7e5b05496e9190af21",
+      "request_id": "881ca25ef6dc",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 12)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "table": {
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "rows": [
+          {
+            "IncidentId": "27F21E70-97DA-F111-AA02-000C29D20076",
+            "TicketNumber": "CAS-03954-F5X2Y8",
+            "Title": "تغییرات",
+            "CreatedOn": "2026-11-07T10:38:59",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "06CBBD69-97DA-F111-AA02-000C29D20076",
+            "TicketNumber": "CAS-03953-Z1Y7N1",
+            "Title": "تغییرات",
+            "CreatedOn": "2026-11-07T10:38:48",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "453149EF-85DA-F111-AA02-000C29D20076",
+            "TicketNumber": "CAS-03952-D3D8S0",
+            "Title": "عدم ثبت تاریخ ارسال به مالی",
+            "CreatedOn": "2026-11-07T08:33:41",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "3C2856EC-29D8-F111-A9FC-000C29D20076",
+            "TicketNumber": "CAS-03944-W4J0F5",
+            "Title": "تغییرات",
+            "CreatedOn": "2026-11-04T08:30:00",
+            "OwnerIdName": "حسین نظری",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "A263D35D-ECD5-F111-A9F9-000C29D20076",
+            "TicketNumber": "CAS-03935-C1R8H9",
+            "Title": "فعال سازی سامانه پیامکی مرتبط با فعالیت های crm",
+            "CreatedOn": "2026-11-01T12:04:23",
+            "OwnerIdName": "حسین نظری",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 3
+          },
+          {
+            "IncidentId": "1BBC2EB6-C9D5-F111-A9F9-000C29D20076",
+            "TicketNumber": "CAS-03933-J6X6S3",
+            "Title": "راه اندازی پیامک دریافتی",
+            "CreatedOn": "2026-11-01T07:56:22",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "مدیران صنعت",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "07ED1211-C7D5-F111-A9F9-000C29D20076",
+            "TicketNumber": "CAS-03932-C4G5S5",
+            "Title": "راه اندازی ایمیل",
+            "CreatedOn": "2026-11-01T07:37:29",
+            "OwnerIdName": "حسین نظری",
+            "CustomerIdName": "مدیران صنعت",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 2
+          },
+          {
+            "IncidentId": "3EDECD9A-6FCF-F111-A9F4-000C29D20076",
+            "TicketNumber": "CAS-03904-G4Z1X0",
+            "Title": "شروع فرآیند اتصال سپیدار به داینامیک",
+            "CreatedOn": "2026-10-24T05:56:08",
+            "OwnerIdName": "امیر یاسین کامیابی",
+            "CustomerIdName": "سیم و کابل ایوان a1",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 4
+          },
+          {
+            "IncidentId": "E4E57456-68C8-F111-A9F1-000C29D20076",
+            "TicketNumber": "CAS-03888-H4S0Z4",
+            "Title": "بررسی تغییرات در اپ فرایند فروش",
+            "CreatedOn": "2026-10-15T07:16:28",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "فرزانه آرمان",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          },
+          {
+            "IncidentId": "0F7BDF26-A607-4341-9AD5-6FE460F0C295",
+            "TicketNumber": "CAS-03858-J6G2S7",
+            "Title": "ایجاد مسیری برای بروز رسانی قیمت محصولات توسط اکسل",
+            "CreatedOn": "2026-10-04T08:14:41",
+            "OwnerIdName": "علی مختاری",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          }
+        ],
+        "column_labels": {
+          "IncidentId": "شناسه تیکت",
+          "TicketNumber": "شماره تیکت",
+          "Title": "عنوان",
+          "CreatedOn": "زمان ثبت (تهران — قرارداد موقت)",
+          "OwnerIdName": "مالک",
+          "CustomerIdName": "مشتری",
+          "PriorityCode": "کد اولویت",
+          "StateCode": "وضعیت کلی",
+          "StatusCode": "جزئیات وضعیت"
+        },
+        "value_labels": {
+          "PriorityCode": {
+            "2": "عادی (کد 2)"
+          },
+          "StateCode": {
+            "0": "فعال (کد 0)"
+          },
+          "StatusCode": {
+            "1": "درحال بررسی (کد 1)",
+            "3": "در انتظار جزئیات است (کد 3)",
+            "2": "موقتا متوقف شده است (کد 2)",
+            "4": "در جریان (کد 4)"
+          }
+        },
+        "display_notes": [],
+        "result_id": "69968c188debfd7e5b05496e9190af21"
+      },
+      "executed_models": [],
+      "fallback_notices": []
+    },
+    {
+      "question": "اولیش",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 11.126049500424415,
+      "status": "done",
+      "session_id": "cdfe6090-156a-436f-ad9b-2d2761960b6b",
+      "result_id": null,
+      "request_id": "42bf605cfd71",
+      "answer": "اطلاعات ثبت‌شدهٔ ردیف 1 از همان فهرست قبلی.\nشرح ثبت‌شده:\nشماره حساب بیاد جز فیلد خلاصه درقسمت تعریف اشخاص ولی ستاره دار نباشه",
+      "table": {
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "rows": [
+          {
+            "IncidentId": "27F21E70-97DA-F111-AA02-000C29D20076",
+            "TicketNumber": "CAS-03954-F5X2Y8",
+            "Title": "تغییرات",
+            "Description": "شماره حساب بیاد جز فیلد خلاصه درقسمت تعریف اشخاص ولی ستاره دار نباشه",
+            "CreatedOn": "2026-11-07T10:38:59",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          }
+        ],
+        "column_labels": {
+          "IncidentId": "شناسه تیکت",
+          "TicketNumber": "شماره تیکت",
+          "Title": "عنوان",
+          "Description": "شرح",
+          "CreatedOn": "زمان ثبت (تهران — قرارداد موقت)",
+          "OwnerIdName": "مالک",
+          "CustomerIdName": "مشتری",
+          "PriorityCode": "کد اولویت",
+          "StateCode": "وضعیت کلی",
+          "StatusCode": "جزئیات وضعیت"
+        },
+        "value_labels": {
+          "PriorityCode": {
+            "2": "عادی (کد 2)"
+          },
+          "StateCode": {
+            "0": "فعال (کد 0)"
+          },
+          "StatusCode": {
+            "1": "درحال بررسی (کد 1)"
+          }
+        },
+        "display_notes": []
+      },
+      "executed_models": [],
+      "fallback_notices": []
+    },
+    {
+      "question": "چجوری حلش کنم",
+      "profile": "gemini-3.5-flash-lite",
+      "duration": 10.874853299930692,
+      "status": "done",
+      "session_id": "cdfe6090-156a-436f-ad9b-2d2761960b6b",
+      "result_id": null,
+      "request_id": "ba92992aeed8",
+      "answer": "واقعیت منبع: در دادهٔ قابل دسترس، یادداشتی پیدا نشد؛ پوشش همهٔ یادداشت‌ها احراز نشده است.\n**واقعیت ثبت‌شده:**\nبر اساس رکورد جاری و آخرین فعالیت، تیکتی با عنوان «تغییرات» برای مشتری «رشد طیور زواره» ثبت شده است. در شرح درخواست ذکر شده که شماره حساب باید جزو فیلدهای بخش خلاصه در قسمت تعریف اشخاص قرار گیرد، اما نباید به صورت ستاره‌دار (اجباری یا رمزنگاری‌شده) باشد. وضعیت فعلی رکورد «فعال» و وضعیت جزئی آن «درحال بررسی» است. هیچ یادداشت یا فایل ضمیمه‌ای در این دسترسی مشاهده نشد و برآورد معتبر موجود نیست.\n\n**برداشت مشروط:**\nمشتری نیازمند سفارشی‌سازی فرم «تعریف اشخاص» است تا فیلد شماره حساب در نمای خلاصه (Summary) اضافه شود و نیازی به اجباری بودن آن نباشد.\n\n**راهنمای حل مشکل:**\nراهنمای عمومی؛ نه بر اساس پیاده‌سازی شما:\n۱. ورود به محیط سفارشی‌سازی (Customize the System یا Power Apps).\n۲. یافتن فرم مرتبط با موجودیت «اشخاص» (Account/Contact) و بخش خلاصه (Summary).\n۳. افزودن فیلد شماره حساب به فرم و تنظیم ویژگی‌های آن به حالت غیرضروری (Optional).\n۴. انتشار تغییرات (Publish Customizations).\n\n**سؤال‌های تشخیصی ضروری:**\n- آیا این تغییرات مربوط به نسخه‌های استاندارد نرم‌افزار است یا از طریق فرم‌ساز اختصاصی پیاده‌سازی شده است؟\n- منظور از «ستاره‌دار نباشد» آیا غیرفعال کردن اجباری بودن فیلد است یا جلوگیری از نمایش کاراکترهای مخفی (Masking)؟\n\n**قدم پیشنهادی:**\nبررسی دسترسی‌های سفارشی‌سازی سیستم و استعلام دقیق‌تر از مشتری درباره نحوه نمایش فیلد.\n\n**متن پیشنهادی پاسخ:**\n«با سلام، درخواست شما مبنی بر افزودن شماره حساب به بخش خلاصه فرم تعریف اشخاص بدون علامت اجباری‌بودن (ستاره‌دار)، دریافت شد. لطفا بفرمایید آیا منظور از ستاره‌دار نبودن، برداشتن اجباری بودن فیلد است یا تغییر در نحوه نمایش کاراکترهای آن؟ موضوع در دست بررسی است.»",
+      "table": {
+        "columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "Description",
+          "CreatedOn",
+          "OwnerIdName",
+          "CustomerIdName",
+          "PriorityCode",
+          "StateCode",
+          "StatusCode"
+        ],
+        "rows": [
+          {
+            "IncidentId": "27F21E70-97DA-F111-AA02-000C29D20076",
+            "TicketNumber": "CAS-03954-F5X2Y8",
+            "Title": "تغییرات",
+            "Description": "شماره حساب بیاد جز فیلد خلاصه درقسمت تعریف اشخاص ولی ستاره دار نباشه",
+            "CreatedOn": "2026-11-07T10:38:59",
+            "OwnerIdName": "مائده خراسانی",
+            "CustomerIdName": "رشد طیور زواره",
+            "PriorityCode": 2,
+            "StateCode": 0,
+            "StatusCode": 1
+          }
+        ],
+        "column_labels": {
+          "IncidentId": "شناسه تیکت",
+          "TicketNumber": "شماره تیکت",
+          "Title": "عنوان",
+          "Description": "شرح",
+          "CreatedOn": "زمان ثبت (تهران — قرارداد موقت)",
+          "OwnerIdName": "مالک",
+          "CustomerIdName": "مشتری",
+          "PriorityCode": "کد اولویت",
+          "StateCode": "وضعیت کلی",
+          "StatusCode": "جزئیات وضعیت"
+        },
+        "value_labels": {
+          "PriorityCode": {
+            "2": "عادی (کد 2)"
+          },
+          "StateCode": {
+            "0": "فعال (کد 0)"
+          },
+          "StatusCode": {
+            "1": "درحال بررسی (کد 1)"
+          }
+        },
+        "display_notes": []
+      },
+      "executed_models": [],
+      "fallback_notices": []
+    }
+  ]
+}

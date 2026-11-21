@@ -1,0 +1,19 @@
+REVIEW_TARGET backend/test_owner_selected_provider.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 4, "tests": 2, "failures": 1, "errors": 0, "skipped": 0}
+F.
+======================================================================
+FAIL: test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse (__main__.Selected.test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_selected_provider.py", line 57, in test_local_selection_reaches_coordinator_writer_and_shared_metrics_normal_sse
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertTrue(value['meta']['analysis_grounded']);self.assertEqual(value['model'],local['model'])
+                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ModelA:1' != 'qwen2.5:7b'
+- ModelA:1
++ qwen2.5:7b
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.765s
+
+FAILED (failures=1)

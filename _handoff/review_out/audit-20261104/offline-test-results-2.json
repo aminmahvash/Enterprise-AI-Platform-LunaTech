@@ -1,0 +1,311 @@
+{
+  "ran_at_utc": "2026-11-04T19:11:54.781026+00:00",
+  "note": "httpx blocker intentionally restored to original so in-process ASGI TestClient works; socket+pyodbc+dotenv blockers active",
+  "forbidden_egress_attempts": [
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59681)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59683)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59685)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59687)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59688)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59689)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59690)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59691)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59692)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59694)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59695)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59696)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59697)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59698)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59699)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59701)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59702)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59703)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59704)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59705)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59706)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59714)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59716)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59717)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59718)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59719)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59726)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59736)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59737)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59740)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59741)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59742)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59743)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59751)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59754)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59756)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59757)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59759)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59760)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59763)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59765)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59767)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59769)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59770)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59772)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59773)"
+    },
+    {
+      "type": "network_socket",
+      "target": "('127.0.0.1', 59774)"
+    }
+  ],
+  "modules": [
+    {
+      "module": "test_owner_delivery_contract",
+      "testsRun": 6,
+      "failures": [],
+      "errors": [
+        "DeliveryContract.test_failure_categories_are_distinct_in_actual_envelopes: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog",
+        "DeliveryContract.test_greeting_preserves_pending_until_role_completion: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog",
+        "DeliveryContract.test_invalid_reference_does_not_become_current: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog",
+        "DeliveryContract.test_model_first_ingress_and_error_preserve_server_reference_normal_sse: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog",
+        "DeliveryContract.test_valid_pending_role_reply_uses_raw_model_plan: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog",
+        "DeliveryContract.test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialog"
+      ],
+      "skipped": [],
+      "ok": false,
+      "blocked_egress_during_run": 6
+    },
+    {
+      "module": "test_sales_document_read",
+      "testsRun": 15,
+      "failures": [],
+      "errors": [
+        "SalesReads.test_lists_counts_and_latest_have_independent_references: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_latest_lead_tool_matches_independent_ordered_reference: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_customer_info_has_an_independent_exact_identity_reference: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_empty_lead_lookup_does_not_claim_absence_of_all_opportunities: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_owner_ticket_count_is_independent_of_responder_metric: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_document_details_and_items_are_bound_to_same_id: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_header_amount_by_currency_does_not_fan_out: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_explicit_date_count_excludes_null_and_end: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_related_quote_order_invoice_and_lead: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_all_documents_includes_invoice_with_null_opportunity_via_order: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_inactive_relationship_fails_closed: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_expired_reference_and_revoked_grant_do_not_read: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_pending_natural_role_reply_preserves_dates: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_document_scope_count_keeps_customer_and_dates: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line",
+        "SalesReads.test_at_limit_does_not_claim_complete_items_or_chain: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line"
+      ],
+      "skipped": [],
+      "ok": false,
+      "blocked_egress_during_run": 15
+    },
+    {
+      "module": "test_owner_semantic_followups",
+      "testsRun": 17,
+      "failures": [],
+      "errors": [
+        "Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_concept_capabilities_and_union_variants: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_pending_role_completion_and_invalid_pending_recovery: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_lead_owner_is_understood_but_not_invented: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_record_writer_incomplete_diagnostic_and_fail_closed: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_metadata_topic_switch_clears_pending_without_cross_session_leak: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_no_annotation_fact_is_explicit_even_if_writer_omits_it: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_role_candidate_does_not_preempt_concept_understanding: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_grammatical_operator_edits_preserve_literal_names: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_capabilities_can_leave_prior_record_entity_in_normal_sse: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_record_constraints_no_current_expiry_and_missing_record: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Followups.test_duplicate_explicit_ticket_field_never_creates_current: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "DateEndpoint.test_temporary_raw_incident_day_without_claiming_source_utc: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review"
+      ],
+      "skipped": [],
+      "ok": false,
+      "blocked_egress_during_run": 14
+    },
+    {
+      "module": "test_owner_browser_replay",
+      "testsRun": 8,
+      "failures": [],
+      "errors": [
+        "Replay.test_intent_and_reference_are_independent: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_colloquial_request_words_never_pollute_exact_customer_bind: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_customer_scope_pronoun_count_is_not_a_new_name: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_number_clarifies_projection_and_detaches_prior_ticket: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_successful_customer_envelope_satisfies_ui_contract: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_owner_chain_one_session_recovers_after_clarification: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_number_pending_expiry_does_not_poison_next_question: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review",
+        "Replay.test_literal_names_and_unknown_scope_constraints_are_preserved: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review"
+      ],
+      "skipped": [],
+      "ok": false,
+      "blocked_egress_during_run": 8
+    },
+    {
+      "module": "test_owner_llm_response",
+      "testsRun": 4,
+      "failures": [],
+      "errors": [
+        "OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\",
+        "OwnerLLM.test_current_record_analysis_and_refinement_normal_sse: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\",
+        "OwnerLLM.test_literal_names_not_corrected_and_generated_filters_are_bound: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\",
+        "OwnerLLM.test_unauthorized_invoice_and_write_never_execute: Traceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\"
+      ],
+      "skipped": [],
+      "ok": false,
+      "blocked_egress_during_run": 4
+    },
+    {
+      "module": "test_semantic_model_fixture",
+      "testsRun": 0,
+      "failures": [],
+      "errors": [],
+      "skipped": [],
+      "ok": true,
+      "blocked_egress_during_run": 0
+    },
+    {
+      "module": "test_owner_acceptance_budget",
+      "testsRun": 9,
+      "failures": [],
+      "errors": [],
+      "skipped": [],
+      "ok": true,
+      "blocked_egress_during_run": 0
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+REVIEW_TARGET backend/test_golden_offline.py ROOT C:\Lunatech\lunatech_baseline
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+======================================================================
+OFFLINE GOLDEN RUNNER (Suite: ALL)
+Selection: 31 cases selected, 0 deselected, 31 to execute
+======================================================================
+ok   case 1
+ok   case 2
+ok   case 3
+ok   case 4
+ok   case 5
+ok   case 6
+ok   case 7
+ok   case 8
+ok   case 9
+ok   case 10
+ok   case 11
+ok   case 12
+ok   case 13
+ok   case 14
+ok   case 15
+ok   case 16
+ok   case 17
+ok   case 18
+ok   case 19
+ok   case 20
+ok   case 21
+ok   case 22
+ok   case 23
+ok   case 24
+ok   case 25
+ok   case 26
+ok   case 27
+KNOWN_PRODUCT_DEFECT case 28
+  WARN Case 29: Chat B independence UNPROVEN due to positive control failure in Chat A (status: استقلال اثبات‌نشده به علت شکست کنترل مثبت)
+  ok   Case 29 [29a_no_leakage]: Chat B isolated (no customer A name, records, or scope in raw results)
+  ok   Case 29 [29b_route_clarify]: Route is CLARIFY
+KNOWN_PRODUCT_DEFECT case 29
+ok   case 30
+ok   case 31
+
+======================================================================
+OFFLINE GOLDEN RUNNER SUMMARY (Suite: ALL)
+======================================================================
+Dataset Cases:            31 total (31 selected, 0 deselected, 31 executed)
+Cases Outcome:            29 passed, 2 failed, 0 unexecuted
+Turns Statistics:         41 defined, 41 selected, 41 executed, 0 unexecuted
+Turns Outcome:            39 passed, 2 failed
+Assertions Statistics:    82 evaluated, 2 failed
+Service Verification:     ask vs stream_ask evaluated on Case 28 (HTTP/SSE/UI NOT verified)
+----------------------------------------------------------------------
+WITNESS CASE 28 (Service Level - HTTP/SSE/UI NOT verified):
+  [ASK] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [ASK] Turn 2 (q: 'فقط بازها'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: FAIL, not_contains: PASS
+  [STREAM] Turn 1 (q: 'تیکت‌های مشتری نیرو فراب پاسارگاد را لیست کن.'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: PASS, not_contains: PASS
+  [STREAM] Turn 2 (q: 'فقط بازها'):
+      route: PASS (actual: 'INCIDENT_CUSTOMER_SQL', expected: 'INCIDENT_CUSTOMER_SQL')
+      contains: FAIL, not_contains: PASS
+----------------------------------------------------------------------
+Skipped / Deselected:     0 cases deselected by suite filter
+
+Known acceptance failures (2):
+  - Case 28 Turn 2 [answer_contains] (D1): Case 28 [content] answer_contains: actual='سؤال شما شرطی دارد که در این مسیر اجرا نمی\u200cشود. امکان اعمال یکی از وضعیت\u200cهای درخواستی وجود ندارد؛ لطفاً وضعیت را جداگانه یا با یکی از وضعیت\u200cهای پشتیبانی\u200cشده مطرح کنید. لطفاً سؤال را ساده\u200cتر بپرسید یا دقیق\u200cتر مشخص کنید.', expected='نیرو فراب پاسارگاد' (q: فقط بازها)
+  - Case 29 Turn 2 [answer_contains] (D2): Case 29 [content] answer_contains: actual='3 تیکت آخر بر اساس تاریخ ثبت:\n1) CAS-03731-Q7K3P5 - درخواست تغییر کلمه عبور - ***\n2) *** - پیگیری تیکت قبلی - 2026-09-02T11:00:00\n3) CAS-TODAY-01 - تیکت ثبت شده امروز - 2026-11-01T08:30:00\nمنبع: SQL Server / incident\nمنبع: SQL Server / incident', expected='نیرو فراب پاسارگاد' (q: لیست کن)
+
+New or unexpected acceptance failures (0):
+  None
+
+Final Suite Result: exit_code=1
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

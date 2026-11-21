@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_owner_live_repairs.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4
+.F....
+======================================================================
+FAIL: test_json_mode_provider_requirement_is_met_before_internal_read (__main__.LiveRepairs.test_json_mode_provider_requirement_is_met_before_internal_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-636c6b4\backend\test_owner_live_repairs.py", line 38, in test_json_mode_provider_requirement_is_met_before_internal_read
+    self.assertEqual(result['meta']['status'],'done',result['meta'])
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'entity_not_found', 'llm_calls': 1, 'data_reads': 1, 'sql_agent_invoked': False, 'entity': 'incident', 'error_category': 'clarification', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'executed_provider': 'custom', 'executed_model': 'fixture-model', 'fallback_model': None, 'fallback_notice': '', 'semantic_version': '', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 1, 'stage_ms': {'conversation_agent': 0.487, 'routing': 2.415}}
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.329s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 70, "tests": 6, "failures": 1, "errors": 0, "skipped": 0}

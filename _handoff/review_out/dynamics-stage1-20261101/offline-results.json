@@ -1,0 +1,172 @@
+[
+  {
+    "revision": "36c7c20",
+    "file": "backend/test_golden_offline.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\lunatech_baseline",
+      "backend/test_golden_offline.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_golden_offline"
+    ],
+    "cwd": "C:\\Lunatech\\lunatech_baseline",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_golden_offline\\output.log"
+  },
+  {
+    "revision": "36c7c20",
+    "file": "backend/test_golden_questions_contract.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\lunatech_baseline",
+      "backend/test_golden_questions_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_golden_questions_contract"
+    ],
+    "cwd": "C:\\Lunatech\\lunatech_baseline",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_golden_questions_contract\\output.log"
+  },
+  {
+    "revision": "36c7c20",
+    "file": "backend/test_sales_sql_package_contract.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\lunatech_baseline",
+      "backend/test_sales_sql_package_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_sales_sql_package_contract"
+    ],
+    "cwd": "C:\\Lunatech\\lunatech_baseline",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_sales_sql_package_contract\\output.log"
+  },
+  {
+    "revision": "36c7c20",
+    "file": "backend/test_phase3_completion_suite.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\lunatech_baseline",
+      "backend/test_phase3_completion_suite.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_phase3_completion_suite"
+    ],
+    "cwd": "C:\\Lunatech\\lunatech_baseline",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_phase3_completion_suite\\output.log"
+  },
+  {
+    "revision": "36c7c20",
+    "file": "backend/test_local_auth_experience.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\lunatech_baseline",
+      "backend/test_local_auth_experience.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_local_auth_experience"
+    ],
+    "cwd": "C:\\Lunatech\\lunatech_baseline",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\36c7c20-test_local_auth_experience\\output.log"
+  },
+  {
+    "revision": "6d8af70",
+    "file": "backend/test_golden_offline.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_golden_offline.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_golden_offline"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_golden_offline\\output.log"
+  },
+  {
+    "revision": "6d8af70",
+    "file": "backend/test_golden_questions_contract.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_golden_questions_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_golden_questions_contract"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_golden_questions_contract\\output.log"
+  },
+  {
+    "revision": "6d8af70",
+    "file": "backend/test_sales_sql_package_contract.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sales_sql_package_contract.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_sales_sql_package_contract"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_sales_sql_package_contract\\output.log"
+  },
+  {
+    "revision": "6d8af70",
+    "file": "backend/test_phase3_completion_suite.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_phase3_completion_suite.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_phase3_completion_suite"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_phase3_completion_suite\\output.log"
+  },
+  {
+    "revision": "6d8af70",
+    "file": "backend/test_local_auth_experience.py",
+    "argv": [
+      "C:\\Python314\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_local_auth_experience.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_local_auth_experience"
+    ],
+    "cwd": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+    "exit": 1,
+    "log": "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\6d8af70-test_local_auth_experience\\output.log"
+  }
+]

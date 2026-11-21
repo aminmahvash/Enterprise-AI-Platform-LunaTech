@@ -1,0 +1,17 @@
+test_correlated_parent_must_restrict_outer_rows (test_sql_agent_validator_contract.ValidatorContract.test_correlated_parent_must_restrict_outer_rows) ... ok
+test_derived_output_alias_arity (test_sql_agent_validator_contract.ValidatorContract.test_derived_output_alias_arity) ... ok
+test_examples_and_size (test_sql_agent_validator_contract.ValidatorContract.test_examples_and_size) ... ok
+test_exists_polymorphic_or_bypass (test_sql_agent_validator_contract.ValidatorContract.test_exists_polymorphic_or_bypass) ... ok
+test_inactive_column_in_every_clause (test_sql_agent_validator_contract.ValidatorContract.test_inactive_column_in_every_clause) ... ok
+test_negative_rules (test_sql_agent_validator_contract.ValidatorContract.test_negative_rules) ... ok
+test_order_alias_and_correlated_column_boundaries (test_sql_agent_validator_contract.ValidatorContract.test_order_alias_and_correlated_column_boundaries) ... ok
+test_parent_types_and_scope_identity (test_sql_agent_validator_contract.ValidatorContract.test_parent_types_and_scope_identity) ... ok
+test_pilot_blocks_unconfirmed_relationships_and_columns (test_sql_agent_validator_contract.ValidatorContract.test_pilot_blocks_unconfirmed_relationships_and_columns) ... ok
+test_positive_scope_and_literals (test_sql_agent_validator_contract.ValidatorContract.test_positive_scope_and_literals) ... ok
+test_selection_and_bounds (test_sql_agent_validator_contract.ValidatorContract.test_selection_and_bounds) ... ok
+test_verified_schema_only_and_ast_canonicalization (test_sql_agent_validator_contract.ValidatorContract.test_verified_schema_only_and_ast_canonicalization) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.740s
+
+OK

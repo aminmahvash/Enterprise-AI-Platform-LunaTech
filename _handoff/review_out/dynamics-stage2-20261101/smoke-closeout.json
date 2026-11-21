@@ -1,0 +1,35 @@
+{
+  "checked_utc": "2026-11-01T22:19:04.925722+00:00",
+  "source_unchanged": true,
+  "scope_hash": "af9b5a62ec6823c2fc6f6c57e7ecba9be8a0687c8cfd9de162b50c3c11efd763",
+  "review_hash": "8ac682148a24d2545ba0ce55cc7d3336581c8022a2b4e046314cea3caede7a88",
+  "code_hash": "bc720a562fc764ee21cee26c9c8d247385c8716121a15ae2f93953df1e1681f5",
+  "official_review_equal": true,
+  "authorized_from": "2026-11-01T21:54:27.321412+00:00",
+  "authorized_until": "2026-11-02T01:54:27.321412+00:00",
+  "budget": {
+    "automatic": 50,
+    "owner": 0,
+    "attempts": {
+      "lookup": 7,
+      "metadata": 1,
+      "preflight": 26,
+      "product": 8,
+      "reference": 8
+    },
+    "failed": 0,
+    "automatic_remaining": 0,
+    "owner_remaining": 10
+  },
+  "audited_native_sends": 50,
+  "native_count_equal": true,
+  "ready": true,
+  "panel_url": "http://127.0.0.1:18001",
+  "sql_readiness": false,
+  "browser": {
+    "status": "NOT_RUN",
+    "reason": "computer_use_could_not_verify_browser_url_policy_stop"
+  },
+  "new_sql_submissions": 0,
+  "new_model_calls": 0
+}

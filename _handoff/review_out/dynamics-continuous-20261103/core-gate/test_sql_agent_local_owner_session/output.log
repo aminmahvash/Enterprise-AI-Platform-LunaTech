@@ -1,0 +1,25 @@
+REVIEW_TARGET backend/test_sql_agent_local_owner_session.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.............E
+======================================================================
+ERROR: test_sql_deadline_blocks_reads_and_closes_a_late_connection (__main__.Sessions.test_sql_deadline_blocks_reads_and_closes_a_late_connection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_sql_agent_local_owner_session.py", line 78, in test_sql_deadline_blocks_reads_and_closes_a_late_connection
+    with self.assertRaises(PermissionError):client._connect()
+                                            ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 57, in _connect
+    with sql_category('preflight'):verify_owner_readonly_surface(connection)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 533, in verify_owner_readonly_surface
+    if (row is None or any(str(row[i]).casefold() != 'lunatech_local_reader' for i in (0,1,2))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 533, in <genexpr>
+    if (row is None or any(str(row[i]).casefold() != 'lunatech_local_reader' for i in (0,1,2))
+                               ~~~^^^
+TypeError: 'Mock' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.179s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 60, "tests": 14, "failures": 0, "errors": 1, "skipped": 0}

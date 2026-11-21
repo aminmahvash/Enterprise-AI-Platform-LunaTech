@@ -1,0 +1,496 @@
+[
+  {
+    "entity": "Lead",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 0
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Opportunity",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 0
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Quote",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "SalesOrder",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Invoice",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "OpportunityProduct",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "QuoteDetail",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "SalesOrderDetail",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "InvoiceDetail",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Incident",
+    "base": {
+      "exists": false,
+      "type": null,
+      "select": null
+    },
+    "view": {
+      "exists": true,
+      "type": "VIEW",
+      "select": 0,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Annotation",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 0
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Email",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "PhoneCall",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "ActivityPointer",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 0
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "ActivityParty",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Account",
+    "base": {
+      "exists": false,
+      "type": null,
+      "select": null
+    },
+    "view": {
+      "exists": true,
+      "type": "VIEW",
+      "select": 0,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Contact",
+    "base": {
+      "exists": false,
+      "type": null,
+      "select": null
+    },
+    "view": {
+      "exists": true,
+      "type": "VIEW",
+      "select": 0,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "SystemUser",
+    "base": {
+      "exists": false,
+      "type": null,
+      "select": null
+    },
+    "view": {
+      "exists": true,
+      "type": "VIEW",
+      "select": 0,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Subject",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Product",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "TransactionCurrency",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "UoM",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "StringMap",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 0
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Contract",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "ContractDetail",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  },
+  {
+    "entity": "Entitlement",
+    "base": {
+      "exists": true,
+      "type": "USER_TABLE",
+      "select": 1
+    },
+    "view": {
+      "exists": false,
+      "type": null,
+      "select": null,
+      "has_def": false
+    },
+    "filtered": {
+      "exists": false,
+      "type": null,
+      "select": null
+    }
+  }
+]

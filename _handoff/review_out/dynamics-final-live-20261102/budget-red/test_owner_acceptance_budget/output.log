@@ -1,0 +1,117 @@
+EEEEEEEEFE
+======================================================================
+ERROR: test_failure_consumes_one_attempt_and_expiry_scope_still_stop_before_send (__main__.AcceptanceBudget.test_failure_consumes_one_attempt_and_expiry_scope_still_stop_before_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 67, in test_failure_consumes_one_attempt_and_expiry_scope_still_stop_before_send
+    budget = self.budget(NEW); native = Native(); native.fail_data = True
+             ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 25, in budget
+    budget = SqlBudget(self.store, 'a'*32, 'scope', clock=lambda:self.now, limits=limits)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_higher_unknown_and_malformed_limits_fail_without_state (__main__.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) (limits={'automatic': 151, 'owner': 50, 'total': 201})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 63, in test_higher_unknown_and_malformed_limits_fail_without_state
+    SqlBudget(self.store, 'a'*32, 'scope', limits=limits)
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_higher_unknown_and_malformed_limits_fail_without_state (__main__.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) (limits={'automatic': 150, 'owner': 51, 'total': 201})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 63, in test_higher_unknown_and_malformed_limits_fail_without_state
+    SqlBudget(self.store, 'a'*32, 'scope', limits=limits)
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_higher_unknown_and_malformed_limits_fail_without_state (__main__.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) (limits={'automatic': 150, 'owner': 50, 'total': 999})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 63, in test_higher_unknown_and_malformed_limits_fail_without_state
+    SqlBudget(self.store, 'a'*32, 'scope', limits=limits)
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_higher_unknown_and_malformed_limits_fail_without_state (__main__.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) (limits={'automatic': True, 'owner': 50, 'total': 51})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 63, in test_higher_unknown_and_malformed_limits_fail_without_state
+    SqlBudget(self.store, 'a'*32, 'scope', limits=limits)
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_higher_unknown_and_malformed_limits_fail_without_state (__main__.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) (limits={'automatic': 150, 'owner': 50, 'total': 200, 'extra': 1})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 63, in test_higher_unknown_and_malformed_limits_fail_without_state
+    SqlBudget(self.store, 'a'*32, 'scope', limits=limits)
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_legacy_budget_never_upgrades_and_reopen_keeps_limit (__main__.AcceptanceBudget.test_legacy_budget_never_upgrades_and_reopen_keeps_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 48, in test_legacy_budget_never_upgrades_and_reopen_keeps_limit
+    budget = self.budget(OLD); native = Native(); connection = BudgetConnection(native, budget)
+             ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 25, in budget
+    budget = SqlBudget(self.store, 'a'*32, 'scope', clock=lambda:self.now, limits=limits)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_new_last_attempt_and_overflow_are_enforced_before_native (__main__.AcceptanceBudget.test_new_last_attempt_and_overflow_are_enforced_before_native)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 31, in test_new_last_attempt_and_overflow_are_enforced_before_native
+    budget = self.budget(NEW); native = Native()
+             ^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 25, in budget
+    budget = SqlBudget(self.store, 'a'*32, 'scope', clock=lambda:self.now, limits=limits)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SqlBudget.__init__() got an unexpected keyword argument 'limits'
+
+======================================================================
+ERROR: test_invalid_policy_or_altered_digest_never_sends_preflight (__main__.OfficialEnrollment.test_invalid_policy_or_altered_digest_never_sends_preflight)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 110, in test_invalid_policy_or_altered_digest_never_sends_preflight
+    with self.assertRaises(SqlBudgetDenied): owner_runtime.setup_config(review=self.review, confirmation=self.phrase)
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 200, in setup_config
+    return enroll(until,review,confirmation,keep_client=keep_client)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_enrollment.py", line 234, in enroll
+    connection=client._connect();connection.close()
+               ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 53, in _connect
+    connection=super()._connect()
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 559, in _connect
+    raise PermissionError('Approved read-only SQL connection could not be verified.') from None
+PermissionError: Approved read-only SQL connection could not be verified.
+
+======================================================================
+FAIL: test_formal_enrollment_issues_new_limit_and_registered_budget_matches_review (__main__.OfficialEnrollment.test_formal_enrollment_issues_new_limit_and_registered_budget_matches_review)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_acceptance_budget.py", line 96, in test_formal_enrollment_issues_new_limit_and_registered_budget_matches_review
+    self.assertEqual(state['limits'], NEW)
+AssertionError: {'automatic': 50, 'owner': 10, 'total': 60} != {'automatic': 150, 'owner': 50, 'total': 200}
+- {'automatic': 50, 'owner': 10, 'total': 60}
+?                            ^            ^
+
++ {'automatic': 150, 'owner': 50, 'total': 200}
+?               +             ^            ^^
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.754s
+
+FAILED (failures=1, errors=9)
+REVIEW_TARGET backend/test_owner_acceptance_budget.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 1, "errors": 9, "skipped": 0}

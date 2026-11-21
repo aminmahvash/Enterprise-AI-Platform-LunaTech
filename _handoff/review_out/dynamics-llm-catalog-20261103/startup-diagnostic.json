@@ -1,0 +1,41 @@
+{
+  "config": {
+    "schema_version": 3,
+    "mode": "continuous",
+    "enabled": true,
+    "cloud_policy": "existing_minimal_payload_no_crm",
+    "authorized_from": "2026-11-03T07:45:13.491864+00:00",
+    "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd"
+  },
+  "launch": {
+    "error": "LOCAL_STARTUP_FAILED",
+    "pid": null,
+    "build_id": null
+  },
+  "review": {
+    "error_type": "ValueError",
+    "frames": [
+      {
+        "file": "<stdin>",
+        "line": 9,
+        "function": "<module>"
+      },
+      {
+        "file": "<stdin>",
+        "line": 8,
+        "function": "<lambda>"
+      },
+      {
+        "file": "owner_enrollment.py",
+        "line": 157,
+        "function": "review_document"
+      },
+      {
+        "file": "owner_runtime.py",
+        "line": 177,
+        "function": "existing_profile"
+      }
+    ]
+  },
+  "loaded": "f49a88029c91046d"
+}

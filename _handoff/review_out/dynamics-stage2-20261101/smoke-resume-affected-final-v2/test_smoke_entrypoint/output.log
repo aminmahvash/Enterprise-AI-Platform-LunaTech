@@ -1,0 +1,7 @@
+......
+----------------------------------------------------------------------
+Ran 6 tests in 3.212s
+
+OK
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage2-20261101\test_smoke_entrypoint.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 6, "failures": 0, "errors": 0, "skipped": 0}

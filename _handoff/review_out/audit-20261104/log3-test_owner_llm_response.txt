@@ -1,0 +1,9 @@
+test_count_and_typos_preserve_exact_count_normal_sse (test_owner_llm_response.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) ... ok
+test_current_record_analysis_and_refinement_normal_sse (test_owner_llm_response.OwnerLLM.test_current_record_analysis_and_refinement_normal_sse) ... ok
+test_literal_names_not_corrected_and_generated_filters_are_bound (test_owner_llm_response.OwnerLLM.test_literal_names_not_corrected_and_generated_filters_are_bound) ... ok
+test_unauthorized_invoice_and_write_never_execute (test_owner_llm_response.OwnerLLM.test_unauthorized_invoice_and_write_never_execute) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.181s
+
+OK

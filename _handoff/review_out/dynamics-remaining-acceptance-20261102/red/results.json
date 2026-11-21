@@ -1,0 +1,24 @@
+[
+  {
+    "file": "test_provider_rate_diagnostics.py",
+    "exit": 1,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 8,
+      "tests": 5,
+      "failures": 5,
+      "errors": 1,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_provider_rate_diagnostics.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-remaining-acceptance-20261102\\red\\test_provider_rate_diagnostics"
+    ]
+  }
+]

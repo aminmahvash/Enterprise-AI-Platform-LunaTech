@@ -1,0 +1,47 @@
+{
+  "utc": "2026-11-03T18:26:27.932380+00:00",
+  "profiles": [
+    {
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "enabled": true,
+      "is_active": true,
+      "key_present": true
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "enabled": true,
+      "is_active": false,
+      "key_present": true
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "enabled": true,
+      "is_active": false,
+      "key_present": true
+    }
+  ],
+  "sql_sent": 0,
+  "provider_calls": 0,
+  "diagnostics": [
+    {
+      "status": 429,
+      "code": "OPENAI_QUOTA",
+      "stage": "chat_completion",
+      "provider": "Groq",
+      "observed_utc": "2026-11-03T18:22:55.344290+00:00",
+      "provider_request_id_hash": "85564e5c77e101bc",
+      "rate_headers": {
+        "retry-after": "287",
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-remaining-requests": "953",
+        "x-ratelimit-reset-requests": "1h7m40.8s",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-tokens": "6536",
+        "x-ratelimit-reset-tokens": "10.98s"
+      }
+    }
+  ]
+}

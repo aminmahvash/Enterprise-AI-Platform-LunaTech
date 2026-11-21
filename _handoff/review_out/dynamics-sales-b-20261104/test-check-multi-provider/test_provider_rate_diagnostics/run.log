@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_provider_rate_diagnostics.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 8, "tests": 8, "failures": 1, "errors": 0, "skipped": 0}
+.....F..
+======================================================================
+FAIL: test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending (__main__.OwnerRateDiagnostics.test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_provider_rate_diagnostics.py", line 164, in test_owner_normal_sse_persist_safe_diagnostic_and_preserve_pending
+    self.assertEqual(result['meta']['code'], 'OPENAI_QUOTA')
+AssertionError: 'AGENT_PLAN_UNAVAILABLE' != 'OPENAI_QUOTA'
+- AGENT_PLAN_UNAVAILABLE
++ OPENAI_QUOTA
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.719s
+
+FAILED (failures=1)

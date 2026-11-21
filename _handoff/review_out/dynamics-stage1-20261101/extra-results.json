@@ -1,0 +1,30 @@
+[
+  {
+    "file": "backend/test_sql_agent_local_owner_session.py",
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_sql_agent_local_owner_session.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\extra-test_sql_agent_local_owner_session"
+    ],
+    "exit": 0
+  },
+  {
+    "file": "backend/test_owner_live_repairs.py",
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\offline_bootstrap.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_live_repairs.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage1-20261101\\extra-test_owner_live_repairs"
+    ],
+    "exit": 0
+  }
+]

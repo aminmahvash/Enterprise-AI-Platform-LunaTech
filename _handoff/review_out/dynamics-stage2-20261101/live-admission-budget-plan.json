@@ -1,0 +1,68 @@
+{
+  "registered": false,
+  "actual_attempts_this_mission": {
+    "preflight": 0,
+    "metadata": 0,
+    "lookup": 0,
+    "product": 0,
+    "reference": 0,
+    "failed": 0
+  },
+  "configured_shared_ceiling": 60,
+  "automatic_ceiling": 50,
+  "owner_reserve": 10,
+  "remaining_attested": null,
+  "persistent_native_boundary_enforcement": false,
+  "deadline_registered": false,
+  "timeout_15s_attested": false,
+  "source_analysis": {
+    "permission_statements_per_successful_connection": 13,
+    "statements_per_normal_executor_read": 14,
+    "setup_and_runtime_verifications": 26
+  },
+  "scenario_estimates": [
+    {
+      "priority": 1,
+      "scenario": "Case28 customer count/list/open plus independent reference in one mode",
+      "logical_reads": 7,
+      "estimated_cursor_submissions": 98
+    },
+    {
+      "priority": 2,
+      "scenario": "Case29 count then list plus one reference in one mode",
+      "logical_reads": 5,
+      "estimated_cursor_submissions": 70
+    },
+    {
+      "priority": 3,
+      "scenario": "row detail after seeded list",
+      "logical_reads": 1,
+      "estimated_cursor_submissions": 14
+    },
+    {
+      "priority": 4,
+      "scenario": "latest note after seeded current record",
+      "logical_reads": 2,
+      "estimated_cursor_submissions": 28
+    },
+    {
+      "priority": 5,
+      "scenario": "filtered Opportunity count plus reference",
+      "logical_reads": 2,
+      "estimated_cursor_submissions": 28
+    },
+    {
+      "priority": 6,
+      "scenario": "filtered Lead count plus reference",
+      "logical_reads": 2,
+      "estimated_cursor_submissions": 28
+    }
+  ],
+  "exclusions": "Estimates exclude bootstrap setup/runtime 26 submissions, retries, discovery, extra metadata, failures; no caching/permission check removal assumed",
+  "blockers": [
+    "formal_setup_rejects_changed_scope_after_connection_preflight",
+    "no_persistent_counter_at_all_cursor_execute_boundaries",
+    "full_counts_cost_unverified_guard_preserved",
+    "runtime_startup_grant_still_includes_activitypointer_base_ceiling"
+  ]
+}

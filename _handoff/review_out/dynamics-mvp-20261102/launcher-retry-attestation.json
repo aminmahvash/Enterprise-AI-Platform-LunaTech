@@ -1,0 +1,43 @@
+{
+  "checked_utc": "2026-11-02T09:40:32.723488+00:00",
+  "head": "4a38a82c4703d7f6b0125fc590e7dbd8045ea7cb",
+  "review_equal": true,
+  "review_hash": "ab9aaba181a15ad5efd68b774a961ad0c899052d716efa60b09f191dd09b14ed",
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "expected_account": "lunatech_local_reader",
+  "expected_database": "LunaGroup_MSCRM",
+  "readonly": true,
+  "sources": [
+    "incident",
+    "account",
+    "contact",
+    "stringmap",
+    "systemuser",
+    "annotation",
+    "opportunity",
+    "lead"
+  ],
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b",
+    "policy": "existing_minimal_payload_no_crm"
+  },
+  "limits": {
+    "total": 60,
+    "automatic": 50,
+    "owner": 10,
+    "statement_seconds": 15,
+    "maximum_hours": 4
+  },
+  "configured_reader_matches": true,
+  "configured_database_matches": true,
+  "owner_bin_unchanged": true,
+  "registered_until": "2026-11-02T01:54:27.321412+00:00",
+  "registered_expired": true,
+  "tests_passed": 39,
+  "tested_sources_equal": true,
+  "sql_submissions": 0,
+  "model_calls": 0,
+  "new_registration": false,
+  "requires_personal_review_input": true
+}

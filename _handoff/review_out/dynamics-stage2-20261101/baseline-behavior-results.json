@@ -1,0 +1,30 @@
+[
+  {
+    "file": "backend/test_coverage_guard.py",
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline-6d",
+      "backend/test_coverage_guard.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline-coverage"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline_behavior_selector.py",
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline-6d",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline_behavior_selector.py",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\baseline-new-behavior"
+    ],
+    "exit": 1
+  }
+]

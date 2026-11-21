@@ -1,0 +1,226 @@
+{
+  "checked_utc": "2026-11-02T10:16:50.555701+00:00",
+  "authorized_from": "2026-11-02T09:51:07.471448+00:00",
+  "authorized_until": "2026-11-02T13:51:07.471448+00:00",
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "scope_equal": true,
+  "review_equal": true,
+  "sources": {
+    "account": {
+      "source": "dbo.Account",
+      "columns": 12
+    },
+    "annotation": {
+      "source": "dbo.AnnotationBase",
+      "columns": 9
+    },
+    "contact": {
+      "source": "dbo.Contact",
+      "columns": 12
+    },
+    "incident": {
+      "source": "dbo.Incident",
+      "columns": 15
+    },
+    "lead": {
+      "source": "dbo.LeadBase",
+      "columns": 11
+    },
+    "opportunity": {
+      "source": "dbo.OpportunityBase",
+      "columns": 9
+    },
+    "stringmap": {
+      "source": "dbo.StringMapBase",
+      "columns": 6
+    },
+    "systemuser": {
+      "source": "dbo.SystemUser",
+      "columns": 9
+    }
+  },
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b",
+    "policy": "existing_minimal_payload_no_crm"
+  },
+  "sql_submissions": 0,
+  "budget": {
+    "automatic": 15,
+    "owner": 0,
+    "attempts": {
+      "lookup": 0,
+      "metadata": 0,
+      "preflight": 13,
+      "product": 2,
+      "reference": 0
+    },
+    "phase": "automatic",
+    "limits": {
+      "automatic": 50,
+      "owner": 10,
+      "total": 60
+    }
+  },
+  "failed": 0,
+  "valid": true,
+  "trace_files": [
+    {
+      "name": "metrics.jsonl",
+      "size": 10456,
+      "modified_utc": "2026-10-30T16:01:56.682897+00:00"
+    }
+  ],
+  "safe_events_metrics.jsonl": [
+    {
+      "request_id": "cfa593eb0491",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "953039af2271",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "fb9564aab549",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "1d6d77e26d74",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "26ac203ab258",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "f25f2d113d1c",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "807b3f2d8d4d",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "86925f14b83f",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "3c3bb2bac6c3",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "cb4cfc7f51d0",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "ae37f1fed70b",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "833ba4704955",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "031ba4488e63",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "8764f5e49a31",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "874016e07c72",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "6be0f3e2c01f",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "d68acd03db28",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "a70ef594-a2ea-4768-87e2-c814b7e65895",
+      "status": "clarify",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "f0941e37-57a0-4d94-b49d-1a3c7c2db0d1",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "350a22e0109f",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "018a1dddc990",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "deb81b3c-a401-4f4d-8543-e1173d39c304",
+      "status": "clarify",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "2e7903e1a49a",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "6a96d864284e",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "4e8fd9b4e00d",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "f39b6e2613df",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "954576900b6f",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "e66afd1ce4c4",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "a57afdffc200",
+      "status": "done",
+      "llm_calls": 1
+    },
+    {
+      "request_id": "e75b868130b9",
+      "status": "done",
+      "llm_calls": 1
+    }
+  ]
+}

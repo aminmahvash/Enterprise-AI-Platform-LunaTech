@@ -1,0 +1,9 @@
+{
+  "authorized_until": "2026-10-31T10:42:11+00:00",
+  "expired": true,
+  "file_modified_utc": "2026-10-31T07:14:19.584038+00:00",
+  "scope_matches_36c7c20": true,
+  "scope_matches_6d8af70": false,
+  "scope_matches_working_tree": false,
+  "identity_credentials_not_loaded": true
+}

@@ -1,0 +1,29 @@
+REVIEW_TARGET backend/test_owner_llm_response.py ROOT C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 44, "tests": 4, "failures": 2, "errors": 0, "skipped": 0}
+FF...
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=False, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 36, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : ({'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'full_count_cost_unverified', 'query_executed': False, 'request_id': '569a85689289', 'llm_calls': 1, 'data_reads': 0, 'sql_agent_invoked': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.462, 'routing': 22.941}}, 'شمارش کل بدون معیار معتبر هزینه و اجرای امن فعلاً پشتیبانی نمی\u200cشود؛ هیچ شمارشی اجرا نشد.')
+
+======================================================================
+FAIL: test_count_and_typos_preserve_exact_count_normal_sse (__main__.OwnerLLM.test_count_and_typos_preserve_exact_count_normal_sse) (stream=True, q='تعداد تیکت ها چند تاست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-llm-catalog-20261103\worktree\backend\test_owner_llm_response.py", line 36, in test_count_and_typos_preserve_exact_count_normal_sse
+    self.assertEqual(r['meta']['status'],'done',(r['meta'],r['answer']))
+AssertionError: 'unsupported' != 'done'
+- unsupported
++ done
+ : ({'source_type': 'owner_scope', 'status': 'unsupported', 'reason': 'full_count_cost_unverified', 'query_executed': False, 'request_id': '50fa2d45ecfe', 'llm_calls': 1, 'data_reads': 0, 'sql_agent_invoked': False, 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.269, 'routing': 15.565}}, 'شمارش کل بدون معیار معتبر هزینه و اجرای امن فعلاً پشتیبانی نمی\u200cشود؛ هیچ شمارشی اجرا نشد.')
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.346s
+
+FAILED (failures=2)

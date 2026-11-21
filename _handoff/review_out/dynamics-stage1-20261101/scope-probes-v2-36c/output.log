@@ -1,0 +1,6 @@
+REVIEW_TARGET C:\Lunatech\review_out\dynamics-stage1-20261101\scope_probe_v2.py ROOT C:\Lunatech\lunatech_baseline
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+[REQUIRED_SCOPE_GUARD] Execution blocked: route=INCIDENT_CUSTOMER_SQL request_id=- reason=missing_customer_identity
+SCOPE_PROBE_RESULT [(28, 1, 'incident_sql', 5, None), (28, 2, 'clarification', 0, None), (29, 1, 'incident_sql', 4, None), (29, 2, 'incident_sql', 1, None), (29, 3, 'clarification', 0, None), ('failed_resolver_none', None, 'clarification', 0, None), ('failed_resolver_exception', None, 'clarification', 0, None), ('incident_coverage_without_status_plan', None, None, 0, True), ('incident_coverage_without_status_plan', None, None, 0, False), ('incident_coverage_without_status_plan', None, None, 0, True), ('incident_coverage_without_status_plan', None, None, 0, False)]
+SCOPE_PROBE_OUTPUT C:\Lunatech\review_out\dynamics-stage1-20261101\scope-probes-v2-36c\sql-scope-probes.json
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 0, "failures": 0, "errors": 0, "skipped": 0}

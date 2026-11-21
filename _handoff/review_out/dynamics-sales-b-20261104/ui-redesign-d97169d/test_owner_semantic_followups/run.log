@@ -1,0 +1,21 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d
+.......OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+E.........
+======================================================================
+ERROR: test_record_writer_incomplete_diagnostic_and_fail_closed (__main__.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_owner_semantic_followups.py", line 92, in test_record_writer_incomplete_diagnostic_and_fail_closed
+    self.assertEqual(len(writers),2);self.assertTrue(all(p['max_tokens']==3200 for p in writers))
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-sales-b-20261104\ui-redesign-offline\baseline-d97169d\backend\test_owner_semantic_followups.py", line 92, in <genexpr>
+    self.assertEqual(len(writers),2);self.assertTrue(all(p['max_tokens']==3200 for p in writers))
+                                                         ~^^^^^^^^^^^^^^
+KeyError: 'max_tokens'
+
+----------------------------------------------------------------------
+Ran 17 tests in 21.530s
+
+FAILED (errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 284, "tests": 17, "failures": 0, "errors": 1, "skipped": 0}

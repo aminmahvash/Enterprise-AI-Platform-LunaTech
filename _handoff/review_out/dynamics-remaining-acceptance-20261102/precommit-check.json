@@ -1,0 +1,13 @@
+{
+  "gate_current_bytes_equal": true,
+  "gate_source_mismatches": [],
+  "owned_files": [
+    "backend/app/providers/openai.py",
+    "backend/app/services/chat_service.py",
+    "backend/app/sql_agent/log.py",
+    "backend/app/sql_agent/trace.py",
+    "backend/test_provider_rate_diagnostics.py"
+  ],
+  "secret_pattern_findings": [],
+  "scope_auth_budget_preflight_files_modified": false
+}

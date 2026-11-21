@@ -1,0 +1,280 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 76, "tests": 17, "failures": 22, "errors": 0, "skipped": 0}
+...FFFFFFFFFFFFFFFFF.FFFFF
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی بهش بدم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'ba9e20fc1bf7', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.343}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه پاسخی به این تیکت بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '2abb2147155b', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.339}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'a26a8dbfd6d1', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.35}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تیکت اولی کیست؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '1fdda3ebf5a1', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.359}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مسئول اولین تیکت چه کسی است؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '502a55e154ca', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.329}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='مالک تکیت اولی کیه؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '1c2d1815306c', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.348}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه جوابی به تیکت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'd34c9d374062', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.33}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='برای اولین تیکت پاسخ پیشنهاد کن')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'f0535c29ce27', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.348}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse) (stream=False, q='چه پاسخی به تکیت اولی بدهم؟')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 42, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    value=self.request(q,stream,sid);self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[identifier])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'd9a3c1ded974', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.368}}
+
+======================================================================
+FAIL: test_reply_and_owner_field_variants_preserve_reference_normal_sse (__main__.Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 35, in test_reply_and_owner_field_variants_preserve_reference_normal_sse
+    first=self.seed(stream);sid=first['session_id'];identifier=self.ids(first)[0]
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '834e4eeb78ec', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.371}}
+
+======================================================================
+FAIL: test_concept_capabilities_and_union_variants (__main__.Followups.test_concept_capabilities_and_union_variants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 51, in test_concept_capabilities_and_union_variants
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept');self.assertEqual(self.calls,[]);self.assertIn('StatusCode',value['answer'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '612633701587', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.381}}
+
+======================================================================
+FAIL: test_pending_role_completion_and_invalid_pending_recovery (__main__.Followups.test_pending_role_completion_and_invalid_pending_recovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 62, in test_pending_role_completion_and_invalid_pending_recovery
+    self.proposal=None;first=self.request(q,stream);self.assertEqual(first['meta']['reason'],'role_ambiguous')
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'role_ambiguous'
+- agent_plan_unavailable
++ role_ambiguous
+
+
+======================================================================
+FAIL: test_lead_owner_is_understood_but_not_invented (__main__.Followups.test_lead_owner_is_understood_but_not_invented)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 74, in test_lead_owner_is_understood_but_not_invented
+    value=self.request(q,stream);self.assertEqual(value['meta']['status'],'unsupported',value['meta']);self.assertEqual(value['meta']['reason'],'owner_field_unavailable');self.assertEqual(self.calls,[])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'unsupported'
+- generation_failed
++ unsupported
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'b704059df466', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.375}}
+
+======================================================================
+FAIL: test_record_writer_incomplete_diagnostic_and_fail_closed (__main__.Followups.test_record_writer_incomplete_diagnostic_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 78, in test_record_writer_incomplete_diagnostic_and_fail_closed
+    first=self.seed(stream);self.propose(reference='current',mode='advice');original=self.post.side_effect
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '03447ee8a1c2', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.362}}
+
+======================================================================
+FAIL: test_metadata_topic_switch_clears_pending_without_cross_session_leak (__main__.Followups.test_metadata_topic_switch_clears_pending_without_cross_session_leak)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 96, in test_metadata_topic_switch_clears_pending_without_cross_session_leak
+    self.assertEqual(first['meta']['reason'],'role_ambiguous')
+AssertionError: 'agent_plan_unavailable' != 'role_ambiguous'
+- agent_plan_unavailable
++ role_ambiguous
+
+
+======================================================================
+FAIL: test_no_annotation_fact_is_explicit_even_if_writer_omits_it (__main__.Followups.test_no_annotation_fact_is_explicit_even_if_writer_omits_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 103, in test_no_annotation_fact_is_explicit_even_if_writer_omits_it
+    first=self.seed(stream);self.db.execute('DELETE FROM dbo.AnnotationBase');self.propose(reference='row:1',mode='advice');original=self.post.side_effect
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '9c77367b60ae', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.37}}
+
+======================================================================
+FAIL: test_role_candidate_does_not_preempt_concept_understanding (__main__.Followups.test_role_candidate_does_not_preempt_concept_understanding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 115, in test_role_candidate_does_not_preempt_concept_understanding
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(value['meta']['response_source'],'catalog_concept')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '5c7a6d142dcb', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.36}}
+
+======================================================================
+FAIL: test_capabilities_can_leave_prior_record_entity_in_normal_sse (__main__.Followups.test_capabilities_can_leave_prior_record_entity_in_normal_sse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 125, in test_capabilities_can_leave_prior_record_entity_in_normal_sse
+    first=self.seed(stream);self.propose(route='CONCEPT',entity='opportunity')
+          ^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 31, in seed
+    self.proposal=None;value=self.request('تیکتهای باز',stream);self.assertEqual(value['meta']['status'],'done',value['meta'])
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '7202790be5cc', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.606}}
+
+======================================================================
+FAIL: test_record_constraints_no_current_expiry_and_missing_record (__main__.Followups.test_record_constraints_no_current_expiry_and_missing_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 134, in test_record_constraints_no_current_expiry_and_missing_record
+    self.assertEqual(value['meta']['reason'],'current_record_missing');self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'agent_plan_unavailable' != 'current_record_missing'
+- agent_plan_unavailable
++ current_record_missing
+
+
+======================================================================
+FAIL: test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer (__main__.Followups.test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 156, in test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[self.id(5)])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '5c8c25634eb9', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.376}}
+
+======================================================================
+FAIL: test_duplicate_explicit_ticket_field_never_creates_current (__main__.Followups.test_duplicate_explicit_ticket_field_never_creates_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 174, in test_duplicate_explicit_ticket_field_never_creates_current
+    self.assertEqual(value['meta']['reason'],'ticket_number_ambiguous',value['meta'])
+AssertionError: 'agent_plan_unavailable' != 'ticket_number_ambiguous'
+- agent_plan_unavailable
++ ticket_number_ambiguous
+ : {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': 'd15354a15ce1', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.359}}
+
+======================================================================
+FAIL: test_temporary_raw_incident_day_without_claiming_source_utc (__main__.DateEndpoint.test_temporary_raw_incident_day_without_claiming_source_utc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 190, in test_temporary_raw_incident_day_without_claiming_source_utc
+    self.assertEqual(value['meta']['status'],'done',(q,value['meta']))
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : ('امروز چند تیکت ثبت شده؟', {'status': 'generation_failed', 'error_category': 'invalid_plan', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_PLAN_UNAVAILABLE', 'query_executed': False, 'request_id': '48c49f7296f3', 'interpretation_attempts': 0, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.364}})
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.914s
+
+FAILED (failures=22)

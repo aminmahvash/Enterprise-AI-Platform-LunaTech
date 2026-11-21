@@ -1,0 +1,60 @@
+✔ failure categories remain distinct and SQL failures settle as errors (4.1205ms)
+✔ source-approved timestamp display is supplied by server and not converted again (4.2245ms)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at ChatPanel (eval at render (C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\frontend\tests\owner-pilot-ui.test.cjs:21:3), <anonymous>:17608:3)
+✔ every settled owner answer displays its server trace and errors retain it (612.4565ms)
+✔ owner gate renders no protected content before session validation (73.0581ms)
+✔ admin catalog entry is visible only with server capability and has no fake dataset (210.0859ms)
+✔ catalog starts with a simple select prepare confirm guide (64.4291ms)
+✔ technical response reason is available in collapsed details only (73.3117ms)
+✔ simple admin confirmation reviews before publishing and fails closed without retries (3.1544ms)
+✔ public tokens before final metadata stay visible and terminal is not duplicated (0.967ms)
+✔ interpreted prepared SQL does not claim there was no model call (44.9983ms)
+✔ important clarification renders only bounded yes/no choices (43.8315ms)
+✔ catalog page search uses Persian guides and logical names without selecting or scanning sources (40.8177ms)
+✔ owner date controls stay visible but blocked; selected filter is preserved (58.1454ms)
+✔ other entrypoints keep their existing date options (58.5404ms)
+✔ long CRM text can be expanded safely and null is readable (37.0382ms)
+✔ only the current clarification offers bounded role choices (81.0861ms)
+✔ owner names survive SSE settlement and render as bounded escaped choices (40.4949ms)
+✔ provider failures are not labelled as a question needing clarification (42.1394ms)
+✔ owner model selector exposes configured choices and an honest local-service notice (62.085ms)
+✔ prepared owner success settles without retry/error controls; incomplete metadata still fails closed (40.9773ms)
+✔ GENERAL_CHAT success, failure and incomplete streams settle honestly (43.2898ms)
+✔ general response shows actual Groq separately from requested SQL local model (33.8274ms)
+✔ provider length stop is visibly incomplete, terminal and resumable only by the user (40.9672ms)
+✔ owner model panel explains SQL-only selection and preserves the conversation controls (51.9835ms)
+✔ runtime evidence is server supplied and rejects unknown identifiers (42.8592ms)
+✔ two valid rows settle as data, not an error; invalid envelopes still fail (2.3009ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1942.3031

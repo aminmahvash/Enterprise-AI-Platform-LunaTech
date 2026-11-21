@@ -1,0 +1,349 @@
+{
+  "ran_at_utc": "2026-11-04T19:10:56.980109+00:00",
+  "source_worktree": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend",
+  "cwd": "C:\\Lunatech\\review_out\\audit-20261104",
+  "offline_guard_installed": true,
+  "forbidden_access_attempts": [
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    },
+    {
+      "type": "http_client",
+      "method": "httpx.Client.send",
+      "stack": "File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post -> File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-pack"
+    }
+  ],
+  "modules": [
+    {
+      "module": "test_sql_agent_validator_contract",
+      "testsRun": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "detail": [],
+      "blocked_during_run": 0,
+      "log_tail": "test_correlated_parent_must_restrict_outer_rows (test_sql_agent_validator_contract.ValidatorContract.test_correlated_parent_must_restrict_outer_rows) ... ok\ntest_derived_output_alias_arity (test_sql_agent_validator_contract.ValidatorContract.test_derived_output_alias_arity) ... ok\ntest_examples_and_size (test_sql_agent_validator_contract.ValidatorContract.test_examples_and_size) ... ok\ntest_exists_polymorphic_or_bypass (test_sql_agent_validator_contract.ValidatorContract.test_exists_polymorphic_or_bypass) ... ok\ntest_inactive_column_in_every_clause (test_sql_agent_validator_contract.ValidatorContract.test_inactive_column_in_every_clause) ... ok\ntest_negative_rules (test_sql_agent_validator_contract.ValidatorContract.test_negative_rules) ... ok\ntest_order_alias_and_correlated_column_boundaries (test_sql_agent_validator_contract.ValidatorContract.test_order_alias_and_correlated_column_boundaries) ... ok\ntest_parent_types_and_scope_identity (test_sql_agent_validator_contract.ValidatorContract.test_parent_types_and_scope_identity) ... ok\ntest_pilot_blocks_unconfirmed_relationships_and_columns (test_sql_agent_validator_contract.ValidatorContract.test_pilot_blocks_unconfirmed_relationships_and_columns) ... ok\ntest_positive_scope_and_literals (test_sql_agent_validator_contract.ValidatorContract.test_positive_scope_and_literals) ... ok\ntest_selection_and_bounds (test_sql_agent_validator_contract.ValidatorContract.test_selection_and_bounds) ... ok\ntest_verified_schema_only_and_ast_canonicalization (test_sql_agent_validator_contract.ValidatorContract.test_verified_schema_only_and_ast_canonicalization) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.740s\n\nOK\n"
+    },
+    {
+      "module": "test_owner_delivery_contract",
+      "testsRun": 6,
+      "failures": 0,
+      "errors": 6,
+      "skipped": 0,
+      "ok": false,
+      "detail": [
+        "DeliveryContract.test_failure_categories_are_distinct_in_actual_envelopes",
+        "DeliveryContract.test_greeting_preserves_pending_until_role_completion",
+        "DeliveryContract.test_invalid_reference_does_not_become_current",
+        "DeliveryContract.test_model_first_ingress_and_error_preserve_server_reference_normal_sse",
+        "DeliveryContract.test_valid_pending_role_reply_uses_raw_model_plan",
+        "DeliveryContract.test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model"
+      ],
+      "blocked_during_run": 6,
+      "log_tail": "ttempted in offline test harness!\n\n======================================================================\nERROR: test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model (test_owner_delivery_contract.DeliveryContract.test_wrong_greeting_plan_is_not_overridden_and_valid_plan_uses_model)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_delivery_contract.py\", line 77, in setUp\n    super().setUp();self._initial_delegate=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line 76, in setUp\n    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 593, in post\n    return super().post(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post\n    return self.request(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 484, in request\n    return super().request(\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 825, in request\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_offline_guard.py\", line 160, in _forbidden_httpx_send\n    raise ForbiddenOfflineAccessError(\ntest_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!\n\n----------------------------------------------------------------------\nRan 6 tests in 1.010s\n\nFAILED (errors=6)\n"
+    },
+    {
+      "module": "test_sales_document_read",
+      "testsRun": 15,
+      "failures": 0,
+      "errors": 15,
+      "skipped": 0,
+      "ok": false,
+      "detail": [
+        "SalesReads.test_lists_counts_and_latest_have_independent_references",
+        "SalesReads.test_latest_lead_tool_matches_independent_ordered_reference",
+        "SalesReads.test_customer_info_has_an_independent_exact_identity_reference",
+        "SalesReads.test_empty_lead_lookup_does_not_claim_absence_of_all_opportunities",
+        "SalesReads.test_owner_ticket_count_is_independent_of_responder_metric",
+        "SalesReads.test_document_details_and_items_are_bound_to_same_id",
+        "SalesReads.test_header_amount_by_currency_does_not_fan_out",
+        "SalesReads.test_explicit_date_count_excludes_null_and_end",
+        "SalesReads.test_related_quote_order_invoice_and_lead",
+        "SalesReads.test_all_documents_includes_invoice_with_null_opportunity_via_order",
+        "SalesReads.test_inactive_relationship_fails_closed",
+        "SalesReads.test_expired_reference_and_revoked_grant_do_not_read",
+        "SalesReads.test_pending_natural_role_reply_preserves_dates",
+        "SalesReads.test_document_scope_count_keeps_customer_and_dates",
+        "SalesReads.test_at_limit_does_not_claim_complete_items_or_chain"
+      ],
+      "blocked_during_run": 15,
+      "log_tail": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_offline_guard.py\", line 160, in _forbidden_httpx_send\n    raise ForbiddenOfflineAccessError(\ntest_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!\n\n======================================================================\nERROR: test_at_limit_does_not_claim_complete_items_or_chain (test_sales_document_read.SalesReads.test_at_limit_does_not_claim_complete_items_or_chain)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_sales_document_read.py\", line 11, in setUp\n    super().setUp()\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line 76, in setUp\n    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 593, in post\n    return super().post(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post\n    return self.request(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 484, in request\n    return super().request(\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 825, in request\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_offline_guard.py\", line 160, in _forbidden_httpx_send\n    raise ForbiddenOfflineAccessError(\ntest_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!\n\n----------------------------------------------------------------------\nRan 15 tests in 2.529s\n\nFAILED (errors=15)\n"
+    },
+    {
+      "module": "test_owner_semantic_followups",
+      "testsRun": 17,
+      "failures": 0,
+      "errors": 14,
+      "skipped": 0,
+      "ok": false,
+      "detail": [
+        "Followups.test_reply_and_owner_field_variants_preserve_reference_normal_sse",
+        "Followups.test_concept_capabilities_and_union_variants",
+        "Followups.test_pending_role_completion_and_invalid_pending_recovery",
+        "Followups.test_lead_owner_is_understood_but_not_invented",
+        "Followups.test_record_writer_incomplete_diagnostic_and_fail_closed",
+        "Followups.test_metadata_topic_switch_clears_pending_without_cross_session_leak",
+        "Followups.test_no_annotation_fact_is_explicit_even_if_writer_omits_it",
+        "Followups.test_role_candidate_does_not_preempt_concept_understanding",
+        "Followups.test_grammatical_operator_edits_preserve_literal_names",
+        "Followups.test_capabilities_can_leave_prior_record_entity_in_normal_sse",
+        "Followups.test_record_constraints_no_current_expiry_and_missing_record",
+        "Followups.test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer",
+        "Followups.test_duplicate_explicit_ticket_field_never_creates_current",
+        "DateEndpoint.test_temporary_raw_incident_day_without_claiming_source_utc"
+      ],
+      "blocked_during_run": 14,
+      "log_tail": "tempted in offline test harness!\n\n======================================================================\nERROR: test_temporary_raw_incident_day_without_claiming_source_utc (test_owner_semantic_followups.DateEndpoint.test_temporary_raw_incident_day_without_claiming_source_utc)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line 76, in setUp\n    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 593, in post\n    return super().post(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post\n    return self.request(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 484, in request\n    return super().request(\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 825, in request\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_offline_guard.py\", line 160, in _forbidden_httpx_send\n    raise ForbiddenOfflineAccessError(\ntest_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!\n\n----------------------------------------------------------------------\nRan 17 tests in 2.361s\n\nFAILED (errors=14)\n"
+    },
+    {
+      "module": "test_stage2_security",
+      "testsRun": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "detail": [],
+      "blocked_during_run": 0,
+      "log_tail": "ting_other_principals) ... ok\ntest_external_client_lifetime_requires_an_explicit_verified_client (test_stage2_security.CountAdmission.test_external_client_lifetime_requires_an_explicit_verified_client) ... ok\ntest_only_the_fixed_scoped_count_contract_is_admitted (test_stage2_security.CountAdmission.test_only_the_fixed_scoped_count_contract_is_admitted) ... ok\ntest_failed_authorization_write_does_not_grant_or_reset_a_retry (test_stage2_security.Enrollment.test_failed_authorization_write_does_not_grant_or_reset_a_retry) ... ok\ntest_failed_preflight_keeps_old_authorization_retry_keeps_window_and_counter (test_stage2_security.Enrollment.test_failed_preflight_keeps_old_authorization_retry_keeps_window_and_counter) ... ok\ntest_missing_confirmation_invalid_time_and_changed_review_have_zero_sql (test_stage2_security.Enrollment.test_missing_confirmation_invalid_time_and_changed_review_have_zero_sql) ... ok\ntest_missing_retry_ledger_and_post_enrollment_scope_change_fail_closed (test_stage2_security.Enrollment.test_missing_retry_ledger_and_post_enrollment_scope_change_fail_closed) ... ok\ntest_restricted_scope_excludes_activities_pending_and_new_columns (test_stage2_security.Enrollment.test_restricted_scope_excludes_activities_pending_and_new_columns) ... ok\ntest_driver_error_then_retry_keeps_every_native_attempt (test_stage2_security.Quota.test_driver_error_then_retry_keeps_every_native_attempt) ... ok\ntest_exact_automatic_owner_total_limits_and_parallel_connections (test_stage2_security.Quota.test_exact_automatic_owner_total_limits_and_parallel_connections) ... ok\ntest_expiry_timeout_and_write_failure_stop_before_send (test_stage2_security.Quota.test_expiry_timeout_and_write_failure_stop_before_send) ... ok\ntest_fetch_failure_is_counted_once_without_a_second_submission (test_stage2_security.Quota.test_fetch_failure_is_counted_once_without_a_second_submission) ... ok\ntest_missing_corrupt_or_changed_scope_never_sends_and_never_resets (test_stage2_security.Quota.test_missing_corrupt_or_changed_scope_never_sends_and_never_resets) ... ok\ntest_native_permission_checks_pool_reuse_reconnect_and_counter_recovery (test_stage2_security.Quota.test_native_permission_checks_pool_reuse_reconnect_and_counter_recovery) ... ok\ntest_preflight_is_only_allowed_category_and_failure_is_counted (test_stage2_security.Quota.test_preflight_is_only_allowed_category_and_failure_is_counted) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 6.862s\n\nOK\n"
+    },
+    {
+      "module": "test_owner_browser_replay",
+      "testsRun": 8,
+      "failures": 0,
+      "errors": 8,
+      "skipped": 0,
+      "ok": false,
+      "detail": [
+        "Replay.test_intent_and_reference_are_independent",
+        "Replay.test_colloquial_request_words_never_pollute_exact_customer_bind",
+        "Replay.test_customer_scope_pronoun_count_is_not_a_new_name",
+        "Replay.test_number_clarifies_projection_and_detaches_prior_ticket",
+        "Replay.test_successful_customer_envelope_satisfies_ui_contract",
+        "Replay.test_owner_chain_one_session_recovers_after_clarification",
+        "Replay.test_number_pending_expiry_does_not_poison_next_question",
+        "Replay.test_literal_names_and_unknown_scope_constraints_are_preserved"
+      ],
+      "blocked_during_run": 8,
+      "log_tail": "rap attempted in offline test harness!\n\n======================================================================\nERROR: test_literal_names_and_unknown_scope_constraints_are_preserved (test_owner_browser_replay.Replay.test_literal_names_and_unknown_scope_constraints_are_preserved)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_semantic_followups.py\", line 11, in setUp\n    super().setUp();self.proposal=None;self.wires=[];original=self.post.side_effect\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_owner_llm_response.py\", line 9, in setUp\n    super().setUp();self.policy.catalog_llm=True;self.service._owner_snapshot_loader=lambda:self.snapshot\n    ^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_stage2_owner_tools.py\", line 76, in setUp\n    self.assertEqual(self.owner_client.post('/api/local-owner/bootstrap',json={'bootstrap':token}).status_code,200)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 593, in post\n    return super().post(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 1144, in post\n    return self.request(\n           ^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\starlette\\testclient.py\", line 484, in request\n    return super().request(\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Lib\\site-packages\\httpx\\_client.py\", line 825, in request\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\test_offline_guard.py\", line 160, in _forbidden_httpx_send\n    raise ForbiddenOfflineAccessError(\ntest_offline_guard.ForbiddenOfflineAccessError: FORBIDDEN_HTTP_ACCESS: httpx request to http://127.0.0.1:18001/api/local-owner/bootstrap attempted in offline test harness!\n\n----------------------------------------------------------------------\nRan 8 tests in 1.399s\n\nFAILED (errors=8)\n"
+    },
+    {
+      "module": "test_owner_isolated_state",
+      "testsRun": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "ok": true,
+      "detail": [],
+      "blocked_during_run": 0,
+      "log_tail": "test_cumulative_pointer_survives_missing_env_and_rejects_alternative_budget (test_owner_isolated_state.Isolation.test_cumulative_pointer_survives_missing_env_and_rejects_alternative_budget) ... ok\ntest_default_path_stays_unchanged_and_isolated_catalog_uses_selected_path (test_owner_isolated_state.Isolation.test_default_path_stays_unchanged_and_isolated_catalog_uses_selected_path) ... ok\ntest_document_table_select_still_checks_identity_and_rejects_write (test_owner_isolated_state.Isolation.test_document_table_select_still_checks_identity_and_rejects_write) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.065s\n\nOK\n"
+    }
+  ]
+}

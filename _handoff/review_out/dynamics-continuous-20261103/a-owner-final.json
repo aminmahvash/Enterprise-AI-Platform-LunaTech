@@ -1,0 +1,202 @@
+{
+  "start_utc": "2026-11-03T07:56:52.689174+00:00",
+  "cases": [
+    {
+      "label": "sales_total",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "c0ea63127eb0",
+      "rows": 1,
+      "sql_attempts": 1,
+      "elapsed_seconds": 3.25,
+      "result": "PASS",
+      "match": true
+    },
+    {
+      "label": "latest_ticket_created",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "2c072b79f72b",
+      "rows": 1,
+      "sql_attempts": 1,
+      "elapsed_seconds": 2.859,
+      "result": "PASS",
+      "match": true
+    },
+    {
+      "label": "first_row_detail",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "5f43ae9d3b5e",
+      "rows": 1,
+      "sql_attempts": 1,
+      "elapsed_seconds": 3.125,
+      "result": "PASS",
+      "match": true
+    }
+  ],
+  "http_requests": 3,
+  "model_probe": false,
+  "retry": 0,
+  "plan": {
+    "max_http_turns": 3,
+    "expected_reference_connection_preflight": 16,
+    "metadata": 2,
+    "reference": 3,
+    "product_estimate": 3,
+    "lookup_estimate": 2,
+    "batch_sql_stop": 40,
+    "provider_stop_on_first_error": true
+  },
+  "usage_start": {
+    "phase": "continuous",
+    "automatic": 90,
+    "owner": 0,
+    "attempts": {
+      "lookup": 0,
+      "metadata": 4,
+      "preflight": 80,
+      "product": 3,
+      "reference": 3
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 8988,
+    "started_utc": "2026-11-03T07:56:43.989446+00:00",
+    "build_id": "5dc73f9f9c426b29",
+    "runtime_id": "b9d0396096beef56",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18001",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18001\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "native_sql_attempts": 16,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 90
+  },
+  "provider": {
+    "host": "api.groq.com",
+    "model": "openai/gpt-oss-120b"
+  },
+  "scope_hash": "f99cd2174ad464cfed12395be2ade2c76f92af5087e93eae34f6eb25ce2a7edd",
+  "schema_checked": {
+    "incident": {
+      "IncidentId": "uniqueidentifier",
+      "CreatedOn": "datetime"
+    },
+    "opportunity": {
+      "OpportunityId": "uniqueidentifier",
+      "StatusCode": "int"
+    }
+  },
+  "end_utc": "2026-11-03T07:57:13.580197+00:00",
+  "usage_end": {
+    "phase": "continuous",
+    "automatic": 114,
+    "owner": 0,
+    "attempts": {
+      "lookup": 0,
+      "metadata": 6,
+      "preflight": 96,
+      "product": 6,
+      "reference": 6
+    },
+    "failed_ids": [],
+    "start": "2026-11-03T07:45:13.491864+00:00",
+    "end": null,
+    "limits": null
+  },
+  "trace_checks": [
+    {
+      "label": "sales_total",
+      "events": [
+        "dispatch_entered",
+        "dispatch_outcome",
+        "external_model_attempt",
+        "http_body_closed",
+        "http_response_headers",
+        "llm_called",
+        "native_sql_send",
+        "provider_transport_completed",
+        "request_completed",
+        "request_finished",
+        "request_received",
+        "request_started",
+        "response_contract",
+        "selected_route",
+        "semantic_context",
+        "sql_execution_completed",
+        "sql_execution_started",
+        "sql_validation_passed",
+        "stage_completed",
+        "template_miss"
+      ],
+      "complete": true
+    },
+    {
+      "label": "latest_ticket_created",
+      "events": [
+        "dispatch_entered",
+        "dispatch_outcome",
+        "external_model_attempt",
+        "http_body_closed",
+        "http_response_headers",
+        "llm_called",
+        "native_sql_send",
+        "provider_transport_completed",
+        "request_completed",
+        "request_finished",
+        "request_received",
+        "request_started",
+        "response_contract",
+        "selected_route",
+        "semantic_context",
+        "sql_execution_completed",
+        "sql_execution_started",
+        "sql_validation_passed",
+        "stage_completed",
+        "template_match"
+      ],
+      "complete": true
+    },
+    {
+      "label": "first_row_detail",
+      "events": [
+        "dispatch_entered",
+        "dispatch_outcome",
+        "external_model_attempt",
+        "http_body_closed",
+        "http_response_headers",
+        "llm_called",
+        "native_sql_send",
+        "provider_transport_completed",
+        "request_completed",
+        "request_finished",
+        "request_received",
+        "request_started",
+        "response_contract",
+        "sql_execution_completed",
+        "sql_execution_started",
+        "sql_validation_passed",
+        "stage_completed"
+      ],
+      "complete": true
+    }
+  ],
+  "provider_transport_responses": 4,
+  "result": "PASS"
+}

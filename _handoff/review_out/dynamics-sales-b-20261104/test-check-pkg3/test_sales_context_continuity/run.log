@@ -1,0 +1,7 @@
+REVIEW_TARGET backend/test_sales_context_continuity.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 56, "tests": 3, "failures": 0, "errors": 0, "skipped": 0}
+...
+----------------------------------------------------------------------
+Ran 3 tests in 1.788s
+
+OK

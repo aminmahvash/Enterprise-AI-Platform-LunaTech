@@ -1,0 +1,80 @@
+REVIEW_TARGET backend/test_owner_source_and_negative_controls.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 9, "failures": 0, "errors": 1, "skipped": 0}
+.[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=82 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=43 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=95 rule=SqlValidationError
+..E.[SQL_AGENT_VALIDATOR] rejected sql_len=24 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=34 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=38 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=40 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=27 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=37 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=22 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=26 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=25 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=29 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=18 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=28 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=22 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=32 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=42 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=88 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=86 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=66 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=82 rule=SqlValidationError
+.[SQL_AGENT_VALIDATOR] rejected sql_len=36 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=35 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=39 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=25 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=27 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=30 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=31 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=45 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=46 rule=SqlValidationError
+..
+======================================================================
+ERROR: test_fallback_policy_transient_vs_quota_distinction (__main__.OwnerSourceAndNegativeControls.test_fallback_policy_transient_vs_quota_distinction)
+B.3: Fallback triggers on 503/timeout with max 1 extra attempt; 429/quota fails immediately.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_source_and_negative_controls.py", line 190, in test_fallback_policy_transient_vs_quota_distinction
+    resp = agent.generate('سلام', system=GENERAL_SYSTEM_PROMPT)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\owner_provider.py", line 289, in generate
+    reply, prov_name, mod_name = policy.chain.execute(
+                                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\multi_provider_chain.py", line 255, in execute
+    trace_event(
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\app\sql_agent\trace.py", line 70, in event
+    logger.info('[CRM_TRACE] %s', json.dumps(
+                                  ^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py", line 231, in dumps
+    return _default_encoder.encode(obj)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\json\encoder.py", line 200, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\json\encoder.py", line 258, in iterencode
+    return _iterencode(o, 0)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\json\encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type MagicMock is not JSON serializable
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.383s
+
+FAILED (errors=1)

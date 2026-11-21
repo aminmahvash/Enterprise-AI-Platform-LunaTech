@@ -1,0 +1,45 @@
+REVIEW_TARGET backend/test_mvp_catalog.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+[SQL] Could not enumerate ODBC drivers: module 'pyodbc' has no attribute 'drivers'
+E..[SQL_AGENT_VALIDATOR] rejected sql_len=40 rule=SqlValidationError
+[SQL_AGENT_VALIDATOR] rejected sql_len=87 rule=SqlValidationError
+.E
+======================================================================
+ERROR: test_cached_connection_cannot_survive_dsn_mutation_or_expiry (__main__.Coverage.test_cached_connection_cannot_survive_dsn_mutation_or_expiry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_mvp_catalog.py", line 86, in test_cached_connection_cannot_survive_dsn_mutation_or_expiry
+    client=owner_runtime.OwnerReadOnlyClient(settings,now+timedelta(minutes=1),budget=budget,clock=lambda:now)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\owner_runtime.py", line 25, in __init__
+    super().__init__(settings)
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 103, in __init__
+    self._driver = driver or self._resolve_driver()
+                             ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 117, in _resolve_driver
+    installed = _detected_odbc_drivers()
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql\client.py", line 57, in _detected_odbc_drivers
+    return frozenset(pyodbc.drivers())
+                     ^^^^^^^^^^^^^^
+AttributeError: module 'pyodbc' has no attribute 'drivers'
+
+======================================================================
+ERROR: test_scope_fingerprint_ignores_inactive_inventory_but_pins_active_semantics (__main__.Coverage.test_scope_fingerprint_ignores_inactive_inventory_but_pins_active_semantics)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_mvp_catalog.py", line 70, in test_scope_fingerprint_ignores_inactive_inventory_but_pins_active_semantics
+    store.path.write_text(store.path.read_text()+'\n')
+                          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1028, in read_text
+    return f.read()
+           ^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py", line 23, in decode
+    return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 3011: character maps to <undefined>
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.329s
+
+FAILED (errors=2)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 12, "tests": 5, "failures": 0, "errors": 2, "skipped": 0}

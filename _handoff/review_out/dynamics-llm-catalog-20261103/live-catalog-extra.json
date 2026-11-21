@@ -1,0 +1,80 @@
+{
+  "start_utc": "2026-11-03T11:19:58.215507+00:00",
+  "runtime": {
+    "running": true,
+    "ready": true,
+    "pid": 9600,
+    "started_utc": "2026-11-03T11:19:24.327999+00:00",
+    "build_id": "ff4ddc6a9c8ba407",
+    "runtime_id": "6e3a700aca9affdf",
+    "loaded_code_verified": true,
+    "frontend_hash": "3930115c95220586edc873e344befcb7d3b7829a9b082a19c7a89f5a4a9fc6c4",
+    "url": "http://127.0.0.1:18004",
+    "log_path": "C:\\Users\\Administrator\\AppData\\Local\\LunaTech\\sql-agent-owner-pilot\\trace-18004\\owner-trace.jsonl",
+    "authorization_mode": "continuous",
+    "trace_healthy": true,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "native_sql_attempts": 16,
+    "provider_attempts": 0,
+    "authorization_active": true,
+    "sql_total": 265
+  },
+  "cases": [
+    {
+      "label": "catalog_text_to_sql",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "02c93efc7a13",
+      "sql": 1,
+      "external_model_attempts": 2,
+      "source": null,
+      "provider": "custom",
+      "model": "openai/gpt-oss-120b",
+      "done_count": null,
+      "elapsed": 5.547,
+      "result": "PASS",
+      "match": true,
+      "generated_sql_validated": true
+    },
+    {
+      "label": "opportunity_count",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "trace_id": "eb5f44652f6d",
+      "sql": 1,
+      "external_model_attempts": 1,
+      "source": "prepared_sql",
+      "provider": "system",
+      "model": "template",
+      "done_count": null,
+      "elapsed": 3.485,
+      "result": "FAIL"
+    }
+  ],
+  "http": 2,
+  "retry": 0,
+  "sql_start": 265,
+  "plan": {
+    "max_http": 13,
+    "max_native_delta": 100,
+    "max_provider_estimate": 18,
+    "stop_on_first_failure_or_429": true
+  },
+  "sql_end": 284,
+  "sql_categories": {
+    "lookup": 4,
+    "metadata": 0,
+    "preflight": 208,
+    "product": 52,
+    "reference": 20
+  },
+  "failed_native": 0,
+  "checked_utc": "2026-11-03T11:20:26.286558+00:00",
+  "result": "STOPPED",
+  "stop_code": "SqlValidationError"
+}

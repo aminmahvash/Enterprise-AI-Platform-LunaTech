@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_incident_natural_catalog.py ROOT C:\Lunatech\review_out\dynamics-stage2-20261101\baseline-6d
+.....F........
+======================================================================
+FAIL: test_natural_grouping_clarification_accepts_human_status_role (__main__.NaturalIncident.test_natural_grouping_clarification_accepts_human_status_role)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-stage2-20261101\baseline-6d\backend\test_incident_natural_catalog.py", line 212, in test_natural_grouping_clarification_accepts_human_status_role
+    self.assertEqual(second['meta']['status'],'done',second)
+AssertionError: 'pipeline_failed' != 'done'
+- pipeline_failed
++ done
+ : {'answer': 'پاسخ معتبر از SQL Agent دریافت نشد.', 'kind': 'sql_agent', 'sources': [], 'table': None, 'meta': {'source_type': 'sql_agent', 'enabled': False, 'status': 'pipeline_failed', 'query_executed': False, 'route': 'SQL_AGENT', 'classifier_route': 'INCIDENT_TEXT_SQL', 'context_status': 'unchanged', 'semantic_version': '', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 0, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'routing': 1.551}}, 'retrieved_count': 0, 'scores': [], 'used_threshold': False, 'usage': None, 'provider': 'local', 'model': 'ModelA:1', 'session_id': '3e3669ac-5efa-47c4-8d17-27c1c92a51d4', 'request_id': 'cf4dd0a2fd35', 'progress': '', 'elapsed_ms': 0}
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.489s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 118, "tests": 14, "failures": 1, "errors": 0, "skipped": 0}

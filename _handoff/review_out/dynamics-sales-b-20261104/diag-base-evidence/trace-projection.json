@@ -1,0 +1,1364 @@
+{
+  "bffc5f0a": {
+    "request_id": "bffc5f0a-f037-49b6-908a-5086cfb2e2dc",
+    "trace_id": "8e5cf4462ecf",
+    "events": [
+      {
+        "utc": "2026-11-09T12:09:41.323108+00:00",
+        "event": "request_received",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:41.324104+00:00",
+        "event": "sse_started",
+        "status": "other",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:41.325109+00:00",
+        "event": "http_response_headers",
+        "stage": "http",
+        "policy": "passed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "status_code",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:41.326103+00:00",
+        "event": "dispatch_entered",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:41.329101+00:00",
+        "event": "request_started",
+        "known_fields": [
+          "build_id",
+          "context_before",
+          "pid",
+          "question_template",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.570366+00:00",
+        "event": "interpretation_failed",
+        "stage": "conversation_agent",
+        "code": "AGENT_PLAN_UNAVAILABLE",
+        "error_type": "other",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.573365+00:00",
+        "event": "request_finished",
+        "status": "generation_failed",
+        "code": "AGENT_PLAN_UNAVAILABLE",
+        "source_type": "conversation_agent",
+        "policy": "passed",
+        "known_fields": [
+          "answer_template",
+          "build_id",
+          "context_after",
+          "context_before",
+          "error_category",
+          "external_model_attempts",
+          "llm_calls",
+          "native_sql_attempts",
+          "pid",
+          "query_executed",
+          "response_rows",
+          "route_final",
+          "route_initial",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.573365+00:00",
+        "event": "response_contract",
+        "status": "generation_failed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "response_rows",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.574363+00:00",
+        "event": "dispatch_outcome",
+        "reason": "other",
+        "known_fields": [
+          "build_id",
+          "data_reads",
+          "llm_calls",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.640561+00:00",
+        "event": "request_failed",
+        "status": "generation_failed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.641561+00:00",
+        "event": "sse_terminal",
+        "status": "done",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:09:51.643567+00:00",
+        "event": "http_body_closed",
+        "stage": "http",
+        "known_fields": [
+          "build_id",
+          "cancelled",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      }
+    ]
+  },
+  "0d9d3f2e": {
+    "request_id": "0d9d3f2e-02e0-47b4-95fb-e6270fb9223a",
+    "trace_id": "39d8b3a31d15",
+    "events": [
+      {
+        "utc": "2026-11-09T12:12:26.085410+00:00",
+        "event": "request_received",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:26.087696+00:00",
+        "event": "sse_started",
+        "status": "other",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:26.088401+00:00",
+        "event": "http_response_headers",
+        "stage": "http",
+        "policy": "passed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "status_code",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:26.090401+00:00",
+        "event": "dispatch_entered",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:26.094397+00:00",
+        "event": "request_started",
+        "known_fields": [
+          "build_id",
+          "context_before",
+          "pid",
+          "question_template",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.366256+00:00",
+        "event": "interpretation_failed",
+        "stage": "conversation_agent",
+        "code": "AGENT_PLAN_UNAVAILABLE",
+        "error_type": "other",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.368251+00:00",
+        "event": "request_finished",
+        "status": "generation_failed",
+        "code": "AGENT_PLAN_UNAVAILABLE",
+        "source_type": "conversation_agent",
+        "policy": "passed",
+        "known_fields": [
+          "answer_template",
+          "build_id",
+          "context_after",
+          "context_before",
+          "error_category",
+          "external_model_attempts",
+          "llm_calls",
+          "native_sql_attempts",
+          "pid",
+          "query_executed",
+          "response_rows",
+          "route_final",
+          "route_initial",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.369251+00:00",
+        "event": "response_contract",
+        "status": "generation_failed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "response_rows",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.370252+00:00",
+        "event": "dispatch_outcome",
+        "reason": "other",
+        "known_fields": [
+          "build_id",
+          "data_reads",
+          "llm_calls",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.406258+00:00",
+        "event": "request_failed",
+        "status": "generation_failed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.407257+00:00",
+        "event": "sse_terminal",
+        "status": "done",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:12:36.408249+00:00",
+        "event": "http_body_closed",
+        "stage": "http",
+        "known_fields": [
+          "build_id",
+          "cancelled",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      }
+    ]
+  },
+  "ecc6191f": {
+    "request_id": "ecc6191f-97eb-4210-872a-9a87dc42ed13",
+    "trace_id": "2411945742a3",
+    "events": [
+      {
+        "utc": "2026-11-09T12:23:16.226738+00:00",
+        "event": "request_received",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.228737+00:00",
+        "event": "sse_started",
+        "status": "other",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.228737+00:00",
+        "event": "http_response_headers",
+        "stage": "http",
+        "policy": "passed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "status_code",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.229736+00:00",
+        "event": "dispatch_entered",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.232739+00:00",
+        "event": "request_started",
+        "known_fields": [
+          "build_id",
+          "context_before",
+          "pid",
+          "question_template",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.424322+00:00",
+        "event": "conversation_attempt",
+        "stage": "conversation_agent",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.424322+00:00",
+        "event": "llm_called",
+        "stage": "conversation_agent",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.425321+00:00",
+        "event": "external_model_attempt",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.425321+00:00",
+        "event": "provider_chain_attempt",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.426322+00:00",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "known_fields": [
+          "build_id",
+          "payload_reference",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:23:16.741176+00:00",
+        "event": "external_model_attempt",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.245440+00:00",
+        "event": "provider_transport_completed",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "elapsed_ms": 121822.122,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.246522+00:00",
+        "event": "provider_chain_success",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.247632+00:00",
+        "event": "stage_completed",
+        "stage": "conversation_agent",
+        "elapsed_ms": 121827.08,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.257835+00:00",
+        "event": "agent_proposal",
+        "stage": "conversation_agent",
+        "reason": "detail",
+        "route": "SQL",
+        "entity": "opportunity",
+        "operation": "count",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.258835+00:00",
+        "event": "semantic_slots",
+        "stage": "conversation_agent",
+        "reference_kind": "none",
+        "requested_field": "default",
+        "date_period": "none",
+        "clarification": "none",
+        "role": "none",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "topic_action",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.260835+00:00",
+        "event": "semantic_tool_failed",
+        "stage": "semantic_tool",
+        "error_type": "other",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.262834+00:00",
+        "event": "request_finished",
+        "status": "execution_failed",
+        "entity": "opportunity",
+        "source_type": "semantic_tool",
+        "policy": "passed",
+        "known_fields": [
+          "answer_template",
+          "build_id",
+          "context_after",
+          "context_before",
+          "error_category",
+          "external_model_attempts",
+          "llm_calls",
+          "native_sql_attempts",
+          "pid",
+          "query_executed",
+          "response_rows",
+          "route_final",
+          "route_initial",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.263835+00:00",
+        "event": "response_contract",
+        "status": "execution_failed",
+        "route": "SEMANTIC",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "response_rows",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.263835+00:00",
+        "event": "dispatch_outcome",
+        "reason": "semantic_tool_failed",
+        "route": "SEMANTIC",
+        "known_fields": [
+          "build_id",
+          "data_reads",
+          "llm_calls",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.298832+00:00",
+        "event": "request_failed",
+        "status": "execution_failed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.299911+00:00",
+        "event": "sse_terminal",
+        "status": "done",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:25:18.301102+00:00",
+        "event": "http_body_closed",
+        "stage": "http",
+        "known_fields": [
+          "build_id",
+          "cancelled",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      }
+    ]
+  },
+  "d2ead199": {
+    "request_id": "d2ead199-8fd1-48bf-b77f-2fbc06f8d2d3",
+    "trace_id": "bd9878b27147",
+    "events": [
+      {
+        "utc": "2026-11-09T12:26:38.565589+00:00",
+        "event": "request_received",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.566595+00:00",
+        "event": "sse_started",
+        "status": "other",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.567594+00:00",
+        "event": "http_response_headers",
+        "stage": "http",
+        "policy": "passed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "status_code",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.568594+00:00",
+        "event": "dispatch_entered",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.574596+00:00",
+        "event": "request_started",
+        "known_fields": [
+          "build_id",
+          "context_before",
+          "pid",
+          "question_template",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.786620+00:00",
+        "event": "conversation_attempt",
+        "stage": "conversation_agent",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.786620+00:00",
+        "event": "llm_called",
+        "stage": "conversation_agent",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.787615+00:00",
+        "event": "external_model_attempt",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.787615+00:00",
+        "event": "provider_chain_attempt",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:38.788617+00:00",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "known_fields": [
+          "build_id",
+          "payload_reference",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:26:39.099110+00:00",
+        "event": "external_model_attempt",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.922445+00:00",
+        "event": "provider_transport_completed",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "elapsed_ms": 124136.003,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.923556+00:00",
+        "event": "provider_chain_success",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.925208+00:00",
+        "event": "stage_completed",
+        "stage": "conversation_agent",
+        "elapsed_ms": 124141.458,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.935667+00:00",
+        "event": "agent_proposal",
+        "stage": "conversation_agent",
+        "reason": "detail",
+        "route": "SQL",
+        "entity": "opportunity",
+        "operation": "max_company_invoice",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.936694+00:00",
+        "event": "semantic_slots",
+        "stage": "conversation_agent",
+        "reference_kind": "none",
+        "requested_field": "default",
+        "date_period": "none",
+        "clarification": "none",
+        "role": "customer",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "topic_action",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.940697+00:00",
+        "event": "request_finished",
+        "status": "unsupported",
+        "entity": "opportunity",
+        "policy": "passed",
+        "known_fields": [
+          "answer_template",
+          "build_id",
+          "context_after",
+          "context_before",
+          "external_model_attempts",
+          "llm_calls",
+          "native_sql_attempts",
+          "pid",
+          "query_executed",
+          "response_rows",
+          "route_final",
+          "route_initial",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.941693+00:00",
+        "event": "response_contract",
+        "status": "unsupported",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "response_rows",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:42.941693+00:00",
+        "event": "dispatch_outcome",
+        "reason": "other",
+        "known_fields": [
+          "build_id",
+          "data_reads",
+          "llm_calls",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:43.000698+00:00",
+        "event": "request_failed",
+        "status": "unsupported",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:43.001703+00:00",
+        "event": "sse_terminal",
+        "status": "done",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:28:43.002700+00:00",
+        "event": "http_body_closed",
+        "stage": "http",
+        "known_fields": [
+          "build_id",
+          "cancelled",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      }
+    ]
+  },
+  "84171d14": {
+    "request_id": "84171d14-2c7e-4fef-8754-a36e1cf35ffb",
+    "trace_id": "11169f74c8f1",
+    "events": [
+      {
+        "utc": "2026-11-09T12:29:02.357755+00:00",
+        "event": "request_received",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.358762+00:00",
+        "event": "sse_started",
+        "status": "other",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.359756+00:00",
+        "event": "http_response_headers",
+        "stage": "http",
+        "policy": "passed",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "status_code",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.361756+00:00",
+        "event": "dispatch_entered",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "trace_id"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.364755+00:00",
+        "event": "request_started",
+        "known_fields": [
+          "build_id",
+          "context_before",
+          "pid",
+          "question_template",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.669425+00:00",
+        "event": "conversation_attempt",
+        "stage": "conversation_agent",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.670418+00:00",
+        "event": "llm_called",
+        "stage": "conversation_agent",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.671408+00:00",
+        "event": "external_model_attempt",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.671408+00:00",
+        "event": "provider_chain_attempt",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.672403+00:00",
+        "event": "model_payload_bound",
+        "stage": "provider_transport",
+        "known_fields": [
+          "build_id",
+          "payload_reference",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:29:02.983649+00:00",
+        "event": "external_model_attempt",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.573241+00:00",
+        "event": "provider_transport_completed",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "elapsed_ms": 126902.534,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.574306+00:00",
+        "event": "provider_chain_success",
+        "stage": "conversation_agent",
+        "provider": "local",
+        "model": "qwen2.5:14B",
+        "attempt": 1,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.574952+00:00",
+        "event": "stage_completed",
+        "stage": "conversation_agent",
+        "elapsed_ms": 126907.456,
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.582920+00:00",
+        "event": "agent_proposal",
+        "stage": "conversation_agent",
+        "reason": "detail",
+        "route": "SQL",
+        "entity": "invoice",
+        "operation": "max_company_invoice",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.583928+00:00",
+        "event": "semantic_slots",
+        "stage": "conversation_agent",
+        "reference_kind": "none",
+        "requested_field": "default",
+        "date_period": "none",
+        "clarification": "none",
+        "role": "customer",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "topic_action",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.587925+00:00",
+        "event": "request_finished",
+        "status": "unsupported",
+        "entity": "invoice",
+        "policy": "passed",
+        "known_fields": [
+          "answer_template",
+          "build_id",
+          "context_after",
+          "context_before",
+          "external_model_attempts",
+          "llm_calls",
+          "native_sql_attempts",
+          "pid",
+          "query_executed",
+          "response_rows",
+          "route_final",
+          "route_initial",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.588928+00:00",
+        "event": "response_contract",
+        "status": "unsupported",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "response_rows",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "truncated",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.588928+00:00",
+        "event": "dispatch_outcome",
+        "reason": "other",
+        "known_fields": [
+          "build_id",
+          "data_reads",
+          "llm_calls",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.608041+00:00",
+        "event": "request_failed",
+        "status": "unsupported",
+        "known_fields": [
+          "build_id",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.608990+00:00",
+        "event": "sse_terminal",
+        "status": "done",
+        "known_fields": [
+          "build_id",
+          "done_count",
+          "pid",
+          "runtime_id",
+          "session",
+          "trace_id",
+          "turn"
+        ]
+      },
+      {
+        "utc": "2026-11-09T12:31:09.609991+00:00",
+        "event": "http_body_closed",
+        "stage": "http",
+        "known_fields": [
+          "build_id",
+          "cancelled",
+          "pid",
+          "runtime_id",
+          "session",
+          "status_code",
+          "trace_id",
+          "turn"
+        ]
+      }
+    ]
+  }
+}

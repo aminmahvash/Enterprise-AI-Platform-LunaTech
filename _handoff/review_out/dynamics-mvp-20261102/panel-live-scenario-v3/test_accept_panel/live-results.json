@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "label": "owner_role_pending",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "role_ambiguous",
+      "code": null,
+      "sql_attempts": 0,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": "4821f98954e2",
+      "match": true
+    },
+    {
+      "label": "owner_name_options",
+      "layer": "HTTP_SSE",
+      "status": "clarify",
+      "reason": "owner_name_confirmation",
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 0,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true,
+      "options_count": 1
+    },
+    {
+      "label": "owner_selected_count",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "owner_count_normal",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 2,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": null,
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_SSE",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "ad940f02f9d6",
+      "match": true
+    },
+    {
+      "label": "latest_ticket",
+      "layer": "HTTP_Normal",
+      "status": "done",
+      "reason": null,
+      "code": null,
+      "sql_attempts": 1,
+      "response_rows": 1,
+      "llm_calls": 1,
+      "request_id": "57431d8613d3",
+      "match": true
+    }
+  ],
+  "budget": {
+    "automatic": 10,
+    "owner": 0,
+    "attempts": {
+      "product": 10
+    }
+  },
+  "sql_reference_successes": 2
+}

@@ -1,0 +1,12 @@
+test_official_continuous_setup_is_new_and_revocable_not_expired_pilot_edit (test_owner_continuous_trace.Setup.test_official_continuous_setup_is_new_and_revocable_not_expired_pilot_edit) ... ok
+test_unsafe_permissions_never_publish_continuous_authorization (test_owner_continuous_trace.Setup.test_unsafe_permissions_never_publish_continuous_authorization) ... ok
+test_repeated_setup_preserves_valid_authorization_and_counter_without_sql (test_owner_continuous_trace.Setup.test_repeated_setup_preserves_valid_authorization_and_counter_without_sql) ... ok
+test_batch_limit_stops_before_reservation_and_actual_native_send (test_owner_continuous_trace.TracePrivacy.test_batch_limit_stops_before_reservation_and_actual_native_send) ... ok
+test_loaded_identity_checks_actual_code_and_expected_symbol (test_owner_continuous_trace.TracePrivacy.test_loaded_identity_checks_actual_code_and_expected_symbol) ... ok
+test_templates_sql_state_and_rotation_never_persist_private_text (test_owner_continuous_trace.TracePrivacy.test_templates_sql_state_and_rotation_never_persist_private_text) ... ok
+test_private_control_origin_auth_reentry_and_revocation (test_owner_continuous_trace.Control.test_private_control_origin_auth_reentry_and_revocation) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.179s
+
+OK

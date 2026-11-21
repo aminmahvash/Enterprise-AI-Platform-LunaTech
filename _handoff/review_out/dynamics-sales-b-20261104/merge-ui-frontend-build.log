@@ -1,0 +1,13 @@
+
+> enterprise-ai-frontend@0.1.0 build
+> vite build --outDir dist-owner-pilot
+
+vite v6.4.3 building for production...
+transforming...
+✓ 51 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-owner-pilot/index.html                   0.44 kB │ gzip:  0.32 kB
+dist-owner-pilot/assets/index-Bg4af5W6.css   37.99 kB │ gzip:  8.40 kB
+dist-owner-pilot/assets/index-C23kPQpV.js   268.78 kB │ gzip: 84.86 kB
+✓ built in 1.32s

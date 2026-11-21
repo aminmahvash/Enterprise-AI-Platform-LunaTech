@@ -1,0 +1,46 @@
+[
+  {
+    "file": "test_owner_continuous_trace.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 2,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_continuous_trace.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\recovery-trace-gate\\test_owner_continuous_trace"
+    ]
+  },
+  {
+    "file": "test_owner_continuous_endpoint_trace.py",
+    "exit": 0,
+    "guard": {
+      "denied": {},
+      "async_control_socket_events": 10,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "argv": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "C:\\Lunatech\\review_out\\dynamics-stage2-20261101\\offline_bootstrap_agent_enabled.py",
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech",
+      "backend/test_owner_continuous_endpoint_trace.py",
+      "C:\\Lunatech\\review_out\\dynamics-mvp-20261102\\..\\dynamics-continuous-20261103\\recovery-trace-gate\\test_owner_continuous_endpoint_trace"
+    ]
+  }
+]

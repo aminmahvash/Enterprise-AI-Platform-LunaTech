@@ -1,0 +1,10 @@
+REVIEW_TARGET backend/test_semantic_catalog_admin.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 18, "tests": 15, "failures": 0, "errors": 0, "skipped": 0}
+..[SQL_AGENT] generation_unparsable request_id=de5a0e259ef5 stage=generate outcome=parse_failure raw_chars=24
+.[SQL_AGENT] validator_rejected request_id=1dce6083c923 qlen=36 sql_len=24
+.Catalog metadata resource cleanup failed
+...........
+----------------------------------------------------------------------
+Ran 15 tests in 3.616s
+
+OK

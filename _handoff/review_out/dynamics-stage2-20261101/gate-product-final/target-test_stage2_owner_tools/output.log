@@ -1,0 +1,18 @@
+REVIEW_TARGET backend/test_stage2_owner_tools.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+.......F.
+======================================================================
+FAIL: test_note_uses_the_current_sales_entity_type (__main__.OwnerTools.test_note_uses_the_current_sales_entity_type)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_stage2_owner_tools.py", line 228, in test_note_uses_the_current_sales_entity_type
+    self.assertEqual(record['meta']['status'],'done',record['meta'])
+AssertionError: 'generation_failed' != 'done'
+- generation_failed
++ done
+ : {'status': 'generation_failed', 'source_type': 'conversation_agent', 'reason': 'agent_plan_unavailable', 'code': 'AGENT_REFERENCE_INVALID', 'query_executed': False, 'request_id': '615f621193a2', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.252}}
+
+----------------------------------------------------------------------
+Ran 9 tests in 9.631s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 154, "tests": 9, "failures": 1, "errors": 0, "skipped": 0}

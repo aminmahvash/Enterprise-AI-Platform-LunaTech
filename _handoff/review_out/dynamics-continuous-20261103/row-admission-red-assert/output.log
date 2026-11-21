@@ -1,0 +1,29 @@
+REVIEW_TARGET backend/test_customer_followup_admission.py ROOT C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+F[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+[SQL_AGENT] failed to write structured log: Forbidden test file access
+.
+======================================================================
+FAIL: test_complete_open_sort_row_scope_normal_sse_with_cautious_model (__main__.FollowupAdmission.test_complete_open_sort_row_scope_normal_sse_with_cautious_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-continuous-20261103\acceptance-worktree\backend\test_customer_followup_admission.py", line 25, in test_complete_open_sort_row_scope_normal_sse_with_cautious_model
+    r=self.request('ردیف دوم را توضیح بده',stream,sid);self.assertEqual(r['meta']['status'],'done',r['meta']);self.assertEqual(self.ids(r),[self.id(1)])
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': 'agent_clarification', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': '1d76fecc233c', 'conversation_agent': True, 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 0.319}}
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.606s
+
+FAILED (failures=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 24, "tests": 2, "failures": 1, "errors": 0, "skipped": 0}

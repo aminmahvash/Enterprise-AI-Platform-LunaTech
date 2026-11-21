@@ -1,0 +1,77 @@
+REVIEW_TARGET backend/test_owner_semantic_followups.py ROOT C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree
+......FOpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+OpenAI-compatible provider returned empty visible content; model=fixture-model finish_reason=length usage={'input_tokens': 0, 'output_tokens': 1800, 'total_tokens': 0, 'reasoning_tokens': 1800} response_keys=['choices', 'usage'] completion_limit=3200
+...E..FFFF
+======================================================================
+ERROR: test_role_candidate_does_not_preempt_concept_understanding (__main__.Followups.test_role_candidate_does_not_preempt_concept_understanding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 116, in test_role_candidate_does_not_preempt_concept_understanding
+    wire=json.loads(self.wires[-1]['messages'][-1]['content'].split('=',1)[1]);self.assertEqual(wire['state']['local_contract'],'clarification_candidate')
+                                                                                                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'local_contract'
+
+======================================================================
+FAIL: test_lead_owner_is_understood_but_not_invented (__main__.Followups.test_lead_owner_is_understood_but_not_invented)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 74, in test_lead_owner_is_understood_but_not_invented
+    value=self.request(q,stream);self.assertEqual(value['meta']['status'],'unsupported',value['meta']);self.assertEqual(value['meta']['reason'],'owner_field_unavailable');self.assertEqual(self.calls,[])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'unsupported'
+- clarify
++ unsupported
+ : {'status': 'clarify', 'source_type': 'local_context', 'route': 'CLARIFY', 'reason': 'current_record_missing', 'intent': 'CONTEXT', 'query_executed': False, 'request_id': '50c4a23c86ac', 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 20.801}}
+
+======================================================================
+FAIL: test_record_constraints_no_current_expiry_and_missing_record (__main__.Followups.test_record_constraints_no_current_expiry_and_missing_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 134, in test_record_constraints_no_current_expiry_and_missing_record
+    self.assertEqual(value['meta']['reason'],'current_record_missing');self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'semantic_ambiguity' != 'current_record_missing'
+- semantic_ambiguity
++ current_record_missing
+
+
+======================================================================
+FAIL: test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer (__main__.Followups.test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 155, in test_explicit_unique_ticket_field_binds_current_for_normal_sse_writer
+    self.assertEqual(value['meta']['status'],'done',value['meta']);self.assertEqual(self.ids(value),[self.id(5)])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'clarify' != 'done'
+- clarify
++ done
+ : {'status': 'clarify', 'reason': 'role_ambiguous', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '8b93c0bb18ee', 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 21.342}}
+
+======================================================================
+FAIL: test_duplicate_explicit_ticket_field_never_creates_current (__main__.Followups.test_duplicate_explicit_ticket_field_never_creates_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 173, in test_duplicate_explicit_ticket_field_never_creates_current
+    self.assertEqual(value['meta']['reason'],'ticket_number_ambiguous',value['meta'])
+AssertionError: 'role_ambiguous' != 'ticket_number_ambiguous'
+- role_ambiguous
++ ticket_number_ambiguous
+ : {'status': 'clarify', 'reason': 'role_ambiguous', 'source_type': 'semantic_tool', 'route': 'SEMANTIC', 'query_executed': False, 'request_id': '26edc9bf186f', 'entity': 'incident', 'clarification_options': ['مشتری', 'مالک', 'نام رکورد'], 'conversation_agent': True, 'interpretation_attempts': 1, 'interpreter_provider': 'custom', 'interpreter_model': 'fixture-model', 'dialogue_context_status': 'committed', 'response_row_count': 0, 'llm_calls': 1, 'data_reads': 0, 'external_model_attempts': 0, 'stage_ms': {'conversation_agent': 22.151}}
+
+======================================================================
+FAIL: test_verified_fixture_date_filters_and_unverified_real_contract (__main__.DateEndpoint.test_verified_fixture_date_filters_and_unverified_real_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree\backend\test_owner_semantic_followups.py", line 189, in test_verified_fixture_date_filters_and_unverified_real_contract
+    self.assertEqual(value['meta']['reason'],'date_configuration_unverified');self.assertEqual(self.calls,[])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'semantic_tool_failed' != 'date_configuration_unverified'
+- semantic_tool_failed
++ date_configuration_unverified
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 14.206s
+
+FAILED (failures=5, errors=1)
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 202, "tests": 17, "failures": 5, "errors": 1, "skipped": 0}

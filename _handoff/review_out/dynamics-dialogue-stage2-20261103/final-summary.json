@@ -1,0 +1,83 @@
+{
+  "utc": "2026-11-03T19:47:36.288038+00:00",
+  "result": "PARTIAL_NO_MAIN_DEPLOY",
+  "build_id": "095b2f233dede962",
+  "pid": 15068,
+  "offline_files": 15,
+  "offline_methods": 146,
+  "offline_source_match": true,
+  "all_stage2": {
+    "chat_http": 152,
+    "generation_transports": 179,
+    "native_sql": 611,
+    "categories": {
+      "lookup": 14,
+      "metadata": 6,
+      "preflight": 336,
+      "product": 137,
+      "reference": 118
+    },
+    "opening_ledger_derived": 82,
+    "closing_ledger": 693,
+    "failed_native_subset": 0
+  },
+  "current_build": {
+    "chat_http": 93,
+    "generation_transports": 105,
+    "native_sql": 242,
+    "categories": {
+      "lookup": 14,
+      "metadata": 0,
+      "preflight": 80,
+      "product": 77,
+      "reference": 71
+    }
+  },
+  "core": {
+    "http": 65,
+    "pass_turns": 64,
+    "raw_failed_turns": 1,
+    "normal": 31,
+    "sse": 34,
+    "native_sql": 159,
+    "categories": {
+      "lookup": 14,
+      "metadata": 0,
+      "preflight": 16,
+      "product": 66,
+      "reference": 63
+    },
+    "generation_transports": 77
+  },
+  "limits": {
+    "sql_timeout_seconds": 15,
+    "runtime_generation_guard": 130,
+    "runtime_native_guard": 240,
+    "driver_generation_delta_per_batch": 125,
+    "driver_shared_ledger_native_delta_per_batch": 220,
+    "driver_chat_per_batch": 96,
+    "continuous_owner_quota": null
+  },
+  "counting_notes": [
+    "Generation transport attempts exclude local model-discovery metadata HTTP.",
+    "Chat HTTP excludes control/status/bootstrap/profile-list requests.",
+    "Failed native attempts are a subset, not added to totals.",
+    "Opening ledger is reconstructed from captured batch deltas, eight recorded startups and the metadata run.",
+    "No real IDs, names, text, SQL values or credentials retained."
+  ],
+  "source_blockers": [
+    "Incident raw-view UTC provenance unverified; DateTimeBehavior absent is not alone the blocker.",
+    "Lead approved columns lack owner/display fields; stored metadata OwnerIdName is logical, not a physical Base column."
+  ],
+  "provider_blockers": [
+    "Groq429 Retry-After287s, no retry; exact quota dimension unverified.",
+    "Two Gemini timeouts observed; latest-ticket new-build live acceptance blocked.",
+    "No local ready choice in the runtime; no model downloaded or new daemon installed."
+  ],
+  "deployment": {
+    "main_updated": false,
+    "browser": "NOT_RUN_owner_pending",
+    "main_listener": "absent_in_last_observation_cause_unknown",
+    "isolated_only": true
+  }
+}

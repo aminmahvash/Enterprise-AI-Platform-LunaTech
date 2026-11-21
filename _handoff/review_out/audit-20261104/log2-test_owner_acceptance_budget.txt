@@ -1,0 +1,14 @@
+test_failure_consumes_one_attempt_and_expiry_scope_still_stop_before_send (test_owner_acceptance_budget.AcceptanceBudget.test_failure_consumes_one_attempt_and_expiry_scope_still_stop_before_send) ... ok
+test_higher_unknown_and_malformed_limits_fail_without_state (test_owner_acceptance_budget.AcceptanceBudget.test_higher_unknown_and_malformed_limits_fail_without_state) ... ok
+test_legacy_budget_never_upgrades_and_reopen_keeps_limit (test_owner_acceptance_budget.AcceptanceBudget.test_legacy_budget_never_upgrades_and_reopen_keeps_limit) ... ok
+test_new_last_attempt_and_overflow_are_enforced_before_native (test_owner_acceptance_budget.AcceptanceBudget.test_new_last_attempt_and_overflow_are_enforced_before_native) ... ok
+test_formal_enrollment_issues_new_limit_and_registered_budget_matches_review (test_owner_acceptance_budget.OfficialEnrollment.test_formal_enrollment_issues_new_limit_and_registered_budget_matches_review) ... ok
+test_invalid_policy_or_altered_digest_never_sends_preflight (test_owner_acceptance_budget.OfficialEnrollment.test_invalid_policy_or_altered_digest_never_sends_preflight) ... ok
+test_real_review_builder_declares_new_policy_without_sql (test_owner_acceptance_budget.OfficialEnrollment.test_real_review_builder_declares_new_policy_without_sql) ... ok
+test_issued_legacy_review_reopens_with_its_own_smaller_limit (test_owner_acceptance_budget.OfficialEnrollment.test_issued_legacy_review_reopens_with_its_own_smaller_limit) ... ok
+test_personal_enrollment_client_reaches_official_build_without_new_sql (test_owner_acceptance_budget.LauncherStartup.test_personal_enrollment_client_reaches_official_build_without_new_sql) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 7.988s
+
+OK

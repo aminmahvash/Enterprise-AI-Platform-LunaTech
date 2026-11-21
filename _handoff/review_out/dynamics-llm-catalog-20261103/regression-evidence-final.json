@@ -1,0 +1,78 @@
+{
+  "note": "Per-file attestation. selected-profile-green overall failed its earlier selected-provider fixture, not these four unchanged passed files. Final selected-provider fixture passed in selected-chain-gate. Offline evidence is regression protection, not live acceptance.",
+  "tests": 65,
+  "rows": [
+    {
+      "file": "test_owner_selected_provider.py",
+      "tests": 2,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-chain-gate\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_stage2_owner_tools.py",
+      "tests": 11,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-chain-gate\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_owner_llm_policy.py",
+      "tests": 3,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-chain-gate\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_owner_continuous_trace.py",
+      "tests": 7,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-chain-gate\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_provider_rate_diagnostics.py",
+      "tests": 6,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-chain-gate\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_owner_llm_response.py",
+      "tests": 4,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-profile-green\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_model_selection_contract.py",
+      "tests": 14,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-profile-green\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_stage2_security.py",
+      "tests": 15,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-profile-green\\evidence.json",
+      "suite_result": "PASS"
+    },
+    {
+      "file": "test_local_auth_experience.py",
+      "tests": 3,
+      "source_app_matches_current": true,
+      "test_matches_current": true,
+      "evidence": "C:\\Lunatech\\review_out\\dynamics-llm-catalog-20261103\\selected-profile-green\\evidence.json",
+      "suite_result": "PASS"
+    }
+  ]
+}

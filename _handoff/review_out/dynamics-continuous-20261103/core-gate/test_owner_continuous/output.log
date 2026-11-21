@@ -1,0 +1,22 @@
+..E
+======================================================================
+ERROR: test_no_pilot_deadline_quota_or_claim_but_revocation_stops_before_send (__main__.Continuous.test_no_pilot_deadline_quota_or_claim_but_revocation_stops_before_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\test_owner_continuous.py", line 22, in test_no_pilot_deadline_quota_or_claim_but_revocation_stops_before_send
+    with sql_category('preflight'):connection.cursor().execute('SELECT 1')
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\sql_budget.py", line 279, in execute
+    ticket = self.connection.budget.reserve(actor=self.connection.actor)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Lunatech\Enterprise-AI-Platform-LunaTech\backend\app\sql_agent\sql_budget.py", line 228, in reserve
+    if state[charged] >= state['limits'][charged] or state['automatic'] + state['owner'] >= state['limits']['total']:
+                         ~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.063s
+
+FAILED (errors=1)
+REVIEW_TARGET backend/test_owner_continuous.py ROOT C:\Lunatech\Enterprise-AI-Platform-LunaTech
+REVIEW_GUARD_RESULT {"denied": {}, "async_control_socket_events": 0, "tests": 3, "failures": 0, "errors": 1, "skipped": 0}
