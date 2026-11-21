@@ -1,0 +1,49 @@
+[
+  {
+    "pid": 18136,
+    "build_id": "083df06b606244d9",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    }
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "911f418f065a",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "f49ee5a06669",
+    "http": 200
+  }
+]

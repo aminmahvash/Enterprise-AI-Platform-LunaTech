@@ -1,0 +1,58 @@
+[
+  {
+    "pid": 15576,
+    "build_id": "ea61cb9b7cded1c7",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "active": 19
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "862f452cd5d5",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "trace": "e8957fd72733",
+    "rid": "18e9e0b4c6ea",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:14:19+03:30",
+    "label": "A1",
+    "answer": 0,
+    "reader": 0,
+    "reader_seconds": 9.62,
+    "equal": true
+  },
+  {
+    "question": "فرصت‌های باز چندتاست؟",
+    "trace": "0ba668f9a9e3",
+    "rid": "4f86323aa6b3",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:14:34+03:30",
+    "label": "R05",
+    "answer": 35,
+    "reader": 35,
+    "reader_seconds": 0.62,
+    "equal": true
+  },
+  {
+    "question": "این ماه چند سرنخ ثبت شده؟",
+    "trace": "e04e622007be",
+    "rid": "f2649b63f059",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:14:53+03:30",
+    "label": "Lead",
+    "answer": 4,
+    "reader": 4,
+    "reader_seconds": 0.77,
+    "equal": true
+  }
+]

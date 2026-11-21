@@ -1,0 +1,451 @@
+{
+  "status --short --branch": [
+    "## feature/delivery-fix-20261120"
+  ],
+  "log --oneline -15": [
+    "bb38ddc Offer active source buttons on the existing general answer",
+    "1ad26ea Open the selected dashboard count by person",
+    "ad2ac32 Show latest guarded dashboard records for the displayed day",
+    "c8a106e Show guarded daily dashboard detail grouped by person",
+    "d100945 Normalize displayed decimal measures and verify duration wording",
+    "7513b00 Distinguish owner diagnostic capacity from SQL permission",
+    "175cd01 Retain the guarded total for clipped list responses",
+    "e441288 Plot eligible chat aggregates from displayed rows",
+    "922879f Build owner dashboard from active Reader metadata",
+    "f0c2de9 Record isolated Gemini runtime baseline without credential changes",
+    "0aa3524 Redact provider diagnostics before applying length limits",
+    "3a838c9 Persist the approved creation-time default for isolated owner startup",
+    "e3bab83 Show the fixed creation-time provenance clause once across header and explanation",
+    "e5dafd4 Replace raw physical panel titles with approved short display metadata",
+    "c6f051d Keep each proposed temporal interpretation on the approved record creation basis"
+  ],
+  "branch --show-current": [
+    "feature/delivery-fix-20261120"
+  ],
+  "tag --list demo-delivery*": [
+    "demo-delivery-20261121",
+    "demo-delivery-20261121-core"
+  ],
+  "state": {
+    "pid": 13304,
+    "build": "a57d16dd00e39710",
+    "version": 20,
+    "trace": "51669786556e",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": true,
+      "SOURCE_CHIPS": true
+    }
+  },
+  "hash_count": 26,
+  "ZERO1": [
+    {
+      "item": "مخاطبین",
+      "ok": true,
+      "trace": "595ab31e26bf",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": true,
+      "trace": "f6f7c4bc1310",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فرصت‌های فروش",
+      "ok": true,
+      "trace": "24ce5610cea6",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فاکتورها",
+      "ok": true,
+      "trace": "e095d61ceaab",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "سرنخ‌ها",
+      "ok": true,
+      "trace": "b4b85ae68bf8",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "کاربران CRM",
+      "ok": true,
+      "trace": "8432dd23bfc5",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "899e6cb63336",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "6f2997483947",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "A2",
+      "ok": true,
+      "trace": "534b06e014d8",
+      "group": "chat",
+      "reason": "done"
+    },
+    {
+      "item": "R01",
+      "ok": true,
+      "trace": "36ed0146753c",
+      "group": "chat",
+      "reason": "done"
+    },
+    {
+      "item": null,
+      "ok": null,
+      "trace": "48eeeed3609e",
+      "group": null,
+      "reason": null
+    },
+    {
+      "item": "A8",
+      "ok": true,
+      "trace": "23d9e5d58880",
+      "group": "chat",
+      "reason": "done"
+    }
+  ],
+  "ZERO2": [
+    {
+      "item": "مخاطبین",
+      "ok": true,
+      "trace": "843e206fe80d",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": true,
+      "trace": "7e28a831692a",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فرصت‌های فروش",
+      "ok": true,
+      "trace": "2052ff6266bc",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فاکتورها",
+      "ok": true,
+      "trace": "52c56fdeb6fa",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "سرنخ‌ها",
+      "ok": true,
+      "trace": "7e5b65e90855",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "کاربران CRM",
+      "ok": true,
+      "trace": "68e01fa3755b",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "5dfde094481e",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "40d0b3811368",
+      "group": "dashboard",
+      "reason": null
+    },
+    {
+      "item": "A2",
+      "ok": true,
+      "trace": "4b5d73f58fae",
+      "group": "chat",
+      "reason": "done"
+    },
+    {
+      "item": "R01",
+      "ok": true,
+      "trace": "f468bf787188",
+      "group": "chat",
+      "reason": "done"
+    },
+    {
+      "item": "A8",
+      "ok": true,
+      "trace": "c5b26554188c",
+      "group": "chat",
+      "reason": "done"
+    }
+  ],
+  "DEC3": [
+    {
+      "item": "ت-۱",
+      "ok": true,
+      "trace": "148f29def306",
+      "group": "decimal",
+      "reason": "done"
+    },
+    {
+      "item": "ت-۲",
+      "ok": true,
+      "trace": "58a923821ef9",
+      "group": "decimal",
+      "reason": "done"
+    }
+  ],
+  "PEOPLE": [
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "0653035d9ec7",
+      "group": "people",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "2ca1b05333c4",
+      "group": "people",
+      "reason": null
+    }
+  ],
+  "RECENT": [
+    {
+      "item": "مخاطبین",
+      "ok": true,
+      "trace": "9cebf940c01c",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": true,
+      "trace": "5db18a3de152",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "فرصت‌های فروش",
+      "ok": true,
+      "trace": "6489f7ec54da",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "فاکتورها",
+      "ok": true,
+      "trace": "d4547c6faa93",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "سرنخ‌ها",
+      "ok": true,
+      "trace": "1f0f63eaa5f0",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "کاربران CRM",
+      "ok": true,
+      "trace": "4eb90e258646",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "56a7ff9433ce",
+      "group": "recent",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "b6a1a7726e3f",
+      "group": "recent",
+      "reason": null
+    }
+  ],
+  "PERIOD": [
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "0ebd48245d52",
+      "group": "clicked_window",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": true,
+      "trace": "0ebd48245d52",
+      "group": "clicked_window",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "9b40f5929d79",
+      "group": "clicked_window",
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": true,
+      "trace": "9b40f5929d79",
+      "group": "clicked_window",
+      "reason": null
+    }
+  ],
+  "CHIPS": [
+    {
+      "item": null,
+      "ok": null,
+      "trace": "c6d72c4c2948",
+      "group": null,
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": false,
+      "trace": "36551121f740",
+      "group": "chips",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": false,
+      "trace": "71f219c35137",
+      "group": "chips",
+      "reason": null
+    },
+    {
+      "item": "فعالیت‌های کاربران",
+      "ok": false,
+      "trace": "c41368026bd0",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": false,
+      "trace": "87143c3fcb34",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": null,
+      "ok": null,
+      "trace": "89f14ebe9b31",
+      "group": null,
+      "reason": null
+    },
+    {
+      "item": null,
+      "ok": null,
+      "trace": "3a4c09e4c65c",
+      "group": null,
+      "reason": null
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": false,
+      "trace": "8e2f6e05ddd2",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "ثبت زمان پرونده‌ها",
+      "ok": false,
+      "trace": "a7352d36d5e7",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": true,
+      "trace": "bf42b6fb3f97",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": false,
+      "trace": "46e90dfdad58",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "تیکت‌ها",
+      "ok": false,
+      "trace": "2b6be3332a36",
+      "group": "chips",
+      "reason": "done"
+    },
+    {
+      "item": "R01",
+      "ok": true,
+      "trace": "ed2f7a8ae05f",
+      "group": "chips",
+      "reason": "done"
+    }
+  ],
+  "browser": [
+    {
+      "headless": "Edge",
+      "cards": 8,
+      "errors": 0
+    },
+    {
+      "source": "فعالیت‌های کاربران",
+      "window": "today"
+    },
+    {
+      "source": "فعالیت‌های کاربران",
+      "window": "month"
+    },
+    {
+      "source": "فعالیت‌های کاربران",
+      "recent_rows": 10
+    },
+    {
+      "source": "ثبت زمان پرونده‌ها",
+      "window": "today"
+    },
+    {
+      "source": "ثبت زمان پرونده‌ها",
+      "window": "month"
+    },
+    {
+      "source": "ثبت زمان پرونده‌ها",
+      "recent_rows": 3
+    }
+  ]
+}

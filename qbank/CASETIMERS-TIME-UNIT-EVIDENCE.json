@@ -1,0 +1,16 @@
+{
+  "readable": {
+    "new_TimeMin": 1,
+    "new_StartTimer": 1,
+    "new_StopTimer": 1,
+    "new_durationseconds": 1,
+    "new_RefToUserName": 1,
+    "CreatedOn": 1,
+    "new_CaseTimersId": 1
+  },
+  "sample_rows": 20,
+  "usable_intervals": 19,
+  "minutes_match": 10,
+  "durationseconds_match": 15,
+  "decision": "count_only"
+}

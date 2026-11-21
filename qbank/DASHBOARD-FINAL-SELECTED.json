@@ -1,0 +1,65 @@
+[
+  {
+    "pid": 3020,
+    "build_id": "ec8bd8981b1e674c",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "active": 19
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "trace": "56c038cb15b6",
+    "rid": "6bdf1c130e21",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:40:49+03:30",
+    "label": "A1",
+    "answer": 0,
+    "reader": 0,
+    "reader_seconds": 9.61,
+    "equal": true
+  },
+  {
+    "question": "فرصت‌های باز چندتاست؟",
+    "trace": "6e58b7e71e03",
+    "rid": "070ea581500f",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:41:03+03:30",
+    "label": "R05",
+    "answer": 35,
+    "reader": 35,
+    "reader_seconds": 0.64,
+    "equal": true
+  },
+  {
+    "question": "این ماه چند سرنخ ثبت شده؟",
+    "trace": "5b03791ebf8e",
+    "rid": "730f02d1800c",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:41:11+03:30",
+    "label": "Lead",
+    "answer": 4,
+    "reader": 4,
+    "reader_seconds": 0.64,
+    "equal": true
+  },
+  {
+    "question": "لیست فرصت‌های باز",
+    "trace": "543cfb00c405",
+    "rid": "dfbfafe86e9f",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:41:20+03:30",
+    "label": "R14",
+    "answer": 35,
+    "reader": 35,
+    "reader_seconds": 0.73,
+    "equal": true
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "pid": 4668,
+    "build_id": "885b2c95c1ebb21c",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    }
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "trace": "19fec80fa704",
+    "rid": "c8b5d10741f8",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:33:12+03:30",
+    "label": "A2",
+    "answer": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "reader_seconds": 20.67,
+    "equal": true,
+    "columns": 2,
+    "candidate": true,
+    "plot": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "chart_equal": true
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "trace": "1ef96023c7c5",
+    "rid": "01f59af658d3",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T00:33:46+03:30",
+    "label": "R04",
+    "answer": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "reader_seconds": 0.66,
+    "equal": true,
+    "columns": 2,
+    "candidate": true,
+    "plot": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "chart_equal": true
+  }
+]

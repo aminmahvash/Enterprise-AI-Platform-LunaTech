@@ -1,0 +1,37 @@
+diff --git a/backend/app/text2sql/understood_engine.py b/backend/app/text2sql/understood_engine.py
+index 25f1e6c..26de322 100644
+--- a/backend/app/text2sql/understood_engine.py
++++ b/backend/app/text2sql/understood_engine.py
+@@ -144,6 +144,8 @@ class UnderstoodEngine(BoundEngine):
+                     if panel_sources.intersection((edge["from"], edge["to"]))]
+                 model_input["task"] += (
+                     " Set related_sources to the exact other catalog keys required by an approved join, otherwise []. "
++                    " Do not request a join just to resolve a named or remembered company for a ticket count or list. "
++                    " The server resolves the company and binds the ticket customer key and type. "
+                     "Use free_sql for joins. On systemuser, represent active/inactive in state as فعال/غیرفعال. "
+                     "A request for a field of the owner with the most tickets is an incident aggregate grouped by "
+                     "owner, metric=count, limit=1, related_sources=[systemuser] when the approved edge is listed. "
+@@ -185,6 +187,7 @@ class UnderstoodEngine(BoundEngine):
+                                "refinement_limit": plan.refinement.limit, "refinement_state": bool(plan.refinement.state),
+                                "refinement_names": len(plan.refinement.names),
+                                "requests": [{"source": item.source, "operation": item.operation, "intent": item.intent,
++                                             "related_sources": len(item.related_sources),
+                                              "metric": item.metric, "group": item.group, "limit": item.limit}
+                                             for item in plan.requests]}
+         if is_current is not None and not is_current():
+@@ -520,6 +523,15 @@ class UnderstoodEngine(BoundEngine):
+             if request.operation == "count" or request.metric == "max":
+                 return self._opportunity_open(request, spec, status_codes, principal, trace, is_current)
+         related = tuple(dict.fromkeys(request.related_sources))
++        company_scope = (bool(request.names) or plan.inherit_scope is not None
++                         and plan.inherit_scope.target == "company" and plan.inherit_scope.decision == "inherit")
++        if source == "incident" and related == ("account",) and company_scope and (
++            request.operation == "count" or request.intent == "INCIDENT_COMPANY_LIST_SQL"
++        ):
++            # Entity lookup and the bound CustomerId/Type are the contract for
++            # this scope. They do not request an Account projection or join.
++            related = ()
++            request = request.model_copy(update={"related_sources": []})
+         if related and (source in related or request.intent != "free_sql" or not all(
+                 key in self.installation.sources and any(
+                     {edge["from"], edge["to"]} == {key, source}

@@ -1,0 +1,20 @@
+{
+  "pid": 4444,
+  "build": "4f7d7bb2945afbfe",
+  "frontend_hash": "2c087194c060a3580a4f81a6c4ec4b63fa157ed718a229c06ce058cafcd5db5d",
+  "active": 19,
+  "trace": "9eda1a3e6319",
+  "flags": {
+    "PENDING_SOURCE_FOLLOWUP": false,
+    "OVERVIEW_SUMMARY": false,
+    "CLARIFY_BUTTONS": false,
+    "DEFAULT_TIME_CREATEDON": true,
+    "FLUENT_ANSWER_ENABLED": true,
+    "SCHEMA_BUILDER_ENABLED": true,
+    "TEXT2SQL_ENABLED": true,
+    "UNIFIED_CHAT_ENABLED": true,
+    "OFFLINE_RULES_ENABLED": false,
+    "GEMINI_KEY_FROM_ENV": true
+  },
+  "case_timers": false
+}

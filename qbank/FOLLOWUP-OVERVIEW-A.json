@@ -1,0 +1,105 @@
+[
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "5ad1858f6f6b",
+    "rid": "e7b6761ce360",
+    "status": "done",
+    "reason": "done",
+    "rows": 23,
+    "reader": 23,
+    "reader_type_counts": [
+      18,
+      2,
+      3
+    ],
+    "match": true,
+    "bounds_utc": [
+      "2026-11-18 20:30:00",
+      "2026-11-19 13:56:05.574741"
+    ],
+    "reference_delay_seconds": 8.3,
+    "fluent_trace": "4ef35f345037",
+    "fluent_meta": {},
+    "time_criterion_mentions": 1,
+    "mentions_time_criterion": true
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "9e72b8d0fe26",
+    "rid": "bd1b3434495b",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "answer_numbers": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "match": true,
+    "system_marked": true,
+    "bounds_utc": [
+      "2026-10-22 20:30:00",
+      "2026-11-19 13:56:59.251426"
+    ],
+    "reference_delay_seconds": 6.7,
+    "fluent_trace": "ea5f363c8bb2",
+    "fluent_meta": {},
+    "time_criterion_mentions": 1,
+    "mentions_time_criterion": true
+  },
+  {
+    "label": "A4",
+    "http": 200,
+    "trace": "180673792625",
+    "rid": "4648f724f65d",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "rows": 0,
+    "match": true,
+    "message_exact": true,
+    "query_executed": false,
+    "reader": "not_applicable",
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "label": "R04",
+    "http": 200,
+    "trace": "15508478554d",
+    "rid": "89d2b17e5804",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "answer_numbers": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "match": true,
+    "reference_delay_seconds": 6.5,
+    "fluent_trace": "a8671e3f0068",
+    "fluent_meta": {},
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  }
+]

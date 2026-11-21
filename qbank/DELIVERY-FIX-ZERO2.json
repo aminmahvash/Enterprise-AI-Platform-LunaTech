@@ -1,0 +1,264 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 9472,
+    "build": "30d1b90f52ae9128",
+    "trace": "3279688360f2",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": null,
+      "SOURCE_CHIPS": null
+    }
+  },
+  {
+    "group": "dashboard",
+    "item": "مخاطبین",
+    "ok": true,
+    "trace": "843e206fe80d",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 9.98
+      },
+      "month": {
+        "answer": 10,
+        "reader": 10,
+        "ref_s": 0.66
+      }
+    },
+    "ms": {
+      "totals": 758.9,
+      "daily": 2492.3,
+      "breakdown": 741.4
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "تیکت‌ها",
+    "ok": true,
+    "trace": "7e28a831692a",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.75
+      },
+      "month": {
+        "answer": 73,
+        "reader": 73,
+        "ref_s": 0.67
+      }
+    },
+    "ms": {
+      "totals": 655.0,
+      "daily": 2493.1,
+      "breakdown": 824.0
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "فرصت‌های فروش",
+    "ok": true,
+    "trace": "2052ff6266bc",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.69
+      },
+      "month": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.66
+      }
+    },
+    "ms": {
+      "totals": 935.3,
+      "daily": 2378.2,
+      "breakdown": 645.0
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "فاکتورها",
+    "ok": true,
+    "trace": "52c56fdeb6fa",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.69
+      },
+      "month": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.67
+      }
+    },
+    "ms": {
+      "totals": 1030.5,
+      "daily": 2550.9,
+      "breakdown": 904.1
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "سرنخ‌ها",
+    "ok": true,
+    "trace": "7e5b65e90855",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.66
+      },
+      "month": {
+        "answer": 4,
+        "reader": 4,
+        "ref_s": 0.76
+      }
+    },
+    "ms": {
+      "totals": 786.3,
+      "daily": 2477.0,
+      "breakdown": 667.3
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "کاربران CRM",
+    "ok": true,
+    "trace": "68e01fa3755b",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.66
+      },
+      "month": {
+        "answer": 3,
+        "reader": 3,
+        "ref_s": 0.67
+      }
+    },
+    "ms": {
+      "totals": 1017.4,
+      "daily": 2359.3,
+      "breakdown": 1064.1
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "فعالیت‌های کاربران",
+    "ok": true,
+    "trace": "5dfde094481e",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.67
+      },
+      "month": {
+        "answer": 1251,
+        "reader": 1251,
+        "ref_s": 0.7
+      }
+    },
+    "ms": {
+      "totals": 824.1,
+      "daily": 2537.7,
+      "people": 667.0,
+      "breakdown": 904.2
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "group": "dashboard",
+    "item": "ثبت زمان پرونده‌ها",
+    "ok": true,
+    "trace": "40d0b3811368",
+    "data": {
+      "today": {
+        "answer": 0,
+        "reader": 0,
+        "ref_s": 0.67
+      },
+      "month": {
+        "answer": 29,
+        "reader": 29,
+        "ref_s": 0.66
+      }
+    },
+    "ms": {
+      "totals": 804.6,
+      "daily": 2385.8
+    },
+    "as_of": "2026-11-20T15:20:40.585739+00:00"
+  },
+  {
+    "question": "این ماه کی بیشترین فعالیت را داشته؟",
+    "trace": "4b5d73f58fae",
+    "rid": "d6be0496ceec",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T18:52:08+03:30",
+    "group": "chat",
+    "item": "A2",
+    "answer": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "ref_s": 0.78,
+    "ok": true
+  },
+  {
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "f468bf787188",
+    "rid": "72fe0a3782e6",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T18:52:26+03:30",
+    "group": "chat",
+    "item": "R01",
+    "answer": 16,
+    "reader": 16,
+    "ref_s": 0.66,
+    "ok": true
+  },
+  {
+    "question": "این ماه چند ثبت زمان روی پرونده‌ها داشتیم؟",
+    "trace": "c5b26554188c",
+    "rid": "f14d5305b4f8",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T18:52:59+03:30",
+    "group": "chat",
+    "item": "A8",
+    "answer": 29,
+    "reader": 29,
+    "ref_s": 0.69,
+    "ok": true
+  }
+]

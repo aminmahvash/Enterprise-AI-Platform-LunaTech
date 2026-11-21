@@ -1,0 +1,110 @@
+[
+  {
+    "pid": 18136,
+    "build_id": "083df06b606244d9",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    }
+  },
+  {
+    "label": "dashboard-status",
+    "version": 19,
+    "cached": true,
+    "cards": 4,
+    "as_of": "2026-11-19T20:53:49.269464+00:00",
+    "errors": []
+  },
+  {
+    "label": "فعالیت‌های کاربران today",
+    "answer": 0,
+    "reader": 0,
+    "equal": true,
+    "trace": "5ba6f28b50bc",
+    "ms": 648.8,
+    "reader_seconds": 10.0
+  },
+  {
+    "label": "فعالیت‌های کاربران month",
+    "answer": 1251,
+    "reader": 1251,
+    "equal": true,
+    "trace": "5ba6f28b50bc",
+    "ms": 648.8,
+    "reader_seconds": 0.72
+  },
+  {
+    "label": "سرنخ‌ها month",
+    "answer": null,
+    "reader": 4,
+    "equal": false,
+    "trace": null,
+    "ms": null,
+    "reader_seconds": 0.81
+  },
+  {
+    "label": "تیکت‌ها today",
+    "answer": 0,
+    "reader": 0,
+    "equal": true,
+    "trace": "dd842f1be6a7",
+    "ms": 943.8,
+    "reader_seconds": 0.69
+  },
+  {
+    "label": "تیکت‌ها month",
+    "answer": 73,
+    "reader": 73,
+    "equal": true,
+    "trace": "dd842f1be6a7",
+    "ms": 943.8,
+    "reader_seconds": 0.69
+  },
+  {
+    "label": "A2 داشبورد",
+    "answer": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "equal": true,
+    "trace": "5ba6f28b50bc",
+    "ms": 932.9,
+    "reader_seconds": 0.69,
+    "system_labels": 2
+  }
+]

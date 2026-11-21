@@ -1,0 +1,48 @@
+{
+  "verified": true,
+  "pids": [
+    19528,
+    10736
+  ],
+  "builds": [
+    "f19c4f841a37a031",
+    "f19c4f841a37a031"
+  ],
+  "groups": {
+    "19528": {
+      "dashboard": {
+        "verified": 8,
+        "count": 8
+      },
+      "chat": {
+        "verified": 7,
+        "count": 7
+      },
+      "decimal": {
+        "verified": 2,
+        "count": 2
+      }
+    },
+    "10736": {
+      "dashboard": {
+        "verified": 8,
+        "count": 8
+      },
+      "chat": {
+        "verified": 7,
+        "count": 7
+      },
+      "decimal": {
+        "verified": 2,
+        "count": 2
+      }
+    }
+  },
+  "batch_override_absent": {
+    "19528": true,
+    "10736": true
+  },
+  "hashes_equal": true,
+  "same_tree_as_core": true,
+  "transient_provider_events": []
+}

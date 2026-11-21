@@ -1,0 +1,82 @@
+[
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4565,
+    "trace_id": "6100fe356b6c",
+    "event": "provider_transport_completed",
+    "status": null,
+    "status_code": 200,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4566,
+    "trace_id": "6100fe356b6c",
+    "event": "provider_stage_attempt",
+    "status": null,
+    "status_code": 200,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4567,
+    "trace_id": "ed4f20819c10",
+    "event": "native_sql_send",
+    "status": null,
+    "status_code": null,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4568,
+    "trace_id": "6100fe356b6c",
+    "event": "request_failed",
+    "status": "execution_failed",
+    "status_code": null,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4569,
+    "trace_id": "6100fe356b6c",
+    "event": "sse_terminal",
+    "status": "done",
+    "status_code": null,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4570,
+    "trace_id": "6100fe356b6c",
+    "event": "http_body_closed",
+    "status": null,
+    "status_code": 200,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4571,
+    "trace_id": "f54327cd2266",
+    "event": "http_response_headers",
+    "status": null,
+    "status_code": 200,
+    "reason": null,
+    "error_type": null
+  },
+  {
+    "file": "owner-trace.jsonl",
+    "line": 4572,
+    "trace_id": "f54327cd2266",
+    "event": "http_body_closed",
+    "status": null,
+    "status_code": 200,
+    "reason": null,
+    "error_type": null
+  }
+]

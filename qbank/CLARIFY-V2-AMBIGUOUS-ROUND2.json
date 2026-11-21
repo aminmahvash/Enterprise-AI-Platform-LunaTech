@@ -1,0 +1,384 @@
+[
+  {
+    "flag_verified": true,
+    "flag_trace": "cc873883b1d0",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M1",
+    "question": "امروز چه خبر بوده؟",
+    "trace": "63825f46fc31",
+    "rid": "71c20c8012a5",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "8073207a-e1a3-465a-bc1b-ef6d08fc2642",
+        "label": "تیکت‌ها",
+        "description": "تیکت‌های ایجاد شده در امروز"
+      },
+      {
+        "id": "3c10c9b2-6ca9-4e18-941c-c2a8e2e2a0a6",
+        "label": "فرصت‌های فروش",
+        "description": "فرصت‌های فروش ایجاد شده در امروز"
+      },
+      {
+        "id": "e5e2f777-34e6-422d-a431-4c8f8f5d3a85",
+        "label": "فاکتورها",
+        "description": "فاکتورهای ایجاد شده در امروز"
+      },
+      {
+        "id": "982a7fc7-ba3e-4790-aceb-84e3d5d9b70a",
+        "label": "فعالیت‌های کاربران",
+        "description": "فعالیت‌های کاربران ایجاد شده در امروز"
+      },
+      {
+        "id": "261a80e4-cd2a-4172-9357-f850c49f9829",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "3128b5d470e5",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M1-selected",
+    "answer_numbers": [],
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "فعالیت‌های کاربران ایجاد شده در امروز",
+    "trace": "b50387031eed",
+    "rid": "8f91f6d5fead",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 23,
+        "answer_rows": 23,
+        "match": true
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "af5e9d260edc",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M2",
+    "question": "این هفته وضع چطور بوده؟",
+    "trace": "d323fdf4c7ec",
+    "rid": "4a3deff8f343",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "336b81b9-3b6b-41fc-a173-6b6a12e9d034",
+        "label": "تیکت‌ها",
+        "description": "تعداد تیکت‌های ایجاد شده در این هفته"
+      },
+      {
+        "id": "7aaa9842-f5a9-4e68-8b4a-5c73cd79d1d5",
+        "label": "فاکتورها",
+        "description": "تعداد فاکتورهای ایجاد شده در این هفته"
+      },
+      {
+        "id": "2197f39d-5ce8-455c-887c-833a1ec5cc89",
+        "label": "فرصت‌های فروش",
+        "description": "تعداد فرصت‌های فروش ایجاد شده در این هفته"
+      },
+      {
+        "id": "a624d449-6773-475a-a35a-cd94823420eb",
+        "label": "فعالیت‌های کاربران",
+        "description": "تعداد فعالیت‌های ایجاد شده در این هفته"
+      },
+      {
+        "id": "1092ccae-34ae-4e5f-aa17-18f242e2473c",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "907ab3f9e1f2",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M2-selected",
+    "answer_numbers": [
+      249
+    ],
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "تعداد فعالیت‌های ایجاد شده در این هفته",
+    "trace": "a5581640686f",
+    "rid": "7184356c3da1",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": true,
+        "reader_numbers": [
+          "249"
+        ],
+        "answer_numbers": [
+          "249"
+        ],
+        "reader_rows": 1,
+        "answer_rows": 1,
+        "match": true
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "ea2f397c4e52",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M3",
+    "question": "کی امروز پرکار بوده؟",
+    "trace": "5caaf459cf20",
+    "rid": "5f44061d5664",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "b71f47f6-5b22-4a73-a80f-0d3ee63940a3",
+        "label": "فعالیت‌های کاربران",
+        "description": "شمارش فعالیت‌های ایجاد شده توسط کاربران در CRM طی امروز"
+      },
+      {
+        "id": "b6f77761-2887-4826-b5f7-10db1d53a2e7",
+        "label": "تیکت‌ها",
+        "description": "شمارش تیکت‌های ثبت شده امروز"
+      },
+      {
+        "id": "90c57f34-f5fd-4797-af1c-2e253d15bcba",
+        "label": "فاکتورها",
+        "description": "شمارش فاکتورهای ثبت شده امروز"
+      },
+      {
+        "id": "1d7e44d6-d2f2-44f9-a8c3-7ff9efb7a629",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "fa714b2e7e0c",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M3-selected",
+    "answer_numbers": [
+      17,
+      4,
+      1,
+      1
+    ],
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "شمارش فعالیت‌های ایجاد شده توسط کاربران در CRM طی امروز",
+    "trace": "9565eb04cfd6",
+    "rid": "33a4b47d80aa",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": true,
+        "reader_numbers": [
+          "17",
+          "4",
+          "1",
+          "1"
+        ],
+        "answer_numbers": [
+          "17",
+          "4",
+          "1",
+          "1"
+        ],
+        "reader_rows": 4,
+        "answer_rows": 4,
+        "match": true
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "7a256443c625",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M4",
+    "question": "کی بیشترین تیکت رو جواب داده؟",
+    "trace": "4220d18daba6",
+    "rid": "b887fe8f9850",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "options": []
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "62d5e626bd63",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M5",
+    "question": "این ماه فروش چطور بوده؟",
+    "trace": "83e5f695636b",
+    "rid": "ae5df7143b62",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "f357905b-47fb-4eac-b18d-d1100db6a828",
+        "label": "فاکتورها",
+        "description": "محاسبه مجموع مبلغ فاکتورهای ایجاد شده در این ماه"
+      },
+      {
+        "id": "4d345c63-5816-462c-a4a5-7751c35ddda4",
+        "label": "فرصت‌های فروش",
+        "description": "شمارش تعداد فرصت‌های فروش ایجاد شده در این ماه"
+      },
+      {
+        "id": "1ebe393d-150d-4a14-93b1-65f366d5ac65",
+        "label": "فرصت‌های فروش",
+        "description": "شمارش تعداد فرصت‌های فروش با وضعیت برنده در این ماه"
+      },
+      {
+        "id": "f620072a-392a-4e6c-91f6-d1b90bc7c0e5",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "f89cc3b12378",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M5-selected",
+    "answer_numbers": [],
+    "choice": "فاکتورها",
+    "interpretation": "محاسبه مجموع مبلغ فاکتورهای ایجاد شده در این ماه",
+    "trace": "110d5caeb9c3",
+    "rid": "c610fcf4365e",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": true,
+        "reader_numbers": [
+          "None"
+        ],
+        "answer_numbers": [],
+        "reader_rows": 1,
+        "answer_rows": 1,
+        "match": false
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "85a8d1a3e940",
+    "default_time_createdon": true
+  },
+  {
+    "label": "ALL-start",
+    "trace": "cb994b1a9319",
+    "options": [
+      {
+        "id": "dfa89e6f-2103-4250-a0a1-d9bf49a685a8",
+        "label": "تیکت‌ها",
+        "description": "تیکت‌های ایجاد شده در CRM در بازه امروز"
+      },
+      {
+        "id": "4c779788-a34c-4d53-9fef-eb7a66fcb615",
+        "label": "فاکتورها",
+        "description": "فاکتورهای ایجاد شده در CRM در بازه امروز"
+      },
+      {
+        "id": "5f256763-a9a8-4885-9a54-4b966bc3dd61",
+        "label": "فعالیت‌های کاربران",
+        "description": "فعالیت‌های کاربران ایجاد شده در CRM در بازه امروز"
+      },
+      {
+        "id": "5b9c04e3-c056-4fbc-827b-4c13ab06b04e",
+        "label": "فرصت‌های فروش",
+        "description": "فرصت‌های فروش ایجاد شده در CRM در بازه امروز"
+      },
+      {
+        "id": "ede719d0-7a37-4e2c-8724-a6a180b6bfb6",
+        "label": "سرنخ‌ها",
+        "description": "سرنخ‌های ایجاد شده در CRM در بازه امروز"
+      },
+      {
+        "id": "5a7fd756-a029-4f59-8c7c-fec98705e1aa",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "62cf4666f25d",
+    "default_time_createdon": true
+  },
+  {
+    "label": "ALL",
+    "trace": "6e1100d6b773",
+    "rid": "24209006e7d5",
+    "status": "done",
+    "reason": "done",
+    "tables": 5,
+    "references": [
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 0,
+        "answer_rows": 0,
+        "match": true
+      },
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 0,
+        "answer_rows": 0,
+        "match": true
+      },
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 23,
+        "answer_rows": 23,
+        "match": true
+      },
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 0,
+        "answer_rows": 0,
+        "match": true
+      },
+      {
+        "reference_complete": true,
+        "reader_numbers": [],
+        "answer_numbers": [],
+        "reader_rows": 0,
+        "answer_rows": 0,
+        "match": true
+      }
+    ]
+  }
+]

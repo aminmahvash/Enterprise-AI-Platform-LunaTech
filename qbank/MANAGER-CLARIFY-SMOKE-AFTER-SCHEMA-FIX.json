@@ -1,0 +1,20 @@
+[
+  {
+    "question": "امروز چه خبر بوده؟",
+    "trace": "6d59335cc45a",
+    "rid": "aca60a693db3",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "choices": []
+  },
+  {
+    "question": "این هفته وضع چطور بوده؟",
+    "trace": "a1d47cfe99ca",
+    "rid": "da72b850c33b",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "choices": []
+  }
+]

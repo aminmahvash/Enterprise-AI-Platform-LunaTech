@@ -1,0 +1,68 @@
+[
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "79385c32041e",
+    "rid": "8beb84174ba8",
+    "status": "done",
+    "reason": "done",
+    "rows": 34,
+    "reference_delay_seconds": 6.6,
+    "reader_total": 34,
+    "reader_type_counts": [
+      30,
+      3,
+      1
+    ],
+    "caption": "نمایش 34 از 34 مورد",
+    "match": true,
+    "system_marked": true,
+    "no_iso_utc": true,
+    "no_raw_codes": true,
+    "fluent_status": "accepted",
+    "fluent_trace": "fa883f447d14"
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "5700cf712d6a",
+    "rid": "589c4e6d2a4f",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reference_delay_seconds": 6.5,
+    "counts": [
+      809,
+      297,
+      49,
+      46,
+      13
+    ],
+    "reader_counts": [
+      809,
+      297,
+      49,
+      46,
+      13
+    ],
+    "match": true,
+    "system_marked": true,
+    "no_iso_utc": true,
+    "no_raw_codes": true,
+    "fluent_status": "rejected",
+    "fluent_trace": "d9bfbd4e0cd5"
+  },
+  {
+    "label": "A4",
+    "http": 200,
+    "trace": "6a25ee091ffd",
+    "rid": "256aaf31ab11",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "message_exact": false,
+    "no_numbers": true,
+    "query_executed": true,
+    "match": false
+  }
+]

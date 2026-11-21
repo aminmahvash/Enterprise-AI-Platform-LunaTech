@@ -1,0 +1,82 @@
+{
+  "R04": [
+    {
+      "label": "R04",
+      "line": 1290,
+      "rid": "6796b1ef7bfd",
+      "related_plan_repair": [
+        {
+          "source": "incident",
+          "related_sources": [
+            "account"
+          ]
+        }
+      ],
+      "related_sources": [
+        "systemuser"
+      ],
+      "executed_sql": [
+        "SELECT TOP 5 t1.CustomerId AS CustomerId, t1.CustomerIdType AS CustomerIdType, COUNT_BIG(t1.IncidentId) AS TicketCount FROM [dbo].[Incident] AS t1 INNER JOIN [dbo].[SystemUser] AS t2 ON t1.OwnerId = t2.SystemUserId WHERE NOT t1.CustomerId IS NULL GROUP BY t1.CustomerId, t1.CustomerIdType ORDER BY COUNT_BIG(t1.IncidentId) DESC, t1.CustomerId ASC, t1.CustomerIdType ASC"
+      ],
+      "query_execution_count": 1,
+      "reason_code": "done"
+    },
+    {
+      "label": "R04-1",
+      "line": 1304,
+      "rid": "1a7f833676c8",
+      "related_plan_repair": [
+        {
+          "source": "incident",
+          "related_sources": [
+            "account"
+          ]
+        }
+      ],
+      "related_sources": [],
+      "executed_sql": [
+        "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG([IncidentId]) AS [TicketCount] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY COUNT_BIG([IncidentId]) DESC, [CustomerId] ASC, [CustomerIdType] ASC"
+      ],
+      "query_execution_count": 1,
+      "reason_code": "done"
+    },
+    {
+      "label": "R04-2",
+      "line": 1305,
+      "rid": "29370bfd125e",
+      "related_plan_repair": [
+        {
+          "source": "incident",
+          "related_sources": [
+            "account"
+          ]
+        }
+      ],
+      "related_sources": [],
+      "executed_sql": [
+        "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG([IncidentId]) AS [TicketCount] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY COUNT_BIG([IncidentId]) DESC, [CustomerId] ASC, [CustomerIdType] ASC"
+      ],
+      "query_execution_count": 1,
+      "reason_code": "done"
+    },
+    {
+      "label": "R04-3",
+      "line": 1306,
+      "rid": "046822da4fb8",
+      "related_plan_repair": null,
+      "related_sources": [],
+      "executed_sql": [
+        "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG([IncidentId]) AS [ticket_count] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY COUNT_BIG([IncidentId]) DESC, [CustomerId] ASC, [CustomerIdType] ASC"
+      ],
+      "query_execution_count": 1,
+      "reason_code": "done"
+    }
+  ],
+  "provider200": {
+    "line": 3039,
+    "trace": "66100946cd97",
+    "pid": 11796,
+    "model": "gemini-3.5-flash-lite",
+    "status_code": 200
+  }
+}

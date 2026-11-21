@@ -1,0 +1,27 @@
+[
+  {
+    "group": "invalid-key",
+    "port": 18006,
+    "pid": 20260,
+    "active": 20,
+    "cards": 8,
+    "failed_cards": 0,
+    "model_selections": 0,
+    "provider_calls": 0,
+    "ok": true,
+    "traces": [
+      "72f294868974",
+      "176474a73c8f",
+      "3d9717788d9e",
+      "e7ec7daca5a3",
+      "d6fee504cd01",
+      "da64c4e98a75",
+      "60fe31b1bfca",
+      "5c17a54d7eb6"
+    ]
+  },
+  {
+    "group": "isolated-shutdown",
+    "closed": true
+  }
+]

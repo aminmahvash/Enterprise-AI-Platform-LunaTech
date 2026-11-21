@@ -1,0 +1,95 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 15928,
+    "build": "f19c4f841a37a031",
+    "trace": "a9afb022bb3e",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": true,
+      "SOURCE_CHIPS": null
+    }
+  },
+  {
+    "group": "clicked_window",
+    "item": "فعالیت‌های کاربران",
+    "window": "today",
+    "trace": "0ebd48245d52",
+    "answer": [],
+    "reader": [],
+    "total": 0,
+    "reader_total": 0,
+    "ref_s": 11.98,
+    "ok": true
+  },
+  {
+    "group": "clicked_window",
+    "item": "فعالیت‌های کاربران",
+    "window": "month",
+    "trace": "0ebd48245d52",
+    "answer": [
+      828,
+      303,
+      49,
+      46,
+      14,
+      6,
+      4,
+      1
+    ],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14,
+      6,
+      4,
+      1
+    ],
+    "total": 8,
+    "reader_total": 8,
+    "ref_s": 1.49,
+    "ok": true
+  },
+  {
+    "group": "clicked_window",
+    "item": "ثبت زمان پرونده‌ها",
+    "window": "today",
+    "trace": "9b40f5929d79",
+    "answer": [],
+    "reader": [],
+    "total": 0,
+    "reader_total": 0,
+    "ref_s": 1.34,
+    "ok": true
+  },
+  {
+    "group": "clicked_window",
+    "item": "ثبت زمان پرونده‌ها",
+    "window": "month",
+    "trace": "9b40f5929d79",
+    "answer": [
+      10,
+      8,
+      6,
+      3,
+      1,
+      1
+    ],
+    "reader": [
+      10,
+      8,
+      6,
+      3,
+      1,
+      1
+    ],
+    "total": 6,
+    "reader_total": 6,
+    "ref_s": 1.34,
+    "ok": true
+  }
+]

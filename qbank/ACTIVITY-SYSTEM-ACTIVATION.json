@@ -1,0 +1,25 @@
+[
+  {
+    "action": "build-draft",
+    "http": 200,
+    "trace": "d14862df247f"
+  },
+  {
+    "action": "local_validation_same_server_validator",
+    "rejected": [],
+    "reason_code": null
+  },
+  {
+    "action": "activate",
+    "http": 200,
+    "trace": "1845f8a0d436",
+    "result": {
+      "active": 19,
+      "sources": [
+        "[dbo].[ActivityPointer]"
+      ],
+      "source": "[dbo].[ActivityPointer]",
+      "request_id": "d110a0df6a2c405fae514c2e290af26b"
+    }
+  }
+]

@@ -1,0 +1,506 @@
+[
+  {
+    "time": "2026-11-19T12:33:50.278172+03:30",
+    "pid": 9208,
+    "build": "6e3fd5916d0b9ee9",
+    "active": 19,
+    "trace": "744e53755ab9"
+  },
+  {
+    "time": "2026-11-19T12:33:51.479158+03:30",
+    "flag_verified": true,
+    "flag_trace": "7288253b0e78",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:34:03.222935+03:30",
+    "label": "R01",
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "1553d93f0fa0",
+    "rid": "8cc9f34c5aa7",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 16,
+    "reference_delay_seconds": 6.38,
+    "count": 16,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:34:05.397075+03:30",
+    "flag_verified": true,
+    "flag_trace": "c0a6dad146e6",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:34:17.679650+03:30",
+    "label": "S02",
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "fb0f80c28172",
+    "rid": "cc4c2e1a865d",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 16,
+    "reference_delay_seconds": 6.18,
+    "count": 16,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:34:18.899750+03:30",
+    "flag_verified": true,
+    "flag_trace": "3478a3d4dc98",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:34:32.571078+03:30",
+    "label": "R02",
+    "question": "لیست کن",
+    "trace": "dbeb12ce9336",
+    "rid": "c1e121986e6a",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 16,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 16
+    },
+    "reference_delay_seconds": 6.17,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:34:33.795408+03:30",
+    "flag_verified": true,
+    "flag_trace": "a77bacef1841",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:34:45.266444+03:30",
+    "label": "S03",
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "b1e192a20ee4",
+    "rid": "5f6fe8926b66",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 16,
+    "reference_delay_seconds": 6.13,
+    "count": 16,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:34:46.512424+03:30",
+    "flag_verified": true,
+    "flag_trace": "93298ac99322",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:35:00.398682+03:30",
+    "label": "S03L",
+    "question": "لیست کن",
+    "trace": "5fe5ac82728a",
+    "rid": "68abe73f237b",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 16,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 16
+    },
+    "reference_delay_seconds": 6.22,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:35:01.607255+03:30",
+    "flag_verified": true,
+    "flag_trace": "efe0972b1060",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:35:14.893682+03:30",
+    "label": "R03",
+    "question": "سومی رو توضیح بده",
+    "trace": "2dd492d2a5de",
+    "rid": "612838c2c3df",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": "content_compared_without_printing",
+    "reference_delay_seconds": 6.14,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:35:16.113276+03:30",
+    "flag_verified": true,
+    "flag_trace": "7b63fdc83857",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:35:30.704264+03:30",
+    "label": "R04",
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "trace": "e7195569f1db",
+    "rid": "95440855d6e3",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "match": true,
+    "complete": true,
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "reference_delay_seconds": 6.24,
+    "count": null,
+    "numbers": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:35:32.018910+03:30",
+    "flag_verified": true,
+    "flag_trace": "d1b6e6ef4f52",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:35:45.129704+03:30",
+    "label": "R05",
+    "question": "فرصت‌های باز چندتاست؟",
+    "trace": "f20517b16d37",
+    "rid": "78382806fbd4",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 35,
+    "reference_delay_seconds": 6.27,
+    "count": 35,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:35:46.346169+03:30",
+    "flag_verified": true,
+    "flag_trace": "0c39c9f5a393",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:36:02.380943+03:30",
+    "label": "R06",
+    "question": "شماره تلفن شرکت نیرو فراب",
+    "trace": "b4681225221b",
+    "rid": "311f78f2dbb3",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": "content_compared_without_printing",
+    "reference_delay_seconds": 6.7,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:36:03.617430+03:30",
+    "flag_verified": true,
+    "flag_trace": "f868cd6ac8db",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:36:19.196346+03:30",
+    "label": "R07",
+    "question": "چند کاربر فعال داریم؟",
+    "trace": "da924562bd0f",
+    "rid": "4a1254eb7be8",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 18,
+    "reference_delay_seconds": 6.28,
+    "count": 18,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:36:20.413243+03:30",
+    "flag_verified": true,
+    "flag_trace": "94f4f9cfd09a",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:36:34.997836+03:30",
+    "label": "R08",
+    "question": "کاربرهای فعال را با سمتشان لیست کن",
+    "trace": "5c0985313f02",
+    "rid": "111124a14530",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 18,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 18
+    },
+    "reference_delay_seconds": 6.16,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:36:36.222323+03:30",
+    "flag_verified": true,
+    "flag_trace": "6536e0edfe77",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:36:52.662020+03:30",
+    "label": "R09",
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "trace": "3fe81f29cc1b",
+    "rid": "d501790f384d",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "tickets": 5,
+      "email_match_checked": true
+    },
+    "reference_delay_seconds": 6.21,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:36:53.901164+03:30",
+    "flag_verified": true,
+    "flag_trace": "dc215e674759",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:37:16.634482+03:30",
+    "label": "R10",
+    "question": "مخاطبین شرکت ملک مقوا را لیست کن",
+    "trace": "6ea529d310de",
+    "rid": "c103787be9b1",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 8,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 8
+    },
+    "reference_delay_seconds": 9.28,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:37:17.840687+03:30",
+    "flag_verified": true,
+    "flag_trace": "2e24f42e5fa0",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:37:40.263176+03:30",
+    "label": "R11",
+    "question": "این ماه چند مخاطب جدید ثبت شده؟",
+    "trace": "b2f04bf0dbf0",
+    "rid": "44af32706b2b",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": 10,
+    "reference_delay_seconds": 7.03,
+    "count": 10,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:37:41.571945+03:30",
+    "flag_verified": true,
+    "flag_trace": "0ee085947f8c",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:38:00.002536+03:30",
+    "label": "R12",
+    "question": "تیکت های باز را لیست کن",
+    "trace": "6af389f5e00b",
+    "rid": "c006d95a7c6d",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 16,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 16
+    },
+    "reference_delay_seconds": 6.33,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:38:02.437638+03:30",
+    "flag_verified": true,
+    "flag_trace": "a0195d5cfa7a",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:38:18.856587+03:30",
+    "label": "S13",
+    "question": "تیکت های باز را لیست کن",
+    "trace": "4a1ab59c6a8c",
+    "rid": "834d9cc9af9f",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 16,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 16
+    },
+    "reference_delay_seconds": 7.26,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:38:21.321465+03:30",
+    "flag_verified": true,
+    "flag_trace": "3c024533e76d",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:38:34.653545+03:30",
+    "label": "R13",
+    "question": "چهارمی رو توضیح بده",
+    "trace": "9a840e787fab",
+    "rid": "845a76e7d642",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 1,
+    "match": true,
+    "complete": true,
+    "reader": "content_compared_without_printing",
+    "reference_delay_seconds": 6.15,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:38:36.346130+03:30",
+    "flag_verified": true,
+    "flag_trace": "129c245ed8a5",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:38:54.264727+03:30",
+    "label": "R14",
+    "question": "لیست فرصت‌های باز",
+    "trace": "5a63a7efad13",
+    "rid": "a1925e1921d2",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 35,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 35
+    },
+    "reference_delay_seconds": 6.42,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:38:55.831438+03:30",
+    "flag_verified": true,
+    "flag_trace": "ebcedacaebce",
+    "default_time_createdon": true
+  },
+  {
+    "time": "2026-11-19T12:39:13.766253+03:30",
+    "label": "R15",
+    "question": "مشتری‌ها را لیست کن",
+    "trace": "7f5b4790105a",
+    "rid": "69fbf4f72287",
+    "http": 200,
+    "status": "done",
+    "reason": "done",
+    "rows": 50,
+    "match": true,
+    "complete": true,
+    "reader": {
+      "rows": 50
+    },
+    "reference_delay_seconds": 6.81,
+    "count": null,
+    "numbers": null,
+    "clarified": false
+  },
+  {
+    "time": "2026-11-19T12:39:13.767251+03:30",
+    "final": true,
+    "R_total": 15,
+    "R_equal": 15,
+    "R04_equal": 0,
+    "R04_total": 0,
+    "all_expected": true,
+    "failed": []
+  }
+]

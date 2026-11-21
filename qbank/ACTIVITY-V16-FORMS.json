@@ -1,0 +1,135 @@
+{
+  "items": [
+    {
+      "draft_id": "34de3489-9e15-496c-b367-62f6167aa4d2",
+      "base_version": 15,
+      "proposal": {
+        "table_title": "فعالیت‌های کاربران",
+        "columns": {
+          "CreatedByName": "ثبت‌کننده",
+          "OwnerIdName": "مسئول",
+          "ActualEnd": "پایان واقعی",
+          "ActivityId": "شناسه فعالیت",
+          "ActivityTypeCode": "نوع فعالیت",
+          "StateCode": "وضعیت",
+          "StatusCode": "وضعیت جزئی",
+          "CreatedOn": "تاریخ ثبت",
+          "RegardingObjectTypeCode": "نوع مورد مرتبط",
+          "RegardingObjectIdName": "مورد مرتبط",
+          "Subject": "موضوع"
+        },
+        "synonyms": [
+          "اکتیویتی",
+          "کارهای انجام‌شده",
+          "ایمیل‌ها",
+          "پیامک‌ها",
+          "وظایف"
+        ],
+        "default_columns": [
+          "CreatedByName",
+          "OwnerIdName",
+          "ActualEnd",
+          "ActivityId",
+          "ActivityTypeCode",
+          "StateCode",
+          "StatusCode",
+          "CreatedOn",
+          "RegardingObjectTypeCode",
+          "RegardingObjectIdName",
+          "Subject"
+        ],
+        "states": [],
+        "questions": [
+          "امروز چه فعالیت‌هایی ثبت شده؟",
+          "این ماه چه کسی بیشترین فعالیت را داشته؟",
+          "این ماه چه کسی بیشترین تیکت را جواب داده؟"
+        ],
+        "guidance": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\n«تیکت جواب‌داده» یعنی ActivityTypeCode=4206 و RegardingObjectTypeCode=112 و شمارش بر اساس CreatedByName؛ از Incident حساب نشود. در توضیح گفته شود که حل پروندهٔ مرتبط با تیکت شمرده شده؛ کد عددی در جواب نیاید.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "value_labels": {
+          "ActivityTypeCode": {
+            "4202": "ایمیل",
+            "10011": "پیامک",
+            "4206": "حل پرونده",
+            "4212": "وظیفه",
+            "4201": "قرار ملاقات",
+            "4210": "تماس تلفنی",
+            "10816": "پیام واتس‌اپ",
+            "4208": "بستن فرصت",
+            "4251": "قرار تکرارشونده",
+            "4211": "بستن پیشنهاد قیمت",
+            "4209": "بستن سفارش"
+          },
+          "StateCode": {
+            "0": "باز",
+            "1": "انجام‌شده",
+            "2": "لغوشده",
+            "3": "برنامه‌ریزی‌شده"
+          }
+        },
+        "system_users": [
+          "مدیر سیستم",
+          "SYSTEM",
+          "توسعه دهنده",
+          "پشتیبانی داینامیکس 365"
+        ],
+        "person_columns": [
+          "CreatedByName",
+          "OwnerIdName"
+        ]
+      }
+    },
+    {
+      "draft_id": "2cd94bdb-9c50-444e-9133-83e680e43408",
+      "base_version": 15,
+      "proposal": {
+        "table_title": "تیکت پشتیبانی، وضعیت و شمارش تیکت شرکت",
+        "columns": {
+          "IncidentId": "شناسه تیکت",
+          "TicketNumber": "شماره تیکت",
+          "Title": "عنوان",
+          "Description": "شرح",
+          "CreatedOn": "تاریخ ثبت",
+          "ModifiedOn": "آخرین تغییر",
+          "OwnerId": "نام مالک",
+          "OwnerIdName": "نام مالک",
+          "CustomerId": "نام مشتری",
+          "CustomerIdName": "نام مشتری",
+          "CustomerIdType": "نوع مشتری",
+          "SubjectIdName": "موضوع",
+          "StateCode": "وضعیت",
+          "StatusCode": "دلیل وضعیت",
+          "PriorityCode": "کد اولویت"
+        },
+        "synonyms": [],
+        "default_columns": [
+          "IncidentId",
+          "TicketNumber",
+          "Title",
+          "CustomerIdName",
+          "OwnerIdName",
+          "StateCode",
+          "CreatedOn"
+        ],
+        "states": [],
+        "questions": [
+          "تیکت‌های باز چند تاست؟",
+          "تیکت‌های باز را لیست کن",
+          "این ماه چه کسی بیشترین تیکت را ثبت کرده؟"
+        ],
+        "guidance": "برای «چه کسی تیکت ثبت کرده» فقط CreatedByName معیار است؛ OwnerIdName فقط مسئول تیکت است، نه ثبت‌کننده.\n«این ماه» از ۱ آبان به وقت تهران و بر اساس CreatedOn است.\n«تیکت جواب‌داده» از فعالیت‌های حل پرونده (کد 4206 و نوع مرجع 112) حساب می‌شود، نه Incident.\nاگر ستون لازم برای این تعریف در کاتالوگ این جدول نیست، شمارش با مسئول را جایگزین نکن؛ نبود دسترسی به معیار را صریح اعلام کن.",
+        "value_labels": {},
+        "system_users": [
+          "مدیر سیستم",
+          "SYSTEM",
+          "توسعه دهنده",
+          "پشتیبانی داینامیکس 365"
+        ],
+        "person_columns": [
+          "OwnerId",
+          "OwnerIdName"
+        ]
+      }
+    }
+  ],
+  "audit_note": "فعال‌سازی توسط ایجنت به دستور صریح امین، ۱۴۰۵/۰۸/۲۷"
+}

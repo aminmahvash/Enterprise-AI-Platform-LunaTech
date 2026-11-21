@@ -1,0 +1,20 @@
+[
+  {
+    "action": "build-draft",
+    "http": 200,
+    "trace": "c273e2f7b583"
+  },
+  {
+    "action": "activate",
+    "http": 200,
+    "trace": "d6f874ddd169",
+    "result": {
+      "active": 18,
+      "sources": [
+        "[dbo].[ActivityPointer]"
+      ],
+      "source": "[dbo].[ActivityPointer]",
+      "request_id": "b3374d8e5ed04841989ac1b7c7c9f223"
+    }
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 18900,
+    "build": "401d6653020d4015",
+    "trace": "618311e4d442",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": true,
+      "SOURCE_CHIPS": null
+    }
+  },
+  {
+    "group": "people",
+    "item": "فعالیت‌های کاربران",
+    "trace": "0653035d9ec7",
+    "reader": [
+      17,
+      4,
+      1,
+      1
+    ],
+    "answer": [
+      17,
+      4,
+      1,
+      1
+    ],
+    "day": "2026-11-18T20:30:00.000",
+    "previous": true,
+    "total": 4,
+    "ref_total": 4,
+    "ref_s": 1.4500000000000002,
+    "system_tagged": true,
+    "ok": true
+  },
+  {
+    "group": "people",
+    "item": "ثبت زمان پرونده‌ها",
+    "trace": "2ca1b05333c4",
+    "reader": [
+      2,
+      1
+    ],
+    "answer": [
+      2,
+      1
+    ],
+    "day": "2026-11-18T20:30:00.000",
+    "previous": true,
+    "total": 2,
+    "ref_total": 2,
+    "ref_s": 1.3599999999999999,
+    "system_tagged": false,
+    "ok": true
+  }
+]

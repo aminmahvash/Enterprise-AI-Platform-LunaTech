@@ -1,0 +1,248 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 13304,
+    "build": "a57d16dd00e39710",
+    "trace": "07dbe77c2c08",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": true,
+      "SOURCE_CHIPS": true
+    }
+  },
+  {
+    "question": "فعالیت‌های کاربران",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "c6d72c4c2948",
+    "http": 200
+  },
+  {
+    "group": "chips",
+    "item": "فعالیت‌های کاربران",
+    "case": 1,
+    "answer": null,
+    "reader": 1251,
+    "ref_s": 10.14,
+    "trace": "36551121f740",
+    "question_trace": "148b3494e115",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": null,
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "فعالیت‌های کاربران",
+    "case": 2,
+    "answer": null,
+    "reader": 1251,
+    "ref_s": 0.66,
+    "trace": "71f219c35137",
+    "question_trace": "1faec1aea08a",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": null,
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "فعالیت‌های کاربران",
+    "case": 3,
+    "answer": null,
+    "reader": 1251,
+    "ref_s": 0.66,
+    "trace": "c41368026bd0",
+    "question_trace": "c41368026bd0",
+    "options": [],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "ثبت زمان پرونده‌ها",
+    "case": 1,
+    "answer": "نامشخص",
+    "reader": 29,
+    "ref_s": 0.75,
+    "trace": "87143c3fcb34",
+    "question_trace": "9ad92aee3539",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "question": "این ماه در داینامیکس چه خبر بوده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "89f14ebe9b31",
+    "http": 200
+  },
+  {
+    "question": "ثبت زمان پرونده‌ها",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "3a4c09e4c65c",
+    "http": 200
+  },
+  {
+    "group": "chips",
+    "item": "ثبت زمان پرونده‌ها",
+    "case": 2,
+    "answer": "نامشخص",
+    "reader": 29,
+    "ref_s": 3.67,
+    "trace": "8e2f6e05ddd2",
+    "question_trace": "c1eb03be2dd0",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "ثبت زمان پرونده‌ها",
+    "case": 3,
+    "answer": "نامشخص",
+    "reader": 29,
+    "ref_s": 0.64,
+    "trace": "a7352d36d5e7",
+    "question_trace": "d7f1ee4c4d38",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "تیکت‌ها",
+    "case": 1,
+    "answer": 73,
+    "reader": 73,
+    "ref_s": 0.66,
+    "trace": "bf42b6fb3f97",
+    "question_trace": "c52a0acb37f7",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": true
+  },
+  {
+    "group": "chips",
+    "item": "تیکت‌ها",
+    "case": 2,
+    "answer": "CAS-03988-V1K9J7",
+    "reader": 73,
+    "ref_s": 0.66,
+    "trace": "46e90dfdad58",
+    "question_trace": "5ff666c8375e",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "group": "chips",
+    "item": "تیکت‌ها",
+    "case": 3,
+    "answer": "CAS-03988-V1K9J7",
+    "reader": 73,
+    "ref_s": 0.66,
+    "trace": "2b6be3332a36",
+    "question_trace": "4d5495c4fa75",
+    "options": [
+      "شرکت‌ها",
+      "مخاطبین",
+      "تیکت‌ها",
+      "فرصت‌های فروش",
+      "فاکتورها",
+      "سرنخ‌ها",
+      "کاربران CRM",
+      "فعالیت‌های کاربران",
+      "ثبت زمان پرونده‌ها"
+    ],
+    "reason": "done",
+    "ok": false
+  },
+  {
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "ed2f7a8ae05f",
+    "rid": "63ca68f2b71e",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T19:39:50+03:30",
+    "group": "chips",
+    "item": "R01",
+    "answer": 16,
+    "reader": 16,
+    "ref_s": 0.64,
+    "ok": true
+  }
+]

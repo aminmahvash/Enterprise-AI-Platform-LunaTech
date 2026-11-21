@@ -1,0 +1,335 @@
+{
+  "pid": 11796,
+  "build": "fe6d5f516f12d2f5",
+  "active": 19,
+  "trace": "df2551652c67",
+  "sources": {
+    "[dbo].[Account]": {
+      "schema": "dbo",
+      "table": "Account",
+      "title": "شرکت، مشتری حقوقی، نام، وضعیت، تلفن و اطلاعات نمایشی",
+      "columns": [
+        "AccountId",
+        "Name",
+        "StateCode",
+        "Telephone1",
+        "Address1_City",
+        "EMailAddress1",
+        "AccountNumber"
+      ],
+      "proposal": null
+    },
+    "[dbo].[Contact]": {
+      "schema": "dbo",
+      "table": "Contact",
+      "title": "شخص و مخاطب؛ رابطهٔ مستقیم با شرکت در این projection ثبت نشده",
+      "columns": [
+        "OwnerIdName",
+        "ContactId",
+        "FullName",
+        "EMailAddress1",
+        "CreatedOn",
+        "Telephone1",
+        "StateCode",
+        "ParentCustomerId"
+      ],
+      "proposal": {
+        "table_title": "",
+        "columns": {
+          "OwnerIdName": "OwnerIdName",
+          "ContactId": "ContactId",
+          "FullName": "FullName",
+          "EMailAddress1": "EMailAddress1",
+          "CreatedOn": "CreatedOn",
+          "Telephone1": "Telephone1",
+          "StateCode": "StateCode",
+          "ParentCustomerId": "ParentCustomerId"
+        },
+        "synonyms": [],
+        "default_columns": [],
+        "states": [],
+        "questions": []
+      }
+    },
+    "[dbo].[Incident]": {
+      "schema": "dbo",
+      "table": "Incident",
+      "title": "تیکت پشتیبانی، وضعیت و شمارش تیکت شرکت",
+      "columns": [
+        "IncidentId",
+        "TicketNumber",
+        "CustomerId",
+        "CustomerIdType",
+        "OwnerId",
+        "OwnerIdName",
+        "StateCode",
+        "CreatedOn",
+        "Title",
+        "Description"
+      ],
+      "proposal": null
+    },
+    "[dbo].[OpportunityBase]": {
+      "schema": "dbo",
+      "table": "OpportunityBase",
+      "title": "فرصت فروش و مبلغ تخمینی؛ وضعیت و ارز فقط در صورت ثبت در دامنه مالک",
+      "columns": [
+        "OpportunityId",
+        "Name",
+        "StatusCode",
+        "EstimatedValue",
+        "CreatedOn",
+        "ActualCloseDate",
+        "CustomerId",
+        "CustomerIdName",
+        "OwnerId"
+      ],
+      "proposal": null
+    },
+    "[dbo].[InvoiceBase]": {
+      "schema": "dbo",
+      "table": "InvoiceBase",
+      "title": "فاکتور، شماره و مبلغ هدر؛ ارزها را با هم مقایسه یا جمع نکن",
+      "columns": [
+        "InvoiceId",
+        "InvoiceNumber",
+        "CustomerId",
+        "CustomerIdType",
+        "OpportunityId",
+        "TransactionCurrencyId",
+        "TotalAmount",
+        "CreatedOn",
+        "StateCode"
+      ],
+      "proposal": null
+    },
+    "[dbo].[LeadBase]": {
+      "schema": "dbo",
+      "table": "LeadBase",
+      "title": "سرنخ فروش، نام شرکت، وضعیت و فرصت حاصل از واجد شرایط شدن",
+      "columns": [
+        "LeadId",
+        "FirstName",
+        "LastName",
+        "CompanyName",
+        "StateCode",
+        "StatusCode",
+        "QualifyingOpportunityId",
+        "CreatedOn"
+      ],
+      "proposal": null
+    },
+    "[dbo].[TransactionCurrencyBase]": {
+      "schema": "dbo",
+      "table": "TransactionCurrencyBase",
+      "title": "ارز تراکنش، نام و کد ارز",
+      "columns": [
+        "TransactionCurrencyId",
+        "CurrencyName",
+        "ISOCurrencyCode"
+      ],
+      "proposal": null
+    },
+    "[dbo].[ActivityPointerBase]": {
+      "schema": "dbo",
+      "table": "ActivityPointerBase",
+      "title": "فرادادهٔ ایمیل مرتبط",
+      "columns": [
+        "ActivityId",
+        "RegardingObjectId",
+        "ActivityTypeCode",
+        "Subject",
+        "CreatedOn"
+      ],
+      "proposal": null
+    },
+    "[dbo].[SystemUser]": {
+      "schema": "dbo",
+      "table": "SystemUser",
+      "title": "SystemUser",
+      "columns": [
+        "SystemUserId",
+        "BusinessUnitId",
+        "FullName",
+        "Title",
+        "InternalEMailAddress",
+        "CreatedOn",
+        "IsDisabled"
+      ],
+      "proposal": {
+        "table_title": "",
+        "columns": {
+          "SystemUserId": "SystemUserId",
+          "BusinessUnitId": "BusinessUnitId",
+          "FullName": "FullName",
+          "Title": "Title",
+          "InternalEMailAddress": "InternalEMailAddress",
+          "CreatedOn": "CreatedOn",
+          "IsDisabled": "IsDisabled"
+        },
+        "synonyms": [],
+        "default_columns": [],
+        "states": [],
+        "questions": []
+      }
+    },
+    "[dbo].[ActivityPointer]": {
+      "schema": "dbo",
+      "table": "ActivityPointer",
+      "title": "فعالیت‌های کاربران",
+      "columns": [
+        "CreatedByName",
+        "OwnerIdName",
+        "ActualEnd",
+        "ActivityId",
+        "ActivityTypeCode",
+        "StateCode",
+        "StatusCode",
+        "CreatedOn",
+        "RegardingObjectTypeCode",
+        "RegardingObjectIdName",
+        "Subject"
+      ],
+      "proposal": {
+        "table_title": "فعالیت‌های کاربران",
+        "columns": {
+          "CreatedByName": "ثبت‌کننده",
+          "OwnerIdName": "مسئول",
+          "ActualEnd": "پایان واقعی",
+          "ActivityId": "شناسه فعالیت",
+          "ActivityTypeCode": "نوع فعالیت",
+          "StateCode": "وضعیت",
+          "StatusCode": "وضعیت جزئی",
+          "CreatedOn": "تاریخ ثبت",
+          "RegardingObjectTypeCode": "نوع مورد مرتبط",
+          "RegardingObjectIdName": "مورد مرتبط",
+          "Subject": "موضوع"
+        },
+        "synonyms": [
+          "اکتیویتی",
+          "کارهای انجام‌شده",
+          "ایمیل‌ها",
+          "پیامک‌ها",
+          "وظایف"
+        ],
+        "default_columns": [],
+        "states": [],
+        "questions": [
+          "امروز چه فعالیت‌هایی ثبت شده؟",
+          "این ماه چه کسی بیشترین فعالیت را داشته؟",
+          "چه کسی بیشترین تیکت را جواب داده؟"
+        ],
+        "guidance": "معیار زمان فقط CreatedOn (زمان ثبت در CRM) است؛ ذخیره به UTC است و امروز، این هفته و ماه شمسی به وقت تهران حساب شوند. این ماه از ۱ آبان است. در توضیح بگو «بر اساس زمان ثبت در CRM».\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف آن‌ها در توضیح گفته شود.\nنام فارسی نوع‌ها (کد خام نشان داده نشود): 4202 ایمیل، 10011 پیامک، 4206 حل پرونده، 4212 وظیفه، 4201 قرار ملاقات، 4210 تماس تلفنی، 4208 بستن فرصت، 4251 قرار تکرارشونده، 10816 پیام واتس‌اپ، 4211 بستن پیشنهاد قیمت، 4209 بستن سفارش، 10119 اعلان خودکار، 10121 اعلان پست.\nوضعیت (StateCode): 0 باز، 1 انجام‌شده، 2 لغوشده، 3 برنامه‌ریزی‌شده.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی (مدیر سیستم، SYSTEM، توسعه دهنده، پشتیبانی داینامیکس 365) برچسب «(کاربر سیستمی)» داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.\nمفهوم «تیکت جواب‌داده» هنوز تعریف مصوب ندارد و به فاز بعد موکول است. برای آن unsupported_concept برگردان. هیچ‌کدام از این‌ها جایگزین آن نیستند: تعداد تیکت‌های Incident، مسئول تیکت، وضعیت حل‌شده و برچسب خام نوع فعالیت. هیچ نام یا عددی نده.",
+        "value_labels": {
+          "ActivityTypeCode": {
+            "4202": "ایمیل",
+            "10011": "پیامک",
+            "4206": "حل پرونده",
+            "4212": "وظیفه",
+            "4201": "قرار ملاقات",
+            "4210": "تماس تلفنی",
+            "4208": "بستن فرصت",
+            "4251": "قرار تکرارشونده",
+            "10816": "پیام واتس‌اپ",
+            "4211": "بستن پیشنهاد قیمت",
+            "4209": "بستن سفارش",
+            "10119": "اعلان خودکار",
+            "10121": "اعلان پست"
+          },
+          "StateCode": {
+            "0": "باز",
+            "1": "انجام‌شده",
+            "2": "لغوشده",
+            "3": "برنامه‌ریزی‌شده"
+          }
+        },
+        "system_users": [
+          "مدیر سیستم",
+          "SYSTEM",
+          "توسعه دهنده",
+          "پشتیبانی داینامیکس 365"
+        ],
+        "person_columns": [
+          "CreatedByName",
+          "OwnerIdName"
+        ]
+      }
+    }
+  },
+  "inventory": [
+    {
+      "query": "Invoice",
+      "trace": "cb1b64885949",
+      "http": 200,
+      "items": [
+        {
+          "schema": "dbo",
+          "name": "FilteredInvoice",
+          "kind": "V",
+          "access": "none",
+          "title": "فاکتور",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        },
+        {
+          "schema": "dbo",
+          "name": "FilteredInvoiceDetail",
+          "kind": "V",
+          "access": "none",
+          "title": "قلم فاکتور",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        },
+        {
+          "schema": "dbo",
+          "name": "Invoice",
+          "kind": "V",
+          "access": "object",
+          "title": "فاکتور",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        },
+        {
+          "schema": "dbo",
+          "name": "InvoiceDetail",
+          "kind": "V",
+          "access": "none",
+          "title": "قلم فاکتور",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        }
+      ]
+    },
+    {
+      "query": "Lead",
+      "trace": "924087fb0853",
+      "http": 200,
+      "items": [
+        {
+          "schema": "dbo",
+          "name": "FilteredLead",
+          "kind": "V",
+          "access": "none",
+          "title": "سرنخ",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        },
+        {
+          "schema": "dbo",
+          "name": "Lead",
+          "kind": "V",
+          "access": "object",
+          "title": "سرنخ",
+          "active": false,
+          "status_label": "قابل افزودن",
+          "approved": false
+        }
+      ]
+    }
+  ]
+}

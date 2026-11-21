@@ -1,0 +1,23 @@
+{
+  "matches": {
+    "مدیر سیستم": [
+      "مدیر سیستم"
+    ],
+    "SYSTEM": [
+      "SYSTEM"
+    ],
+    "توسعه دهنده": [],
+    "پشتیبانی داینامیکس 365": []
+  },
+  "unmatched": [
+    "توسعه دهنده",
+    "پشتیبانی داینامیکس 365"
+  ],
+  "stored": [
+    "مدیر سیستم",
+    "SYSTEM",
+    "توسعه دهنده",
+    "پشتیبانی داینامیکس 365"
+  ],
+  "unmatched_policy": "owner-supplied metadata retained; not claimed as observed CreatedByName"
+}

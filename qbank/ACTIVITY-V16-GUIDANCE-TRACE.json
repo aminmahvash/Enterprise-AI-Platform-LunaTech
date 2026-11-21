@@ -1,0 +1,54 @@
+[
+  {
+    "utc": "2026-11-18T13:50:19.387971+00:00",
+    "trace_id": "12c7ee0fb46e",
+    "build_id": "8897427b297a2253",
+    "event": "schema_guidance_supplied",
+    "runtime_id": "a58d5c9ab540f5d2",
+    "pid": 18860,
+    "stage": "understand",
+    "source": "incident",
+    "guidance_chars": 377,
+    "guidance_truncated": false,
+    "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+  },
+  {
+    "utc": "2026-11-18T13:50:19.388970+00:00",
+    "trace_id": "12c7ee0fb46e",
+    "build_id": "8897427b297a2253",
+    "event": "schema_guidance_supplied",
+    "runtime_id": "a58d5c9ab540f5d2",
+    "pid": 18860,
+    "stage": "understand",
+    "source": "scope_0ccf52a048c5238e7bf5",
+    "guidance_chars": 653,
+    "guidance_truncated": false,
+    "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+  },
+  {
+    "utc": "2026-11-18T13:50:39.123891+00:00",
+    "trace_id": "12c7ee0fb46e",
+    "build_id": "8897427b297a2253",
+    "event": "schema_guidance_supplied",
+    "runtime_id": "a58d5c9ab540f5d2",
+    "pid": 18860,
+    "stage": "understood_sql",
+    "source": "incident",
+    "guidance_chars": 377,
+    "guidance_truncated": false,
+    "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+  },
+  {
+    "utc": "2026-11-18T13:50:39.124896+00:00",
+    "trace_id": "12c7ee0fb46e",
+    "build_id": "8897427b297a2253",
+    "event": "schema_guidance_supplied",
+    "runtime_id": "a58d5c9ab540f5d2",
+    "pid": 18860,
+    "stage": "understood_sql",
+    "source": "scope_0ccf52a048c5238e7bf5",
+    "guidance_chars": 653,
+    "guidance_truncated": false,
+    "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+  }
+]

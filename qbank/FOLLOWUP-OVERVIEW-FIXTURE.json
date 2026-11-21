@@ -1,0 +1,7 @@
+{
+  "test_data": "synthetic",
+  "total": 12,
+  "excluded": 3,
+  "system_count": 8,
+  "guarded_sql_without_joins": 5
+}

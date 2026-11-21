@@ -1,0 +1,46 @@
+[
+  {
+    "event": "sql_executor_diagnostic",
+    "stage": "query_execute",
+    "error_type": "PermissionError",
+    "trace_id": "ed4f20819c10",
+    "native_code": null,
+    "pid": 3020,
+    "audit_line": 1601,
+    "trace_line": 852,
+    "trace_file": "owner-trace.jsonl"
+  },
+  {
+    "event": "sql_executor_diagnostic",
+    "stage": "query_execute",
+    "error_type": "PermissionError",
+    "trace_id": "ed4f20819c10",
+    "native_code": null,
+    "pid": 3020,
+    "audit_line": 1602,
+    "trace_line": 869,
+    "trace_file": "owner-trace.jsonl"
+  },
+  {
+    "event": "sql_executor_diagnostic",
+    "stage": "query_execute",
+    "error_type": "PermissionError",
+    "trace_id": "ed4f20819c10",
+    "native_code": null,
+    "pid": 11600,
+    "audit_line": 1626,
+    "trace_line": 4207,
+    "trace_file": "owner-trace.jsonl"
+  },
+  {
+    "event": "sql_executor_diagnostic",
+    "stage": "query_execute",
+    "error_type": "PermissionError",
+    "trace_id": "ed4f20819c10",
+    "native_code": null,
+    "pid": 11600,
+    "audit_line": 1628,
+    "trace_line": 4323,
+    "trace_file": "owner-trace.jsonl"
+  }
+]

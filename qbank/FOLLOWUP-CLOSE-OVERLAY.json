@@ -1,0 +1,17 @@
+[
+  {
+    "exception": "TypeError",
+    "frames": [
+      [
+        "followup_close_harness.py",
+        211,
+        "<module>"
+      ],
+      [
+        "followup_close_harness.py",
+        195,
+        "main"
+      ]
+    ]
+  }
+]

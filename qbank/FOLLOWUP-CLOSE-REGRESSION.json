@@ -1,0 +1,628 @@
+[
+  {
+    "active": 19,
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "PENDING_SOURCE_FOLLOWUP": false,
+      "OVERVIEW_SUMMARY": false,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    },
+    "run": "regression",
+    "served": true
+  },
+  {
+    "question": "تیکت‌های باز چندتاست؟",
+    "trace": "cc915fd10d1f",
+    "rid": "74d96f0071ed",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:52:51+03:30",
+    "label": "R01",
+    "number": 16,
+    "reader": 16,
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "لیست کن",
+    "trace": "4f05d8f788e7",
+    "rid": "990f54fd3beb",
+    "path": "followup",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:53:45+03:30",
+    "label": "R02",
+    "number": 16,
+    "reader": 16,
+    "setup": [
+      "cc915fd10d1f"
+    ],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "سومی رو توضیح بده",
+    "trace": "e3be95a61688",
+    "rid": "fc8639f3c817",
+    "path": "followup",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:54:01+03:30",
+    "label": "R03",
+    "number": 1,
+    "reader": "تطبیق شمارهٔ ردیف انتخابی",
+    "setup": [
+      "4f05d8f788e7"
+    ],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "trace": "7030d4a1342b",
+    "rid": "0c72fa429e73",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:55:20+03:30",
+    "label": "R04",
+    "number": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "فرصت‌های باز چندتاست؟",
+    "trace": "f4563d7cf41e",
+    "rid": "46e8e0fd8b84",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:55:49+03:30",
+    "label": "R05",
+    "number": 35,
+    "reader": 35,
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "شماره تلفن شرکت نیرو فراب",
+    "trace": "e637dae453dc",
+    "rid": "effe01351c2f",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:56:32+03:30",
+    "label": "R06",
+    "number": 1,
+    "reader": "تلفن ثبت‌شده",
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "چند کاربر فعال داریم؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "7a9582dc1506",
+    "http": 200
+  },
+  {
+    "question": "چند کاربر فعال داریم؟",
+    "trace": "0d0c3f746336",
+    "rid": "7f72d962bd54",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:59:35+03:30",
+    "label": "R07",
+    "number": 18,
+    "reader": 18,
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "کاربرهای فعال را با سمتشان لیست کن",
+    "trace": "93aaccc2e0c1",
+    "rid": "85e13792665e",
+    "path": "error",
+    "reason": "model_timeout",
+    "http": 200,
+    "time": "2026-11-19T20:01:06+03:30",
+    "label": "R08",
+    "number": 0,
+    "reader": 18,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "trace": "3c1bde88708a",
+    "rid": "b45142d4486c",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T20:01:45+03:30",
+    "first_row_correct": true,
+    "single_row_correct": true,
+    "label": "R09",
+    "number": {
+      "rows": 1,
+      "first_count": 5
+    },
+    "reader": {
+      "top_count": 5,
+      "single_email": true
+    },
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "مخاطبین شرکت ملک مقوا را لیست کن",
+    "trace": "2aa06f5c091f",
+    "rid": "1630cdf6116f",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T20:02:46+03:30",
+    "label": "R10",
+    "number": 8,
+    "reader": 8,
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "این ماه چند مخاطب جدید ثبت شده؟",
+    "trace": "eda0a886d53b",
+    "rid": "808eb024726e",
+    "path": "error",
+    "reason": "model_timeout",
+    "http": 200,
+    "time": "2026-11-19T20:04:17+03:30",
+    "label": "R11",
+    "number": null,
+    "reader": 10,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "تیکت های باز را لیست کن",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "6233e7e15f46",
+    "http": 200
+  },
+  {
+    "question": "تیکت های باز را لیست کن",
+    "trace": "3a358311f90b",
+    "rid": "c145a7580a14",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T20:06:36+03:30",
+    "label": "R12",
+    "number": 16,
+    "reader": 16,
+    "setup": [],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "چهارمی رو توضیح بده",
+    "trace": "fe5fd53efa22",
+    "rid": "d59a7dfc4db2",
+    "path": "followup",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T20:06:56+03:30",
+    "label": "R13",
+    "number": 1,
+    "reader": "تطبیق شمارهٔ ردیف انتخابی",
+    "setup": [
+      "3a358311f90b"
+    ],
+    "matched": true,
+    "unexpected_overview": false
+  },
+  {
+    "question": "لیست فرصت‌های باز",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "8530d82e7682",
+    "http": 200
+  },
+  {
+    "question": "لیست فرصت‌های باز",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "0d9efb09e5dc",
+    "http": 200
+  },
+  {
+    "question": "لیست فرصت‌های باز",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "a87e4c7eb45a",
+    "http": 200
+  },
+  {
+    "question": "لیست فرصت‌های باز",
+    "trace": "a87e4c7eb45a",
+    "rid": "6499ee31879a",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:09:44+03:30",
+    "label": "R14",
+    "number": 0,
+    "reader": 35,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "مشتری‌ها را لیست کن",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "b4cb17866e12",
+    "http": 200
+  },
+  {
+    "question": "مشتری‌ها را لیست کن",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "5d69cc59b53f",
+    "http": 200
+  },
+  {
+    "question": "مشتری‌ها را لیست کن",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "7140600185dd",
+    "http": 200
+  },
+  {
+    "question": "مشتری‌ها را لیست کن",
+    "trace": "7140600185dd",
+    "rid": "fe48223477b5",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:12:58+03:30",
+    "label": "R15",
+    "number": 0,
+    "reader": 50,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "ecd4f61e8b16",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "8982b33c2144",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "b8238f81bca4",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "trace": "b8238f81bca4",
+    "rid": "568df8b95afa",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:15:51+03:30",
+    "label": "A1",
+    "number": 0,
+    "reader": 23,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "5b4076236fd7",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "54e4c1c4c374",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "1a49eebb8e00",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین فعالیت را داشته؟",
+    "trace": "1a49eebb8e00",
+    "rid": "acc5e1d59ae6",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:19:08+03:30",
+    "system_labels": 0,
+    "label": "A2",
+    "number": [],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "این ماه چه کسی بیشترین تیکت را جواب داده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "18a551f3f922",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین تیکت را جواب داده؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "db8d8b62be3f",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین تیکت را جواب داده؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "4a22c870469e",
+    "http": 200
+  },
+  {
+    "question": "این ماه چه کسی بیشترین تیکت را جواب داده؟",
+    "trace": "4a22c870469e",
+    "rid": "6caa26eeb707",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:21:39+03:30",
+    "label": "A4",
+    "number": "provider_temporary",
+    "reader": "unsupported_concept، بدون SQL و عدد",
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "3e51954b7966",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "af4647c5684c",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "4b35513ec799",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "trace": "4b35513ec799",
+    "rid": "39ac7ae03e20",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:24:44+03:30",
+    "label": "R04-2",
+    "number": [],
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "58356e499d78",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "df3611b92656",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "548e5d844231",
+    "http": 200
+  },
+  {
+    "question": "پنج مشتری برتر از نظر تیکت",
+    "trace": "548e5d844231",
+    "rid": "93ef2f37c482",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:27:29+03:30",
+    "label": "R04-3",
+    "number": [],
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "e77dcb235d9b",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "999b65f495e1",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "46c02da325a4",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "trace": "46c02da325a4",
+    "rid": "dc117a2bec7c",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:30:22+03:30",
+    "first_row_correct": false,
+    "single_row_correct": false,
+    "label": "R09-2",
+    "number": {
+      "rows": 0,
+      "first_count": null
+    },
+    "reader": {
+      "top_count": 5,
+      "single_email": true
+    },
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "69536a8f30b5",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "bc546e3913c2",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "847441a18384",
+    "http": 200
+  },
+  {
+    "question": "ایمیل کارشناسی که بیشترین تیکت باز را دارد چیست؟",
+    "trace": "847441a18384",
+    "rid": "03cd2d4d5a75",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:33:19+03:30",
+    "first_row_correct": false,
+    "single_row_correct": false,
+    "label": "R09-3",
+    "number": {
+      "rows": 0,
+      "first_count": null
+    },
+    "reader": {
+      "top_count": 5,
+      "single_email": true
+    },
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "question": "گزارش وضعیت دورهٔ جاری را بده",
+  "http": 200,
+  "trace": "5b63912daa5e",
+  "rid": "2d2e5e7e471f",
+  "status": "unsupported",
+  "reason": "unsupported_concept",
+  "choices": []
+}

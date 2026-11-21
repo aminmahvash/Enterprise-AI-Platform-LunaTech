@@ -1,0 +1,11 @@
+{
+  "question": "امروز چه خبر بوده؟",
+  "http": 200,
+  "trace": "3679beedde24",
+  "rid": "55c61bd2ecd0",
+  "session": "9c4341a8-1a59-4787-b34f-cffb7cd883ca",
+  "status": "done",
+  "reason": "done",
+  "options": [],
+  "flag_trace": "f5feb2952b92"
+}

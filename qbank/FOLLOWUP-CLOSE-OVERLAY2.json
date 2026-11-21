@@ -1,0 +1,77 @@
+[
+  {
+    "active": 19,
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "PENDING_SOURCE_FOLLOWUP": true,
+      "OVERVIEW_SUMMARY": true,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    },
+    "run": "overlay2",
+    "served": false,
+    "ui_info": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\app\\api\\ui_info.py"
+  },
+  {
+    "question": "امروز داینامیکس چه خبره؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "7cf6c0faaed0",
+    "http": 200
+  },
+  {
+    "exception": "RuntimeError",
+    "frames": [
+      [
+        "followup_close_harness.py",
+        218,
+        "<module>"
+      ],
+      [
+        "followup_close_harness.py",
+        208,
+        "main"
+      ],
+      [
+        "followup_close_harness.py",
+        136,
+        "overlay_cases"
+      ],
+      [
+        "followup_close_harness.py",
+        84,
+        "ref"
+      ],
+      [
+        "owner_runtime.py",
+        103,
+        "exec_readonly"
+      ],
+      [
+        "client.py",
+        298,
+        "exec_readonly"
+      ]
+    ]
+  }
+]

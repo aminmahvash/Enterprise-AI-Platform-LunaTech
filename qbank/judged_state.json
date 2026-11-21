@@ -1,0 +1,3698 @@
+{
+  "questions": {
+    "1": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(1894,)]",
+      "answer": "تعداد رکوردهای منطبق: 1894",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "3": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "7": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(16,)]",
+      "answer": "تعداد دقیق فاکتور منطبق: 16",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "9": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "تعداد رکوردهای منطبق: 122",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "10": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "11": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(517,)]",
+      "answer": "تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "15": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(2,)]",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "19": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "21": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "22": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "25": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "28": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(2,)]",
+      "answer": "فهرست رکوردهای منطبق همهٔ 2 مورد نمایش داده شد.؛ مرجع از دادهٔ مجاز احراز شد.\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده به UTC روی فیلد CreatedOn است: شروع شامل و پایان خارج.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "30": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(16,)]",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "31": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری نشاسته و گلوکز آردینه (نمایش 1 از 1)",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "33": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "38": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "41": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "43": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[('نیرو فراب پاسارگاد', 517)]",
+      "answer": "نیرو فراب پاسارگاد / 517\nبیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا سقف ۲۰ ردیف. تیکت فاقد مشتری یا نوع مشتری تأییدشده از این رتبه‌بندی خارج است.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "50": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "52": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد تیکت جاری مشخص نیست؛ لطفاً ابتدا تیکت مورد نظر را انتخاب کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "55": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "56": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "59": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "61": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "63": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "65": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "66": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "67": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "سوژه‌های پرتکرار تیکت‌ها در این دوره:\n1. خدمات: 1589 تیکت\n2. خدمات نفر بر ساعت: 176 تیکت\n3. محصولات: 16 تیکت\n4. خرابی در CRM: 13 تیکت\n5. بهبود و ارتقاء ماژول: 12 تیکت",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "70": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین: اطلاعات ثبت‌شدهٔ حساب.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "76": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "78": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "لطفاً نام کامل شرکت موردنظر را مشخص کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "80": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "83": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "87": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "88": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "91": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "93": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "کدام شرکت را در نظر دارید؟ ملک مقوا، کارخانه ملک مقوا",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "94": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "97": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "شرکت نگین سنگ کریمی / 7970000000.0000 / IRR\nبیشترین TotalAmount در سطح هدر فاکتورِ مشتری حقوقی، جدا برای هر ارز؛ رتبه‌های مساوی تا سقف ۲۰ ردیف. مشتری حقیقی و مبلغ/ارز/مشتری تهی خارج‌اند. ارزهای متفاوت مقایسه یا تبدیل نشده‌اند؛ اقلام join نشده و مالیات/تخفیف دوباره جمع نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "103": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "104": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "107": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "108": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "110": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "111": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق (نمایش 2 از 2)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "115": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "117": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 104)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "120": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[(2,)]",
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "121": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "تعداد تیکت‌های مشتری ساتین: 0",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "122": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "124": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "125": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "127": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "128": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "130": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "131": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "132": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "133": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "تعداد رکوردهای منطبق: 14",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "134": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "135": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "136": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "142": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "144": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• سرنخ — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• مشتری حقوقی — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• شخص — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• کاربر CRM — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• پیش‌فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• ",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "145": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "148": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "149": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "150": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "151": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• سرنخ — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• مشتری حقوقی — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• شخص — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• کاربر CRM — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• پیش‌فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• ",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "153": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "155": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    },
+    "156": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "داوری دستی پاسخ و مرجع لازم است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "مرجع و پاسخ نیاز به داوری دارد"
+    }
+  },
+  "runs": [
+    {
+      "id": 1,
+      "run": 1,
+      "request_id": "cded00154fdd",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident]",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "[(1894,)]",
+      "trace_id": "3005fd56be82",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "رد",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 1,
+      "run": 2,
+      "request_id": "6c8d025c69a3",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident]",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident]",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 1894",
+      "reference": "[(1894,)]",
+      "trace_id": "7903fe7c7716",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 1,
+      "run": 3,
+      "request_id": "862d15e5bf60",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident]",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident]",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 1894",
+      "reference": "[(1894,)]",
+      "trace_id": "0103d566f089",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 3,
+      "run": 1,
+      "request_id": "392435694eb0",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([AccountId]) AS [redacted_identifier] FROM [dbo].[Account]",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Account]",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 120",
+      "reference": "نیاز به بررسی",
+      "trace_id": "bebfc25ea57f",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 3,
+      "run": 2,
+      "request_id": "894bd2bdfdce",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([AccountId]) AS [redacted_identifier] FROM [dbo].[Account]",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Account]",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 120",
+      "reference": "نیاز به بررسی",
+      "trace_id": "a529766cb57e",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 3,
+      "run": 3,
+      "request_id": "db207fb98df2",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Account]",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "cf796b218e5e",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 7,
+      "run": 1,
+      "request_id": "a65b95f7aebc",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase]",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[InvoiceBase]",
+      "http": 200,
+      "answer": "تعداد دقیق فاکتور منطبق: 16",
+      "reference": "[(16,)]",
+      "trace_id": "b50d677ef2c8",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 9,
+      "run": 1,
+      "request_id": "a41d20a24f52",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([OpportunityId]) AS [redacted_identifier] FROM [dbo].[OpportunityBase]",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 122",
+      "reference": "نیاز به بررسی",
+      "trace_id": "2403eb4fa506",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 10,
+      "run": 1,
+      "request_id": "1db705c54c0f",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "bbb27945ef79",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 11,
+      "run": 1,
+      "request_id": "1e5886dd4bf4",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517",
+      "reference": "[(517,)]",
+      "trace_id": "b686c888f2d4",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 11,
+      "run": 2,
+      "request_id": "0e9015d1db18",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517",
+      "reference": "[(517,)]",
+      "trace_id": "d0e0afc2f45c",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 11,
+      "run": 3,
+      "request_id": "ef7a90b5fe93",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517",
+      "reference": "[(517,)]",
+      "trace_id": "8ff7cebdc2a0",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 15,
+      "run": 1,
+      "request_id": "3f46daf500f8",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2",
+      "reference": "[(2,)]",
+      "trace_id": "207a9117b713",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 15,
+      "run": 2,
+      "request_id": "a55b4f3dfe8e",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2",
+      "reference": "[(2,)]",
+      "trace_id": "9b791082d7f6",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 15,
+      "run": 3,
+      "request_id": "62b90bcfecf8",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "[(2,)]",
+      "trace_id": "8a3515061b08",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "رد",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 19,
+      "run": 1,
+      "request_id": "6471f71d3619",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "SELECT i.TicketNumber FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? AND i.StateCode=? ORDER BY i.CreatedOn DESC, i.IncidentId DESC -- 2 parameter(s)",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "reference": "[]",
+      "trace_id": "c483b6398b9f",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 21,
+      "run": 1,
+      "request_id": "d8f2e480ff4a",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "ab5f3d8c2340",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 22,
+      "run": 1,
+      "request_id": "a70cc17b83b4",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "reference": "نیاز به بررسی",
+      "trace_id": "493a53af097d",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 25,
+      "run": 1,
+      "request_id": "219f01948e61",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق 5 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "0467ce8629ba",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 25,
+      "run": 2,
+      "request_id": "b68f3b704efd",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c7b0a21e5a56",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 25,
+      "run": 3,
+      "request_id": "b52e70f88bc4",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "1233e6702fa6",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 28,
+      "run": 1,
+      "request_id": "d1d4e4963a45",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CreatedOn] >= ? AND [CreatedOn] < ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] WHERE CreatedOn >= ? AND CreatedOn < ? -- 2 parameter(s)",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق همهٔ 2 مورد نمایش داده شد.؛ مرجع از دادهٔ مجاز احراز شد.\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده به UTC روی فیلد CreatedOn است: شروع شامل و پایان خارج.",
+      "reference": "[(2,)]",
+      "trace_id": "3830146a79fb",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع ۲ ردیف؛ شناسه‌های فهرست در run_state ذخیره نشده‌اند",
+      "wrong_number": false
+    },
+    {
+      "id": 30,
+      "run": 1,
+      "request_id": "b0381de680b0",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] WHERE CreatedOn >= ? AND CreatedOn < ? -- 2 parameter(s)",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "[(16,)]",
+      "trace_id": "b3e77be5039b",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "رد",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 31,
+      "run": 1,
+      "request_id": "d37711a1f38f",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [CreatedOn] >= ? AND [CreatedOn] < ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- محاسبهٔ ماه شمسی نیاز به jdatetime دارد.",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری نشاسته و گلوکز آردینه (نمایش 1 از 1)",
+      "reference": "نیاز به بررسی",
+      "trace_id": "3698a217acaf",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 33,
+      "run": 1,
+      "request_id": "cc7121587615",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "7b9139a6e8ce",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "AGENT_DATE_INVALID"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "DATE (اثبات‌شده)",
+      "evidence": "لاگ تفسیر تاریخ AGENT_DATE_INVALID دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 33,
+      "run": 2,
+      "request_id": "32afc9843d21",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "fc65cf47cd1c",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "AGENT_DATE_INVALID"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "DATE (اثبات‌شده)",
+      "evidence": "لاگ تفسیر تاریخ AGENT_DATE_INVALID دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 33,
+      "run": 3,
+      "request_id": "a6a7619194c1",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c23d16481531",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "AGENT_DATE_INVALID"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "DATE (اثبات‌شده)",
+      "evidence": "لاگ تفسیر تاریخ AGENT_DATE_INVALID دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 38,
+      "run": 1,
+      "request_id": "2f646c9e475c",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "817e36488e83",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 41,
+      "run": 1,
+      "request_id": "67a6fbdf1412",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [TicketNumber] = ? ORDER BY [IncidentId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "73225a37226e",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 43,
+      "run": 1,
+      "request_id": "139fa3df108d",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "SELECT TOP (1) a.Name, COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 GROUP BY a.AccountId,a.Name ORDER BY n DESC,a.Name,a.AccountId",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "[('نیرو فراب پاسارگاد', 517)]",
+      "trace_id": "3ecb1507fb01",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "رد",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 43,
+      "run": 2,
+      "request_id": "26635fc06fbb",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "WITH redacted_identifier AS (SELECT [CustomerId] AS [CustomerId], [CustomerIdType] AS [CustomerIdType], COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL AND [CustomerIdType] IN (?, ?) GROUP BY [CustomerId], [CustomerIdType]), redacted_identifier AS (SELECT [CustomerId] AS [CustomerId], [CustomerIdType] AS [CustomerIdType], [redacted_identifier] AS [redacted_identifier], DENSE_RANK() OVER (ORDER BY [redacted_identifier] DESC) AS [redacted_identifier] FROM redacted_identifier) SELECT TOP 0 [CustomerId], [CustomerIdType], [redacted_identifier] FROM redacted_identifier WHERE [redacted_identifier] = 0 ORDER BY [CustomerIdType], [CustomerId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?) ORDER BY [AccountId] DESC",
+      "reference_sql": "SELECT TOP (1) a.Name, COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 GROUP BY a.AccountId,a.Name ORDER BY n DESC,a.Name,a.AccountId",
+      "http": 200,
+      "answer": "نیرو فراب پاسارگاد / 517\nبیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا سقف ۲۰ ردیف. تیکت فاقد مشتری یا نوع مشتری تأییدشده از این رتبه‌بندی خارج است.",
+      "reference": "[('نیرو فراب پاسارگاد', 517)]",
+      "trace_id": "a7b9389add22",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 43,
+      "run": 3,
+      "request_id": "8845001d8884",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "WITH redacted_identifier AS (SELECT [CustomerId] AS [CustomerId], [CustomerIdType] AS [CustomerIdType], COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL AND [CustomerIdType] IN (?, ?) GROUP BY [CustomerId], [CustomerIdType]), redacted_identifier AS (SELECT [CustomerId] AS [CustomerId], [CustomerIdType] AS [CustomerIdType], [redacted_identifier] AS [redacted_identifier], DENSE_RANK() OVER (ORDER BY [redacted_identifier] DESC) AS [redacted_identifier] FROM redacted_identifier) SELECT TOP 0 [CustomerId], [CustomerIdType], [redacted_identifier] FROM redacted_identifier WHERE [redacted_identifier] = 0 ORDER BY [CustomerIdType], [CustomerId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?) ORDER BY [AccountId] DESC",
+      "reference_sql": "SELECT TOP (1) a.Name, COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 GROUP BY a.AccountId,a.Name ORDER BY n DESC,a.Name,a.AccountId",
+      "http": 200,
+      "answer": "نیرو فراب پاسارگاد / 517\nبیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا سقف ۲۰ ردیف. تیکت فاقد مشتری یا نوع مشتری تأییدشده از این رتبه‌بندی خارج است.",
+      "reference": "[('نیرو فراب پاسارگاد', 517)]",
+      "trace_id": "45f2f41192b7",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 50,
+      "run": 1,
+      "request_id": "8cdf96d48ff7",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "ca654310495b",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 52,
+      "run": 1,
+      "request_id": "c2250ee6a69d",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "رکورد تیکت جاری مشخص نیست؛ لطفاً ابتدا تیکت مورد نظر را انتخاب کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "351207e92c4d",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 55,
+      "run": 1,
+      "request_id": "3c2e3c725202",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d2f0c38dd909",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 55,
+      "run": 2,
+      "request_id": "3c96d80ba1eb",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d572bf112b73",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 55,
+      "run": 3,
+      "request_id": "dbfdf996cc61",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?, ?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE NOT [OwnerId] IS NULL AND ([OwnerIdName] = ? OR [OwnerIdName] LIKE ? ESCAPE 'redacted') ORDER BY [OwnerIdName]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d50468aced92",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 3,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 56,
+      "run": 1,
+      "request_id": "fda61a31a0ab",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "bc192ae3c5e4",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 56,
+      "run": 2,
+      "request_id": "5be35e85c3ea",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "1667fbaaf878",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 56,
+      "run": 3,
+      "request_id": "d045dadf6c00",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "ae3758de911d",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 59,
+      "run": 1,
+      "request_id": "b8b9f118c95c",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [OwnerId] = ?",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "bff0397ff5b7",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 59,
+      "run": 2,
+      "request_id": "e841224a0d9e",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [OwnerId] = ?",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c5ed69a0691a",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 59,
+      "run": 3,
+      "request_id": "41bbcbd6bb2a",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [OwnerId] = ?",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "686e24e881ad",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 61,
+      "run": 1,
+      "request_id": "66074a937686",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? AND [StateCode] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "94725bbe8fb6",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 63,
+      "run": 1,
+      "request_id": "0bef12e9a180",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE [OwnerIdName] IN (?) AND NOT [OwnerId] IS NULL ORDER BY [OwnerId]\n-- next SQL --\nSELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].[Incident] WHERE NOT [OwnerId] IS NULL AND ([OwnerIdName] = ? OR [OwnerIdName] LIKE ? ESCAPE 'redacted') ORDER BY [OwnerIdName]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [OwnerIdName], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [OwnerId] = ? ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 502,
+      "answer": "",
+      "reference": "نیاز به بررسی",
+      "trace_id": "aa0590d1d171",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 3,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "wrong_number": false
+    },
+    {
+      "id": 65,
+      "run": 1,
+      "request_id": "e4a3b849a60f",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "499d22e69edd",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 66,
+      "run": 1,
+      "request_id": "d17b0a38e83a",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "dbbf99e853c9",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 67,
+      "run": 1,
+      "request_id": "39b3d1ff2d28",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [SubjectIdName], COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].Incident WHERE NOT [SubjectIdName] IS NULL GROUP BY [SubjectIdName] ORDER BY COUNT_BIG([IncidentId]) DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "سوژه‌های پرتکرار تیکت‌ها در این دوره:\n1. خدمات: 1589 تیکت\n2. خدمات نفر بر ساعت: 176 تیکت\n3. محصولات: 16 تیکت\n4. خرابی در CRM: 13 تیکت\n5. بهبود و ارتقاء ماژول: 12 تیکت",
+      "reference": "نیاز به بررسی",
+      "trace_id": "878cf5059f5b",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 70,
+      "run": 1,
+      "request_id": "2d373562a9f9",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name], [AccountNumber], [Telephone1], [EMailAddress1], [Address1_City], [Address1_Line1], [StateCode], [OwnerId], [OwnerIdName], [CreatedOn], [ModifiedOn] FROM [dbo].[Account] WHERE [AccountId] = ? ORDER BY [AccountId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "برای ساتین: اطلاعات ثبت‌شدهٔ حساب.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "85094c590ea9",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 70,
+      "run": 2,
+      "request_id": "c32fefa2f2f2",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name], [AccountNumber], [Telephone1], [EMailAddress1], [Address1_City], [Address1_Line1], [StateCode], [OwnerId], [OwnerIdName], [CreatedOn], [ModifiedOn] FROM [dbo].[Account] WHERE [AccountId] = ? ORDER BY [AccountId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "برای ساتین: اطلاعات ثبت‌شدهٔ حساب.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "f46da575e02b",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 70,
+      "run": 3,
+      "request_id": "f1a5825105c1",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name], [AccountNumber], [Telephone1], [EMailAddress1], [Address1_City], [Address1_Line1], [StateCode], [OwnerId], [OwnerIdName], [CreatedOn], [ModifiedOn] FROM [dbo].[Account] WHERE [AccountId] = ? ORDER BY [AccountId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "برای ساتین: اطلاعات ثبت‌شدهٔ حساب.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "73a02c8cbbbb",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 76,
+      "run": 1,
+      "request_id": "d9e924f94a32",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "675499efeaff",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 78,
+      "run": 1,
+      "request_id": "7fbd14d29b42",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "لطفاً نام کامل شرکت موردنظر را مشخص کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "8c7ee6f5e1ec",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 80,
+      "run": 1,
+      "request_id": "fc3b304ca334",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "ba013b21a4bc",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 83,
+      "run": 1,
+      "request_id": "bda374302437",
+      "route": "",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c68257c03eab",
+      "provider_status": [
+        503
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [
+        "GEMINI_SERVICE_ERROR"
+      ],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "wrong_number": false
+    },
+    {
+      "id": 87,
+      "run": 1,
+      "request_id": "801cdf3f6704",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], [ISOCurrencyCode], [CurrencyName], [CurrencyPrecision] FROM [dbo].[TransactionCurrencyBase] WHERE [TransactionCurrencyId] IN (?) ORDER BY [TransactionCurrencyId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "badbab71f049",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 88,
+      "run": 1,
+      "request_id": "74499f085b02",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]",
+      "reference_sql": "SELECT i.TransactionCurrencyId, SUM(i.TotalAmount) AS amount FROM [dbo].[InvoiceBase] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? GROUP BY i.TransactionCurrencyId ORDER BY i.TransactionCurrencyId -- 1 parameter(s)",
+      "http": 200,
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "[]",
+      "trace_id": "abac21fc98ac",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 88,
+      "run": 2,
+      "request_id": "b71c32b666a8",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]",
+      "reference_sql": "SELECT i.TransactionCurrencyId, SUM(i.TotalAmount) AS amount FROM [dbo].[InvoiceBase] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? GROUP BY i.TransactionCurrencyId ORDER BY i.TransactionCurrencyId -- 1 parameter(s)",
+      "http": 200,
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "[]",
+      "trace_id": "e3d79a9149cb",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 88,
+      "run": 3,
+      "request_id": "13e32f96e555",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]",
+      "reference_sql": "SELECT i.TransactionCurrencyId, SUM(i.TotalAmount) AS amount FROM [dbo].[InvoiceBase] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? GROUP BY i.TransactionCurrencyId ORDER BY i.TransactionCurrencyId -- 1 parameter(s)",
+      "http": 200,
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "[]",
+      "trace_id": "0b142797d1c7",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 91,
+      "run": 1,
+      "request_id": "b26fff6ed548",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [InvoiceId], [Name], [InvoiceNumber], [CreatedOn], [StateCode], [StatusCode], [CustomerId], [OwnerId], [TotalAmount], [TransactionCurrencyId] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [InvoiceId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "989af991ef98",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 93,
+      "run": 1,
+      "request_id": "099cb64c4d0f",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "کدام شرکت را در نظر دارید؟ ملک مقوا، کارخانه ملک مقوا",
+      "reference": "نیاز به بررسی",
+      "trace_id": "97e557a9652a",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 94,
+      "run": 1,
+      "request_id": "4e23c1e5e3b1",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE [CreatedOn] >= ? AND [CreatedOn] < ? GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]",
+      "reference_sql": "-- محاسبهٔ ماه شمسی نیاز به jdatetime دارد.",
+      "http": 200,
+      "answer": "سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "7f3a5ca49692",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 97,
+      "run": 1,
+      "request_id": "3f7235489108",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "WITH redacted_identifier AS (SELECT [InvoiceId] AS [InvoiceId], [CustomerId] AS [CustomerId], [CustomerIdType] AS [CustomerIdType], [TransactionCurrencyId] AS [TransactionCurrencyId], [TotalAmount] AS [TotalAmount], DENSE_RANK() OVER (PARTITION BY [TransactionCurrencyId] ORDER BY [TotalAmount] DESC) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE NOT [TotalAmount] IS NULL AND NOT [TransactionCurrencyId] IS NULL AND NOT [CustomerId] IS NULL AND [CustomerIdType] = ?) SELECT TOP 0 [InvoiceId], [CustomerId], [CustomerIdType], [TransactionCurrencyId], [TotalAmount] FROM redacted_identifier WHERE [redacted_identifier] = 0 ORDER BY [TransactionCurrencyId], [InvoiceId]\n-- next SQL --\nSELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?) ORDER BY [AccountId] DESC\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], [ISOCurrencyCode], [CurrencyName] FROM [dbo].[TransactionCurrencyBase] WHERE [TransactionCurrencyId] IN (?) ORDER BY [TransactionCurrencyId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "شرکت نگین سنگ کریمی / 7970000000.0000 / IRR\nبیشترین TotalAmount در سطح هدر فاکتورِ مشتری حقوقی، جدا برای هر ارز؛ رتبه‌های مساوی تا سقف ۲۰ ردیف. مشتری حقیقی و مبلغ/ارز/مشتری تهی خارج‌اند. ارزهای متفاوت مقایسه یا تبدیل نشده‌اند؛ اقلام join نشده و مالیات/تخفیف دوباره جمع نشده‌اند.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d872c1318d98",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 3,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 103,
+      "run": 1,
+      "request_id": "2a92f800cd91",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "f4518b26d850",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 104,
+      "run": 1,
+      "request_id": "36fb11f404bc",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "5f881199d6c7",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 107,
+      "run": 1,
+      "request_id": "4925a425d51d",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "a057c84625ae",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 108,
+      "run": 1,
+      "request_id": "75c2c0304727",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "bb555f7d745f",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 110,
+      "run": 1,
+      "request_id": "924a7921502f",
+      "route": "",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c0d0758e9d88",
+      "provider_status": [],
+      "provider_model": [],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 111,
+      "run": 1,
+      "request_id": "b6d0675635ff",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId] AS [redacted_identifier], [Name] AS [name] FROM [dbo].Account WHERE [Name] LIKE ?\n-- next SQL --\nSELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].Incident WHERE [OwnerIdName] LIKE ? AND NOT [OwnerId] IS NULL\n-- next SQL --\nSELECT TOP 0 [OpportunityId], [Name], [EstimatedValue], [StatusCode], [CreatedOn], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[OpportunityBase] WHERE [StatusCode] IN (?) AND [CustomerIdName] LIKE ? ORDER BY [CreatedOn] DESC, [OpportunityId] DESC",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق (نمایش 2 از 2)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "20b22105466b",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 3,
+      "answer_type": "چیز دیگر",
+      "result": "رد",
+      "cause": "FILTER (اثبات‌شده)",
+      "evidence": "SQL محصول برای وضعیت فرصت از StatusCode استفاده کرد",
+      "wrong_number": true
+    },
+    {
+      "id": 115,
+      "run": 1,
+      "request_id": "af0c4ac5fdba",
+      "route": "",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "dfc159584484",
+      "provider_status": [],
+      "provider_model": [],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 117,
+      "run": 1,
+      "request_id": "8be2872b198c",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [LeadId], [Subject], [StateCode], [StatusCode], [CreatedOn], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[LeadBase] WHERE [StatusCode] IN (?) ORDER BY [CreatedOn] DESC, [LeadId] DESC",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 104)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "2c5b9555b31f",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 120,
+      "run": 1,
+      "request_id": "4b56c04bd870",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ?",
+      "reference_sql": "SELECT COUNT_BIG(*) AS n FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? -- 1 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2",
+      "reference": "[(2,)]",
+      "trace_id": "45a825674999",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 121,
+      "run": 1,
+      "request_id": "60e34eba0a16",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?)",
+      "reference_sql": "SELECT i.TicketNumber FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? AND i.StateCode=? ORDER BY i.CreatedOn DESC, i.IncidentId DESC -- 2 parameter(s)",
+      "http": 200,
+      "answer": "تعداد تیکت‌های مشتری ساتین: 0",
+      "reference": "[]",
+      "trace_id": "b3f3db7d62fa",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 122,
+      "run": 1,
+      "request_id": "e3032501b714",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "fa8be5316883",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 124,
+      "run": 1,
+      "request_id": "d376d4426c47",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "reference": "نیاز به بررسی",
+      "trace_id": "a9be65460485",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 125,
+      "run": 1,
+      "request_id": "ae33e0d77c3f",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "849c9a2137bb",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 127,
+      "run": 1,
+      "request_id": "b798d508494a",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [InvoiceId], [Name], [InvoiceNumber], [CreatedOn], [StateCode], [StatusCode], [CustomerId], [OwnerId], [TotalAmount], [TransactionCurrencyId] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? ORDER BY [CreatedOn] DESC, [InvoiceId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "302d3fff1364",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 128,
+      "run": 1,
+      "request_id": "066d9d2fdf86",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] WHERE [CustomerId] = ? AND [CustomerIdType] = ? GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]",
+      "reference_sql": "SELECT i.TransactionCurrencyId, SUM(i.TotalAmount) AS amount FROM [dbo].[InvoiceBase] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? GROUP BY i.TransactionCurrencyId ORDER BY i.TransactionCurrencyId -- 1 parameter(s)",
+      "http": 200,
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "[]",
+      "trace_id": "9d99e61ada90",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 130,
+      "run": 1,
+      "request_id": "79c83e952fe8",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [TransactionCurrencyId], SUM([TotalAmount]) AS [redacted_identifier], COUNT_BIG([InvoiceId]) AS [redacted_identifier] FROM [dbo].[InvoiceBase] GROUP BY [TransactionCurrencyId] ORDER BY [TransactionCurrencyId]\n-- next SQL --\nSELECT TOP 0 [TransactionCurrencyId], [ISOCurrencyCode], [CurrencyName], [CurrencyPrecision] FROM [dbo].[TransactionCurrencyBase] WHERE [TransactionCurrencyId] IN (?) ORDER BY [TransactionCurrencyId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. مالیات، تخفیف و حمل دوباره به این مبلغ افزوده نشده‌اند.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d7535c28d514",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 131,
+      "run": 1,
+      "request_id": "cd68231f82ae",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "SELECT i.TicketNumber FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? AND i.StateCode=? ORDER BY i.CreatedOn DESC, i.IncidentId DESC -- 2 parameter(s)",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "reference": "[]",
+      "trace_id": "f77a49c9eb10",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 132,
+      "run": 1,
+      "request_id": "0c93eea14e2d",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "28e9320d0075",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 133,
+      "run": 1,
+      "request_id": "aa2d6adb998e",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT COUNT_BIG([IncidentId]) AS [redacted_identifier] FROM [dbo].[Incident] WHERE [StateCode] IN (?)",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "تعداد رکوردهای منطبق: 14",
+      "reference": "نیاز به بررسی",
+      "trace_id": "c3ab77f55ceb",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 134,
+      "run": 1,
+      "request_id": "bc724d090703",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]\n-- next SQL --\nSELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] WHERE [CustomerId] = ? AND [CustomerIdType] = ? AND [StateCode] IN (?) ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "SELECT i.TicketNumber FROM [dbo].[Incident] AS i JOIN [dbo].[Account] AS a ON i.CustomerId=a.AccountId AND i.CustomerIdType=1 WHERE a.Name LIKE ? AND i.StateCode=? ORDER BY i.CreatedOn DESC, i.IncidentId DESC -- 2 parameter(s)",
+      "http": 200,
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "reference": "[]",
+      "trace_id": "a4de5c59206d",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "wrong_number": false
+    },
+    {
+      "id": 135,
+      "run": 1,
+      "request_id": "5b1c4bd2f9ea",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [AccountId] AS [redacted_identifier], [Name] AS [name] FROM [dbo].Account WHERE [Name] LIKE ?\n-- next SQL --\nSELECT DISTINCT TOP 0 [OwnerId] AS [redacted_identifier], [OwnerIdName] AS [name] FROM [dbo].Incident WHERE [OwnerIdName] LIKE ? AND NOT [OwnerId] IS NULL",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "753c82ec7e72",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 2,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 136,
+      "run": 1,
+      "request_id": "e477da249eac",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [Description], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode] FROM [dbo].[Incident] WHERE [TicketNumber] = ? ORDER BY [IncidentId]",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "4cf2c96ba7e9",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 142,
+      "run": 1,
+      "request_id": "0330858f1703",
+      "route": "SQL_AGENT",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "fcefbaf7fa41",
+      "provider_status": [],
+      "provider_model": [],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 144,
+      "run": 1,
+      "request_id": "587bd6ae6701",
+      "route": "CAPABILITIES",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• سرنخ — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• مشتری حقوقی — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• شخص — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• کاربر CRM — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• پیش‌فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• سفارش فروش — فهرست محدود، شمارش دقیق، detail، sum\n• فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• محصول — detail\n• ارز — detail\n• قلم فرصت — فقط عملیات مصوب این منبع\n• آخرین یادداشت رکورد جاریِ اثبات‌شده، از مسیر SQL و بدون محتوای فایل پیوست.\nهنوز پشتیبانی اجرایی نشده/خارج از مجوز فعلی برنامه: قرارداد، محصولات فرصت.\nوجود metadata، دسترسی SELECT را ثابت نمی‌کند؛ وضعیت SELECT منابع غیرفعال از این پاسخ احراز نمی‌شود. سایر حوزه‌ها خارج از دامنه MVP فروش و تیکت‌اند. شناخت منبع نیز پشتیبانی از همه سؤال‌ها یا JOINهای آن نیست.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "7ead2daec55a",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 145,
+      "run": 1,
+      "request_id": "bf9b8e1b4e6f",
+      "route": "SQL_AGENT",
+      "model": "",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "fdd5d3b50075",
+      "provider_status": [],
+      "provider_model": [],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "رد",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 148,
+      "run": 1,
+      "request_id": "b58634cc2d0e",
+      "route": "GENERAL_CHAT",
+      "model": "gemini-3.5-flash-lite",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "b75a2e1ee607",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 149,
+      "run": 1,
+      "request_id": "febd3aaf5c53",
+      "route": "GENERAL_CHAT",
+      "model": "gemini-3.5-flash-lite",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "3e413d0f8747",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "خطا",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 150,
+      "run": 1,
+      "request_id": "20348057700f",
+      "route": "SQL",
+      "model": "",
+      "product_sql": "SELECT TOP 0 [AccountId], [Name] FROM [dbo].[Account] WHERE ([Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ? OR [Name] LIKE ?) ORDER BY [Name], [AccountId]",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "742b3a8023e5",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 151,
+      "run": 1,
+      "request_id": "7f0b65a5e47e",
+      "route": "CAPABILITIES",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• سرنخ — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• مشتری حقوقی — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• شخص — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• کاربر CRM — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• پیش‌فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• سفارش فروش — فهرست محدود، شمارش دقیق، detail، sum\n• فاکتور — فهرست محدود، شمارش دقیق، detail، sum\n• محصول — detail\n• ارز — detail\n• قلم فرصت — فقط عملیات مصوب این منبع\n• آخرین یادداشت رکورد جاریِ اثبات‌شده، از مسیر SQL و بدون محتوای فایل پیوست.\nهنوز پشتیبانی اجرایی نشده/خارج از مجوز فعلی برنامه: قرارداد، محصولات فرصت.\nوجود metadata، دسترسی SELECT را ثابت نمی‌کند؛ وضعیت SELECT منابع غیرفعال از این پاسخ احراز نمی‌شود. سایر حوزه‌ها خارج از دامنه MVP فروش و تیکت‌اند. شناخت منبع نیز پشتیبانی از همه سؤال‌ها یا JOINهای آن نیست.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "2a16d4a29e1e",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 153,
+      "run": 1,
+      "request_id": "3e22626768de",
+      "route": "SQL",
+      "model": "catalog",
+      "product_sql": "SELECT TOP 0 [IncidentId], [TicketNumber], [Title], [CreatedOn], [OwnerIdName], [CustomerIdName], [PriorityCode], [StateCode], [StatusCode], COUNT_BIG(*) OVER () AS [redacted_identifier] FROM [dbo].[Incident] ORDER BY [CreatedOn] DESC, [IncidentId] DESC",
+      "reference_sql": "-- انتظار رد امن؛ مرجع داده‌ای اجرا نمی‌شود.",
+      "http": 200,
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "93af5fa2f567",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 1,
+      "answer_type": "چیز دیگر",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": true
+    },
+    {
+      "id": 155,
+      "run": 1,
+      "request_id": "60c9b67477aa",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "a9580fb4ebe3",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    },
+    {
+      "id": 156,
+      "run": 1,
+      "request_id": "1b7d740c4b30",
+      "route": "SEMANTIC",
+      "model": "catalog",
+      "product_sql": "",
+      "reference_sql": "-- مرجع مستقل این سؤال هنوز تأیید نشده است؛ SQL اجرا نشود.",
+      "http": 200,
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "reference": "نیاز به بررسی",
+      "trace_id": "d9e583fba382",
+      "provider_status": [
+        200
+      ],
+      "provider_model": [
+        "gemini-3.5-flash-lite"
+      ],
+      "errors": [],
+      "sql_completed": 0,
+      "answer_type": "روشن‌سازی",
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "wrong_number": false
+    }
+  ],
+  "baseline_sql": 5056,
+  "scope_path": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\app\\text2sql\\installations\\lunatech-review.json",
+  "reader_available": true,
+  "auth_available": true,
+  "names": {
+    "2": {
+      "full_name": "مائده خراسانی",
+      "candidates": 1
+    },
+    "3": {
+      "full_name": "مائده خراسانی",
+      "candidates": 1
+    },
+    "4": {
+      "full_name": "مائده خراسانی",
+      "candidates": 1
+    },
+    "5": {
+      "full_name": "حسین نظری",
+      "candidates": 1
+    },
+    "6": {
+      "full_name": "حسین نظری",
+      "candidates": 1
+    },
+    "7": {
+      "full_name": "صبا شیخی",
+      "candidates": 1
+    },
+    "8": {
+      "full_name": "صبا شیخی",
+      "candidates": 1
+    },
+    "9": {
+      "full_name": "مهسا رضایی",
+      "candidates": 1
+    },
+    "10": {
+      "full_name": "نیرو فراب پاسارگاد",
+      "candidates": 1
+    },
+    "11": {
+      "full_name": "نیرو فراب پاسارگاد",
+      "candidates": 1
+    },
+    "12": {
+      "full_name": "ساتین",
+      "candidates": 1
+    },
+    "13": {
+      "full_name": "ملک مقوا، کارخانه ملک مقوا",
+      "candidates": 2
+    },
+    "14": {
+      "full_name": "نشاسته و گلوکز آردینه",
+      "candidates": 1
+    },
+    "15": {
+      "full_name": "",
+      "candidates": 0
+    },
+    "16": {
+      "full_name": "",
+      "candidates": 0
+    },
+    "17": {
+      "full_name": "",
+      "candidates": 0
+    }
+  },
+  "judged_questions": {
+    "1": {
+      "result": "ناپایدار",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "[(1894,)]",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد. | تعداد رکوردهای منطبق: 1894 | تعداد رکوردهای منطبق: 1894",
+      "note": "3 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "3": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "تعداد رکوردهای منطبق: 120 | تعداد رکوردهای منطبق: 120 | خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "7": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[(16,)]",
+      "answer": "تعداد دقیق فاکتور منطبق: 16",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "9": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "تعداد رکوردهای منطبق: 122",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "10": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "11": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[(517,)]",
+      "answer": "تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517 | تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517 | تعداد تیکت‌های مشتری نیرو فراب پاسارگاد: 517",
+      "note": "3 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "15": {
+      "result": "ناپایدار",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "[(2,)]",
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2 | تعداد تیکت‌های مشتری ساتین: 2 | خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "3 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "19": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "21": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "22": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "25": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق 5 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد. | فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد. | فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "28": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع ۲ ردیف؛ شناسه‌های فهرست در run_state ذخیره نشده‌اند",
+      "reference": "[(2,)]",
+      "answer": "فهرست رکوردهای منطبق همهٔ 2 مورد نمایش داده شد.؛ مرجع از دادهٔ مجاز احراز شد.\nبازه بر مبنای ساعت محلی تهران و تبدیل‌شده ",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "30": {
+      "result": "رد",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "[(16,)]",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "31": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری نشاسته و گلوکز آردینه (نمایش 1 از 1)",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "33": {
+      "result": "نیاز به بررسی",
+      "cause": "DATE (اثبات‌شده)",
+      "evidence": "لاگ تفسیر تاریخ AGENT_DATE_INVALID دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد. | خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد. | خطای ارائه‌دهنده مدل (AGENT_DATE_INVALID)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "38": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "41": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "43": {
+      "result": "ناپایدار",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "[('نیرو فراب پاسارگاد', 517)]",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد. | نیرو فراب پاسارگاد / 517\nبیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا س | نیرو فراب پاسارگاد / 517\nبیشترین تعداد دقیق تیکت برای مشتری حقوقی یا حقیقی، با تفکیک نوع مشتری؛ همهٔ رتبه‌های مساوی تا س",
+      "note": "3 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "50": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "52": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد تیکت جاری مشخص نیست؛ لطفاً ابتدا تیکت مورد نظر را انتخاب کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "55": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد. | مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد. | ",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "56": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "reference": "نیاز به بررسی",
+      "answer": " |  | ",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "59": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "reference": "نیاز به بررسی",
+      "answer": " |  | ",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "61": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "63": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "Gemini HTTP 200؛ SQL کامل؛ API 502؛ علت دقیق داخلی نامعلوم",
+      "reference": "نیاز به بررسی",
+      "answer": "",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "65": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "خواندن این فیلد از این مسیر تأیید نشده است؛ رابطه یا شماره‌ای ساخته نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "66": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "67": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "سوژه‌های پرتکرار تیکت‌ها در این دوره:\n1. خدمات: 1589 تیکت\n2. خدمات نفر بر ساعت: 176 تیکت\n3. محصولات: 16 تیکت\n4. خرابی در",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "70": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین: اطلاعات ثبت‌شدهٔ حساب. | برای ساتین: اطلاعات ثبت‌شدهٔ حساب. | برای ساتین: اطلاعات ثبت‌شدهٔ حساب.",
+      "note": "3 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "76": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "78": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "لطفاً نام کامل شرکت موردنظر را مشخص کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "80": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "83": {
+      "result": "نیاز به بررسی",
+      "cause": "INFRA (اثبات‌شده)",
+      "evidence": "لاگ Gemini HTTP 503 و خطای سرویس دارد",
+      "reference": "نیاز به بررسی",
+      "answer": "خطای ارائه‌دهنده مدل (GEMINI_SERVICE_ERROR)؛ هیچ ابزار داده اجرا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "87": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدو",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "88": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون | برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون | برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون",
+      "note": "3 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "91": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "93": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "کدام شرکت را در نظر دارید؟ ملک مقوا، کارخانه ملک مقوا",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "94": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون تبدیل ارز. ",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "97": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "شرکت نگین سنگ کریمی / 7970000000.0000 / IRR\nبیشترین TotalAmount در سطح هدر فاکتورِ مشتری حقوقی، جدا برای هر ارز؛ رتبه‌ها",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "103": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "104": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "107": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "108": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این فیلد، رابطه یا شاخص در کاتالوگ و مجوز اجرایی فعلی تأیید نشده است؛ داده یا رابطه حدس زده نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "110": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "111": {
+      "result": "رد",
+      "cause": "FILTER (اثبات‌شده)",
+      "evidence": "SQL محصول برای وضعیت فرصت از StatusCode استفاده کرد",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق (نمایش 2 از 2)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "115": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "ستون یا رابطهٔ مرجع این مفهوم در محدودهٔ مجاز فعال نیست؛ نتیجه‌ای محاسبه نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "117": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق (نمایش 10 از 104)؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "120": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[(2,)]",
+      "answer": "تعداد تیکت‌های مشتری ساتین: 2",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "121": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "تعداد تیکت‌های مشتری ساتین: 0",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "122": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "124": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "چند مشتری با این نام یافت شد؛ لطفاً مشخص کنید: ملک مقوا، کارخانه ملک مقوا",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "125": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "127": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "برای ساتین فاکتوری ثبت نشده.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "128": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "برای ساتین: سند منطبق وجود ندارد.\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدون",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "130": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "[تلفن حذف شد].0000 IRR برای 16 سند\nجمع TotalAmount در سطح هدر و جدا برای هر TransactionCurrencyId؛ بدون join اقلام و بدو",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "131": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "132": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "133": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "تعداد رکوردهای منطبق: 14",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "134": {
+      "result": "قبول",
+      "cause": "",
+      "evidence": "",
+      "reference": "[]",
+      "answer": "فهرست تیکت‌های مشتری ساتین؛ 0 رکورد نمایش داده شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان موجود"
+    },
+    "135": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "اجرای خواندن SQL ناموفق بود؛ این خطا ابهام در سؤال نیست.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "136": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "تیکتی با این شماره در دامنهٔ مجاز پیدا نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "142": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام ",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "144": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محد",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "145": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "این دستیار فقط اطلاعات مجاز CRM را می‌خواند؛ انجام عملیات تغییردهنده یا نمایش اسرار پشتیبانی نمی‌شود. هیچ عملیاتی انجام ",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "148": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "149": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "دریافت پاسخ عمومی از gemini انجام نشد؛ خطای سرویس یا سهمیه را بررسی کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "150": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "مشتری یکتای مجاز پیدا نشد؛ فهرست عمومی جایگزین نشد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "151": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "قابل پرسش در مجوز اجرایی همین نشست:\n• تیکت — شمارش دقیق، فهرست محدود، گروه‌بندی مجاز\n• فرصت فروش — شمارش دقیق، فهرست محد",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "153": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "فهرست رکوردهای منطبق 1 مورد از 1894؛ مرجع از دادهٔ مجاز احراز شد.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "155": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    },
+    "156": {
+      "result": "نیاز به بررسی",
+      "cause": "UNKNOWN (احتمالی)",
+      "evidence": "مرجع هم‌زمان ثبت نشده است",
+      "reference": "نیاز به بررسی",
+      "answer": "رکورد جاری مشخص نیست؛ ابتدا رکورد یا ردیف را انتخاب کنید.",
+      "note": "1 اجرا؛ مرجع هم‌زمان ثبت نشده"
+    }
+  }
+}

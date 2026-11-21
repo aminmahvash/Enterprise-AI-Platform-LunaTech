@@ -1,0 +1,1016 @@
+[
+  {
+    "utc": "2026-11-18T08:24:00.543699+00:00",
+    "request_id": "725de0d04d95",
+    "session_id": "a13683b7-4200-47a6-8324-9708bd59a525",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": null,
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE NOT CustomerId IS NULL GROUP BY CustomerId, CustomerIdType ORDER BY COUNT_BIG(*) DESC, CustomerId ASC, CustomerIdType ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1144,
+    "sql_proposals": [
+      "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE CustomerId IS NOT NULL GROUP BY CustomerId, CustomerIdType ORDER BY TicketCount DESC"
+    ],
+    "schema_version": 14,
+    "trace_id": null,
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": []
+  },
+  {
+    "utc": "2026-11-18T09:16:21.046898+00:00",
+    "request_id": "0e51099c50fd",
+    "session_id": "e0c18ea1-7036-4038-9ba8-1e4640f13afb",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": null,
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE NOT CustomerId IS NULL GROUP BY CustomerId, CustomerIdType ORDER BY COUNT_BIG(*) DESC, CustomerId ASC, CustomerIdType ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1167,
+    "sql_proposals": [
+      "SELECT TOP (@p1) CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE CustomerId IS NOT NULL GROUP BY CustomerId, CustomerIdType ORDER BY TicketCount DESC"
+    ],
+    "schema_version": 14,
+    "trace_id": null,
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": []
+  },
+  {
+    "utc": "2026-11-18T11:55:12.924793+00:00",
+    "request_id": "f9d910a0a7a5",
+    "session_id": "b51e6037-64a1-479a-88cd-8f12899c8608",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": null,
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE NOT CustomerId IS NULL GROUP BY CustomerId, CustomerIdType ORDER BY COUNT_BIG(*) DESC, CustomerId ASC, CustomerIdType ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1185,
+    "sql_proposals": [
+      "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE CustomerId IS NOT NULL GROUP BY CustomerId, CustomerIdType ORDER BY TicketCount DESC"
+    ],
+    "schema_version": 14,
+    "trace_id": "3a0649840d0c",
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": []
+  },
+  {
+    "utc": "2026-11-18T12:36:32.065898+00:00",
+    "request_id": "28f63f3ff39c",
+    "session_id": "085e901b-71d3-4408-9eab-0bbda81cb7a6",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": null,
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE NOT CustomerId IS NULL GROUP BY CustomerId, CustomerIdType ORDER BY COUNT_BIG(*) DESC, CustomerId ASC, CustomerIdType ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1207,
+    "sql_proposals": [
+      "SELECT TOP 5 CustomerId, CustomerIdType, COUNT_BIG(*) AS TicketCount FROM [dbo].[Incident] WHERE CustomerId IS NOT NULL GROUP BY CustomerId, CustomerIdType ORDER BY TicketCount DESC"
+    ],
+    "schema_version": 15,
+    "trace_id": "10c3a856729a",
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": []
+  },
+  {
+    "utc": "2026-11-18T13:56:10.306741+00:00",
+    "request_id": "dbcdd87519bb",
+    "session_id": "2dd0b88a-ad80-4576-96cf-c950b739c6d2",
+    "code": "provider_temporary",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 1,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+      }
+    ],
+    "sql_attempts": [],
+    "query_rejections": [
+      "join_scope"
+    ],
+    "line": 1234,
+    "sql_proposals": [
+      "SELECT TOP (5) [t1].[CustomerId] AS [CustomerId], [t1].[CustomerIdType] AS [CustomerIdType], COUNT_BIG([t1].[IncidentId]) AS [TicketCount] FROM [dbo].[Incident] AS [t1] WHERE [t1].[CustomerId] IS NOT NULL GROUP BY [t1].[CustomerId], [t1].[CustomerIdType] ORDER BY COUNT_BIG([t1].[IncidentId]) DESC"
+    ],
+    "schema_version": 16,
+    "trace_id": null,
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "۱؛ account از SQL دوم استنباط می‌شود",
+    "guidance_text": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d",
+        "text": "برای «چه کسی تیکت ثبت کرده» فقط CreatedByName معیار است؛ OwnerIdName فقط مسئول تیکت است، نه ثبت‌کننده.\n«این ماه» از ۱ آبان به وقت تهران و بر اساس CreatedOn است.\n«تیکت جواب‌داده» از فعالیت‌های حل پرونده (کد 4206 و نوع مرجع 112) حساب می‌شود، نه Incident.\nاگر ستون لازم برای این تعریف در کاتالوگ این جدول نیست، شمارش با مسئول را جایگزین نکن؛ نبود دسترسی به معیار را صریح اعلام کن.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb",
+        "text": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\n«تیکت جواب‌داده» یعنی ActivityTypeCode=4206 و RegardingObjectTypeCode=112 و شمارش بر اساس CreatedByName؛ از Incident حساب نشود. در توضیح گفته شود که حل پروندهٔ مرتبط با تیکت شمرده شده؛ کد عددی در جواب نیاید.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d",
+        "text": "برای «چه کسی تیکت ثبت کرده» فقط CreatedByName معیار است؛ OwnerIdName فقط مسئول تیکت است، نه ثبت‌کننده.\n«این ماه» از ۱ آبان به وقت تهران و بر اساس CreatedOn است.\n«تیکت جواب‌داده» از فعالیت‌های حل پرونده (کد 4206 و نوع مرجع 112) حساب می‌شود، نه Incident.\nاگر ستون لازم برای این تعریف در کاتالوگ این جدول نیست، شمارش با مسئول را جایگزین نکن؛ نبود دسترسی به معیار را صریح اعلام کن.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb",
+        "text": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\n«تیکت جواب‌داده» یعنی ActivityTypeCode=4206 و RegardingObjectTypeCode=112 و شمارش بر اساس CreatedByName؛ از Incident حساب نشود. در توضیح گفته شود که حل پروندهٔ مرتبط با تیکت شمرده شده؛ کد عددی در جواب نیاید.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "verified_against_schema": 16
+      }
+    ]
+  },
+  {
+    "utc": "2026-11-18T13:57:47.102932+00:00",
+    "request_id": "451bec6c716a",
+    "session_id": "1dfbab81-9d3d-4720-b607-f923478d7562",
+    "code": "validation",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 1,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb"
+      }
+    ],
+    "sql_attempts": [],
+    "query_rejections": [
+      "join_scope",
+      "SQL_VALIDATION_REJECTED"
+    ],
+    "line": 1235,
+    "sql_proposals": [
+      "SELECT TOP 5 t1.[CustomerId], t1.[CustomerIdType], COUNT_BIG(t1.[IncidentId]) AS [TicketCount] FROM [dbo].[Incident] AS t1 WHERE t1.[CustomerId] IS NOT NULL GROUP BY t1.[CustomerId], t1.[CustomerIdType] ORDER BY COUNT_BIG(t1.[IncidentId]) DESC",
+      "SELECT TOP 5 t1.[CustomerId], t1.[CustomerIdType], COUNT_BIG(t1.[IncidentId]) AS [TicketCount] FROM [dbo].[Incident] AS t1 INNER JOIN [dbo].[Account] AS t2 ON t1.[CustomerId] = t2.[AccountId] AND t1.[CustomerIdType] = @CustomerIdType_val WHERE t1.[CustomerId] IS NOT NULL GROUP BY t1.[CustomerId], t1.[CustomerIdType] ORDER BY COUNT_BIG(t1.[IncidentId]) DESC"
+    ],
+    "schema_version": 16,
+    "trace_id": null,
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "۱؛ account از SQL دوم استنباط می‌شود",
+    "guidance_text": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d",
+        "text": "برای «چه کسی تیکت ثبت کرده» فقط CreatedByName معیار است؛ OwnerIdName فقط مسئول تیکت است، نه ثبت‌کننده.\n«این ماه» از ۱ آبان به وقت تهران و بر اساس CreatedOn است.\n«تیکت جواب‌داده» از فعالیت‌های حل پرونده (کد 4206 و نوع مرجع 112) حساب می‌شود، نه Incident.\nاگر ستون لازم برای این تعریف در کاتالوگ این جدول نیست، شمارش با مسئول را جایگزین نکن؛ نبود دسترسی به معیار را صریح اعلام کن.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb",
+        "text": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\n«تیکت جواب‌داده» یعنی ActivityTypeCode=4206 و RegardingObjectTypeCode=112 و شمارش بر اساس CreatedByName؛ از Incident حساب نشود. در توضیح گفته شود که حل پروندهٔ مرتبط با تیکت شمرده شده؛ کد عددی در جواب نیاید.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "incident",
+        "guidance_chars": 377,
+        "guidance_truncated": false,
+        "guidance_sha256": "038b85b0f978f543363e3c56ed3e203a6ca1c3f5c213398877534d3c19890f4d",
+        "text": "برای «چه کسی تیکت ثبت کرده» فقط CreatedByName معیار است؛ OwnerIdName فقط مسئول تیکت است، نه ثبت‌کننده.\n«این ماه» از ۱ آبان به وقت تهران و بر اساس CreatedOn است.\n«تیکت جواب‌داده» از فعالیت‌های حل پرونده (کد 4206 و نوع مرجع 112) حساب می‌شود، نه Incident.\nاگر ستون لازم برای این تعریف در کاتالوگ این جدول نیست، شمارش با مسئول را جایگزین نکن؛ نبود دسترسی به معیار را صریح اعلام کن.",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 16
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 653,
+        "guidance_truncated": false,
+        "guidance_sha256": "7fa245cd1d7cf1acb4db3a91b164034da0417aaaebf7a15551654ffce97b8dcb",
+        "text": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\n«تیکت جواب‌داده» یعنی ActivityTypeCode=4206 و RegardingObjectTypeCode=112 و شمارش بر اساس CreatedByName؛ از Incident حساب نشود. در توضیح گفته شود که حل پروندهٔ مرتبط با تیکت شمرده شده؛ کد عددی در جواب نیاید.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "verified_against_schema": 16
+      }
+    ]
+  },
+  {
+    "utc": "2026-11-18T14:07:47.185476+00:00",
+    "request_id": "438e98a63e59",
+    "session_id": "35857cd7-ba6c-4aab-ac3c-2a0bd7f4ae47",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG([IncidentId]) AS [TicketCount] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY COUNT_BIG([IncidentId]) DESC, [CustomerId] ASC, [CustomerIdType] ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1251,
+    "sql_proposals": [
+      "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG([IncidentId]) AS [TicketCount] FROM [dbo].[Incident] WHERE [CustomerId] IS NOT NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY [TicketCount] DESC"
+    ],
+    "schema_version": 15,
+    "trace_id": "331990e5c454",
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understood_sql",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understood_sql",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understood_sql",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      }
+    ]
+  },
+  {
+    "utc": "2026-11-18T17:09:42.984499+00:00",
+    "request_id": "2defad35fa9f",
+    "session_id": "bcd494d4-833c-4d24-9cea-c12172f000b3",
+    "code": "done",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 0,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 445,
+        "guidance_truncated": false,
+        "guidance_sha256": "0e441f329359007606fcfe604fa32b386236a16289fb40f3e5a77fafed86cf51"
+      }
+    ],
+    "sql_attempts": [
+      {
+        "stage": "query",
+        "sql": "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG(*) AS [TicketCount] FROM [dbo].[Incident] WHERE NOT [CustomerId] IS NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY COUNT_BIG(*) DESC, [CustomerId] ASC, [CustomerIdType] ASC",
+        "parameters": []
+      },
+      {
+        "stage": "display_label",
+        "sql": "SELECT DISTINCT TOP 200 [AccountId], [Name] FROM [dbo].[Account] WHERE [AccountId] IN (?, ?, ?, ?, ?)",
+        "parameters": [
+          {
+            "name": "p1",
+            "type": "str"
+          },
+          {
+            "name": "p2",
+            "type": "str"
+          },
+          {
+            "name": "p3",
+            "type": "str"
+          },
+          {
+            "name": "p4",
+            "type": "str"
+          },
+          {
+            "name": "p5",
+            "type": "str"
+          }
+        ]
+      }
+    ],
+    "query_rejections": null,
+    "line": 1271,
+    "sql_proposals": [
+      "SELECT TOP 5 [CustomerId], [CustomerIdType], COUNT_BIG(*) AS [TicketCount] FROM [dbo].[Incident] WHERE [CustomerId] IS NOT NULL GROUP BY [CustomerId], [CustomerIdType] ORDER BY [TicketCount] DESC"
+    ],
+    "schema_version": 17,
+    "trace_id": "966ca027b40c",
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "[]",
+    "guidance_text": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 17
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 17
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 445,
+        "guidance_truncated": false,
+        "guidance_sha256": "0e441f329359007606fcfe604fa32b386236a16289fb40f3e5a77fafed86cf51",
+        "text": "ساعت‌ها UTC هستند؛ امروز، این هفته و ماه شمسی با زمان تهران و CreatedOn محاسبه شوند. این ماه از ۱ آبان است.\nبرای «چه کسی فعالیت داشته» فقط CreatedByName معیار ثبت‌کننده است. OwnerIdName فقط برای مسئول یا ارجاع است.\nنوع‌های 10119 و 10121 اعلان خودکارند و به‌طور پیش‌فرض حذف شوند؛ حذف اعلان‌های خودکار در توضیح گفته شود.\nرتبه‌بندی اشخاص، در نبود تعداد صریح، پنج ردیف باشد. کاربران سیستمی برچسب داشته باشند و اولین نفر انسانی هم در توضیح معرفی شود.",
+        "verified_against_schema": 17
+      }
+    ]
+  },
+  {
+    "utc": "2026-11-18T17:19:14.250888+00:00",
+    "request_id": "59ed6c321071",
+    "session_id": "90b16163-fc33-4678-b72e-333279aac2f1",
+    "code": "reference_scope_unavailable",
+    "executed_model": "gemini-3.5-flash-lite",
+    "interpreted": {
+      "kind": "data",
+      "action": "none",
+      "ordinal": null,
+      "inherit_scope": null,
+      "refinement_limit": null,
+      "refinement_state": false,
+      "refinement_names": 0,
+      "requests": [
+        {
+          "source": "incident",
+          "operation": "aggregate",
+          "intent": "free_sql",
+          "related_count": 1,
+          "metric": "count",
+          "group": "customer",
+          "limit": 5
+        }
+      ]
+    },
+    "schema_guidance": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "sql_attempts": [],
+    "query_rejections": null,
+    "line": 1283,
+    "sql_proposals": [],
+    "schema_version": 15,
+    "trace_id": null,
+    "temperature": 0,
+    "temperature_evidence": "owner_provider.py:202, configured contract; historical transport field absent",
+    "related_sources_evidence": "۱؛ نام ثبت نشده",
+    "guidance_text": [
+      {
+        "stage": "understand",
+        "source": "contact",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understand",
+        "source": "systemuser",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      },
+      {
+        "stage": "understand",
+        "source": "scope_0ccf52a048c5238e7bf5",
+        "guidance_chars": 0,
+        "guidance_truncated": false,
+        "guidance_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": "",
+        "verified_against_schema": 15
+      }
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+**********************
+PowerShell transcript start
+Start time: 20261118132806
+Username: AI\Administrator
+RunAs User: AI\Administrator
+Configuration Name: 
+Machine: AI (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.dll -NoLogo -NoProfile -NoExit
+Process ID: 13524
+PSVersion: 7.6.9
+PSEdition: Core
+GitCommitId: 7.6.9
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+Transcript started, output file is C:\Lunatech\review_out\dynamics-text2sql-20261110\qbank\OWNER-SCOPE-PS1-FIX-TRANSCRIPT.txt
+PS C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree> $manual = 'C:\Lunatech\review_out\dynamics-text2sql-20261110\qbank\OWNER-SCOPE-REAPPROVE.ps1'
+PS C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree> & $manual -Action reapprove-scope
+افزودن منبع dbo.new_asterisklog
+  افزودن ستون‌ها: CreatedBy، CreatedByName، CreatedOn، OwnerId، OwnerIdName، new
+_CU_Account، new_CU_AccountName، new_CU_Contact، new_CU_ContactName، new_CU_Lead
+، new_CU_LeadName، new_CallDateTime، new_CallStatus، new_CallType، new_CalledId،
+ new_CalledIdName، new_CallerId، new_CallerIdName، new_CallerQueue، new_CallerQu
+eueName، new_Hangup، new_StatusInputKeyCustomerSla، new_TalkTime، new_TalkTimeMi
+n، new_TransferQueue، new_TransferQueueName، new_WaitingTime، new_asterisklogId،
+ new_direction، statecode، statuscode
+برای ثبت همین اختلاف، کلمهٔ «تأیید» را تایپ کنید: لغو
+تأیید تایپی دریافت نشد؛ دامنه ثبت نشد. · کد پیگیری da97bf66511e449f177d5f02
+PS C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree> TerminatingError(): "فرمان دامنه کامل نشد. پیام فارسی و کد پیگیری بالا را بررسی کنید."
+>> TerminatingError(): "فرمان دامنه کامل نشد. پیام فارسی و کد پیگیری بالا را بررسی کنید."
+فرمان دامنه کامل نشد. پیام فارسی و کد پیگیری بالا را بررسی کنید.
+Exception: C:\Lunatech\review_out\dynamics-text2sql-20261110\qbank\OWNER-SCOPE-REAPPROVE.ps1:147
+Line |
+ 147 |      throw 'فرمان دامنه کامل نشد. پیام فارسی و کد پیگیری بالا را بررسی …
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | فرمان دامنه کامل نشد. پیام فارسی و کد پیگیری بالا را بررسی کنید.
+
+PS C:\Lunatech\review_out\dynamics-dialogue-stage2-20261103\worktree> Stop-Transcript
+**********************
+PowerShell transcript end
+End time: 20261118132859
+**********************

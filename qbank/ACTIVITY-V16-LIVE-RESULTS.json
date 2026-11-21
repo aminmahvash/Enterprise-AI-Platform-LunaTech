@@ -1,0 +1,120 @@
+[
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "d2f5e6c0a3ca",
+    "rid": "d9d2d670e96f",
+    "status": "done",
+    "reason": "done",
+    "rows": 34,
+    "counts": [],
+    "reader_counts": [
+      30,
+      3,
+      1
+    ],
+    "elapsed_seconds": 28.3,
+    "source": "scope_0ccf52a048c5238e7bf5",
+    "system_marked": true,
+    "no_iso_utc": true,
+    "no_raw_codes": true,
+    "reader_total": 34,
+    "reader_without_notifications": 34,
+    "match_card_reference": true,
+    "match_default_policy": true,
+    "explanation_status": "accepted",
+    "explanation_trace": "e0d14cde4c27",
+    "explanation_no_codes": true,
+    "explains_definition": true,
+    "explanation_system_label": false,
+    "human_named": true
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "12c7ee0fb46e",
+    "rid": "e6189977020f",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "counts": [
+      809,
+      297,
+      49,
+      46,
+      13
+    ],
+    "reader_counts": [
+      809,
+      297,
+      49,
+      46,
+      13
+    ],
+    "elapsed_seconds": 40.4,
+    "source": "scope_0ccf52a048c5238e7bf5",
+    "system_marked": true,
+    "no_iso_utc": true,
+    "no_raw_codes": true,
+    "match_card_reference": true,
+    "explanation_status": "accepted",
+    "explanation_trace": "c8c4f3839a8e",
+    "explanation_no_codes": true,
+    "explains_definition": true,
+    "explanation_system_label": true,
+    "human_named": true
+  },
+  {
+    "label": "A3",
+    "http": 200,
+    "trace": "096ebeee09d2",
+    "rid": "2c7fc3081088",
+    "status": "clarify",
+    "reason": "understanding_invalid",
+    "rows": 0,
+    "counts": [],
+    "reader_counts": [
+      50,
+      18,
+      5
+    ],
+    "elapsed_seconds": 10.8,
+    "source": null
+  },
+  {
+    "label": "A4",
+    "http": 200,
+    "trace": "cc5ea2f95d9d",
+    "rid": "525f158bec7e",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "rows": 0,
+    "counts": [],
+    "reader_counts": [
+      46,
+      12,
+      4,
+      1
+    ],
+    "elapsed_seconds": 11.9,
+    "source": null
+  },
+  {
+    "label": "A4R",
+    "http": 200,
+    "trace": "7d8605a080cd",
+    "rid": "0b82d84584d7",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "rows": 0,
+    "counts": [],
+    "reader_counts": [
+      46,
+      12,
+      4,
+      1
+    ],
+    "elapsed_seconds": 11.2,
+    "source": null
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "pid": 3020,
+  "build": "ec8bd8981b1e674c",
+  "active": 19,
+  "trace": "5884fe3b0a27",
+  "flags": {
+    "DASHBOARD_TAB": true,
+    "RESULT_CHART": true,
+    "DEFAULT_TIME_CREATEDON": true,
+    "CLARIFY_BUTTONS": false
+  },
+  "case_timers": false
+}

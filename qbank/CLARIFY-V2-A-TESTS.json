@@ -1,0 +1,131 @@
+[
+  {
+    "flag_verified": true,
+    "flag_trace": "9c8e62286108",
+    "default_time_createdon": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "884429af82bf",
+    "default_time_createdon": true
+  },
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "f217213f1096",
+    "rid": "37251aa68ddd",
+    "status": "done",
+    "reason": "done",
+    "rows": 23,
+    "reader": 23,
+    "reader_type_counts": [
+      18,
+      2,
+      3
+    ],
+    "match": true,
+    "bounds_utc": [
+      "2026-11-18 20:30:00",
+      "2026-11-19 08:58:10.328660"
+    ],
+    "reference_delay_seconds": 6.4,
+    "fluent_trace": "a0eb617164fd",
+    "fluent_meta": {},
+    "time_criterion_mentions": 2,
+    "mentions_time_criterion": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "a94ed37d3cd7",
+    "default_time_createdon": true
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "2c073c356eab",
+    "rid": "260b42e7eba1",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "rows": 0,
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "answer_numbers": [],
+    "match": false,
+    "system_marked": false,
+    "bounds_utc": [
+      "2026-10-22 20:30:00",
+      "2026-11-19 08:58:26.223545"
+    ],
+    "reference_delay_seconds": 6.4,
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "7ec3d5d28625",
+    "default_time_createdon": true
+  },
+  {
+    "label": "A4",
+    "http": 200,
+    "trace": "762071b287a5",
+    "rid": "c5dff0fe4d8d",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "rows": 0,
+    "match": true,
+    "message_exact": true,
+    "query_executed": false,
+    "reader": "not_applicable",
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "dee1e66c6417",
+    "default_time_createdon": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "e84f476676ec",
+    "default_time_createdon": true
+  },
+  {
+    "label": "R04",
+    "http": 200,
+    "trace": "e873c815d335",
+    "rid": "322cde433275",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "answer_numbers": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "match": true,
+    "reference_delay_seconds": 6.8,
+    "fluent_trace": "94bd4b26794f",
+    "fluent_meta": {},
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "final": true,
+    "active": 19
+  }
+]

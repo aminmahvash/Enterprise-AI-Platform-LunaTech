@@ -1,0 +1,216 @@
+[
+  {
+    "active": 19,
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "PENDING_SOURCE_FOLLOWUP": true,
+      "OVERVIEW_SUMMARY": true,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    },
+    "run": "overlay3",
+    "served": false,
+    "ui_info": "C:\\Lunatech\\review_out\\dynamics-dialogue-stage2-20261103\\worktree\\backend\\app\\api\\ui_info.py"
+  },
+  {
+    "question": "امروز داینامیکس چه خبره؟",
+    "trace": "d4c29e23e01b",
+    "rid": "12b8626efe44",
+    "path": "general",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:38:05+03:30",
+    "summary_attempt": true
+  },
+  {
+    "question": "امروز داینامیکس چه خبره؟",
+    "trace": "d4c29e23e01b",
+    "rid": "12b8626efe44",
+    "path": "general",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:38:05+03:30",
+    "answers": {},
+    "reader": {
+      "فعالیت‌های کاربران": 23,
+      "تیکت‌ها": 0
+    },
+    "no_join": true,
+    "read_s": 12.59,
+    "matched": false,
+    "summary_rows": {}
+  },
+  {
+    "question": "این ماه چیا شده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "8bcc73f31f2e",
+    "http": 200
+  },
+  {
+    "question": "این ماه چیا شده؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "de768f145556",
+    "http": 200
+  },
+  {
+    "question": "این ماه چیا شده؟",
+    "trace": "2431b8a69bb9",
+    "rid": "26125737e0ca",
+    "path": "error",
+    "reason": "model_timeout",
+    "http": 200,
+    "time": "2026-11-19T19:42:56+03:30",
+    "summary_attempt": true
+  },
+  {
+    "question": "این ماه چیا شده؟",
+    "trace": "2431b8a69bb9",
+    "rid": "26125737e0ca",
+    "path": "error",
+    "reason": "model_timeout",
+    "http": 200,
+    "time": "2026-11-19T19:42:56+03:30",
+    "answers": {},
+    "reader": {
+      "فعالیت‌های کاربران": 1251,
+      "تیکت‌ها": 73
+    },
+    "no_join": true,
+    "read_s": 1.31,
+    "matched": false,
+    "summary_rows": {}
+  },
+  {
+    "question": "این هفته وضع چطور بوده؟",
+    "trace": "92cfc8ffb327",
+    "rid": "79417bcab80e",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:44:19+03:30",
+    "summary_attempt": true
+  },
+  {
+    "question": "این هفته وضع چطور بوده؟",
+    "trace": "92cfc8ffb327",
+    "rid": "79417bcab80e",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:44:19+03:30",
+    "answers": {},
+    "reader": {
+      "فعالیت‌های کاربران": 249,
+      "تیکت‌ها": 10
+    },
+    "no_join": true,
+    "read_s": 1.29,
+    "matched": false,
+    "summary_rows": {}
+  },
+  {
+    "question": "امروز در تیکت‌ها چه خبره؟",
+    "trace": "38ca7681f6d4",
+    "rid": "13078b2b7764",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:45:38+03:30",
+    "summary_attempt": true
+  },
+  {
+    "question": "امروز در تیکت‌ها چه خبره؟",
+    "trace": "38ca7681f6d4",
+    "rid": "13078b2b7764",
+    "path": "pilot",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-19T19:45:38+03:30",
+    "answers": {},
+    "reader": {
+      "تیکت‌ها": 0
+    },
+    "no_join": true,
+    "read_s": 0.66,
+    "matched": false,
+    "summary_rows": {}
+  },
+  {
+    "metrics": [
+      {
+        "request_id": "12b8626efe44",
+        "overview_sources": null,
+        "code": "done",
+        "model_calls": 2,
+        "elapsed_ms": 33896.13,
+        "sql_stages": []
+      },
+      {
+        "request_id": "9d93a774dbfc",
+        "overview_sources": null,
+        "code": "provider_temporary",
+        "model_calls": 1,
+        "elapsed_ms": 14261.48,
+        "sql_stages": []
+      },
+      {
+        "request_id": "9a822d379826",
+        "overview_sources": null,
+        "code": "provider_temporary",
+        "model_calls": 1,
+        "elapsed_ms": 52788.08,
+        "sql_stages": []
+      },
+      {
+        "request_id": "26125737e0ca",
+        "overview_sources": null,
+        "code": "model_timeout",
+        "model_calls": 2,
+        "elapsed_ms": 90001.85,
+        "sql_stages": []
+      },
+      {
+        "request_id": "79417bcab80e",
+        "overview_sources": null,
+        "code": "done",
+        "model_calls": 2,
+        "elapsed_ms": 80314.06,
+        "sql_stages": [
+          "query"
+        ]
+      },
+      {
+        "request_id": "13078b2b7764",
+        "overview_sources": null,
+        "code": "done",
+        "model_calls": 1,
+        "elapsed_ms": 76104.3,
+        "sql_stages": [
+          "query"
+        ]
+      }
+    ]
+  }
+]

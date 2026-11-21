@@ -1,0 +1,14 @@
+{
+  "pid": 18212,
+  "build": "b6466ff16f5fc7c5",
+  "frontend_hash": "2c087194c060a3580a4f81a6c4ec4b63fa157ed718a229c06ce058cafcd5db5d",
+  "active": 19,
+  "trace": "315506aa2345",
+  "flags": {
+    "PENDING_SOURCE_FOLLOWUP": false,
+    "OVERVIEW_SUMMARY": false,
+    "CLARIFY_BUTTONS": false,
+    "DEFAULT_TIME_CREATEDON": true
+  },
+  "case_timers": false
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "headless": "Edge",
+    "cards": 7,
+    "errors": 0,
+    "svg": 23
+  },
+  {
+    "screenshot": "C:\\Lunatech\\review_out\\dynamics-text2sql-20261110\\qbank\\dashboard-shots\\dashboard-edge.png",
+    "size": 214121
+  },
+  {
+    "chart": "R04",
+    "points": [
+      "۵۱۷",
+      "۱۶۵",
+      "۱۴۶",
+      "۱۳۵",
+      "۱۱۶"
+    ],
+    "table": [
+      "517",
+      "165",
+      "146",
+      "135",
+      "116"
+    ],
+    "equal": false,
+    "trace": "d04d77cf-5e1",
+    "numeric_equal": true,
+    "public_trace_id": "024bb6e63151"
+  },
+  {
+    "screenshot": "C:\\Lunatech\\review_out\\dynamics-text2sql-20261110\\qbank\\dashboard-shots\\chat-chart-edge.png",
+    "size": 110856
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "rid": "a45992a8-88fd-4706-bf54-f102e3d93f06",
+    "old_scope_missing": true,
+    "old_capped_total_error": "previous_scope",
+    "new_predicates": [
+      ">=",
+      "<",
+      "NOT IN"
+    ],
+    "new_count_keeps_binds": true,
+    "reference_data": "synthetic bind values; SQL shape from historical trace; no CRM execution"
+  },
+  {
+    "rid": "2f37ad4d-b51a-40dd-9ff3-85ce5731ed6f",
+    "old_scope_missing": true,
+    "old_capped_total_error": "previous_scope",
+    "new_predicates": [
+      ">=",
+      "<",
+      "NOT IN"
+    ],
+    "new_count_keeps_binds": true,
+    "reference_data": "synthetic bind values; SQL shape from historical trace; no CRM execution"
+  }
+]

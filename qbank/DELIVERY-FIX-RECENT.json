@@ -1,0 +1,95 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 18656,
+    "build": "c5e0f54bf5f07328",
+    "trace": "692c89f2eb0b",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": true,
+      "SOURCE_CHIPS": null
+    }
+  },
+  {
+    "group": "recent",
+    "item": "مخاطبین",
+    "answer": 1,
+    "reader": 1,
+    "day": "2026-11-17T20:30:00.000",
+    "trace": "9cebf940c01c",
+    "ref_s": 0.67,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "تیکت‌ها",
+    "answer": 1,
+    "reader": 1,
+    "day": "2026-11-17T20:30:00.000",
+    "trace": "5db18a3de152",
+    "ref_s": 0.75,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "فرصت‌های فروش",
+    "answer": 1,
+    "reader": 1,
+    "day": "2026-09-20T20:30:00.000",
+    "trace": "6489f7ec54da",
+    "ref_s": 0.67,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "فاکتورها",
+    "answer": 1,
+    "reader": 1,
+    "day": "2025-09-06T20:30:00.000",
+    "trace": "d4547c6faa93",
+    "ref_s": 0.69,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "سرنخ‌ها",
+    "answer": 1,
+    "reader": 1,
+    "day": "2026-11-14T20:30:00.000",
+    "trace": "1f0f63eaa5f0",
+    "ref_s": 0.66,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "کاربران CRM",
+    "answer": 1,
+    "reader": 1,
+    "day": "2026-11-15T20:30:00.000",
+    "trace": "4eb90e258646",
+    "ref_s": 0.67,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "فعالیت‌های کاربران",
+    "answer": 10,
+    "reader": 10,
+    "day": "2026-11-18T20:30:00.000",
+    "trace": "56a7ff9433ce",
+    "ref_s": 0.66,
+    "ok": true
+  },
+  {
+    "group": "recent",
+    "item": "ثبت زمان پرونده‌ها",
+    "answer": 3,
+    "reader": 3,
+    "day": "2026-11-18T20:30:00.000",
+    "trace": "b6a1a7726e3f",
+    "ref_s": 0.67,
+    "ok": true
+  }
+]

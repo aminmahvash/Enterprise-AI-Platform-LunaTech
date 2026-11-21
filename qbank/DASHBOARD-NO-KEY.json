@@ -1,0 +1,88 @@
+[
+  {
+    "label": "dashboard-status",
+    "version": 19,
+    "cached": true,
+    "cards": 7,
+    "as_of": "2026-11-19T20:56:21.966535+00:00",
+    "errors": []
+  },
+  {
+    "label": "فعالیت‌های کاربران today",
+    "answer": 0,
+    "reader": 0,
+    "equal": true,
+    "trace": "57af60ec6e26",
+    "ms": 1064.8,
+    "reader_seconds": 11.66
+  },
+  {
+    "label": "فعالیت‌های کاربران month",
+    "answer": 1251,
+    "reader": 1251,
+    "equal": true,
+    "trace": "57af60ec6e26",
+    "ms": 1064.8,
+    "reader_seconds": 0.69
+  },
+  {
+    "label": "سرنخ‌ها month",
+    "answer": 4,
+    "reader": 4,
+    "equal": true,
+    "trace": "c2cdd4ea0468",
+    "ms": 714.3,
+    "reader_seconds": 0.69
+  },
+  {
+    "label": "تیکت‌ها today",
+    "answer": 0,
+    "reader": 0,
+    "equal": true,
+    "trace": "6f201ae4101c",
+    "ms": 845.0,
+    "reader_seconds": 0.86
+  },
+  {
+    "label": "تیکت‌ها month",
+    "answer": 73,
+    "reader": 73,
+    "equal": true,
+    "trace": "6f201ae4101c",
+    "ms": 845.0,
+    "reader_seconds": 0.92
+  },
+  {
+    "label": "A2 داشبورد",
+    "answer": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "reader": [
+      828,
+      303,
+      49,
+      46,
+      14
+    ],
+    "equal": true,
+    "trace": "57af60ec6e26",
+    "ms": 918.3,
+    "reader_seconds": 0.86,
+    "system_labels": 2
+  },
+  {
+    "label": "negative-key",
+    "port": 18006,
+    "model_select_calls": 0,
+    "provider_calls": 0,
+    "invalid_key": true
+  },
+  {
+    "label": "alternate-shutdown",
+    "closed": true
+  }
+]

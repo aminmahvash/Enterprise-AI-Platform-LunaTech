@@ -1,0 +1,51 @@
+[
+  {
+    "pid": 18136,
+    "build_id": "083df06b606244d9",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "active": 19
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "f655792396f7",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "a984cd07ffd7",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "attempt": 3,
+    "temporary": true,
+    "trace": "164f0af62d3c",
+    "http": 200
+  },
+  {
+    "question": "امروز چه فعالیت‌هایی ثبت شده؟",
+    "trace": "164f0af62d3c",
+    "rid": "475e8d7869d7",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-20T00:26:26+03:30",
+    "label": "A1",
+    "answer": null,
+    "reader": 0,
+    "reader_seconds": 25.7,
+    "equal": false
+  },
+  {
+    "question": "فرصت‌های باز چندتاست؟",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "60a7abcd45d0",
+    "http": 200
+  }
+]

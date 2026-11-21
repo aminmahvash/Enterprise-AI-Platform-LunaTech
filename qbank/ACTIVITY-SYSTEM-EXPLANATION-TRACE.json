@@ -1,0 +1,56 @@
+[
+  {
+    "line": 3805,
+    "trace_id": "757e3807a95b",
+    "event": "provider_transport_completed",
+    "status_code": 200
+  },
+  {
+    "line": 3807,
+    "trace_id": "757e3807a95b",
+    "event": "fluent_answer_guard",
+    "status": "other"
+  },
+  {
+    "line": 3808,
+    "trace_id": "757e3807a95b",
+    "event": "http_response_headers",
+    "status_code": 200
+  },
+  {
+    "line": 3830,
+    "trace_id": "0493650601a9",
+    "event": "provider_transport_completed",
+    "status_code": 200
+  },
+  {
+    "line": 3832,
+    "trace_id": "0493650601a9",
+    "event": "fluent_answer_guard",
+    "status": "other"
+  },
+  {
+    "line": 3833,
+    "trace_id": "0493650601a9",
+    "event": "http_response_headers",
+    "status_code": 200
+  },
+  {
+    "line": 3855,
+    "trace_id": "b5fa9bfe33b2",
+    "event": "provider_transport_completed",
+    "status_code": 200
+  },
+  {
+    "line": 3857,
+    "trace_id": "b5fa9bfe33b2",
+    "event": "fluent_answer_guard",
+    "status": "other"
+  },
+  {
+    "line": 3858,
+    "trace_id": "b5fa9bfe33b2",
+    "event": "http_response_headers",
+    "status_code": 200
+  }
+]

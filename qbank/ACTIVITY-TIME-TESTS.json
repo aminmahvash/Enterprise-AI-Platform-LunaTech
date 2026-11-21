@@ -1,0 +1,108 @@
+[
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "35dcd99ae6fe",
+    "rid": "9a72a5613049",
+    "status": "done",
+    "reason": "done",
+    "rows": 7,
+    "reader": 7,
+    "reader_type_counts": [
+      7
+    ],
+    "match": true,
+    "bounds_utc": [
+      "2026-11-18 20:30:00",
+      "2026-11-19 06:22:56.732964"
+    ],
+    "reference_delay_seconds": 6.4,
+    "fluent_trace": "a0efa72e7bee",
+    "fluent_meta": {},
+    "time_criterion_mentions": 1,
+    "mentions_time_criterion": true
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "9f4823442cc3",
+    "rid": "7d0bfa667bd1",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      816,
+      301,
+      49,
+      46,
+      13
+    ],
+    "answer_numbers": [
+      816,
+      301,
+      49,
+      46,
+      13
+    ],
+    "match": true,
+    "system_marked": false,
+    "bounds_utc": [
+      "2026-10-22 20:30:00",
+      "2026-11-19 06:23:32.676181"
+    ],
+    "reference_delay_seconds": 6.2,
+    "fluent_trace": "fc938ecf304a",
+    "fluent_meta": {},
+    "time_criterion_mentions": 1,
+    "mentions_time_criterion": true
+  },
+  {
+    "label": "A4",
+    "http": 200,
+    "trace": "82a9ca363ec9",
+    "rid": "3881627da1c0",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "rows": 0,
+    "match": true,
+    "message_exact": true,
+    "query_executed": false,
+    "reader": "not_applicable",
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "label": "R04",
+    "http": 200,
+    "trace": "af9a295af515",
+    "rid": "b23cc9665ee0",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "answer_numbers": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "match": true,
+    "reference_delay_seconds": 6.3,
+    "fluent_trace": "3ccb2c2e9a2c",
+    "fluent_meta": {},
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "final": true,
+    "kept": true,
+    "active": 18
+  }
+]

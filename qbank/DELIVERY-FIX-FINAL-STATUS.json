@@ -1,0 +1,14 @@
+{
+  "pid": 10736,
+  "build": "f19c4f841a37a031",
+  "version": 20,
+  "trace": "445ad39284d7",
+  "flags": {
+    "DASHBOARD_TAB": true,
+    "RESULT_CHART": true,
+    "DASHBOARD_DETAIL": true,
+    "SOURCE_CHIPS": false
+  },
+  "branch": "feature/delivery-fix-20261120",
+  "head": "91725b0"
+}

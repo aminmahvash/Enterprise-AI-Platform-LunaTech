@@ -1,0 +1,97 @@
+[
+  {
+    "label": "A1",
+    "http": 200,
+    "trace": "a2a2cd3da3b4",
+    "rid": "b51db39011fd",
+    "status": "done",
+    "reason": "done",
+    "rows": 7,
+    "reader": 7,
+    "reader_type_counts": [
+      7
+    ],
+    "match": true,
+    "bounds_utc": [
+      "2026-11-18 20:30:00",
+      "2026-11-19 06:38:43.400340"
+    ],
+    "reference_delay_seconds": 6.4,
+    "type_label_columns_found": true,
+    "no_raw_type_code": true,
+    "fluent_trace": "757e3807a95b",
+    "fluent_meta": {},
+    "time_criterion_mentions": 1,
+    "mentions_time_criterion": true
+  },
+  {
+    "label": "A2",
+    "http": 200,
+    "trace": "e738870cc25a",
+    "rid": "4e6cb73d44c1",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      816,
+      301,
+      49,
+      46,
+      13
+    ],
+    "answer_numbers": [
+      816,
+      301,
+      49,
+      46,
+      13
+    ],
+    "match": true,
+    "system_marked": true,
+    "bounds_utc": [
+      "2026-10-22 20:30:00",
+      "2026-11-19 06:39:01.250059"
+    ],
+    "reference_delay_seconds": 6.2,
+    "all_system_marked": true,
+    "fluent_trace": "0493650601a9",
+    "fluent_meta": {},
+    "first_human_in_explanation": false,
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "label": "R04",
+    "http": 200,
+    "trace": "6b33f51e7f2f",
+    "rid": "3ee58fd57634",
+    "status": "done",
+    "reason": "done",
+    "rows": 5,
+    "reader": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "answer_numbers": [
+      517,
+      165,
+      146,
+      135,
+      116
+    ],
+    "match": true,
+    "reference_delay_seconds": 6.4,
+    "fluent_trace": "b5fa9bfe33b2",
+    "fluent_meta": {},
+    "time_criterion_mentions": 0,
+    "mentions_time_criterion": false
+  },
+  {
+    "final": true,
+    "kept": true,
+    "active": 19
+  }
+]

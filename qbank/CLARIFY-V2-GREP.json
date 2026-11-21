@@ -1,0 +1,33 @@
+{
+  "scope": "added lines in git diff 99789b4..HEAD backend frontend",
+  "patterns": [
+    {
+      "pattern": "4206",
+      "matches": 0
+    },
+    {
+      "pattern": "امروز چه خبر بوده",
+      "matches": 0
+    },
+    {
+      "pattern": "این هفته وضع چطور",
+      "matches": 0
+    },
+    {
+      "pattern": "کی امروز پرکار بوده",
+      "matches": 0
+    },
+    {
+      "pattern": "کی بیشترین تیکت",
+      "matches": 0
+    },
+    {
+      "pattern": "این ماه فروش چطور",
+      "matches": 0
+    },
+    {
+      "pattern": "این ماه داینامیکس",
+      "matches": 0
+    }
+  ]
+}

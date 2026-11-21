@@ -1,0 +1,63 @@
+[
+  {
+    "active": 19,
+    "flags": {
+      "DEBUG": false,
+      "OLLAMA_DEV_UNLIMITED_WAIT": false,
+      "OLLAMA_WARMUP_ENABLED": false,
+      "GEMINI_EXPERIMENTAL_ENABLED": false,
+      "GEMINI_SYNTHETIC_FIXTURE": false,
+      "SQL_AGENT_ENABLED": true,
+      "TEXT2SQL_ENABLED": true,
+      "UNIFIED_CHAT_ENABLED": true,
+      "OFFLINE_RULES_ENABLED": false,
+      "SCHEMA_BUILDER_ENABLED": true,
+      "GENERAL_ANSWER_ACTIVE_ONLY": true,
+      "CLARIFY_BUTTONS": false,
+      "SCHEMA_AI_FILL": false,
+      "POST_ACTIVATE_CHECK": false,
+      "DEFAULT_TIME_CREATEDON": true,
+      "PENDING_SOURCE_FOLLOWUP": false,
+      "OVERVIEW_SUMMARY": false,
+      "FLUENT_ANSWER_ENABLED": true,
+      "SQL_AGENT_CLOUD_SCHEMA_APPROVED": true,
+      "PILOT_MODE": true,
+      "PILOT_DYNAMIC_LOCAL_MODELS": false,
+      "PILOT_INCIDENT_STATUS_TEMPLATES": false,
+      "PILOT_ALLOW_FILES": false,
+      "PILOT_DEV_STUB_AUTH": false,
+      "GEMINI_KEY_FROM_ENV": true
+    },
+    "run": "regression-extra-R08",
+    "served": true
+  },
+  {
+    "question": "کاربرهای فعال را با سمتشان لیست کن",
+    "attempt": 1,
+    "temporary": true,
+    "trace": "b64734a44403",
+    "http": 200
+  },
+  {
+    "question": "کاربرهای فعال را با سمتشان لیست کن",
+    "attempt": 2,
+    "temporary": true,
+    "trace": "b83aaac34871",
+    "http": 200
+  },
+  {
+    "question": "کاربرهای فعال را با سمتشان لیست کن",
+    "trace": "b83aaac34871",
+    "rid": "d706dad8b50b",
+    "path": "error",
+    "reason": "provider_temporary",
+    "http": 200,
+    "time": "2026-11-19T20:05:14+03:30",
+    "label": "R08",
+    "number": 0,
+    "reader": 18,
+    "setup": [],
+    "matched": false,
+    "unexpected_overview": false
+  }
+]

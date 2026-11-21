@@ -1,0 +1,104 @@
+[
+  {
+    "q": "امروز داینامیکس چه خبره؟",
+    "follow": "فعالیت های کاربران",
+    "first_trace": "1031cf2db923",
+    "first_status": "done",
+    "trace": "7fbf74e5b3d0",
+    "rid": "a224c49f8f3f",
+    "status": "done",
+    "reason": "done",
+    "numbers": [
+      23
+    ],
+    "reader": 23,
+    "match": true,
+    "parts": [],
+    "pending": true,
+    "original_bounds": [
+      "2026-11-18T20:30:00",
+      "2026-11-19T13:55:35"
+    ]
+  },
+  {
+    "q": "امروز داینامیکس چه خبره؟",
+    "follow": "تیکت‌ها",
+    "first_trace": "3d368351c4fd",
+    "first_status": "done",
+    "trace": "2e3b1717b295",
+    "rid": "67ac7b20884a",
+    "status": "done",
+    "reason": "done",
+    "numbers": [
+      0
+    ],
+    "reader": 0,
+    "match": true,
+    "parts": [],
+    "pending": true,
+    "original_bounds": [
+      "2026-11-18T20:30:00",
+      "2026-11-19T13:56:38"
+    ]
+  },
+  {
+    "q": "این ماه چه خبر بوده؟",
+    "follow": "سرنخ‌ها",
+    "first_trace": "900435d707d4",
+    "first_status": "done",
+    "trace": "0d3034750d74",
+    "rid": "0bcb7f03f9f9",
+    "status": "done",
+    "reason": "done",
+    "numbers": [
+      4
+    ],
+    "reader": 4,
+    "match": true,
+    "parts": [],
+    "pending": true,
+    "original_bounds": [
+      "2026-10-22T20:30:00",
+      "2026-11-19T13:57:44"
+    ]
+  },
+  {
+    "q": "امروز داینامیکس چه خبره؟",
+    "follow": "همه",
+    "first_trace": "41b77c842ef4",
+    "first_status": "done",
+    "trace": "65997c1db253",
+    "rid": "9ed8dc6f8e24",
+    "status": "execution_failed",
+    "reason": "model_timeout",
+    "numbers": [
+      0
+    ],
+    "reader": null,
+    "match": null,
+    "parts": [],
+    "pending": true,
+    "original_bounds": [
+      "2026-11-18T20:30:00",
+      "2026-11-19T13:58:36"
+    ]
+  },
+  {
+    "q": "امروز داینامیکس چه خبره؟",
+    "follow": "فرصت‌های باز چندتاست؟",
+    "first_trace": "666ec2d8e02d",
+    "first_status": "done",
+    "trace": "b0b9297ac82f",
+    "rid": "1e5c2873a3a3",
+    "status": "done",
+    "reason": "done",
+    "numbers": [
+      35
+    ],
+    "reader": 35,
+    "match": true,
+    "parts": [],
+    "pending": false,
+    "original_bounds": null
+  }
+]

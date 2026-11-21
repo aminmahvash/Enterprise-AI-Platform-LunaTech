@@ -1,0 +1,497 @@
+{
+  "hash_count": 26,
+  "status": {
+    "ready": true,
+    "pid": 11600,
+    "build_id": "ec8bd8981b1e674c",
+    "trace_healthy": true,
+    "authorization_active": true,
+    "native_sql_attempts": 360,
+    "provider_attempts": 53,
+    "/api/schema/versions": {
+      "http": 200,
+      "trace": "b6d115bac2b2",
+      "active": 20,
+      "cards": []
+    },
+    "/api/dashboard/owner": {
+      "http": 200,
+      "trace": "0301742fcebb",
+      "active": 20,
+      "cards": [
+        [
+          "مخاطبین",
+          "فعلاً در دسترس نیست",
+          "06a9a150f929"
+        ],
+        [
+          "تیکت‌ها",
+          "فعلاً در دسترس نیست",
+          "51332a77f284"
+        ],
+        [
+          "فرصت‌های فروش",
+          "فعلاً در دسترس نیست",
+          "003078375919"
+        ],
+        [
+          "فاکتورها",
+          "فعلاً در دسترس نیست",
+          "18e7450a5165"
+        ],
+        [
+          "سرنخ‌ها",
+          "فعلاً در دسترس نیست",
+          "96bf99cc1467"
+        ],
+        [
+          "کاربران CRM",
+          "فعلاً در دسترس نیست",
+          "bc8216a5b630"
+        ],
+        [
+          "فعالیت‌های کاربران",
+          "فعلاً در دسترس نیست",
+          "e87577e29f64"
+        ],
+        [
+          "ثبت زمان پرونده‌ها",
+          "فعلاً در دسترس نیست",
+          "1a98ec2194a9"
+        ]
+      ]
+    },
+    "/api/local-pilot": {
+      "http": 200,
+      "trace": "abfaf15063ce",
+      "active": null,
+      "cards": []
+    }
+  },
+  "chat": [
+    {
+      "line": 1601,
+      "request_id": "1b1aa353-b60b-4f5f-816b-cab4ab8d1428",
+      "utc": "2026-11-20T10:50:21.844180+00:00",
+      "code": "permission",
+      "execution_path": "pilot",
+      "steps": [
+        {
+          "stage": "understand",
+          "ms": 10888.51,
+          "tokens": {
+            "input_tokens": 8258,
+            "output_tokens": 280,
+            "total_tokens": 8538
+          }
+        }
+      ],
+      "interpreted": {
+        "kind": "data",
+        "action": "none",
+        "ordinal": null,
+        "inherit_scope": null,
+        "refinement_limit": null,
+        "refinement_state": false,
+        "refinement_names": 0,
+        "requests": [
+          {
+            "source": "incident",
+            "operation": "count",
+            "intent": "INCIDENT_OPEN_COUNT_SQL",
+            "related_count": 0,
+            "related_sources": [],
+            "metric": "count",
+            "group": "none",
+            "limit": null
+          }
+        ]
+      },
+      "sql_attempts": [
+        {
+          "stage": "query",
+          "sql": "SELECT COUNT_BIG([Incident].[IncidentId]) AS [TotalCount] FROM [dbo].[Incident] WHERE [StateCode] = ?",
+          "parameters": [
+            {
+              "name": "p1",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": 1602,
+      "request_id": "3bab71ee-dc58-49b7-ac43-9752daeb910a",
+      "utc": "2026-11-20T10:50:34.864115+00:00",
+      "code": "permission",
+      "execution_path": "pilot",
+      "steps": [
+        {
+          "stage": "understand",
+          "ms": 9126.29,
+          "tokens": {
+            "input_tokens": 8302,
+            "output_tokens": 280,
+            "total_tokens": 8582
+          }
+        }
+      ],
+      "interpreted": {
+        "kind": "data",
+        "action": "none",
+        "ordinal": null,
+        "inherit_scope": null,
+        "refinement_limit": null,
+        "refinement_state": false,
+        "refinement_names": 0,
+        "requests": [
+          {
+            "source": "incident",
+            "operation": "count",
+            "intent": "INCIDENT_OPEN_COUNT_SQL",
+            "related_count": 0,
+            "related_sources": [],
+            "metric": "count",
+            "group": "none",
+            "limit": null
+          }
+        ]
+      },
+      "sql_attempts": [
+        {
+          "stage": "query",
+          "sql": "SELECT COUNT_BIG([Incident].[IncidentId]) AS [TotalCount] FROM [dbo].[Incident] WHERE [StateCode] = ?",
+          "parameters": [
+            {
+              "name": "p1",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": 1626,
+      "request_id": "76774bdf-6afd-4fdd-ab44-a5b5c32ff253",
+      "utc": "2026-11-20T14:46:55.585713+00:00",
+      "code": "permission",
+      "execution_path": "text2sql",
+      "steps": [
+        {
+          "stage": "understand",
+          "ms": 24074.14,
+          "tokens": {
+            "input_tokens": 9027,
+            "output_tokens": 310,
+            "total_tokens": 9337
+          }
+        },
+        {
+          "stage": "understood_sql",
+          "ms": 7932.81,
+          "tokens": {
+            "input_tokens": 2076,
+            "output_tokens": 135,
+            "total_tokens": 2211
+          }
+        }
+      ],
+      "interpreted": {
+        "kind": "data",
+        "action": "none",
+        "ordinal": null,
+        "inherit_scope": null,
+        "refinement_limit": null,
+        "refinement_state": false,
+        "refinement_names": 0,
+        "requests": [
+          {
+            "source": "scope_0ccf52a048c5238e7bf5",
+            "operation": "list",
+            "intent": "free_sql",
+            "related_count": 0,
+            "related_sources": [],
+            "metric": "none",
+            "group": "none",
+            "limit": 5
+          }
+        ]
+      },
+      "sql_attempts": [
+        {
+          "stage": "query",
+          "sql": "SELECT TOP 5 CreatedByName, OwnerIdName, ActualEnd, ActivityTypeCode, StateCode, StatusCode, CreatedOn, RegardingObjectTypeCode, RegardingObjectIdName, Subject FROM [dbo].[ActivityPointer] WHERE NOT ActivityTypeCode IN (?, ?) ORDER BY [ActivityPointer].[CreatedOn] DESC, [ActivityPointer].[ActivityId] DESC",
+          "parameters": [
+            {
+              "name": "p1",
+              "type": "int"
+            },
+            {
+              "name": "p2",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": 1628,
+      "request_id": "f1669caf-61c1-4406-8d3f-7f811ea2b5f5",
+      "utc": "2026-11-20T14:49:42.718852+00:00",
+      "code": "permission",
+      "execution_path": "text2sql",
+      "steps": [
+        {
+          "stage": "understand",
+          "ms": 9511.55,
+          "tokens": {
+            "input_tokens": 8985,
+            "output_tokens": 311,
+            "total_tokens": 9296
+          }
+        },
+        {
+          "stage": "understood_sql",
+          "ms": 63022.2,
+          "tokens": {
+            "input_tokens": 2076,
+            "output_tokens": 135,
+            "total_tokens": 2211
+          }
+        }
+      ],
+      "interpreted": {
+        "kind": "data",
+        "action": "none",
+        "ordinal": null,
+        "inherit_scope": null,
+        "refinement_limit": null,
+        "refinement_state": false,
+        "refinement_names": 0,
+        "requests": [
+          {
+            "source": "scope_0ccf52a048c5238e7bf5",
+            "operation": "list",
+            "intent": "free_sql",
+            "related_count": 0,
+            "related_sources": [],
+            "metric": "none",
+            "group": "none",
+            "limit": 5
+          }
+        ]
+      },
+      "sql_attempts": [
+        {
+          "stage": "query",
+          "sql": "SELECT TOP 5 CreatedByName, OwnerIdName, ActualEnd, ActivityTypeCode, StateCode, StatusCode, CreatedOn, RegardingObjectTypeCode, RegardingObjectIdName, Subject FROM [dbo].[ActivityPointer] WHERE NOT ActivityTypeCode IN (?, ?) ORDER BY [ActivityPointer].[CreatedOn] DESC, [ActivityPointer].[ActivityId] DESC",
+          "parameters": [
+            {
+              "name": "p1",
+              "type": "int"
+            },
+            {
+              "name": "p2",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dash": [
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4252,
+      "trace_id": "0341ae9dc000",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "contact",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:53.313046+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4253,
+      "trace_id": "0341ae9dc000",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "contact",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:53.314047+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4255,
+      "trace_id": "88d4476bf7d2",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "incident",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:54.056312+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4256,
+      "trace_id": "88d4476bf7d2",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "incident",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:54.056932+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4260,
+      "trace_id": "643aff91560b",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "opportunity",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:54.801258+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4261,
+      "trace_id": "643aff91560b",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "opportunity",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:54.802260+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4265,
+      "trace_id": "3451dde31507",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "invoice",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:55.697009+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4266,
+      "trace_id": "3451dde31507",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "invoice",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:55.697009+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4268,
+      "trace_id": "55651a4c4347",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "lead",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:56.438696+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4269,
+      "trace_id": "55651a4c4347",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "lead",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:56.439696+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4273,
+      "trace_id": "461f64c7234e",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "systemuser",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:57.561234+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4274,
+      "trace_id": "461f64c7234e",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "systemuser",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:57.562236+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4280,
+      "trace_id": "dd9afd1ecb1f",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "scope_0ccf52a048c5238e7bf5",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:58.312252+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4281,
+      "trace_id": "dd9afd1ecb1f",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "scope_0ccf52a048c5238e7bf5",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:58.313253+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4285,
+      "trace_id": "aa7682ae96d0",
+      "event": "dashboard_query",
+      "stage": "dashboard",
+      "source": "scope_9c6b17ae0bfda388c655",
+      "metric": "totals",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:59.218248+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    },
+    {
+      "file": "owner-trace.jsonl",
+      "line": 4286,
+      "trace_id": "aa7682ae96d0",
+      "event": "dashboard_card_error",
+      "stage": "dashboard",
+      "code": "permission",
+      "source": "scope_9c6b17ae0bfda388c655",
+      "pid": 11600,
+      "utc": "2026-11-20T14:47:59.218248+00:00",
+      "build_id": "ec8bd8981b1e674c"
+    }
+  ]
+}

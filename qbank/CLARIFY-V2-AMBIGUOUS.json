@@ -1,0 +1,255 @@
+[
+  {
+    "flag_verified": true,
+    "flag_trace": "28fddce4ff4d",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M1",
+    "question": "امروز چه خبر بوده؟",
+    "trace": "40470ade12d8",
+    "rid": "6bdf1e81fae5",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "96663625-28c0-4af2-9269-eff3a00b21da",
+        "label": "تیکت‌ها",
+        "description": "شمارش تیکت‌های ثبت شده یا تغییر یافته در امروز"
+      },
+      {
+        "id": "a7582acf-ab1a-45ae-870e-5a946b24c53f",
+        "label": "فاکتورها",
+        "description": "شمارش فاکتورهای صادر شده یا وضعیت‌یافته در امروز"
+      },
+      {
+        "id": "02b23eb0-169a-4fb0-89c7-c91ef3ee6e1c",
+        "label": "فعالیت‌های کاربران",
+        "description": "شمارش فعالیت‌های انجام شده یا ثبت شده توسط کاربران در امروز"
+      },
+      {
+        "id": "2cfaf167-1c7f-4b6c-9ec3-3b273c4f15ae",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "85ba48a1b381",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M1-selected",
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "شمارش فعالیت‌های انجام شده یا ثبت شده توسط کاربران در امروز",
+    "trace": "ef08bd64516e",
+    "rid": "0c063549e45f",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": false,
+        "unknown_bind_count": 4
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "ad25f8feed43",
+    "default_time_createdon": true
+  },
+  {
+    "label": "ALL",
+    "trace": "40582dd6abea",
+    "rid": "04620a352bab",
+    "status": "clarify",
+    "reason": "company_context",
+    "references": [],
+    "tables": 0
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "336a41c9ea52",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M2",
+    "question": "این هفته وضع چطور بوده؟",
+    "trace": "c005479610ba",
+    "rid": "6933bc9b783c",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "695dd89e-e957-4916-995a-b116d21b1e8f",
+        "label": "تیکت‌ها",
+        "description": "تعداد و وضعیت تیکت‌های ثبت شده در این هفته"
+      },
+      {
+        "id": "bd2a7037-3849-4f6d-b3c9-7b331eb79dee",
+        "label": "فرصت‌های فروش",
+        "description": "تعداد و وضعیت فرصت‌های فروش در این هفته"
+      },
+      {
+        "id": "afcaaae1-b24e-4796-a168-fae7acf5252d",
+        "label": "فاکتورها",
+        "description": "تعداد و وضعیت فاکتورهای صادر شده در این هفته"
+      },
+      {
+        "id": "281c04d4-1e6c-4050-ba68-94be203e3b83",
+        "label": "سرنخ‌ها",
+        "description": "تعداد و وضعیت سرنخ‌های ایجاد شده در این هفته"
+      },
+      {
+        "id": "f42ddfbc-64f4-4649-ae73-949e89d4de2c",
+        "label": "فعالیت‌های کاربران",
+        "description": "تعداد و وضعیت فعالیت‌های کاربران انجام شده در این هفته"
+      },
+      {
+        "id": "ef2814d6-b761-4c1f-8005-b3bdddba671f",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "e91af8c3119a",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M2-selected",
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "تعداد و وضعیت فعالیت‌های کاربران انجام شده در این هفته",
+    "trace": "63d970d53433",
+    "rid": "3689771410f9",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": false,
+        "unknown_bind_count": 3
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "4d9d0348e58a",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M3",
+    "question": "کی امروز پرکار بوده؟",
+    "trace": "8659e0f0d7a3",
+    "rid": "79822dfa1edf",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "a6940f4c-bc08-449b-b99d-c3107678f670",
+        "label": "تیکت‌ها",
+        "description": "شمارش تیکت‌های ثبت شده توسط کاربران در امروز"
+      },
+      {
+        "id": "a6bca462-ea66-45c4-8b3c-19302d9f09b1",
+        "label": "فاکتورها",
+        "description": "شمارش فاکتورهای ثبت شده توسط کاربران در امروز"
+      },
+      {
+        "id": "2cb3b6b3-a257-4922-9a31-b0cb48b6d765",
+        "label": "فعالیت‌های کاربران",
+        "description": "شمارش فعالیت‌های ثبت‌شده کاربران در امروز"
+      },
+      {
+        "id": "b4cbbdfa-3a02-4be0-be82-46aa0fafa524",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "48154f19ad18",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M3-selected",
+    "choice": "فعالیت‌های کاربران",
+    "interpretation": "شمارش فعالیت‌های ثبت‌شده کاربران در امروز",
+    "trace": "aef585530623",
+    "rid": "d2cefb4c9b63",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": false,
+        "unknown_bind_count": 4
+      }
+    ],
+    "has_selection_prefix": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "f48914cb1d99",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M4",
+    "question": "کی بیشترین تیکت رو جواب داده؟",
+    "trace": "c2140b6c161f",
+    "rid": "da87ed593eb9",
+    "status": "unsupported",
+    "reason": "unsupported_concept",
+    "options": []
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "e66c73d04dc2",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M5",
+    "question": "این ماه فروش چطور بوده؟",
+    "trace": "099892068a70",
+    "rid": "70e815258b20",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "cc78eadc-5a06-493b-9b58-6ecbed9b704b",
+        "label": "فرصت‌های فروش",
+        "description": "شمارش فرصت‌های فروش این ماه"
+      },
+      {
+        "id": "f1272dd2-d384-4535-81ec-a825bba97dae",
+        "label": "فاکتورها",
+        "description": "شمارش فاکتورهای این ماه"
+      },
+      {
+        "id": "88e7b9c4-5be3-41a8-8831-5684983ae048",
+        "label": "همه"
+      }
+    ]
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "96e72067f40d",
+    "default_time_createdon": true
+  },
+  {
+    "label": "M5-selected",
+    "choice": "فرصت‌های فروش",
+    "interpretation": "شمارش فرصت‌های فروش این ماه",
+    "trace": "ec85e8c9bbb3",
+    "rid": "1f3e6b94fb72",
+    "status": "done",
+    "reason": "done",
+    "references": [
+      {
+        "reference_complete": false,
+        "unknown_bind_count": 2
+      }
+    ],
+    "has_selection_prefix": true
+  }
+]

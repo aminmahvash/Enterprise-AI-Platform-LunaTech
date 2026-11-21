@@ -1,0 +1,38 @@
+[
+  {
+    "line": 1331,
+    "rid": "a45992a8-88fd-4706-bf54-f102e3d93f06",
+    "utc": "2026-11-19T08:15:23.214200+00:00",
+    "code": "validation",
+    "question_corrected": "این ماه در داینامیکس چه اتفاقاتی افتاده است؟",
+    "provider_error": null,
+    "queries": [
+      "SELECT TOP 50 [CreatedByName], [OwnerIdName], [ActualEnd], [ActivityTypeCode], [StateCode], [StatusCode], [CreatedOn], [RegardingObjectTypeCode], [RegardingObjectIdName], [Subject] FROM [dbo].[ActivityPointer] WHERE [CreatedOn] >= ? AND [CreatedOn] < ? AND NOT [ActivityTypeCode] IN (?, ?) ORDER BY [ActivityPointer].[CreatedOn] DESC, [ActivityPointer].[ActivityId] DESC"
+    ],
+    "trace_match_by_time": [
+      {
+        "trace": "6100fe356b6c",
+        "file": "owner-trace.jsonl",
+        "line": 4568
+      }
+    ]
+  },
+  {
+    "line": 1332,
+    "rid": "2f37ad4d-b51a-40dd-9ff3-85ce5731ed6f",
+    "utc": "2026-11-19T08:15:34.284856+00:00",
+    "code": "validation",
+    "question_corrected": "فعالیت‌های کاربران در این ماه چه بوده است؟",
+    "provider_error": null,
+    "queries": [
+      "SELECT TOP 50 [CreatedByName], [OwnerIdName], [ActualEnd], [ActivityTypeCode], [StateCode], [StatusCode], [CreatedOn], [RegardingObjectTypeCode], [RegardingObjectIdName], [Subject] FROM [dbo].[ActivityPointer] WHERE [CreatedOn] >= ? AND [CreatedOn] < ? AND NOT [ActivityTypeCode] IN (?, ?) ORDER BY [ActivityPointer].[CreatedOn] DESC, [ActivityPointer].[ActivityId] DESC"
+    ],
+    "trace_match_by_time": [
+      {
+        "trace": "b13fa71936c4",
+        "file": "owner-trace.jsonl",
+        "line": 4590
+      }
+    ]
+  }
+]

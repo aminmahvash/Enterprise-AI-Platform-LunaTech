@@ -1,0 +1,78 @@
+[
+  {
+    "headless": "Edge",
+    "cards": 8,
+    "errors": 0,
+    "svg": 30
+  },
+  {
+    "browser": "Edge",
+    "source": "فعالیت‌های کاربران",
+    "window": "today",
+    "rendered": {
+      "expanded": "true",
+      "title": "امروز به تفکیک افراد",
+      "counts": [],
+      "empty": true
+    }
+  },
+  {
+    "browser": "Edge",
+    "source": "فعالیت‌های کاربران",
+    "window": "month",
+    "rendered": {
+      "expanded": "true",
+      "title": "این ماه به تفکیک افراد",
+      "counts": [
+        "۸۲۸",
+        "۳۰۳",
+        "۴۹",
+        "۴۶",
+        "۱۴",
+        "۶",
+        "۴",
+        "۱"
+      ],
+      "empty": false
+    }
+  },
+  {
+    "browser": "Edge",
+    "source": "فعالیت‌های کاربران",
+    "recent_rows": 10
+  },
+  {
+    "browser": "Edge",
+    "source": "ثبت زمان پرونده‌ها",
+    "window": "today",
+    "rendered": {
+      "expanded": "true",
+      "title": "امروز به تفکیک افراد",
+      "counts": [],
+      "empty": true
+    }
+  },
+  {
+    "browser": "Edge",
+    "source": "ثبت زمان پرونده‌ها",
+    "window": "month",
+    "rendered": {
+      "expanded": "true",
+      "title": "این ماه به تفکیک افراد",
+      "counts": [
+        "۱۰",
+        "۸",
+        "۶",
+        "۳",
+        "۱",
+        "۱"
+      ],
+      "empty": false
+    }
+  },
+  {
+    "browser": "Edge",
+    "source": "ثبت زمان پرونده‌ها",
+    "recent_rows": 3
+  }
+]

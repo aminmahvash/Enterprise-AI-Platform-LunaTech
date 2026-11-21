@@ -1,0 +1,37 @@
+{
+  "baseline": {
+    "exit": 1,
+    "summary": [
+      "ℹ tests 33",
+      "ℹ pass 30",
+      "ℹ fail 3"
+    ],
+    "failures": [
+      "✖ only the current clarification offers bounded role choices",
+      "✖ owner model panel explains SQL-only selection and preserves the conversation controls",
+      "✖ tests\\schema-panel-ui.test.cjs",
+      "✖ failing tests:",
+      "✖ only the current clarification offers bounded role choices",
+      "✖ owner model panel explains SQL-only selection and preserves the conversation controls",
+      "✖ tests\\schema-panel-ui.test.cjs"
+    ]
+  },
+  "current": {
+    "exit": 1,
+    "summary": [
+      "ℹ tests 33",
+      "ℹ pass 30",
+      "ℹ fail 3"
+    ],
+    "failures": [
+      "✖ only the current clarification offers bounded role choices",
+      "✖ owner model panel explains SQL-only selection and preserves the conversation controls",
+      "✖ tests\\schema-panel-ui.test.cjs",
+      "✖ failing tests:",
+      "✖ only the current clarification offers bounded role choices",
+      "✖ owner model panel explains SQL-only selection and preserves the conversation controls",
+      "✖ tests\\schema-panel-ui.test.cjs"
+    ]
+  },
+  "same_failure_list": true
+}

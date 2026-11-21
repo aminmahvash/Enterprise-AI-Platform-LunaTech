@@ -1,0 +1,12 @@
+{
+  "pid": 13304,
+  "build": "a57d16dd00e39710",
+  "version": 20,
+  "trace": "51669786556e",
+  "flags": {
+    "DASHBOARD_TAB": true,
+    "RESULT_CHART": true,
+    "DASHBOARD_DETAIL": true,
+    "SOURCE_CHIPS": true
+  }
+}

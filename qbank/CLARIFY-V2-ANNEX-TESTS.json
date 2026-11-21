@@ -1,0 +1,215 @@
+[
+  {
+    "flag_verified": true,
+    "flag_trace": "5afe98a67722",
+    "default_time_createdon": true
+  },
+  {
+    "label": "X1",
+    "question": "امروز داینامیکس چه خبره؟",
+    "trace": "65340d244ef6",
+    "rid": "1daf494fdbbf",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "de1baec9-62d2-4945-b662-880f40e11a49",
+        "label": "تیکت‌ها",
+        "description": "شمارش تیکت‌های ایجاد شده در امروز"
+      },
+      {
+        "id": "3756bc40-a357-4ffd-bf82-11d00c16af99",
+        "label": "فرصت‌های فروش",
+        "description": "شمارش فرصت‌های فروش ایجاد شده در امروز"
+      },
+      {
+        "id": "998f8e2e-800a-4aca-911b-907b899bc9c2",
+        "label": "فاکتورها",
+        "description": "شمارش فاکتورهای ایجاد شده در امروز"
+      },
+      {
+        "id": "b03239f6-6067-4394-b67a-56f891e5b78a",
+        "label": "سرنخ‌ها",
+        "description": "شمارش سرنخ‌های ایجاد شده در امروز"
+      },
+      {
+        "id": "a0536479-01bc-4a05-8e65-a139f09a9495",
+        "label": "فعالیت‌های کاربران",
+        "description": "شمارش فعالیت‌های کاربران ایجاد شده در امروز"
+      },
+      {
+        "id": "50b1a88e-b261-4dde-a31b-313727ae0413",
+        "label": "همه"
+      }
+    ],
+    "has_currency": false
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "8aa3c2cf51c1",
+    "default_time_createdon": true
+  },
+  {
+    "label": "X2",
+    "question": "این ماه داینامیکس چه خبر بوده؟",
+    "trace": "182344ea242a",
+    "rid": "0164412f3103",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "c6ec3c95-91a2-4a77-8223-d2282ea6998c",
+        "label": "تیکت‌ها",
+        "description": "تعداد تیکت‌های ایجاد شده در این ماه"
+      },
+      {
+        "id": "88e79746-7710-4ee3-b113-e549a21b9ea1",
+        "label": "فرصت‌های فروش",
+        "description": "تعداد فرصت‌های فروش ایجاد شده در این ماه"
+      },
+      {
+        "id": "e0aa5e47-789d-4c83-b01a-42708679f052",
+        "label": "فاکتورها",
+        "description": "تعداد فاکتورهای ایجاد شده در این ماه"
+      },
+      {
+        "id": "999d26c3-ecc3-4271-8ce8-0191373b8ae0",
+        "label": "سرنخ‌ها",
+        "description": "تعداد سرنخ‌های ایجاد شده در این ماه"
+      },
+      {
+        "id": "4f3e3c5d-c175-4d33-802a-07e5f281307f",
+        "label": "فعالیت‌های کاربران",
+        "description": "تعداد فعالیت‌های ایجاد شده در این ماه"
+      },
+      {
+        "id": "23383a53-9115-4d3e-a499-dc3f1a6075ce",
+        "label": "همه"
+      }
+    ],
+    "has_currency": false
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "77d386edd6ad",
+    "default_time_createdon": true
+  },
+  {
+    "label": "X3",
+    "question": "این ماه در داینامیکسمون چه اتفاقاتی افتاده",
+    "trace": "89e4593b7903",
+    "rid": "1f822dfc9467",
+    "status": "clarify",
+    "reason": "entity_choose",
+    "options": [
+      {
+        "id": "3e8e6334-5ddb-41c0-bd20-395b46762767",
+        "label": "شرکت‌ها",
+        "description": "شامل شرکت‌های ایجادشده در این ماه"
+      },
+      {
+        "id": "35235109-088c-4999-b27d-4952086bfca6",
+        "label": "مخاطبین",
+        "description": "شامل مخاطبین ایجادشده در این ماه"
+      },
+      {
+        "id": "1b681569-604a-4190-92ae-1314a05a5976",
+        "label": "تیکت‌ها",
+        "description": "شامل تیکت‌های ایجادشده در این ماه"
+      },
+      {
+        "id": "66969687-444d-45b0-b07d-5c1d89bb907f",
+        "label": "فرصت‌های فروش",
+        "description": "شامل فرصت‌های فروش ایجادشده در این ماه"
+      },
+      {
+        "id": "f45bc7a5-007f-4e53-bd9c-cdcc06299622",
+        "label": "فاکتورها",
+        "description": "شامل فاکتورهای ایجادشده در این ماه"
+      },
+      {
+        "id": "0ed859c2-fd9b-404c-8bba-91aa4a7c099c",
+        "label": "همه"
+      }
+    ],
+    "has_currency": false
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "756df878e8f8",
+    "default_time_createdon": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "73c46d38a147",
+    "default_time_createdon": true
+  },
+  {
+    "label": "T1",
+    "question": "این ماه چند فاکتور ثبت شده؟",
+    "trace": "22905244ede8",
+    "rid": "d83d9c5a2508",
+    "status": "done",
+    "reason": "done",
+    "answer": [
+      0
+    ],
+    "reader": 0,
+    "match": true,
+    "clarified": false,
+    "fluent_trace": "761d7797dc03",
+    "time_phrase_count": 1
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "8a5578dcbb1d",
+    "default_time_createdon": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "00c8341d6684",
+    "default_time_createdon": true
+  },
+  {
+    "label": "T2",
+    "question": "امروز چند تیکت ثبت شده؟",
+    "trace": "4b29ed622b23",
+    "rid": "1965593507db",
+    "status": "done",
+    "reason": "done",
+    "answer": [
+      0
+    ],
+    "reader": 0,
+    "match": true,
+    "clarified": false,
+    "fluent_trace": "7a5d44308a79",
+    "time_phrase_count": 1
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "e83b7c7e9f6a",
+    "default_time_createdon": true
+  },
+  {
+    "flag_verified": true,
+    "flag_trace": "06be2fc52487",
+    "default_time_createdon": true
+  },
+  {
+    "label": "T3",
+    "question": "این ماه چند سرنخ ثبت شده؟",
+    "trace": "6654975212d4",
+    "rid": "28a4465ec14a",
+    "status": "done",
+    "reason": "done",
+    "answer": [
+      4
+    ],
+    "reader": 4,
+    "match": true,
+    "clarified": false,
+    "fluent_trace": "2131427be30e",
+    "time_phrase_count": 1
+  }
+]

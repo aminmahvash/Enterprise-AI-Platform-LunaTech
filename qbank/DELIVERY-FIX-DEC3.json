@@ -1,0 +1,102 @@
+[
+  {
+    "group": "status",
+    "active": 20,
+    "pid": 9168,
+    "build": "b96e9a5ff01b09ff",
+    "trace": "313f34840615",
+    "flags": {
+      "DASHBOARD_TAB": true,
+      "RESULT_CHART": true,
+      "DASHBOARD_DETAIL": null,
+      "SOURCE_CHIPS": null
+    }
+  },
+  {
+    "question": "این ماه جمعاً چقدر روی پرونده‌ها کار شده؟",
+    "trace": "148f29def306",
+    "rid": "c124434e13fb",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T19:07:04+03:30",
+    "group": "decimal",
+    "item": "ت-۱",
+    "answer": [
+      "2786"
+    ],
+    "reader": [
+      "2786"
+    ],
+    "ref_s": 10.24,
+    "guard": "accepted",
+    "fluent_trace": "c51c8308888f",
+    "durations": [
+      [
+        "46",
+        "26"
+      ]
+    ],
+    "ok": true,
+    "columns": [
+      "مقدار total_minutes"
+    ],
+    "sql_shape": "sum"
+  },
+  {
+    "question": "این ماه کی بیشترین ثبت زمان را داشته؟",
+    "trace": "58a923821ef9",
+    "rid": "806c439525cb",
+    "path": "text2sql",
+    "reason": "done",
+    "http": 200,
+    "time": "2026-11-20T19:07:39+03:30",
+    "group": "decimal",
+    "item": "ت-۲",
+    "answer": [
+      "1125",
+      "800",
+      "615",
+      "112",
+      "90"
+    ],
+    "reader": [
+      "1125",
+      "800",
+      "615",
+      "112",
+      "90"
+    ],
+    "ref_s": 0.64,
+    "guard": "accepted",
+    "fluent_trace": "a88df5209b1a",
+    "durations": [
+      [
+        "1",
+        "30"
+      ],
+      [
+        "1",
+        "52"
+      ],
+      [
+        "10",
+        "15"
+      ],
+      [
+        "13",
+        "20"
+      ],
+      [
+        "18",
+        "45"
+      ]
+    ],
+    "ok": true,
+    "columns": [
+      "کارشناس",
+      "مقدار total_minutes"
+    ],
+    "sql_shape": "sum"
+  }
+]
