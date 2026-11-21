@@ -30,3 +30,27 @@ Thumbs.db
 opencode.json
 # Dedicated reproducible local-owner panel build; existing dist is preserved.
 /frontend/dist-owner-pilot/
+.env*
+owner.bin
+scope-approval.bin
+*.key
+*.pem
+*.pfx
+.pytest_cache/
+/backend/test_cloud_free_chat_contract.py
+/backend/test_crm_general_contract.py
+/backend/test_gemini_provider_contract.py
+/backend/test_model_connection_profiles.py
+/backend/test_ollama_dev_unlimited.py
+/backend/test_owner_acceptance_budget.py
+/backend/test_owner_general_chat.py
+/backend/test_owner_llm_policy.py
+/backend/test_owner_public_streaming.py
+/backend/test_repair_batch.py
+/backend/test_router_fixes.py
+/backend/test_router_fixes.py.pre-gatea-router-sensitivity-20261010-110743263.bak
+/backend/test_sql_agent_json_validation_retry.py
+/backend/test_sql_agent_owner_model_choices.py
+/backend/test_sql_global_answer_contract.py
+/backend/test_sql_limited_acceptance.py
+/frontend/scripts/model-selection-checks.mjs
