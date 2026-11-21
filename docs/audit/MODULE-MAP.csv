@@ -1,0 +1,556 @@
+﻿مسیر,تعداد خط,نقش در یک جمله,لایه,چه کسی استفاده‌اش می‌کند,وضعیت
+add_topic.py,74,ابزار موقت یا کپی تاریخی add_topic برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+artifacts/phase3-b2-reproduction/test_frontend_parser.mjs,106,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c2/backend/app/services/chat_service.py,9070,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c2/backend/app/services/incident_sql.py,4264,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c2/backend/test_phase3_completion_suite.py,524,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c2/backend/test_phase3_turn_c.py,550,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,9214,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c3_20261007_1505/incident_sql.py,4266,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c3_20261007_1505/test_golden_offline.py,867,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c3_20261007_1505/test_phase3_completion_suite.py,524,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/snapshot_pre_c3_20261007_1505/test_phase3_turn_c2.py,859,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/sql-agent-sales-20261030/run_checks.py,10,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/sql-agent-stabilization-20261027/inspect_q096.py,45,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/sql-agent-stabilization-20261027/inspect_reports.py,51,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+artifacts/sql-agent-stabilization-20261027/run_acceptance.py,221,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+backend/app/analytics/__init__.py,4,آماده‌سازی یا بازصادرات بستهٔ analytics.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/analytics/base.py,28,تعریف رابط و قرارداد پیاده‌سازی‌ها.,core,backend/app/analytics/__init__.py، backend/app/analytics/pandas_engine.py، backend/app/services/chat_service.py، chat_service.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/analytics/pandas_engine.py,238,تبدیل داده و اجرای تحلیل در ماژول pandas_engine.,core,backend/app/analytics/__init__.py، backend/app/core/container.py,فعال
+backend/app/api/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ api.,core,backend/app/main.py، backend/app/sql_agent/local_panel.py، backend/app/sql_agent/mock_pilot.py، backend/app/sql_agent/owner_session.py، backend/test_cloud_free_chat_contract.py، backend/test_gemini_provider_contract.py و 19 ارجاع دیگر,فعال
+backend/app/api/chat.py,861,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول chat.,core,backend/app/main.py، backend/app/sql_agent/local_panel.py، backend/app/sql_agent/mock_pilot.py، backend/app/sql_agent/owner_session.py، backend/test_cloud_free_chat_contract.py، backend/test_conversation_continuity.py و 22 ارجاع دیگر,فعال
+backend/app/api/dashboard.py,36,ساخت نمای داشبورد و سنجه‌های دوره‌ای.,core,backend/app/main.py، backend/app/services/chat_service.py، chat_service.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/api/files.py,76,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول files.,core,backend/app/main.py,فعال
+backend/app/api/health.py,45,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول health.,core,backend/app/main.py,فعال
+backend/app/api/llm.py,270,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول llm.,core,backend/app/main.py، backend/test_cloud_free_chat_contract.py، backend/test_gemini_provider_contract.py، backend/test_model_connection_profiles.py,فعال
+backend/app/api/rag.py,269,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول rag.,core,backend/app/main.py,فعال
+backend/app/api/ui_info.py,139,تعریف قرارداد HTTP و فراخوانی سرویس در ماژول ui_info.,core,backend/test_ui_info.py,فعال
+backend/app/core/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ core.,core,backend/app/sql_agent/mock_pilot.py، backend/test_cancel_contract.py، backend/test_cloud_free_chat_contract.py، backend/test_gemini_provider_contract.py، backend/test_model_selection_contract.py، backend/test_owner_general_chat.py و 2 ارجاع دیگر,فعال
+backend/app/core/audit.py,63,منطق یا قرارداد audit در بستهٔ core.,core,backend/app/api/chat.py، backend/app/core/auth.py، backend/test_phase4_package1_security.py,فعال
+backend/app/core/auth.py,203,منطق یا قرارداد auth در بستهٔ core.,core,backend/app/api/chat.py، backend/app/api/dashboard.py، backend/app/api/files.py، backend/app/api/llm.py، backend/app/api/rag.py، backend/app/api/ui_info.py و 37 ارجاع دیگر,فعال
+backend/app/core/config.py,430,تعریف تنظیمات فرایند و ورودی‌های محیط.,core,backend/app/api/chat.py، backend/app/api/dashboard.py، backend/app/api/files.py، backend/app/api/health.py، backend/app/api/llm.py، backend/app/api/rag.py و 117 ارجاع دیگر,فعال
+backend/app/core/container.py,112,منطق یا قرارداد container در بستهٔ core.,core,backend/app/api/chat.py، backend/app/api/dashboard.py، backend/app/api/files.py، backend/app/api/ui_info.py، backend/app/sql_agent/mock_pilot.py، backend/app/sql_agent/owner_session.py و 19 ارجاع دیگر,فعال
+backend/app/core/local_test.py,108,منطق یا قرارداد local test در بستهٔ core.,core,backend/app/main.py,فعال
+backend/app/core/logging_setup.py,60,منطق یا قرارداد logging setup در بستهٔ core.,core,backend/app/main.py، backend/diagnose.py، backend/run_production.py، backend/test_global_sql.py، backend/test_rag_sql.py، backend/test_sql_executor_diagnostics.py,فعال
+backend/app/core/provider_policy.py,84,منطق یا قرارداد provider policy در بستهٔ core.,core,backend/app/api/chat.py، backend/app/providers/factory.py، backend/app/services/hybrid_router.py، backend/app/sql_agent/local_panel.py، backend/check_local_services.py، backend/run_sql_pilot.py و 1 ارجاع دیگر,فعال
+backend/app/core/request_lifetime.py,114,منطق یا قرارداد request lifetime در بستهٔ core.,core,backend/app/api/chat.py، backend/app/providers/gemini.py، backend/app/providers/ollama.py، backend/app/providers/openai.py، backend/app/sql/client.py، backend/app/text2sql/fluent_display.py و 5 ارجاع دیگر,فعال
+backend/app/core/text_normalization.py,143,منطق یا قرارداد text normalization در بستهٔ core.,core,backend/app/api/chat.py، backend/app/services/chat_service.py، backend/app/services/conversation_flow.py، backend/app/services/current_message_intent.py، backend/app/services/public_payload.py، backend/app/services/question_router.py و 36 ارجاع دیگر,فعال
+backend/app/core/url_safety.py,185,منطق یا قرارداد url safety در بستهٔ core.,core,backend/app/providers/openai.py، backend/app/services/cloud_connection.py، backend/test_model_connection_profiles.py,فعال
+backend/app/main.py,157,نقطهٔ ورود برنامه و ثبت lifecycle و routerها.,core,backend/run_sql_pilot.py، backend/test_phase3_errors.py، backend/test_phase4_package1_security.py، evidence/test_phase3_errors.py,فعال
+backend/app/parsers/__init__.py,3,آماده‌سازی یا بازصادرات بستهٔ parsers.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/parsers/base.py,34,تعریف رابط و قرارداد پیاده‌سازی‌ها.,core,backend/app/parsers/csv.py، backend/app/parsers/docx.py، backend/app/parsers/excel.py، backend/app/parsers/factory.py، backend/app/parsers/pdf.py، backend/app/parsers/txt.py,فعال
+backend/app/parsers/csv.py,25,خواندن و تبدیل ورودی فایل در ماژول csv.,core,backend/app/parsers/excel.py، backend/app/parsers/factory.py,فعال
+backend/app/parsers/docx.py,30,خواندن و تبدیل ورودی فایل در ماژول docx.,core,backend/app/parsers/factory.py,فعال
+backend/app/parsers/excel.py,12,خواندن و تبدیل ورودی فایل در ماژول excel.,core,backend/app/parsers/factory.py,فعال
+backend/app/parsers/factory.py,35,انتخاب پیاده‌سازی از روی نوع یا تنظیمات.,core,backend/app/core/container.py، backend/app/parsers/__init__.py، backend/app/services/file_service.py، backend/test_golden.py,فعال
+backend/app/parsers/pdf.py,31,خواندن و تبدیل ورودی فایل در ماژول pdf.,core,backend/app/parsers/factory.py,فعال
+backend/app/parsers/txt.py,12,خواندن و تبدیل ورودی فایل در ماژول txt.,core,backend/app/parsers/factory.py,فعال
+backend/app/providers/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ providers.,core,backend/test_cloud_free_chat_contract.py، backend/test_gemini_provider_contract.py,فعال
+backend/app/providers/anthropic.py,113,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول anthropic.,core,backend/app/providers/factory.py، backend/test_model_connection_profiles.py,فعال
+backend/app/providers/base.py,104,تعریف رابط و قرارداد پیاده‌سازی‌ها.,core,backend/app/analytics/pandas_engine.py، backend/app/api/chat.py، backend/app/api/llm.py، backend/app/core/url_safety.py، backend/app/providers/anthropic.py، backend/app/providers/factory.py و 86 ارجاع دیگر,فعال
+backend/app/providers/embeddings.py,125,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول embeddings.,core,backend/app/api/rag.py، backend/app/core/container.py، backend/app/rag/pipeline.py، backend/app/services/status.py، backend/app/services/table_rag_service.py، backend/owner_rag_pilot.py و 2 ارجاع دیگر,فعال
+backend/app/providers/extra_openai.py,40,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول extra_openai.,core,backend/app/providers/factory.py، backend/app/sql_agent/owner_provider.py، backend/app/sql_agent/owner_runtime.py، backend/test_qbank_extra_provider.py,فعال
+backend/app/providers/factory.py,102,انتخاب پیاده‌سازی از روی نوع یا تنظیمات.,core,backend/app/core/container.py، backend/app/services/chat_service.py، backend/app/services/hybrid_router.py، backend/app/services/model_router.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/owner_provider.py و 4 ارجاع دیگر,فعال
+backend/app/providers/gemini.py,223,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول gemini.,core,backend/app/api/llm.py، backend/app/providers/factory.py، backend/app/services/cloud_chat.py، backend/probe_gemini.py، backend/test_ambiguity_provider_body.py، backend/test_gemini_provider_contract.py و 2 ارجاع دیگر,فعال
+backend/app/providers/gemini_egress.py,144,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول gemini_egress.,core,backend/app/api/llm.py، backend/app/providers/gemini.py، backend/app/services/cloud_chat.py، backend/probe_gemini.py، backend/test_cloud_free_chat_contract.py، backend/test_gemini_provider_contract.py,فعال
+backend/app/providers/json_output.py,47,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول json_output.,core,backend/app/providers/gemini.py، backend/app/text2sql/engine.py، backend/app/text2sql/live.py، backend/app/text2sql/service.py، backend/test_text2sql_wire.py,فعال
+backend/app/providers/model_catalog.py,137,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول model_catalog.,core,backend/app/providers/openai.py، backend/app/services/hybrid_router.py، backend/app/services/model_registry.py، backend/app/services/model_router.py,فعال
+backend/app/providers/ollama.py,421,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول ollama.,core,backend/app/providers/factory.py، backend/app/services/chat_service.py، chat_service.py، backend/test_model_selection_contract.py، backend/test_model_selection_live.py، backend/test_ollama_dev_unlimited.py و 5 ارجاع دیگر,فعال
+backend/app/providers/openai.py,469,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول openai.,core,backend/app/providers/embeddings.py، backend/app/providers/extra_openai.py، backend/app/providers/factory.py، backend/app/sql_agent/owner_diagnostics.py، backend/test_crm_general_contract.py، backend/test_fix_groq_item5.py و 6 ارجاع دیگر,فعال
+backend/app/providers/sentence_transformer.py,178,پیاده‌سازی رابط یا انتقال پیام مدل در ماژول sentence_transformer.,core,backend/app/providers/embeddings.py، backend/app/providers/factory.py,فعال
+backend/app/rag/__init__.py,4,آماده‌سازی یا بازصادرات بستهٔ rag.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/rag/chroma_store.py,197,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول chroma_store.,core,backend/app/rag/vectorstore_factory.py، backend/app/services/status.py، backend/app/services/table_rag_service.py، backend/owner_rag_pilot.py، scripts/check_remote_embedding.py، scripts/health_check.py,فعال
+backend/app/rag/chunker.py,36,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول chunker.,core,backend/app/rag/pipeline.py، backend/app/services/table_rag_service.py، backend/owner_rag_pilot.py,فعال
+backend/app/rag/clean.py,15,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول clean.,core,backend/app/rag/pipeline.py، backend/owner_rag_pilot.py,فعال
+backend/app/rag/pipeline.py,179,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول pipeline.,core,backend/app/core/container.py، backend/app/rag/__init__.py، backend/app/services/chat_service.py، backend/app/services/file_service.py، backend/owner_rag_pilot.py، chat_service.py و 2 ارجاع دیگر,فعال
+backend/app/rag/vectorstore.py,108,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول vectorstore.,core,backend/app/rag/chroma_store.py، backend/app/rag/pipeline.py، backend/app/rag/vectorstore_factory.py، backend/app/services/table_rag_service.py,فعال
+backend/app/rag/vectorstore_factory.py,87,آماده‌سازی، نمایه یا بازیابی محتوا در ماژول vectorstore_factory.,core,backend/app/core/container.py، backend/app/rag/__init__.py,فعال
+backend/app/schemas/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ schemas.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/schemas/chat.py,105,قرارداد ورودی یا خروجی در ماژول chat.,core,backend/app/api/chat.py، backend/test_cancel_contract.py، backend/test_crm_task_full_path.py، backend/test_phase3_resources.py، backend/test_phase4_package1_security.py، backend/test_ui_demo_fixture.py,فعال
+backend/app/schemas/common.py,12,قرارداد ورودی یا خروجی در ماژول common.,core,backend/app/api/health.py,فعال
+backend/app/schemas/file.py,18,قرارداد ورودی یا خروجی در ماژول file.,core,backend/app/api/files.py,فعال
+backend/app/schemas/rag.py,99,قرارداد ورودی یا خروجی در ماژول rag.,core,backend/app/api/rag.py,فعال
+backend/app/services/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ services.,core,backend/app/api/rag.py، backend/app/main.py، backend/app/services/chat_service.py، backend/app/services/company_360.py، backend/app/services/filter_coverage.py، backend/app/services/incident_sql.py و 29 ارجاع دیگر,فعال
+backend/app/services/answer_style.py,83,منطق یا قرارداد answer style در بستهٔ services.,core,backend/app/rag/pipeline.py، backend/app/services/chat_service.py، chat_service.py، backend/test_b2_reproduction.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/services/chat_service.py,11964,هماهنگی چت، اسکوپ گفتگو و مسیرهای CRM قدیمی.,core,backend/app/core/container.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/mock_pilot.py، backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_runtime.py، test_phase3_completion_suite.py و 56 ارجاع دیگر,فعال
+backend/app/services/cloud_chat.py,32,منطق یا قرارداد cloud chat در بستهٔ services.,core,backend/app/services/chat_service.py,فعال
+backend/app/services/cloud_connection.py,726,منطق یا قرارداد cloud connection در بستهٔ services.,core,backend/app/api/chat.py، backend/app/api/llm.py، backend/app/services/cloud_chat.py، backend/app/sql_agent/owner_runtime.py، backend/app/sql_agent/sql_budget.py، backend/test_cloud_free_chat_contract.py و 2 ارجاع دیگر,فعال
+backend/app/services/company_360.py,561,منطق یا قرارداد company 360 در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/services/question_router.py، backend/app/services/ticket_thread.py، backend/app/sql_agent/sales_documents.py، chat_service.py، test_phase3_completion_suite.py و 31 ارجاع دیگر,فعال
+backend/app/services/conversation_flow.py,248,منطق یا قرارداد conversation flow در بستهٔ services.,core,backend/app/api/chat.py، backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/owner_provider.py، backend/test_dependent_query_and_trend.py، backend/test_fix_badge_item3.py و 7 ارجاع دیگر,فعال
+backend/app/services/crm_task_service.py,357,منطق یا قرارداد crm task service در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، backend/test_crm_task_full_path.py، backend/test_crm_task_mapping_lifecycle.py,فعال
+backend/app/services/crm_vocabulary.py,535,منطق یا قرارداد crm vocabulary در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/services/filter_coverage.py، backend/app/services/incident_sql.py، backend/app/services/question_router.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/prompts.py و 11 ارجاع دیگر,فعال
+backend/app/services/current_message_intent.py,47,منطق یا قرارداد current message intent در بستهٔ services.,core,backend/app/services/chat_service.py، backend/app/services/conversation_flow.py، backend/app/sql_agent/owner_provider.py، backend/test_fix_h_golden.py، backend/test_owner_general_chat.py، backend/test_owner_selected_provider.py و 2 ارجاع دیگر,فعال
+backend/app/services/dashboard.py,148,ساخت نمای داشبورد و سنجه‌های دوره‌ای.,core,backend/app/services/chat_service.py، chat_service.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/services/deployment_mapping.py,343,منطق یا قرارداد deployment mapping در بستهٔ services.,tenant-specific,backend/app/services/crm_task_service.py، backend/app/services/mapping_validator.py، backend/test_crm_task_mapping_lifecycle.py,فعال
+backend/app/services/domain_registry.py,298,منطق یا قرارداد domain registry در بستهٔ services.,tenant-specific,backend/app/services/chat_service.py، backend/app/services/company_360.py، backend/app/services/incident_sql.py، backend/app/services/question_router.py، backend/app/sql_agent/agent.py، chat_service.py و 13 ارجاع دیگر,فعال
+backend/app/services/file_repository.py,96,منطق یا قرارداد file repository در بستهٔ services.,core,backend/app/core/container.py، backend/app/services/chat_service.py، backend/app/services/file_service.py، chat_service.py، backend/test_golden.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/file_service.py,158,منطق یا قرارداد file service در بستهٔ services.,core,backend/app/api/files.py، backend/app/core/container.py، backend/app/services/chat_service.py، chat_service.py، backend/test_golden.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/filter_coverage.py,382,منطق یا قرارداد filter coverage در بستهٔ services.,core,backend/app/services/chat_service.py، chat_service.py، backend/test_coverage_guard.py، backend/test_diagnose_filter_coverage.py، backend/test_stage2_fixture_launcher.py، backend/test_ticket_context_patch.py و 2 ارجاع دیگر,فعال
+backend/app/services/gates.py,562,منطق یا قرارداد gates در بستهٔ services.,core,backend/app/api/chat.py، backend/app/services/chat_service.py، backend/app/services/sql_analytics.py، backend/app/services/table_rag_service.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/conversational_agent.py و 13 ارجاع دیگر,فعال
+backend/app/services/hybrid_router.py,100,منطق یا قرارداد hybrid router در بستهٔ services.,core,backend/app/core/container.py، backend/app/services/chat_service.py، backend/app/services/incident_text_sql.py، backend/app/services/sql_analytics.py، backend/app/services/structured_interpreter.py، backend/app/services/table_rag_service.py و 10 ارجاع دیگر,فعال
+backend/app/services/incident_sql.py,4436,منطق یا قرارداد incident sql در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/services/company_360.py، backend/app/services/crm_task_service.py، backend/app/services/filter_coverage.py، backend/app/services/incident_text_sql.py، backend/app/services/question_router.py و 70 ارجاع دیگر,فعال
+backend/app/services/incident_text_sql.py,493,منطق یا قرارداد incident text sql در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، chat_service.py، backend/test_incident_text_sql.py، backend/test_phase3_required_scope.py، backend/test_phase3_step1_reproduce.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/kb_builder.py,177,منطق یا قرارداد kb builder در بستهٔ services.,core,backend/app/api/rag.py,فعال
+backend/app/services/mapping_validator.py,197,منطق یا قرارداد mapping validator در بستهٔ services.,core,backend/test_crm_task_mapping_lifecycle.py,فعال
+backend/app/services/model_registry.py,247,منطق یا قرارداد model registry در بستهٔ services.,core,backend/app/api/llm.py، backend/app/core/container.py، backend/app/core/provider_policy.py، backend/app/services/hybrid_router.py، backend/app/services/model_router.py، backend/app/sql_agent/owner_runtime.py و 4 ارجاع دیگر,فعال
+backend/app/services/model_router.py,135,منطق یا قرارداد model router در بستهٔ services.,core,backend/app/services/hybrid_router.py، backend/test_model_selection_contract.py,فعال
+backend/app/services/progress.py,22,منطق یا قرارداد progress در بستهٔ services.,core,backend/app/services/chat_service.py، chat_service.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/services/public_payload.py,32,منطق یا قرارداد public payload در بستهٔ services.,core,backend/app/services/chat_service.py,فعال
+backend/app/services/question_router.py,3093,تشخیص واژه‌ها و نیت‌های CRM و انتخاب مسیر.,tenant-specific,backend/app/services/chat_service.py، backend/app/services/filter_coverage.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/owner_scope.py و 60 ارجاع دیگر,فعال
+backend/app/services/relevance.py,17,منطق یا قرارداد relevance در بستهٔ services.,core,backend/app/services/chat_service.py، chat_service.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/services/session_ids.py,85,منطق یا قرارداد session ids در بستهٔ services.,core,backend/app/api/chat.py، backend/app/services/chat_service.py، chat_service.py، backend/test_phase3_session.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/sql_analytics.py,421,منطق یا قرارداد sql analytics در بستهٔ services.,connector-sqlserver,backend/app/services/chat_service.py، chat_service.py، backend/test_global_sql.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py,فعال
+backend/app/services/status.py,130,منطق یا قرارداد status در بستهٔ services.,adapter-dynamics,backend/app/api/health.py، backend/app/main.py,فعال
+backend/app/services/structured_interpreter.py,264,منطق یا قرارداد structured interpreter در بستهٔ services.,core,backend/app/services/chat_service.py، backend/test_crm_task_full_path.py,فعال
+backend/app/services/table_rag_service.py,817,منطق یا قرارداد table rag service در بستهٔ services.,core,backend/app/api/rag.py، backend/app/services/chat_service.py، backend/app/services/kb_builder.py، chat_service.py، backend/test_rag_sql.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/ticket_thread.py,194,منطق یا قرارداد ticket thread در بستهٔ services.,adapter-dynamics,backend/app/services/chat_service.py، chat_service.py، backend/test_batch2.py، backend/test_golden_offline.py، artifacts/snapshot_pre_c2/backend/app/services/chat_service.py، artifacts/snapshot_pre_c3_20261007_1505/chat_service.py و 1 ارجاع دیگر,فعال
+backend/app/services/timefilter.py,395,منطق یا قرارداد timefilter در بستهٔ services.,core,backend/app/services/chat_service.py، backend/app/services/filter_coverage.py، backend/app/services/incident_sql.py، backend/app/services/question_router.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/owner_scope.py و 26 ارجاع دیگر,فعال
+backend/app/sql/__init__.py,8,آماده‌سازی یا بازصادرات بستهٔ sql.,core,backend/test_sql_executor_diagnostics.py,فعال
+backend/app/sql/client.py,700,اتصال SQL Server، اجرای محدود و خواندن متادیتا.,connector-sqlserver,backend/app/api/rag.py، backend/app/core/local_test.py، backend/app/services/company_360.py، backend/app/services/incident_sql.py، backend/app/services/incident_text_sql.py، backend/app/services/sql_analytics.py و 48 ارجاع دیگر,فعال
+backend/app/sql/safety.py,89,کنترل فقط‌خواندنی و ویژگی‌های مجاز SQL.,core,backend/app/services/sql_analytics.py، backend/app/sql/client.py، backend/app/sql_agent/validator.py، backend/app/text2sql/understood_sql.py، backend/app/text2sql/validation.py، backend/test_entity_names.py و 3 ارجاع دیگر,فعال
+backend/app/sql_agent/__init__.py,17,آماده‌سازی یا بازصادرات بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/services/company_360.py، backend/app/services/incident_sql.py، backend/app/services/ticket_thread.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/mock_pilot.py و 80 ارجاع دیگر,فعال
+backend/app/sql_agent/acceptance_budget.py,103,منطق یا قرارداد acceptance budget در بستهٔ sql_agent.,core,backend/app/sql_agent/multi_provider_chain.py، backend/app/sql_agent/owner_runtime.py، backend/app/sql_agent/trace.py، backend/app/text2sql/live.py، backend/test_owner_isolated_state.py,فعال
+backend/app/sql_agent/agent.py,1235,هماهنگی تولید، اصلاح و اجرای SQL در مسیر قدیمی.,core,backend/app/services/chat_service.py، backend/app/sql_agent/__init__.py، backend/app/sql_agent/mock_pilot.py، backend/app/sql_agent/owner_runtime.py، backend/app/sql_agent/semantic_request.py، backend/measure_agent.py و 14 ارجاع دیگر,فعال
+backend/app/sql_agent/amount_request.py,86,منطق یا قرارداد amount request در بستهٔ sql_agent.,core,backend/app/services/chat_service.py,فعال
+backend/app/sql_agent/catalog.py,466,خواندن کاتالوگ و مقید کردن آن به نصب و اسکوپ.,core,backend/app/api/ui_info.py، backend/app/core/local_test.py، backend/app/services/chat_service.py، backend/app/services/company_360.py، backend/app/services/conversation_flow.py، backend/app/services/filter_coverage.py و 116 ارجاع دیگر,فعال
+backend/app/sql_agent/catalog_admin.py,101,منطق یا قرارداد catalog admin در بستهٔ sql_agent.,core,backend/app/sql_agent/owner_session.py,فعال
+backend/app/sql_agent/catalog_answers.py,49,منطق یا قرارداد catalog answers در بستهٔ sql_agent.,tenant-specific,backend/app/services/chat_service.py,فعال
+backend/app/sql_agent/catalog_metadata.py,98,منطق یا قرارداد catalog metadata در بستهٔ sql_agent.,core,backend/app/sql_agent/owner_runtime.py، backend/test_semantic_catalog_admin.py,فعال
+backend/app/sql_agent/company_resolution.py,63,منطق یا قرارداد company resolution در بستهٔ sql_agent.,core,backend/app/sql_agent/executor.py، backend/app/sql_agent/local_role_read.py، backend/app/sql_agent/pending_company.py، backend/app/text2sql/entity_names.py، backend/app/text2sql/reader.py، backend/app/text2sql/service.py و 1 ارجاع دیگر,فعال
+backend/app/sql_agent/concept_scope.py,36,منطق یا قرارداد concept scope در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/owner_tools.py، backend/app/text2sql/service.py، backend/app/text2sql/understood_engine.py، backend/test_qbank_routing.py,فعال
+backend/app/sql_agent/conversational_agent.py,657,منطق یا قرارداد conversational agent در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_provider.py، backend/test_fix_errors_item2.py، backend/test_fix_h_offline.py، backend/test_fix_i_offline.py و 6 ارجاع دیگر,فعال
+backend/app/sql_agent/dynamics_metadata.py,248,منطق یا قرارداد dynamics metadata در بستهٔ sql_agent.,adapter-dynamics,backend/app/sql_agent/semantic_catalog.py، backend/test_dynamics_metadata_pipeline.py,فعال
+backend/app/sql_agent/executor.py,595,اجرای محدود، اعتبارسنجی و مدیریت خطاهای SQL مسیر قدیمی.,core,backend/app/services/chat_service.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/amount_request.py، backend/app/sql_agent/incident_natural.py، backend/app/sql_agent/linked_leads.py، backend/app/sql_agent/local_name_read.py و 55 ارجاع دیگر,فعال
+backend/app/sql_agent/failure_category.py,27,منطق یا قرارداد failure category در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql/client.py، backend/app/sql_agent/executor.py، backend/test_delivery_guard.py,فعال
+backend/app/sql_agent/formatter.py,386,منطق یا قرارداد formatter در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/incident_natural.py، backend/app/sql_agent/local_name_read.py، backend/app/sql_agent/local_role_read.py و 12 ارجاع دیگر,فعال
+backend/app/sql_agent/incident_natural.py,217,منطق یا قرارداد incident natural در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/services/conversation_flow.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/language_interpreter.py، backend/app/sql_agent/local_role_read.py، backend/app/sql_agent/owner_tools.py و 7 ارجاع دیگر,فعال
+backend/app/sql_agent/incident_states.py,36,منطق یا قرارداد incident states در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/services/filter_coverage.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/owner_followups.py، backend/app/sql_agent/owner_tools.py، backend/app/sql_agent/semantic_request.py و 2 ارجاع دیگر,فعال
+backend/app/sql_agent/language_interpreter.py,187,منطق یا قرارداد language interpreter در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_provider.py، backend/test_semantic_model_fixture.py,فعال
+backend/app/sql_agent/linked_leads.py,28,منطق یا قرارداد linked leads در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py,فعال
+backend/app/sql_agent/local_name_read.py,62,منطق یا قرارداد local name read در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py,فعال
+backend/app/sql_agent/local_panel.py,89,منطق یا قرارداد local panel در بستهٔ sql_agent.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/sql_agent/local_role_read.py,289,منطق یا قرارداد local role read در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/owner_scope.py، backend/app/sql_agent/owner_tools.py، backend/test_fix_g_offline.py و 6 ارجاع دیگر,فعال
+backend/app/sql_agent/log.py,122,منطق یا قرارداد log در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/agent.py، backend/measure_agent.py، backend/test_crm_general_contract.py، backend/test_provider_rate_diagnostics.py، backend/test_sql_agent_metadata.py و 1 ارجاع دیگر,فعال
+backend/app/sql_agent/mock_pilot.py,202,منطق یا قرارداد mock pilot در بستهٔ sql_agent.,core,backend/run_sql_pilot.py، backend/run_text2sql_18006.py، backend/test_local_sql_pilot.py,فعال
+backend/app/sql_agent/multi_provider_chain.py,638,منطق یا قرارداد multi provider chain در بستهٔ sql_agent.,core,backend/app/sql_agent/owner_provider.py، backend/test_multi_provider_chain.py,فعال
+backend/app/sql_agent/owner_diagnostics.py,222,منطق یا قرارداد owner diagnostics در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/owner_runtime.py، backend/test_delivery_guard.py، backend/test_owner_continuous_endpoint_trace.py، backend/test_owner_continuous_trace.py، backend/test_schema_draft_fix.py,فعال
+backend/app/sql_agent/owner_enrollment.py,386,منطق یا قرارداد owner enrollment در بستهٔ sql_agent.,core,backend/app/sql_agent/owner_local_control.py، backend/app/sql_agent/owner_runtime.py، backend/app/sql_agent/owner_scope_reapproval.py، backend/app/text2sql/ledger.py، backend/owner_rag_pilot.py، backend/run_owner_pilot.py و 9 ارجاع دیگر,فعال
+backend/app/sql_agent/owner_followups.py,70,منطق یا قرارداد owner followups در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/test_qbank_context_dates.py,فعال
+backend/app/sql_agent/owner_local_control.py,181,منطق یا قرارداد owner local control در بستهٔ sql_agent.,core,backend/run_owner_pilot.py، backend/test_owner_launcher_continuous.py,فعال
+backend/app/sql_agent/owner_models.py,94,منطق یا قرارداد owner models در بستهٔ sql_agent.,core,backend/app/api/chat.py، backend/app/sql_agent/owner_provider.py، backend/app/sql_agent/owner_runtime.py، backend/app/sql_agent/owner_session.py، backend/test_owner_general_chat.py، backend/test_owner_profile_resilience.py و 2 ارجاع دیگر,فعال
+backend/app/sql_agent/owner_provider.py,433,منطق یا قرارداد owner provider در بستهٔ sql_agent.,core,backend/app/sql_agent/agent.py، backend/app/sql_agent/owner_runtime.py، backend/test_fix_h_offline.py، backend/test_fix_routing_item1.py، backend/test_owner_general_chat.py، backend/test_owner_profile_resilience.py و 8 ارجاع دیگر,فعال
+backend/app/sql_agent/owner_runtime.py,388,منطق یا قرارداد owner runtime در بستهٔ sql_agent.,core,backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_enrollment.py، backend/app/sql_agent/owner_local_control.py، backend/app/sql_agent/owner_provider.py، backend/app/sql_agent/owner_scope_reapproval.py، backend/owner_rag_pilot.py و 13 ارجاع دیگر,فعال
+backend/app/sql_agent/owner_scope.py,168,منطق یا قرارداد owner scope در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/owner_provider.py، backend/test_owner_llm_response.py، backend/test_sales_alias_admission.py، backend/test_stage2_security.py,فعال
+backend/app/sql_agent/owner_scope_reapproval.py,363,منطق یا قرارداد owner scope reapproval در بستهٔ sql_agent.,adapter-dynamics,backend/app/sql_agent/owner_enrollment.py، backend/app/sql_agent/owner_runtime.py، backend/run_owner_pilot.py، backend/test_owner_scope_reapproval.py,فعال
+backend/app/sql_agent/owner_session.py,336,نصب اپ مالک و کنترل هویت، نشست و endpointها.,core,backend/app/sql_agent/owner_runtime.py، backend/test_fix_i_offline.py، backend/test_local_auth_experience.py، backend/test_mvp_catalog.py، backend/test_owner_continuous.py، backend/test_owner_continuous_trace.py و 8 ارجاع دیگر,فعال
+backend/app/sql_agent/owner_tools.py,418,منطق یا قرارداد owner tools در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/owner_diagnostics.py، backend/test_customer_followup_admission.py، backend/test_fix_h_offline.py، backend/test_owner_general_chat.py و 4 ارجاع دیگر,فعال
+backend/app/sql_agent/pending_company.py,55,منطق یا قرارداد pending company در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/owner_followups.py، backend/app/sql_agent/unified_chat.py، backend/app/text2sql/service.py، backend/test_text2sql_18006.py، backend/test_unified_owner_chat.py,فعال
+backend/app/sql_agent/pilot_contracts.py,19,منطق یا قرارداد pilot contracts در بستهٔ sql_agent.,core,backend/app/sql_agent/executor.py، backend/app/sql_agent/local_role_read.py، backend/app/sql_agent/semantic_request.py، backend/app/text2sql/catalog.py,فعال
+backend/app/sql_agent/prompts.py,154,ساخت یا نگهداری متن دستورهای مدل برای تولید SQL.,core,backend/app/sql_agent/agent.py، backend/measure_agent.py، backend/test_sql_agent.py، backend/test_sql_agent_validator_contract.py، backend/test_sql_executor_diagnostics.py,فعال
+backend/app/sql_agent/readonly_policy.py,102,تشخیص درخواست غیرمجاز و متن راهنمای فقط‌خواندنی.,core,backend/app/services/chat_service.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/owner_scope.py، backend/app/sql_agent/unified_chat.py، backend/app/text2sql/engine.py، backend/app/text2sql/service.py و 4 ارجاع دیگر,فعال
+backend/app/sql_agent/record_analysis.py,106,منطق یا قرارداد record analysis در بستهٔ sql_agent.,core,backend/app/providers/json_output.py، backend/app/services/chat_service.py، backend/app/sql_agent/conversational_agent.py، backend/app/sql_agent/owner_provider.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/engine.py و 5 ارجاع دیگر,فعال
+backend/app/sql_agent/record_notes.py,30,منطق یا قرارداد record notes در بستهٔ sql_agent.,adapter-dynamics,backend/app/sql_agent/incident_natural.py,فعال
+backend/app/sql_agent/requested_limit.py,34,منطق یا قرارداد requested limit در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/unified_chat.py، backend/app/text2sql/engine.py، backend/test_qbank_output.py,فعال
+backend/app/sql_agent/sales_documents.py,569,منطق یا قرارداد sales documents در بستهٔ sql_agent.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/sql_agent/incident_natural.py، backend/test_fix_h_golden.py، backend/test_owner_source_and_negative_controls.py، backend/test_sales_document_read.py، backend/test_zero_result_and_capabilities.py,فعال
+backend/app/sql_agent/semantic_catalog.py,369,قواعد اسکوپ، متادیتا و مفهوم‌های Dynamics.,core,backend/app/sql_agent/agent.py، backend/app/sql_agent/catalog.py، backend/app/sql_agent/catalog_metadata.py، backend/app/sql_agent/dynamics_metadata.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/incident_natural.py و 11 ارجاع دیگر,فعال
+backend/app/sql_agent/semantic_request.py,559,منطق یا قرارداد semantic request در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/services/conversation_flow.py، backend/app/services/question_router.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/catalog_answers.py، backend/app/sql_agent/conversational_agent.py و 24 ارجاع دیگر,فعال
+backend/app/sql_agent/sql_budget.py,320,منطق یا قرارداد sql budget در بستهٔ sql_agent.,core,backend/app/sql/client.py، backend/app/sql_agent/catalog_metadata.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_enrollment.py، backend/app/sql_agent/owner_local_control.py و 13 ارجاع دیگر,فعال
+backend/app/sql_agent/temporal_contract.py,223,منطق یا قرارداد temporal contract در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/sql_agent/formatter.py، backend/app/sql_agent/owner_diagnostics.py، backend/app/sql_agent/owner_tools.py، backend/app/sql_agent/record_analysis.py، backend/app/sql_agent/record_notes.py و 12 ارجاع دیگر,فعال
+backend/app/sql_agent/trace.py,416,ثبت و دسته‌بندی شواهد و رخدادهای نوبت.,core,backend/app/api/chat.py، backend/app/providers/gemini.py، backend/app/providers/ollama.py، backend/app/providers/openai.py، backend/app/services/chat_service.py، backend/app/sql/client.py و 34 ارجاع دیگر,فعال
+backend/app/sql_agent/unified_chat.py,184,منطق یا قرارداد unified chat در بستهٔ sql_agent.,core,backend/app/services/chat_service.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/engine.py، backend/test_qbank_routing.py، backend/test_unified_model_routing.py، backend/test_unified_owner_chat.py,فعال
+backend/app/sql_agent/validator.py,599,اعتبارسنجی SQL مسیر قدیمی.,core,backend/app/services/chat_service.py، backend/app/sql_agent/agent.py، backend/app/sql_agent/amount_request.py، backend/app/sql_agent/catalog_metadata.py، backend/app/sql_agent/executor.py، backend/app/sql_agent/owner_diagnostics.py و 18 ارجاع دیگر,فعال
+backend/app/text2sql/__init__.py,1,آماده‌سازی یا بازصادرات بستهٔ text2sql.,core,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+backend/app/text2sql/active_answers.py,20,منطق یا قرارداد active answers در بستهٔ text2sql.,tenant-specific,backend/app/text2sql/ambiguity_step.py، backend/app/text2sql/dashboard.py، backend/app/text2sql/understood_engine.py، backend/test_active_general_answers.py، backend/test_time_display_defaults.py,فعال
+backend/app/text2sql/ambiguity_step.py,84,منطق یا قرارداد ambiguity step در بستهٔ text2sql.,core,backend/app/sql_agent/owner_provider.py، backend/app/text2sql/understood_engine.py، backend/test_ambiguity_step.py,فعال
+backend/app/text2sql/analytics_contract.py,129,منطق یا قرارداد analytics contract در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/engine.py، backend/app/text2sql/understood_engine.py,فعال
+backend/app/text2sql/bound_engine.py,377,حل هویت و اجرای برنامه‌های مقید به آن.,core,backend/app/text2sql/live.py، backend/app/text2sql/understood_engine.py، backend/test_entity_fast_path.py، backend/test_entity_filter.py، backend/test_unified_list_followup.py، backend/test_unified_model_routing.py,پشت فلگ خاموش
+backend/app/text2sql/catalog.py,235,خواندن کاتالوگ و مقید کردن آن به نصب و اسکوپ.,core,backend/app/text2sql/dashboard.py، backend/app/text2sql/live.py، backend/app/text2sql/metadata.py، backend/app/text2sql/reader.py، backend/app/text2sql/schema_projection.py، backend/app/text2sql/validation.py و 18 ارجاع دیگر,فعال
+backend/app/text2sql/dashboard.py,424,ساخت نمای داشبورد و سنجه‌های دوره‌ای.,core,backend/app/text2sql/dashboard_routes.py، backend/test_dashboard_detail.py، backend/test_owner_dashboard.py,فعال
+backend/app/text2sql/dashboard_routes.py,31,تعریف endpointهای وضعیت و تازه‌سازی داشبورد.,core,backend/app/sql_agent/owner_session.py، backend/app/text2sql/live.py,پشت فلگ خاموش
+backend/app/text2sql/display_labels.py,116,منطق یا قرارداد display labels در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/bound_engine.py، backend/app/text2sql/engine.py، backend/app/text2sql/entity_display.py، backend/app/text2sql/fluent_display.py، backend/app/text2sql/live.py، backend/app/text2sql/understood_engine.py و 2 ارجاع دیگر,فعال
+backend/app/text2sql/engine.py,737,برنامه‌ریزی و کامپایل SQL در مسیر Text2SQL پایه.,core,backend/app/sql_agent/unified_chat.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/dashboard.py، backend/app/text2sql/understood_sql.py، backend/test_qbank_output.py، backend/test_qbank_routing.py و 3 ارجاع دیگر,فعال
+backend/app/text2sql/entity_display.py,227,منطق یا قرارداد entity display در بستهٔ text2sql.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/text2sql/analytics_contract.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/engine.py، backend/app/text2sql/list_followup.py، backend/app/text2sql/understood_engine.py و 5 ارجاع دیگر,فعال
+backend/app/text2sql/entity_guard.py,69,منطق یا قرارداد entity guard در بستهٔ text2sql.,core,backend/app/text2sql/analytics_contract.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/understood_engine.py، backend/app/text2sql/understood_sql.py، backend/test_entity_filter.py,فعال
+backend/app/text2sql/entity_names.py,189,منطق یا قرارداد entity names در بستهٔ text2sql.,adapter-dynamics,backend/app/services/chat_service.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/understood_engine.py، backend/test_entity_display.py، backend/test_entity_fast_path.py، backend/test_entity_filter.py و 4 ارجاع دیگر,فعال
+backend/app/text2sql/entity_scope.py,52,منطق یا قرارداد entity scope در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/understood_engine.py، backend/test_owner_polish.py,فعال
+backend/app/text2sql/fixture.py,162,مدل، اتصال و دادهٔ ساختگی Text2SQL.,core,backend/app/text2sql/metadata.py، backend/run_text2sql_18006.py، backend/test_text2sql_18006.py,فعال
+backend/app/text2sql/fluent_display.py,355,استخراج شواهد، گارد عددی و توضیح روان نتیجه.,core,backend/app/services/chat_service.py، backend/app/text2sql/live.py، backend/test_delivery_decimal.py، backend/test_fluent_display.py، backend/test_owner_model_retry.py,پشت فلگ خاموش
+backend/app/text2sql/ledger.py,82,ثبت و محدود کردن مصرف خواندن و تولید در Text2SQL.,core,backend/app/sql_agent/owner_runtime.py، backend/app/text2sql/engine.py، backend/app/text2sql/live.py، backend/app/text2sql/reader.py، backend/app/text2sql/service.py، backend/run_text2sql_18006.py و 2 ارجاع دیگر,فعال
+backend/app/text2sql/list_followup.py,95,منطق یا قرارداد list followup در بستهٔ text2sql.,core,backend/app/services/chat_service.py، backend/app/text2sql/bound_engine.py، backend/test_unified_list_followup.py,فعال
+backend/app/text2sql/live.py,223,نصب Text2SQL مالک و پیوند مدل، Reader و امکانات اختیاری.,core,backend/app/sql_agent/owner_runtime.py، backend/test_delivery_guard.py، backend/test_text2sql_wire.py,فعال
+backend/app/text2sql/metadata.py,100,استخراج inventory متادیتای SQL Server و ساخت fixture.,connector-sqlserver,backend/app/text2sql/schema_metadata.py، backend/run_text2sql_18006.py، backend/test_schema_draft_fix.py، backend/test_text2sql_18006.py,فعال
+backend/app/text2sql/model_retry.py,76,منطق یا قرارداد model retry در بستهٔ text2sql.,core,backend/app/api/chat.py، backend/app/text2sql/fluent_display.py، backend/app/text2sql/live.py، backend/app/text2sql/service.py، backend/test_owner_model_retry.py,فعال
+backend/app/text2sql/provider.py,37,منطق یا قرارداد provider در بستهٔ text2sql.,core,backend/test_text2sql_18006.py,فعال
+backend/app/text2sql/reader.py,202,تأیید اتصال و اجرای خواندن با بودجه و timeout.,connector-sqlserver,backend/app/text2sql/dashboard.py، backend/app/text2sql/display_labels.py، backend/app/text2sql/engine.py، backend/app/text2sql/entity_names.py، backend/app/text2sql/fixture.py، backend/app/text2sql/live.py و 19 ارجاع دیگر,فعال
+backend/app/text2sql/report_filters.py,40,منطق یا قرارداد report filters در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/dashboard.py، backend/app/text2sql/understood_engine.py,فعال
+backend/app/text2sql/routes.py,49,نصب API Text2SQL و اعتبارسنجی درخواست.,core,backend/app/sql_agent/owner_session.py، backend/app/text2sql/live.py، backend/run_text2sql_18006.py، backend/test_text2sql_18006.py,فعال
+backend/app/text2sql/runtime_flags.py,9,جمع‌بندی فلگ‌های مؤثر برای تشخیص مسیر.,core,backend/app/sql_agent/owner_diagnostics.py، backend/app/text2sql/schema_routes.py، backend/app/text2sql/service.py، backend/test_ambiguity_step.py,فعال
+backend/app/text2sql/schema_manager.py,436,ساخت، فعال‌سازی، تاریخچه و rollback نسخه‌های اسکیما.,core,backend/app/text2sql/live.py، backend/app/text2sql/schema_routes.py، backend/test_active_schema_routing.py، backend/test_owner_scope_reapproval.py، backend/test_schema_activity_display.py، backend/test_schema_draft_fix.py و 1 ارجاع دیگر,پشت فلگ خاموش
+backend/app/text2sql/schema_metadata.py,352,کشف متادیتا و گزینه‌های SQL Server و Dynamics.,adapter-dynamics,backend/app/text2sql/live.py، backend/app/text2sql/schema_manager.py، backend/app/text2sql/schema_projection.py، backend/app/text2sql/schema_routes.py، backend/test_active_schema_routing.py، backend/test_schema_draft_fix.py و 1 ارجاع دیگر,پشت فلگ خاموش
+backend/app/text2sql/schema_projection.py,108,کامپایل نسخهٔ فعال اسکیما به projection قابل پرس‌وجو.,core,backend/app/text2sql/schema_manager.py، backend/test_overlay_join_scope.py، backend/test_schema_draft_fix.py، backend/test_schema_panel_projection.py,پشت فلگ خاموش
+backend/app/text2sql/schema_routes.py,93,تعریف endpointهای محافظت‌شدهٔ بیلدر اسکیما.,core,backend/app/text2sql/live.py، backend/test_schema_draft_fix.py,پشت فلگ خاموش
+backend/app/text2sql/schema_samples.py,42,منطق یا قرارداد schema samples در بستهٔ text2sql.,core,backend/app/text2sql/schema_manager.py,فعال
+backend/app/text2sql/service.py,593,قرارداد، نشست، الگوی درخواست مدل و چرخهٔ هر نوبت.,core,backend/app/text2sql/bound_engine.py، backend/app/text2sql/dashboard.py، backend/app/text2sql/display_labels.py، backend/app/text2sql/engine.py، backend/app/text2sql/understood_engine.py، backend/app/text2sql/understood_sql.py و 9 ارجاع دیگر,فعال
+backend/app/text2sql/source_display.py,23,منطق یا قرارداد source display در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/active_answers.py، backend/test_time_display_defaults.py,فعال
+backend/app/text2sql/time_defaults.py,16,منطق یا قرارداد time defaults در بستهٔ text2sql.,adapter-dynamics,backend/app/text2sql/dashboard.py، backend/app/text2sql/service.py، backend/test_time_display_defaults.py,فعال
+backend/app/text2sql/understanding.py,300,منطق یا قرارداد understanding در بستهٔ text2sql.,core,backend/app/sql_agent/owner_provider.py، backend/app/text2sql/entity_scope.py، backend/app/text2sql/understood_engine.py، backend/app/text2sql/understood_sql.py، backend/test_active_schema_routing.py، backend/test_owner_polish.py و 2 ارجاع دیگر,فعال
+backend/app/text2sql/understood_engine.py,1458,تفسیر سؤال با مدل، اثبات اسکوپ، اجرا و نمایش پاسخ.,core,backend/app/text2sql/live.py، backend/test_active_schema_routing.py، backend/test_ambiguity_step.py، backend/test_list_totals.py، backend/test_overlay_join_scope.py، backend/test_owner_polish.py و 2 ارجاع دیگر,فعال
+backend/app/text2sql/understood_sql.py,464,ترجمهٔ فیلترها و محدودهٔ تأییدشده به T-SQL.,core,backend/app/text2sql/dashboard.py، backend/app/text2sql/report_filters.py، backend/app/text2sql/understood_engine.py، backend/test_list_totals.py، backend/test_negative_scope.py، backend/test_owner_dashboard.py و 2 ارجاع دیگر,فعال
+backend/app/text2sql/validation.py,257,اعتبارسنجی AST، منابع، ستون‌ها و پارامترهای T-SQL.,core,backend/app/text2sql/analytics_contract.py، backend/app/text2sql/bound_engine.py، backend/app/text2sql/dashboard.py، backend/app/text2sql/display_labels.py، backend/app/text2sql/engine.py، backend/app/text2sql/entity_guard.py و 23 ارجاع دیگر,فعال
+backend/check_local_services.py,111,منطق یا قرارداد check local services در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/diagnose.py,191,منطق یا قرارداد diagnose در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/measure_agent.py,113,منطق یا قرارداد measure agent در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/offline_sql_fixture.py,32,منطق یا قرارداد offline sql fixture در بستهٔ backend.,scripts,backend/test_golden_offline.py,فعال
+backend/owner_18004_defaults.py,12,منطق یا قرارداد owner 18004 defaults در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/owner_rag_pilot.py,131,منطق یا قرارداد owner rag pilot در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/probe_gemini.py,57,منطق یا قرارداد probe gemini در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/profile_db.py,100,منطق یا قرارداد profile db در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/run_model_selection_checks.py,56,منطق یا قرارداد run model selection checks در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+backend/run_owner_pilot.py,218,ورودی CLI اپ نشست مالک.,scripts,backend/app/sql_agent/owner_local_control.py، backend/test_owner_acceptance_budget.py، backend/test_owner_launcher_diagnostics.py، backend/test_owner_scope_reapproval.py، backend/test_sql_agent_local_owner_session.py، backend/test_stage2_fixture_launcher.py,فعال
+backend/run_phase3_audit_wrapper.py,158,منطق یا قرارداد run phase3 audit wrapper در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+backend/run_production.py,32,منطق یا قرارداد run production در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+backend/run_sql_pilot.py,118,منطق یا قرارداد run sql pilot در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+backend/run_text2sql_18006.py,71,ورودی CLI اپ fixture محلی Text2SQL.,scripts,launcher-18006.bat,فعال
+backend/scripts/discover_sql_pilot_metadata.py,232,منطق یا قرارداد discover sql pilot metadata در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/scripts/refresh_sql_agent_catalog.py,246,منطق یا قرارداد refresh sql agent catalog در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/scripts/sql_fetch_recorder.py,93,آزمون رفتاری، داده‌محور یا ابزار پذیرش sql fetch recorder.,tests-regression,backend/test_sql_fetch_recorder.py,نامشخص
+backend/search_terms.py,12,منطق یا قرارداد search terms در بستهٔ backend.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+backend/test_acceptance_ordinal.py,487,آزمون یا ابزار کمکی برای قرارداد acceptance ordinal.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_active_general_answers.py,21,آزمون یا ابزار کمکی برای قرارداد active general answers.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_active_schema_routing.py,183,آزمون یا ابزار کمکی برای قرارداد active schema routing.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_ambiguity_provider_body.py,22,آزمون یا ابزار کمکی برای قرارداد ambiguity provider body.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_ambiguity_step.py,81,آزمون یا ابزار کمکی برای قرارداد ambiguity step.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_b2_reproduction.py,354,آزمون یا ابزار کمکی برای قرارداد b2 reproduction.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_batch2.py,238,آزمون یا ابزار کمکی برای قرارداد batch2.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_batch41.py,147,آزمون یا ابزار کمکی برای قرارداد batch41.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_cancel_contract.py,437,آزمون یا ابزار کمکی برای قرارداد cancel contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_capability_and_chat_parity.py,116,آزمون یا ابزار کمکی برای قرارداد capability and chat parity.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_chat_routing_live.py,74,آزمون رفتاری، داده‌محور یا ابزار پذیرش chat routing live.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_cloud_free_chat_contract.py,137,آزمون یا ابزار کمکی برای قرارداد cloud free chat contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_colloquial.py,17,آزمون رفتاری، داده‌محور یا ابزار پذیرش colloquial.,tests-regression,run_all_tests.bat,نامشخص
+backend/test_context_followup.py,700,آزمون یا ابزار کمکی برای قرارداد context followup.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_conversation_continuity.py,331,آزمون یا ابزار کمکی برای قرارداد conversation continuity.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_coverage_guard.py,1352,آزمون یا ابزار کمکی برای قرارداد coverage guard.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_crm_context_contract.py,325,آزمون یا ابزار کمکی برای قرارداد crm context contract.,tests-unit,backend/run_model_selection_checks.py، backend/test_sql_agent_pilot_required_round.py، backend/test_sql_agent_status_label_resolution.py,فعال
+backend/test_crm_context_live.py,101,آزمون رفتاری، داده‌محور یا ابزار پذیرش crm context live.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_crm_dispatch_contract.py,382,آزمون یا ابزار کمکی برای قرارداد crm dispatch contract.,tests-unit,backend/run_model_selection_checks.py، backend/test_crm_context_contract.py، backend/test_crm_general_contract.py، backend/test_crm_semantics_contract.py، backend/test_sql_agent_json_validation_retry.py,فعال
+backend/test_crm_general_contract.py,391,آزمون یا ابزار کمکی برای قرارداد crm general contract.,tests-unit,backend/test_sql_agent_stabilization_intents.py، backend/test_sql_limited_acceptance.py,فعال
+backend/test_crm_routing_live.py,102,آزمون رفتاری، داده‌محور یا ابزار پذیرش crm routing live.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_crm_semantics_contract.py,280,آزمون یا ابزار کمکی برای قرارداد crm semantics contract.,tests-unit,backend/run_model_selection_checks.py,فعال
+backend/test_crm_semantics_live.py,105,آزمون رفتاری، داده‌محور یا ابزار پذیرش crm semantics live.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_crm_task_full_path.py,450,آزمون یا ابزار کمکی برای قرارداد crm task full path.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_crm_task_mapping_lifecycle.py,261,آزمون یا ابزار کمکی برای قرارداد crm task mapping lifecycle.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_cross_customer_ordinal.py,111,آزمون یا ابزار کمکی برای قرارداد cross customer ordinal.,tests-unit,run_all_tests.bat,فعال
+backend/test_customer_followup_admission.py,40,آزمون یا ابزار کمکی برای قرارداد customer followup admission.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_dashboard_detail.py,124,آزمون یا ابزار کمکی برای قرارداد dashboard detail.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_delivery_decimal.py,58,آزمون یا ابزار کمکی برای قرارداد delivery decimal.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_delivery_guard.py,49,آزمون یا ابزار کمکی برای قرارداد delivery guard.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_dependent_query_and_trend.py,33,آزمون یا ابزار کمکی برای قرارداد dependent query and trend.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_diagnose_filter_coverage.py,200,آزمون رفتاری، داده‌محور یا ابزار پذیرش diagnose filter coverage.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_diagnose_unbound.py,53,آزمون رفتاری، داده‌محور یا ابزار پذیرش diagnose unbound.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_dynamics_metadata_pipeline.py,142,آزمون یا ابزار کمکی برای قرارداد dynamics metadata pipeline.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_edge_cases.py,63,آزمون رفتاری، داده‌محور یا ابزار پذیرش edge cases.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_entity_display.py,44,آزمون یا ابزار کمکی برای قرارداد entity display.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_entity_fast_path.py,34,آزمون یا ابزار کمکی برای قرارداد entity fast path.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_entity_filter.py,58,آزمون یا ابزار کمکی برای قرارداد entity filter.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_entity_names.py,41,آزمون یا ابزار کمکی برای قرارداد entity names.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_extract.py,21,آزمون رفتاری، داده‌محور یا ابزار پذیرش extract.,tests-regression,run_all_tests.bat,نامشخص
+backend/test_fix_badge_item3.py,39,آزمون یا ابزار کمکی برای قرارداد fix badge item3.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_budget_isolation_item4.py,31,آزمون یا ابزار کمکی برای قرارداد fix budget isolation item4.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_errors_item2.py,34,آزمون یا ابزار کمکی برای قرارداد fix errors item2.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_g_offline.py,510,آزمون یا ابزار کمکی برای قرارداد fix g offline.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_groq_item5.py,43,آزمون یا ابزار کمکی برای قرارداد fix groq item5.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_h_golden.py,395,آزمون یا ابزار کمکی برای قرارداد fix h golden.,tests-unit,backend/test_fix_h_offline.py، backend/test_fix_i_offline.py,فعال
+backend/test_fix_h_offline.py,263,آزمون یا ابزار کمکی برای قرارداد fix h offline.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_i_offline.py,246,آزمون یا ابزار کمکی برای قرارداد fix i offline.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_routing_item1.py,59,آزمون یا ابزار کمکی برای قرارداد fix routing item1.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_fix_verification.py,129,آزمون رفتاری، داده‌محور یا ابزار پذیرش fix verification.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_fixes.py,93,آزمون رفتاری، داده‌محور یا ابزار پذیرش fixes.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_fluent_display.py,38,آزمون یا ابزار کمکی برای قرارداد fluent display.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_gate_p3l1.py,682,آزمون رفتاری، داده‌محور یا ابزار پذیرش gate p3l1.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_gate_p3l1r.py,365,آزمون رفتاری، داده‌محور یا ابزار پذیرش gate p3l1r.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_gemini_provider_contract.py,376,آزمون یا ابزار کمکی برای قرارداد gemini provider contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_global_sql.py,76,آزمون رفتاری، داده‌محور یا ابزار پذیرش global sql.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_golden.py,254,آزمون رفتاری، داده‌محور یا ابزار پذیرش golden.,tests-regression,backend/run_phase3_audit_wrapper.py، test_phase3_completion_suite.py، test_phase3_turn_c2.py، validate_backend.bat، backend/test_acceptance_ordinal.py، backend/test_b2_reproduction.py و 41 ارجاع دیگر,فعال
+backend/test_golden_offline.py,808,آزمون رفتاری، داده‌محور یا ابزار پذیرش golden offline.,tests-regression,backend/run_phase3_audit_wrapper.py، backend/test_diagnose_unbound.py، backend/test_reproduce_phase3_pkg1.py، backend/test_stage2_fixture_launcher.py,نامشخص
+backend/test_golden_questions_contract.py,336,آزمون یا ابزار کمکی برای قرارداد golden questions contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_hints.py,33,آزمون رفتاری، داده‌محور یا ابزار پذیرش hints.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_incident_conversation.py,1186,آزمون یا ابزار کمکی برای قرارداد incident conversation.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_incident_count_chat_acceptance.py,283,آزمون رفتاری، داده‌محور یا ابزار پذیرش incident count chat acceptance.,tests-regression,backend/test_cancel_contract.py، backend/test_incident_customer_count_contract.py، backend/test_incident_status_templates.py، backend/test_local_pilot_read_projection.py، backend/test_sql_executor_diagnostics.py,فعال
+backend/test_incident_count_fix.py,421,آزمون یا ابزار کمکی برای قرارداد incident count fix.,tests-unit,backend/test_incident_count_chat_acceptance.py، backend/test_local_pilot_read_projection.py,فعال
+backend/test_incident_customer_count_contract.py,322,آزمون یا ابزار کمکی برای قرارداد incident customer count contract.,tests-unit,backend/test_sql_agent_account_only_contract.py، backend/test_sql_agent_finding_e.py، backend/test_sql_agent_grouping_contract.py، backend/test_sql_agent_owner_company.py، backend/test_sql_agent_owner_final_contract.py، backend/test_sql_agent_role_continuation.py,فعال
+backend/test_incident_date_filter_acceptance.py,90,آزمون رفتاری، داده‌محور یا ابزار پذیرش incident date filter acceptance.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+backend/test_incident_date_range.py,141,آزمون یا ابزار کمکی برای قرارداد incident date range.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_incident_natural_catalog.py,220,آزمون یا ابزار کمکی برای قرارداد incident natural catalog.,tests-unit,backend/test_owner_language_followups.py، backend/test_sales_context_continuity.py، backend/test_semantic_catalog_admin.py، backend/test_shared_conversational_agent.py,فعال
+backend/test_incident_sql_tools.py,204,آزمون رفتاری، داده‌محور یا ابزار پذیرش incident sql tools.,tests-regression,backend/test_incident_sql_tools_after_c3.py,نامشخص
+backend/test_incident_sql_tools_after_c3.py,52,آزمون یا ابزار کمکی برای قرارداد incident sql tools after c3.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_incident_status_templates.py,324,آزمون یا ابزار کمکی برای قرارداد incident status templates.,tests-unit,backend/test_cancel_contract.py,فعال
+backend/test_incident_text_sql.py,158,آزمون رفتاری، داده‌محور یا ابزار پذیرش incident text sql.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_list_totals.py,36,آزمون یا ابزار کمکی برای قرارداد list totals.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_local_auth_experience.py,144,آزمون یا ابزار کمکی برای قرارداد local auth experience.,tests-unit,backend/test_stage2_auth.py,فعال
+backend/test_local_pilot_read_projection.py,122,آزمون یا ابزار کمکی برای قرارداد local pilot read projection.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_local_sql_pilot.py,101,آزمون یا ابزار کمکی برای قرارداد local sql pilot.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_malik.py,15,آزمون رفتاری، داده‌محور یا ابزار پذیرش malik.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_model_connection_profiles.py,445,آزمون یا ابزار کمکی برای قرارداد model connection profiles.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_model_selection_contract.py,336,آزمون یا ابزار کمکی برای قرارداد model selection contract.,tests-unit,backend/run_model_selection_checks.py، backend/test_cloud_free_chat_contract.py، backend/test_crm_dispatch_contract.py، backend/test_gemini_provider_contract.py، backend/test_incident_count_chat_acceptance.py، backend/test_sql_executor_diagnostics.py,فعال
+backend/test_model_selection_live.py,66,آزمون رفتاری، داده‌محور یا ابزار پذیرش model selection live.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+backend/test_multi_provider_chain.py,293,آزمون یا ابزار کمکی برای قرارداد multi provider chain.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_mvp_catalog.py,101,آزمون یا ابزار کمکی برای قرارداد mvp catalog.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_negative_scope.py,22,آزمون یا ابزار کمکی برای قرارداد negative scope.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_offline_guard.py,470,آزمون یا ابزار کمکی برای قرارداد offline guard.,tests-unit,run_all_tests.bat، validate_backend.bat، backend/test_b2_reproduction.py، backend/test_capability_and_chat_parity.py، backend/test_context_followup.py، backend/test_crm_task_full_path.py و 7 ارجاع دیگر,نامشخص
+backend/test_ollama_dev_unlimited.py,482,آزمون یا ابزار کمکی برای قرارداد ollama dev unlimited.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_opportunity_count_contract.py,173,آزمون یا ابزار کمکی برای قرارداد opportunity count contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_opportunity_lead_extended_filters.py,66,آزمون یا ابزار کمکی برای قرارداد opportunity lead extended filters.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_opportunity_routing.py,30,آزمون رفتاری، داده‌محور یا ابزار پذیرش opportunity routing.,tests-regression,run_all_tests.bat,نامشخص
+backend/test_overlay_join_scope.py,84,آزمون یا ابزار کمکی برای قرارداد overlay join scope.,tests-unit,backend/test_related_plan_repair.py,فعال
+backend/test_owner_acceptance_budget.py,184,آزمون یا ابزار کمکی برای قرارداد owner acceptance budget.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_browser_replay.py,106,آزمون یا ابزار کمکی برای قرارداد owner browser replay.,tests-unit,backend/test_owner_semantic_interpreter.py,فعال
+backend/test_owner_continuous.py,50,آزمون یا ابزار کمکی برای قرارداد owner continuous.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_continuous_endpoint_trace.py,45,آزمون یا ابزار کمکی برای قرارداد owner continuous endpoint trace.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_continuous_trace.py,138,آزمون یا ابزار کمکی برای قرارداد owner continuous trace.,tests-unit,backend/test_owner_llm_policy.py,فعال
+backend/test_owner_dashboard.py,93,آزمون یا ابزار کمکی برای قرارداد owner dashboard.,tests-unit,backend/test_dashboard_detail.py، backend/test_list_totals.py,فعال
+backend/test_owner_delivery_contract.py,189,آزمون یا ابزار کمکی برای قرارداد owner delivery contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_general_chat.py,384,آزمون یا ابزار کمکی برای قرارداد owner general chat.,tests-unit,backend/test_conversation_continuity.py، backend/test_dynamics_metadata_pipeline.py، backend/test_incident_natural_catalog.py، backend/test_owner_public_streaming.py، backend/test_semantic_catalog_admin.py,فعال
+backend/test_owner_isolated_state.py,75,آزمون یا ابزار کمکی برای قرارداد owner isolated state.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_language_followups.py,176,آزمون یا ابزار کمکی برای قرارداد owner language followups.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_launcher_continuous.py,58,آزمون یا ابزار کمکی برای قرارداد owner launcher continuous.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_launcher_diagnostics.py,66,آزمون یا ابزار کمکی برای قرارداد owner launcher diagnostics.,tests-unit,backend/test_owner_acceptance_budget.py,فعال
+backend/test_owner_live_repairs.py,94,آزمون یا ابزار کمکی برای قرارداد owner live repairs.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_llm_policy.py,46,آزمون یا ابزار کمکی برای قرارداد owner llm policy.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_llm_response.py,80,آزمون یا ابزار کمکی برای قرارداد owner llm response.,tests-unit,backend/test_owner_delivery_contract.py، backend/test_owner_selected_provider.py، backend/test_owner_semantic_followups.py,فعال
+backend/test_owner_model_retry.py,68,آزمون یا ابزار کمکی برای قرارداد owner model retry.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_polish.py,173,آزمون یا ابزار کمکی برای قرارداد owner polish.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_profile_resilience.py,90,آزمون یا ابزار کمکی برای قرارداد owner profile resilience.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_public_streaming.py,82,آزمون یا ابزار کمکی برای قرارداد owner public streaming.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_scope_reapproval.py,311,آزمون یا ابزار کمکی برای قرارداد owner scope reapproval.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_selected_provider.py,98,آزمون یا ابزار کمکی برای قرارداد owner selected provider.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_semantic_followups.py,229,آزمون یا ابزار کمکی برای قرارداد owner semantic followups.,tests-unit,backend/test_owner_browser_replay.py,فعال
+backend/test_owner_semantic_interpreter.py,66,آزمون یا ابزار کمکی برای قرارداد owner semantic interpreter.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_source_and_negative_controls.py,289,آزمون یا ابزار کمکی برای قرارداد owner source and negative controls.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_temporal_rules.py,151,آزمون یا ابزار کمکی برای قرارداد owner temporal rules.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_owner_understanding.py,282,آزمون یا ابزار کمکی برای قرارداد owner understanding.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_panel_response_repairs.py,114,آزمون یا ابزار کمکی برای قرارداد panel response repairs.,tests-unit,backend/test_owner_continuous_endpoint_trace.py، backend/test_provider_rate_diagnostics.py، backend/test_sales_alias_admission.py,فعال
+backend/test_phase3_closure.py,1052,آزمون یا ابزار کمکی برای قرارداد phase3 closure.,tests-unit,run_all_tests.bat، validate_backend.bat، evidence/test_phase3_closure.py,فعال
+backend/test_phase3_completion_suite.py,517,آزمون رفتاری، داده‌محور یا ابزار پذیرش phase3 completion suite.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_phase3_corrective.py,995,آزمون یا ابزار کمکی برای قرارداد phase3 corrective.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_errors.py,223,آزمون یا ابزار کمکی برای قرارداد phase3 errors.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_package4_qa.py,142,آزمون یا ابزار کمکی برای قرارداد phase3 package4 qa.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_reopened.py,915,آزمون یا ابزار کمکی برای قرارداد phase3 reopened.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_required_scope.py,699,آزمون یا ابزار کمکی برای قرارداد phase3 required scope.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_phase3_resources.py,1130,آزمون یا ابزار کمکی برای قرارداد phase3 resources.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_scope_faults.py,636,آزمون یا ابزار کمکی برای قرارداد phase3 scope faults.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_phase3_session.py,254,آزمون یا ابزار کمکی برای قرارداد phase3 session.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_step1_reproduce.py,1008,آزمون رفتاری، داده‌محور یا ابزار پذیرش phase3 step1 reproduce.,tests-regression,backend/run_phase3_audit_wrapper.py، test_phase3_completion_suite.py، test_phase3_turn_c2.py، backend/test_diagnose_filter_coverage.py، backend/test_phase3_completion_suite.py، backend/test_phase3_scope_faults.py و 7 ارجاع دیگر,نامشخص
+backend/test_phase3_stream.py,408,آزمون یا ابزار کمکی برای قرارداد phase3 stream.,tests-unit,run_all_tests.bat، validate_backend.bat,فعال
+backend/test_phase3_turn_c.py,550,آزمون یا ابزار کمکی برای قرارداد phase3 turn c.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_phase3_turn_c2.py,859,آزمون یا ابزار کمکی برای قرارداد phase3 turn c2.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_phase3_turn_c3.py,420,آزمون رفتاری، داده‌محور یا ابزار پذیرش phase3 turn c3.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_phase3_verify.py,1029,آزمون یا ابزار کمکی برای قرارداد phase3 verify.,tests-unit,run_all_tests.bat، validate_backend.bat، backend/test_acceptance_ordinal.py، backend/test_cross_customer_ordinal.py، backend/test_phase3_errors.py، backend/test_phase3_package4_qa.py و 7 ارجاع دیگر,فعال
+backend/test_phase4_package1_security.py,702,آزمون یا ابزار کمکی برای قرارداد phase4 package1 security.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_provider_rate_diagnostics.py,205,آزمون یا ابزار کمکی برای قرارداد provider rate diagnostics.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_context_dates.py,44,آزمون یا ابزار کمکی برای قرارداد qbank context dates.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_extra_provider.py,38,آزمون یا ابزار کمکی برای قرارداد qbank extra provider.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_identity.py,42,آزمون یا ابزار کمکی برای قرارداد qbank identity.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_output.py,29,آزمون یا ابزار کمکی برای قرارداد qbank output.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_routing.py,52,آزمون یا ابزار کمکی برای قرارداد qbank routing.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_qbank_safety.py,41,آزمون یا ابزار کمکی برای قرارداد qbank safety.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_rag_sql.py,93,آزمون رفتاری، داده‌محور یا ابزار پذیرش rag sql.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_record_analysis_clean_prompt.py,23,آزمون یا ابزار کمکی برای قرارداد record analysis clean prompt.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_related_plan_repair.py,73,آزمون یا ابزار کمکی برای قرارداد related plan repair.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_relative_date_e2e.py,103,آزمون رفتاری، داده‌محور یا ابزار پذیرش relative date e2e.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_repair_batch.py,207,آزمون یا ابزار کمکی برای قرارداد repair batch.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_reproduce_phase3_pkg1.py,438,آزمون یا ابزار کمکی برای قرارداد reproduce phase3 pkg1.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_request_lifecycle.py,591,آزمون رفتاری، داده‌محور یا ابزار پذیرش request lifecycle.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_resolve.py,22,آزمون رفتاری، داده‌محور یا ابزار پذیرش resolve.,tests-regression,run_all_tests.bat,نامشخص
+backend/test_route.py,23,آزمون رفتاری، داده‌محور یا ابزار پذیرش route.,tests-regression,run_all_tests.bat,نامشخص
+backend/test_router_fixes.py,1403,آزمون یا ابزار کمکی برای قرارداد router fixes.,tests-unit,backend/run_model_selection_checks.py، run_all_tests.bat، validate_backend.bat,فعال
+backend/test_router_fixes.py.pre-gatea-router-sensitivity-20261010-110743263.bak,1390,کپی پشتیبان تاریخی از تست‌های اصلاح روتینگ.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+backend/test_routing_safety.py,93,آزمون رفتاری، داده‌محور یا ابزار پذیرش routing safety.,tests-regression,run_all_tests.bat، backend/test_sql_agent_mock_path.py,نامشخص
+backend/test_rule_removal_before_model.py,62,آزمون یا ابزار کمکی برای قرارداد rule removal before model.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sales_alias_admission.py,34,آزمون یا ابزار کمکی برای قرارداد sales alias admission.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sales_context_continuity.py,50,آزمون یا ابزار کمکی برای قرارداد sales context continuity.,tests-unit,backend/test_shared_conversational_agent.py,فعال
+backend/test_sales_document_read.py,174,آزمون یا ابزار کمکی برای قرارداد sales document read.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sales_sql_package_contract.py,304,آزمون یا ابزار کمکی برای قرارداد sales sql package contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_schema_activity_display.py,37,آزمون یا ابزار کمکی برای قرارداد schema activity display.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_schema_draft_fix.py,185,آزمون یا ابزار کمکی برای قرارداد schema draft fix.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_schema_panel_projection.py,37,آزمون یا ابزار کمکی برای قرارداد schema panel projection.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_schema_version_history.py,40,آزمون یا ابزار کمکی برای قرارداد schema version history.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_semantic_catalog_admin.py,283,آزمون یا ابزار کمکی برای قرارداد semantic catalog admin.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_semantic_model_fixture.py,56,آزمون رفتاری، داده‌محور یا ابزار پذیرش semantic model fixture.,tests-regression,backend/test_owner_llm_response.py، backend/test_owner_selected_provider.py، backend/test_owner_semantic_followups.py، backend/test_stage2_owner_tools.py,نامشخص
+backend/test_shared_conversational_agent.py,135,آزمون یا ابزار کمکی برای قرارداد shared conversational agent.,tests-unit,backend/test_owner_live_repairs.py، backend/test_stage2_owner_tools.py,فعال
+backend/test_sort_and_direction_fix.py,68,آزمون یا ابزار کمکی برای قرارداد sort and direction fix.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent.py,513,آزمون یا ابزار کمکی برای قرارداد sql agent.,tests-unit,backend/run_model_selection_checks.py، backend/test_sql_agent_mock_path.py,فعال
+backend/test_sql_agent_account_only_contract.py,87,آزمون یا ابزار کمکی برای قرارداد sql agent account only contract.,tests-unit,backend/test_sql_agent_owner_company.py,فعال
+backend/test_sql_agent_catalog_questions.py,248,آزمون یا ابزار کمکی برای قرارداد sql agent catalog questions.,tests-unit,backend/test_owner_general_chat.py، backend/test_sql_agent_owner_model_choices.py,فعال
+backend/test_sql_agent_chat_contract.py,227,آزمون یا ابزار کمکی برای قرارداد sql agent chat contract.,tests-unit,backend/test_gemini_provider_contract.py، backend/test_incident_sql_tools_after_c3.py، backend/test_model_selection_contract.py، backend/test_sql_agent_mock_path.py,فعال
+backend/test_sql_agent_finding_a.py,144,آزمون یا ابزار کمکی برای قرارداد sql agent finding a.,tests-unit,backend/test_sql_agent_account_only_contract.py، backend/test_sql_agent_finding_b.py، backend/test_sql_agent_finding_c.py، backend/test_sql_agent_finding_d.py، backend/test_sql_agent_finding_e.py، backend/test_sql_agent_json_validation_retry.py و 11 ارجاع دیگر,فعال
+backend/test_sql_agent_finding_b.py,98,آزمون یا ابزار کمکی برای قرارداد sql agent finding b.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_finding_c.py,114,آزمون یا ابزار کمکی برای قرارداد sql agent finding c.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_finding_d.py,92,آزمون یا ابزار کمکی برای قرارداد sql agent finding d.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_finding_e.py,124,آزمون یا ابزار کمکی برای قرارداد sql agent finding e.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_grouping_contract.py,293,آزمون یا ابزار کمکی برای قرارداد sql agent grouping contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_json_validation_retry.py,126,آزمون یا ابزار کمکی برای قرارداد sql agent json validation retry.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_latest_language.py,41,آزمون یا ابزار کمکی برای قرارداد sql agent latest language.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_linked_leads.py,55,آزمون یا ابزار کمکی برای قرارداد sql agent linked leads.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_local_name_filters.py,80,آزمون یا ابزار کمکی برای قرارداد sql agent local name filters.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_local_owner_session.py,215,آزمون یا ابزار کمکی برای قرارداد sql agent local owner session.,tests-unit,backend/test_sql_agent_owner_model_choices.py,فعال
+backend/test_sql_agent_local_public_prompt.py,122,آزمون یا ابزار کمکی برای قرارداد sql agent local public prompt.,tests-unit,backend/test_sql_agent_catalog_questions.py، backend/test_sql_agent_local_name_filters.py,فعال
+backend/test_sql_agent_metadata.py,91,آزمون یا ابزار کمکی برای قرارداد sql agent metadata.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_missing_record_scope.py,55,آزمون یا ابزار کمکی برای قرارداد sql agent missing record scope.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_mock_path.py,329,آزمون یا ابزار کمکی برای قرارداد sql agent mock path.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_owner_amount.py,144,آزمون یا ابزار کمکی برای قرارداد sql agent owner amount.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_owner_company.py,131,آزمون یا ابزار کمکی برای قرارداد sql agent owner company.,tests-unit,backend/test_sql_agent_local_owner_session.py، backend/test_sql_agent_owner_final_contract.py، backend/test_sql_agent_owner_open.py، backend/test_sql_agent_owner_scope.py، backend/test_sql_agent_role_continuation.py,فعال
+backend/test_sql_agent_owner_final_contract.py,176,آزمون یا ابزار کمکی برای قرارداد sql agent owner final contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_owner_model_choices.py,104,آزمون یا ابزار کمکی برای قرارداد sql agent owner model choices.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_owner_open.py,66,آزمون یا ابزار کمکی برای قرارداد sql agent owner open.,tests-unit,backend/test_sql_agent_latest_language.py، backend/test_sql_agent_prepared_display.py,فعال
+backend/test_sql_agent_owner_scope.py,91,آزمون یا ابزار کمکی برای قرارداد sql agent owner scope.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_payload_boundary.py,45,آزمون یا ابزار کمکی برای قرارداد sql agent payload boundary.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_pilot_required_round.py,173,آزمون یا ابزار کمکی برای قرارداد sql agent pilot required round.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_policy_history.py,158,آزمون یا ابزار کمکی برای قرارداد sql agent policy history.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_prepared_display.py,40,آزمون یا ابزار کمکی برای قرارداد sql agent prepared display.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_response_processing_contract.py,95,آزمون یا ابزار کمکی برای قرارداد sql agent response processing contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_role_continuation.py,145,آزمون یا ابزار کمکی برای قرارداد sql agent role continuation.,tests-unit,backend/test_owner_general_chat.py، backend/test_sql_agent_linked_leads.py,فعال
+backend/test_sql_agent_sources.py,148,آزمون یا ابزار کمکی برای قرارداد sql agent sources.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_stabilization_constraints.py,124,آزمون یا ابزار کمکی برای قرارداد sql agent stabilization constraints.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_stabilization_dates.py,151,آزمون یا ابزار کمکی برای قرارداد sql agent stabilization dates.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_stabilization_intents.py,141,آزمون یا ابزار کمکی برای قرارداد sql agent stabilization intents.,tests-unit,backend/test_sql_agent_finding_a.py، backend/test_sql_agent_response_processing_contract.py، backend/test_sql_agent_stabilization_constraints.py، backend/test_sql_agent_stabilization_dates.py,فعال
+backend/test_sql_agent_status_label_resolution.py,150,آزمون یا ابزار کمکی برای قرارداد sql agent status label resolution.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_status_participle.py,76,آزمون یا ابزار کمکی برای قرارداد sql agent status participle.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_agent_validator_contract.py,242,آزمون یا ابزار کمکی برای قرارداد sql agent validator contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_client.py,52,آزمون رفتاری، داده‌محور یا ابزار پذیرش sql client.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_sql_executor_diagnostics.py,401,آزمون یا ابزار کمکی برای قرارداد sql executor diagnostics.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_fetch_recorder.py,136,آزمون رفتاری، داده‌محور یا ابزار پذیرش sql fetch recorder.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+backend/test_sql_global_answer_contract.py,958,آزمون یا ابزار کمکی برای قرارداد sql global answer contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_limited_acceptance.py,252,آزمون رفتاری، داده‌محور یا ابزار پذیرش sql limited acceptance.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+backend/test_sql_readonly_timeout.py,112,آزمون یا ابزار کمکی برای قرارداد sql readonly timeout.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_sql_safety_contract.py,27,آزمون یا ابزار کمکی برای قرارداد sql safety contract.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_stage2_auth.py,14,آزمون یا ابزار کمکی برای قرارداد stage2 auth.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_stage2_fixture_launcher.py,67,آزمون یا ابزار کمکی برای قرارداد stage2 fixture launcher.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_stage2_http_quota.py,62,آزمون یا ابزار کمکی برای قرارداد stage2 http quota.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_stage2_owner_tools.py,302,آزمون یا ابزار کمکی برای قرارداد stage2 owner tools.,tests-unit,backend/test_customer_followup_admission.py، backend/test_mvp_catalog.py، backend/test_owner_browser_replay.py، backend/test_owner_delivery_contract.py، backend/test_owner_llm_response.py، backend/test_owner_semantic_followups.py و 5 ارجاع دیگر,فعال
+backend/test_stage2_security.py,287,آزمون یا ابزار کمکی برای قرارداد stage2 security.,tests-unit,backend/test_owner_acceptance_budget.py، backend/test_owner_continuous.py، backend/test_owner_continuous_trace.py,فعال
+backend/test_step0_owner_bugs.py,447,آزمون یا ابزار کمکی برای قرارداد step0 owner bugs.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_stream_error_mapping.py,34,آزمون رفتاری، داده‌محور یا ابزار پذیرش stream error mapping.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+backend/test_text2sql_18006.py,444,آزمون یا ابزار کمکی برای قرارداد text2sql 18006.,tests-unit,backend/test_qbank_output.py، backend/test_qbank_routing.py,فعال
+backend/test_text2sql_wire.py,659,آزمون یا ابزار کمکی برای قرارداد text2sql wire.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_ticket_context_patch.py,911,آزمون یا ابزار کمکی برای قرارداد ticket context patch.,tests-unit,run_all_tests.bat، validate_backend.bat، backend/test_phase3_closure.py، backend/test_phase3_corrective.py، backend/test_phase3_reopened.py، backend/test_phase3_verify.py و 4 ارجاع دیگر,فعال
+backend/test_time_display_defaults.py,31,آزمون یا ابزار کمکی برای قرارداد time display defaults.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_ui_demo_fixture.py,31,آزمون یا ابزار کمکی برای قرارداد ui demo fixture.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_ui_info.py,100,آزمون یا ابزار کمکی برای قرارداد ui info.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_unified_list_followup.py,60,آزمون یا ابزار کمکی برای قرارداد unified list followup.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_unified_model_routing.py,84,آزمون یا ابزار کمکی برای قرارداد unified model routing.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_unified_owner_chat.py,69,آزمون یا ابزار کمکی برای قرارداد unified owner chat.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+backend/test_zero_result_and_capabilities.py,39,آزمون یا ابزار کمکی برای قرارداد zero result and capabilities.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+build_frontend.bat,70,ابزار خط فرمان build frontend برای اجرا، ساخت یا کنترل محیط.,scripts,deploy_backend.bat، setup_iis.ps1,فعال
+chat_service.py,9214,هماهنگی چت، اسکوپ گفتگو و مسیرهای CRM قدیمی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+debug_exc.py,7,ابزار موقت یا کپی تاریخی debug_exc برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+debug_exc2.py,15,ابزار موقت یا کپی تاریخی debug_exc2 برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+debug_exc3.py,10,ابزار موقت یا کپی تاریخی debug_exc3 برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+debug_q.py,10,ابزار موقت یا کپی تاریخی debug_q برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+deploy_backend.bat,159,ابزار خط فرمان deploy backend برای اجرا، ساخت یا کنترل محیط.,scripts,health_check.bat,فعال
+diagnose_server.bat,23,ابزار خط فرمان diagnose server برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+docs/metadata_discovery.sql,34,پرس‌وجوی کمکی metadata_discovery برای مرور اطلاعات یا متادیتا.,adapter-dynamics,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+docs/metadata_discovery_paged.sql,38,پرس‌وجوی کمکی metadata_discovery_paged برای مرور اطلاعات یا متادیتا.,adapter-dynamics,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+evidence/session_ids.py,85,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_closure.py,1052,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_corrective.py,995,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_errors.py,223,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_reopened.py,915,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_session.py,229,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_stream.py,408,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+evidence/test_phase3_verify.py,1025,نسخهٔ کد، پرس‌وجو یا ابزار ثبت‌شده در شواهد تاریخی.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,مرده
+find_is_problem.py,5,ابزار موقت یا کپی تاریخی find_is_problem برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+find_is_problem2.py,6,ابزار موقت یا کپی تاریخی find_is_problem2 برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+fix_general.py,65,ابزار موقت یا کپی تاریخی fix_general برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+fix_incident_sql.py,36,ابزار موقت یا کپی تاریخی fix_incident_sql برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+fix_ordinal_problem.py,52,ابزار موقت یا کپی تاریخی fix_ordinal_problem برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+fix_sig.py,17,ابزار موقت یا کپی تاریخی fix_sig برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+fix_turn.py,7,ابزار موقت یا کپی تاریخی fix_turn برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+frontend/index.html,12,پیکربندی یا منطق نمایش index در رابط کاربر.,ui,Vite و مرورگر,فعال
+frontend/scripts/auth-contract-checks.mjs,33,پیکربندی یا منطق نمایش auth-contract-checks در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/scripts/demo-preview.mjs,106,پیکربندی یا منطق نمایش demo-preview در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/scripts/model-selection-checks.mjs,91,پیکربندی یا منطق نمایش model-selection-checks در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/scripts/simulated-checks.mjs,277,پیکربندی یا منطق نمایش simulated-checks در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/App.jsx,12,پیکربندی یا منطق نمایش App در رابط کاربر.,ui,frontend/src/main.jsx,فعال
+frontend/src/components/AppSidebar.jsx,145,رندر و تعامل مؤلفهٔ AppSidebar در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/CatalogAdminPanel.jsx,159,رندر و تعامل مؤلفهٔ CatalogAdminPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/ChatPage.jsx,405,رندر و تعامل مؤلفهٔ ChatPage در رابط کاربر.,ui,frontend/src/App.jsx,فعال
+frontend/src/components/ChatPanel.jsx,696,رندر و تعامل مؤلفهٔ ChatPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/DashboardPanel.jsx,140,رندر و تعامل مؤلفهٔ DashboardPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/FileList.jsx,68,رندر و تعامل مؤلفهٔ FileList در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/components/FilesPanel.jsx,168,رندر و تعامل مؤلفهٔ FilesPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/FilterPanel.jsx,103,رندر و تعامل مؤلفهٔ FilterPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/FluentDisplay.jsx,64,رندر و تعامل مؤلفهٔ FluentDisplay در رابط کاربر.,ui,frontend/src/components/ChatPanel.jsx,فعال
+frontend/src/components/Icon.jsx,32,رندر و تعامل مؤلفهٔ Icon در رابط کاربر.,ui,frontend/src/components/AppSidebar.jsx، frontend/src/components/ChatPage.jsx، frontend/src/components/ChatPanel.jsx,فعال
+frontend/src/components/KbPanel.jsx,165,رندر و تعامل مؤلفهٔ KbPanel در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/components/KnowledgeBasePanel.jsx,142,رندر و تعامل مؤلفهٔ KnowledgeBasePanel در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/components/LocalOwnerGate.jsx,74,رندر و تعامل مؤلفهٔ LocalOwnerGate در رابط کاربر.,ui,frontend/src/main.jsx,فعال
+frontend/src/components/MetricCharts.jsx,45,رندر و تعامل مؤلفهٔ MetricCharts در رابط کاربر.,ui,frontend/src/components/ChatPanel.jsx، frontend/src/components/DashboardPanel.jsx,فعال
+frontend/src/components/ModelPanel.jsx,736,رندر و تعامل مؤلفهٔ ModelPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/OwnerModelPanel.jsx,24,رندر و تعامل مؤلفهٔ OwnerModelPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/PlaceholderPage.jsx,12,رندر و تعامل مؤلفهٔ PlaceholderPage در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/components/SchemaBuilderPanel.jsx,446,رندر و تعامل مؤلفهٔ SchemaBuilderPanel در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/SourceDetail.jsx,71,رندر و تعامل مؤلفهٔ SourceDetail در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/components/StatusPanel.jsx,116,رندر و تعامل مؤلفهٔ StatusPanel در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/components/Text2SqlPanel.jsx,134,رندر و تعامل مؤلفهٔ Text2SqlPanel در رابط کاربر.,ui,مسیر fixture در UI,فعال
+frontend/src/components/UploadBox.jsx,39,رندر و تعامل مؤلفهٔ UploadBox در رابط کاربر.,ui,نامشخص، ارجاع مستقیم قابل استخراج نبود,نامشخص
+frontend/src/hooks/useChat.js,317,مدیریت وضعیت/فراخوانی در hook useChat رابط کاربر.,ui,frontend/src/components/ChatPage.jsx، frontend/src/components/ChatPanel.jsx، frontend/src/components/FilterPanel.jsx,فعال
+frontend/src/hooks/useFiles.js,109,مدیریت وضعیت/فراخوانی در hook useFiles رابط کاربر.,ui,frontend/src/components/ChatPage.jsx,فعال
+frontend/src/main.jsx,12,نقطهٔ ورود برنامه و ثبت lifecycle و routerها.,ui,frontend/index.html,فعال
+frontend/src/services/api.js,409,فراخوانی API و تبدیل خطا برای UI.,ui,frontend/scripts/auth-contract-checks.mjs، frontend/scripts/model-selection-checks.mjs، frontend/src/components/CatalogAdminPanel.jsx، frontend/src/components/ChatPage.jsx، frontend/src/components/DashboardPanel.jsx، frontend/src/components/FluentDisplay.jsx و 11 ارجاع دیگر,فعال
+frontend/src/styles/demo.css,463,استایل و چیدمان demo در رابط کاربر.,ui,frontend/src/main.jsx,فعال
+frontend/src/styles/global.css,726,استایل و چیدمان global در رابط کاربر.,ui,frontend/src/main.jsx,فعال
+frontend/src/styles/ownerDashboard.css,61,استایل و چیدمان ownerDashboard در رابط کاربر.,ui,frontend/src/components/DashboardPanel.jsx,فعال
+frontend/src/types/index.js,28,پیکربندی یا منطق نمایش index در رابط کاربر.,ui,frontend/src/components/ChatPage.jsx، frontend/src/components/FileList.jsx، frontend/src/components/FilesPanel.jsx، frontend/src/hooks/useFiles.js,فعال
+frontend/src/utils/catalogActions.js,10,پیکربندی یا منطق نمایش catalogActions در رابط کاربر.,ui,frontend/src/components/CatalogAdminPanel.jsx، frontend/tests/owner-pilot-ui.test.cjs,فعال
+frontend/src/utils/catalogDisplay.js,8,پیکربندی یا منطق نمایش catalogDisplay در رابط کاربر.,ui,frontend/src/components/CatalogAdminPanel.jsx، frontend/tests/owner-pilot-ui.test.cjs,فعال
+frontend/src/utils/demoDisplay.js,130,پیکربندی یا منطق نمایش demoDisplay در رابط کاربر.,ui,frontend/src/components/AppSidebar.jsx، frontend/src/components/ChatPanel.jsx، frontend/tests/demo-display.test.cjs,فعال
+frontend/src/utils/markdown.jsx,113,پیکربندی یا منطق نمایش markdown در رابط کاربر.,ui,frontend/src/components/ChatPanel.jsx، frontend/src/components/FluentDisplay.jsx,فعال
+frontend/src/utils/messageState.js,367,پیکربندی یا منطق نمایش messageState در رابط کاربر.,ui,frontend/scripts/simulated-checks.mjs، frontend/src/components/ChatPanel.jsx، frontend/src/components/SourceDetail.jsx، frontend/src/hooks/useChat.js، frontend/src/utils/demoDisplay.js، frontend/tests/failure-categories.test.cjs و 3 ارجاع دیگر,فعال
+frontend/src/utils/modelSelection.js,61,پیکربندی یا منطق نمایش modelSelection در رابط کاربر.,ui,frontend/scripts/model-selection-checks.mjs، frontend/src/components/ChatPage.jsx، frontend/src/components/ModelPanel.jsx,فعال
+frontend/src/utils/resultChart.js,36,تبدیل نتیجهٔ عددی جدول به دادهٔ نمودار.,ui,frontend/src/components/ChatPanel.jsx، frontend/src/utils/resultChart.test.js,فعال
+frontend/src/utils/resultChart.test.js,27,آزمون یا ابزار کمکی برای قرارداد resultChart.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/src/utils/safeText.js,61,پیکربندی یا منطق نمایش safeText در رابط کاربر.,ui,frontend/scripts/simulated-checks.mjs، frontend/src/utils/markdown.jsx,فعال
+frontend/src/utils/selection.js,11,پیکربندی یا منطق نمایش selection در رابط کاربر.,ui,frontend/scripts/simulated-checks.mjs، frontend/src/components/ChatPage.jsx,فعال
+frontend/src/utils/text2sqlMode.js,3,پیکربندی یا منطق نمایش text2sqlMode در رابط کاربر.,ui,frontend/tests/text2sql-mode.test.cjs,فعال
+frontend/tests/demo-display.test.cjs,44,آزمون یا ابزار کمکی برای قرارداد demo display.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/failure-categories.test.cjs,10,آزمون یا ابزار کمکی برای قرارداد failure categories.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/owner-creation-display.test.cjs,13,آزمون یا ابزار کمکی برای قرارداد owner creation display.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/owner-pilot-ui.test.cjs,279,آزمون یا ابزار کمکی برای قرارداد owner pilot ui.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/owner-runtime-contract.test.cjs,15,آزمون یا ابزار کمکی برای قرارداد owner runtime contract.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/schema-panel-ui.test.cjs,105,آزمون یا ابزار کمکی برای قرارداد schema panel ui.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/tests/text2sql-mode.test.cjs,34,آزمون یا ابزار کمکی برای قرارداد text2sql mode.test.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+frontend/vite.config.js,32,پیکربندی یا منطق نمایش vite.config در رابط کاربر.,ui,Vite,فعال
+health_check.bat,38,ابزار خط فرمان health check برای اجرا، ساخت یا کنترل محیط.,scripts,deploy_backend.bat,فعال
+incident_sql.py,4266,ابزار موقت یا کپی تاریخی incident_sql برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+launcher-18006.bat,24,ابزار خط فرمان launcher-18006 برای اجرا، ساخت یا کنترل محیط.,scripts,ورودی Windows fixture,فعال
+launcher.bat,22,ابزار خط فرمان launcher برای اجرا، ساخت یا کنترل محیط.,scripts,ورودی Windows توسعه,فعال
+open-18006.bat,2,ابزار خط فرمان open-18006 برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+patch_chat3.py,8,ابزار موقت یا کپی تاریخی patch_chat3 برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_general.py,33,ابزار موقت یا کپی تاریخی patch_general برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_general_early.py,50,ابزار موقت یا کپی تاریخی patch_general_early برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_incident_sql.py,31,ابزار موقت یا کپی تاریخی patch_incident_sql برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_router.py,57,ابزار موقت یا کپی تاریخی patch_router برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_router2.py,8,ابزار موقت یا کپی تاریخی patch_router2 برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_summary.py,45,ابزار موقت یا کپی تاریخی patch_summary برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+patch_topic.py,78,ابزار موقت یا کپی تاریخی patch_topic برای بازتولید، ویرایش یا مشاهدهٔ رفتار.,experiment,مصرف‌کنندهٔ اجرایی نامشخص,نامشخص
+run_all_tests.bat,133,ابزار خط فرمان run all tests برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+scripts/check_remote_embedding.py,178,منطق یا قرارداد check remote embedding در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+scripts/generate_schema.py,205,منطق یا قرارداد generate schema در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+scripts/health_check.py,168,منطق یا قرارداد health check در بستهٔ scripts.,scripts,health_check.bat,فعال
+scripts/live_stream_check.py,100,منطق یا قرارداد live stream check در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+scripts/live_test_suite.py,487,آزمون رفتاری، داده‌محور یا ابزار پذیرش live test suite.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+scripts/local_runtime.ps1,73,ابزار خط فرمان local runtime برای اجرا، ساخت یا کنترل محیط.,scripts,scripts/start_backend_logged.ps1، scripts/start_frontend_logged.ps1، scripts/start_local.ps1,فعال
+scripts/sales_demo_stats.py,383,منطق یا قرارداد sales demo stats در بستهٔ scripts.,scripts,اجرای دستی، فراخوان خودکار نامشخص,فعال
+scripts/server_acceptance.py,133,آزمون رفتاری، داده‌محور یا ابزار پذیرش server acceptance.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,فعال
+scripts/start_backend_logged.ps1,19,ابزار خط فرمان start backend logged برای اجرا، ساخت یا کنترل محیط.,scripts,scripts/start_local.ps1,فعال
+scripts/start_frontend_logged.ps1,18,ابزار خط فرمان start frontend logged برای اجرا، ساخت یا کنترل محیط.,scripts,scripts/start_local.ps1,فعال
+scripts/start_local.ps1,128,ابزار خط فرمان start local برای اجرا، ساخت یا کنترل محیط.,scripts,scripts/start_backend_logged.ps1، scripts/start_frontend_logged.ps1,فعال
+setup_iis.ps1,232,ابزار خط فرمان setup iis برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+start_backend.bat,23,ابزار خط فرمان start backend برای اجرا، ساخت یا کنترل محیط.,scripts,deploy_backend.bat، diagnose_server.bat، health_check.bat، setup_iis.ps1,فعال
+start_frontend.bat,23,ابزار خط فرمان start frontend برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
+start_local.bat,16,ابزار خط فرمان start local برای اجرا، ساخت یا کنترل محیط.,scripts,scripts/start_local.ps1، start_backend.bat، start_frontend.bat,فعال
+test_golden_offline.py,5,آزمون رفتاری، داده‌محور یا ابزار پذیرش golden offline.,tests-regression,backend/run_phase3_audit_wrapper.py,نامشخص
+test_phase3_completion_suite.py,524,آزمون رفتاری، داده‌محور یا ابزار پذیرش phase3 completion suite.,tests-regression,runner یا اجرای دستی، نقطهٔ ورود قطعی نامشخص,نامشخص
+test_phase3_turn_c2.py,859,آزمون یا ابزار کمکی برای قرارداد phase3 turn c2.,tests-unit,pytest/runner تست در صورت وجود مورد قابل جمع‌آوری,فعال
+validate_backend.bat,144,ابزار خط فرمان validate backend برای اجرا، ساخت یا کنترل محیط.,scripts,اجرای دستی، فراخوان خودکار نامشخص,نامشخص
