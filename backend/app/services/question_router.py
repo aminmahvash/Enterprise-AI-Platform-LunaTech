@@ -131,6 +131,8 @@ class QuestionRoute(str, Enum):
     LEAD_LIST_SQL = "LEAD_LIST_SQL"
     # Write-intent refusal (read-only system)
     WRITE_REFUSAL = "WRITE_REFUSAL"
+    # Task / Activity route
+    TASK_SQL = "TASK_SQL"
 
 
 # Normalize Arabic/Persian numerals + ZWNJ so keyword matching is stable.
@@ -1519,6 +1521,10 @@ class QuestionRouter:
                 1.0,
                 "write intent refused (read-only system)",
             )
+
+        # ---- Task / Activity domain routing --------------------------------
+        if any(w in q for w in ("تسک", "تسک‌ها", "تسکها", "وظیفه", "وظایف", "فعالیت", "فعالیت‌ها", "task", "tasks")):
+            return RouteDecision(QuestionRoute.TASK_SQL, 0.95, "crm task / activity question")
 
         # ---- Follow-up / anaphoric questions (chat-history bug) -------------
         # With history the general-chat path answers from the previous turn

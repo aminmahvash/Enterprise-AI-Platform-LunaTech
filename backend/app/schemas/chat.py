@@ -5,6 +5,14 @@ from typing import Any
 from pydantic import BaseModel, Field, model_validator
 
 
+class TimeFilterSpec(BaseModel):
+    preset: str | None = None
+    start: str | None = None
+    end: str | None = None
+    field: str | None = None
+    time_zone: str = "Asia/Tehran"
+
+
 class ChatRequest(BaseModel):
     question: str
     # file_id is retained for clients using the original single-file API.
@@ -25,6 +33,8 @@ class ChatRequest(BaseModel):
     # UI time-range filter applied to SQL retrieval. One of
     # 7d|30d|90d|365d|all. Textual and UI windows are intersected server-side.
     date_filter: str | None = None
+    # Structured time filter object (Frozen Contract 1.1.0)
+    time_filter: TimeFilterSpec | None = None
     # Client-side conversation history, OLDEST FIRST:
     #   [{"role": "user", "content": "آخرین تیکت چیه؟"},
     #  {"role": "assistant", "content": "آخرین تیکت CAS-03742-... است."}]
@@ -46,6 +56,26 @@ class ChatRequest(BaseModel):
             self.date_filter = self.date_filter.strip().lower() or "all"
             if self.date_filter not in {"7d", "30d", "90d", "365d", "all"}:
                 raise ValueError("date_filter باید یکی از 7d، 30d، 90d، 365d یا all باشد.")
+
+        if self.time_filter is not None:
+            if self.time_filter.preset:
+                self.time_filter.preset = self.time_filter.preset.strip().lower()
+                if self.time_filter.preset not in {"7d", "30d", "90d", "365d", "all"}:
+                    raise ValueError("time_filter.preset باید یکی از 7d، 30d، 90d، 365d یا all باشد.")
+                if self.date_filter and self.date_filter != "all" and self.time_filter.preset != "all" and self.date_filter != self.time_filter.preset:
+                    raise ValueError("تعارض فیلتر زمانی: مقدار date_filter با time_filter.preset همخوانی ندارد.")
+            if self.time_filter.start and self.time_filter.end:
+                if str(self.time_filter.start) > str(self.time_filter.end):
+                    raise ValueError("بازه زمانی نامعتبر: تاریخ شروع نمی‌تواند پس از تاریخ پایان باشد.")
+            if self.time_filter.field:
+                allowed_fields = {"created_on", "scheduled_end", "modified_on"}
+                if self.time_filter.field.lower() not in allowed_fields:
+                    raise ValueError(f"فیلد تاریخ نامعتبر: فیلد باید یکی از {', '.join(allowed_fields)} باشد.")
+            if not self.date_filter and self.time_filter.preset:
+                self.date_filter = self.time_filter.preset
+        elif self.date_filter:
+            self.time_filter = TimeFilterSpec(preset=self.date_filter)
+
         return self
 
 

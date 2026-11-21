@@ -1035,6 +1035,10 @@ class IncidentSqlService:
             _host = str(getattr(self._settings, "sql_host", "") or "").strip().lower()
         except Exception:
             _host = ""
+        if getattr(self._settings, "pilot_mode", False):
+            # In pilot mode, data cache for entity lists is disabled to prevent cross-tenant data bleed
+            return (self.distinct_values(t, "owner"), self.distinct_values(t, "customer"))
+
         cache_key = f"{_host}::{self._database() or ''}::{t}"
         now = time.monotonic()
         with _ENTITY_LIST_CACHE_LOCK:

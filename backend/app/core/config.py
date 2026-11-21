@@ -290,6 +290,16 @@ class Settings(BaseSettings):
     # Max accumulated collected output bytes.
     collected_output_max_bytes: int = 2097152
 
+    # -- Pilot Security Boundaries (Package 1) --
+    pilot_mode: bool = True
+    pilot_allow_files: bool = False
+    pilot_allowed_providers: str = "local"
+    pilot_allowed_models: str = "qwen2.5:14b,qwen2.5vl:7b,MHKetbi/UIGEN-T1-Qwen-14:latest,nomic-embed-text,BAAI/bge-m3"
+    pilot_allowed_ollama_urls: str = "http://localhost:11434,http://127.0.0.1:11434"
+    pilot_allowlist_json: str = ""
+    pilot_dev_stub_auth: bool = False
+    environment: str = "production"
+
     @property
     def sql_server_address(self) -> str:
         """host[,port] fragment used by the ODBC server attribute."""
@@ -359,6 +369,28 @@ class Settings(BaseSettings):
             if not math.isfinite(float(value)) or float(value) <= 0:
                 raise ValueError(f"{attr} must be a positive finite number.")
         return self
+
+    @model_validator(mode="after")
+    def _validate_pilot_security(self):
+        env_clean = (getattr(self, "environment", "") or "production").strip().lower()
+        if self.pilot_dev_stub_auth and env_clean != "development":
+            raise ValueError(
+                "FATAL: pilot_dev_stub_auth is strictly forbidden in production. "
+                "It requires an explicit environment='development' and intentional activation."
+            )
+        return self
+
+    @property
+    def pilot_allowed_provider_set(self) -> set[str]:
+        return {p.strip().lower() for p in self.pilot_allowed_providers.split(",") if p.strip()}
+
+    @property
+    def pilot_allowed_model_set(self) -> set[str]:
+        return {m.strip() for m in self.pilot_allowed_models.split(",") if m.strip()}
+
+    @property
+    def pilot_allowed_ollama_url_set(self) -> set[str]:
+        return {u.strip().rstrip("/") for u in self.pilot_allowed_ollama_urls.split(",") if u.strip()}
 
     @property
     def max_upload_bytes(self) -> str:

@@ -71,6 +71,11 @@ class OllamaProvider(ModelProvider):
     def __init__(self, settings=None, model: str | None = None) -> None:
         self._settings = settings or get_settings()
         self._model = model or self._settings.ollama_model
+        if getattr(self._settings, "pilot_mode", False):
+            base = (self._settings.ollama_base_url or "").strip().rstrip("/")
+            allowed = getattr(self._settings, "pilot_allowed_ollama_url_set", set())
+            if allowed and base not in allowed:
+                raise ValueError(f"Ollama base_url '{base}' is not in approved pilot allowlist: {sorted(allowed)}")
 
     @property
     def model(self) -> str:

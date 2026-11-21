@@ -1,58 +1,94 @@
-const MENU = [
-  {
-    group: 'هوش مصنوعی',
-    items: [
-      { id: 'chat', icon: '💬', label: 'گفت‌وگو با AI', ready: true },
-      { id: 'dashboard', icon: '📊', label: 'داشبورد تحلیلی', ready: false },
-      { id: 'contracts', icon: '📄', label: 'تحلیل قرارداد و رسید', ready: false },
-      { id: 'churn', icon: '⚠️', label: 'مشتریان در معرض ریزش', ready: false },
-      { id: 'answer', icon: '🎯', label: 'پیشنهاد اقدام بعدی', ready: false },
-      { id: 'message', icon: '✉️', label: 'پیش‌نویس و تحلیل پیام', ready: false },
-      { id: 'sales', icon: '📈', label: 'تحلیل فروش', ready: false },
-    ],
-  },
-  {
-    group: 'مدیریت',
-    items: [
-      { id: 'audit', icon: '🛡️', label: 'ثبت فعالیت‌ها / Audit Log', ready: false },
-      { id: 'guide', icon: '📚', label: 'راهنمای CRM Dynamics', ready: false },
-    ],
-  },
-]
-
-export default function AppSidebar({ active, onNavigate, collapsed, onToggleCollapse }) {
+export default function AppSidebar({
+  collapsed, onToggleCollapse,
+  sessions, activeSessionId, onNewChat, onSwitchChat, onDeleteChat,
+  detailTab, onOpenDetail,
+}) {
   return (
-    <aside className={`app-sidebar ${collapsed ? 'collapsed' : ''}`}>
+    <aside className={`app-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="نوار کناری">
       <div className="sidebar-top">
-        <span className="sidebar-brand">{collapsed ? 'AI' : 'پنل هوش مصنوعی سازمانی'}</span>
+        <span className="sidebar-brand">{collapsed ? 'AI' : 'دستیار CRM لوناتک'}</span>
         <button className="sidebar-toggle" onClick={onToggleCollapse} title={collapsed ? 'بازکردن منو' : 'بستن منو'}>
           {collapsed ? '»' : '«'}
         </button>
       </div>
 
       {!collapsed && (
-        <nav className="sidebar-nav">
-          {MENU.map((group) => (
-            <div className="sidebar-group" key={group.group}>
-              <h3 className="sidebar-group-title">{group.group}</h3>
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      className={`sidebar-item ${active === item.id ? 'active' : ''}`}
-                      onClick={() => onNavigate(item.id)}
-                      title={item.ready ? item.label : 'این قابلیت در فاز بعدی فعال خواهد شد.'}
-                    >
-                      <span className="sidebar-icon">{item.icon}</span>
-                      <span className="sidebar-label">{item.label}</span>
-                      {!item.ready && <span className="soon-badge">به‌زودی</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
+        <>
+          <button type="button" className="new-chat-full" onClick={onNewChat}>+ گفت‌وگوی جدید</button>
+
+          <h3 className="sidebar-group-title">تاریخچه</h3>
+          <ul className="history-list">
+            {sessions.map((s) => (
+              <li key={s.id} className={`history-item ${s.id === activeSessionId ? 'active' : ''}`}>
+                <button
+                  type="button"
+                  className="history-btn"
+                  onClick={() => onSwitchChat(s.id)}
+                  title={s.title}
+                >
+                  <span className="history-title">{s.title}</span>
+                  <span className="history-count">{(s.messages || []).filter((m) => m.role === 'user').length} سؤال</span>
+                </button>
+                {sessions.length > 1 && (
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    title="حذف گفت‌وگو"
+                    onClick={() => onDeleteChat(s.id)}
+                  >
+                    ×
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="sidebar-group-title">دستیار CRM</h3>
+          <nav className="sidebar-nav">
+            <ul>
+              <li>
+                <button
+                  type="button"
+                  className={`sidebar-item ${detailTab === 'files' ? 'active' : ''}`}
+                  onClick={() => onOpenDetail('files')}
+                >
+                  <span className="sidebar-icon">📁</span>
+                  <span className="sidebar-label">فایل‌ها</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className={`sidebar-item ${detailTab === 'kb' ? 'active' : ''}`}
+                  onClick={() => onOpenDetail('kb')}
+                >
+                  <span className="sidebar-icon">📚</span>
+                  <span className="sidebar-label">پایگاه دانش</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className={`sidebar-item ${detailTab === 'model' ? 'active' : ''}`}
+                  onClick={() => onOpenDetail('model')}
+                >
+                  <span className="sidebar-icon">⚙️</span>
+                  <span className="sidebar-label">تنظیمات مدل</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className={`sidebar-item ${detailTab === 'filters' ? 'active' : ''}`}
+                  onClick={() => onOpenDetail('filters')}
+                >
+                  <span className="sidebar-icon">🗓</span>
+                  <span className="sidebar-label">فیلترها</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </>
       )}
     </aside>
   )

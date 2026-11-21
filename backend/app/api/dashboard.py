@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from pathlib import Path
 
+from app.core.auth import Principal, get_authorized_principal
 from app.core.config import get_settings
 from app.core.container import Container, get_container
 
@@ -23,7 +24,11 @@ def is_dashboard_request(question: str) -> bool:
 
 
 @router.get("/{name}", response_class=HTMLResponse)
-def get_dashboard(name: str, container: Container = Depends(get_container)):
+def get_dashboard(
+    name: str,
+    principal: Principal = Depends(get_authorized_principal),
+    container: Container = Depends(get_container),
+):
     settings = get_settings()
     path = Path(settings.data_dir) / "dashboards" / f"{name}.html"
     if not path.exists():

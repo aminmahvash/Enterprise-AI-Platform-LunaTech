@@ -11,6 +11,15 @@ router = APIRouter(tags=["health"])
 @router.get("/health", response_model=HealthResponse)
 def health():
     settings = get_settings()
+    if getattr(settings, "pilot_mode", False):
+        return HealthResponse(
+            status="ok",
+            app=settings.app_name,
+            version=settings.app_version,
+            default_provider="local",
+            sql=None,
+            ollama=None,
+        )
     sql_status = None
     if settings.sql_host:
         try:

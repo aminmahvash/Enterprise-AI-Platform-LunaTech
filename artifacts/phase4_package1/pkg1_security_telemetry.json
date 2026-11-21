@@ -1,0 +1,68 @@
+{
+  "execution_id": "pkg1_security",
+  "timing": {
+    "start_utc": "2026-10-07T13:37:29.694638+00:00",
+    "end_utc": "2026-10-07T13:37:36.034846+00:00"
+  },
+  "environment": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "python_version": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+    "python_executable": "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+    "cwd": ".",
+    "argv": [
+      "backend/run_phase3_audit_wrapper.py",
+      "--target-script",
+      "backend/test_phase4_package1_security.py",
+      "--target-cwd",
+      ".",
+      "--artifacts-dir",
+      "artifacts/phase4_package1",
+      "--output-prefix",
+      "pkg1_security"
+    ],
+    "cmd": [
+      "C:\\Lunatech\\Enterprise-AI-Platform-LunaTech\\backend\\.venv\\Scripts\\python.exe",
+      "backend/test_phase4_package1_security.py"
+    ]
+  },
+  "git_before": {
+    "head": "5f2e0e106033be572389e4dffda89a3c4c9da0d7",
+    "branch": "fix/phase3-required-scope",
+    "status": "M NOTES_phase3.md\n M backend/app/api/chat.py\n M backend/app/api/dashboard.py\n M backend/app/api/files.py\n M backend/app/api/health.py\n M backend/app/api/llm.py\n M backend/app/api/rag.py\n M backend/app/core/config.py\n M backend/app/core/container.py\n M backend/app/providers/factory.py\n M backend/app/providers/ollama.py\n M backend/app/services/chat_service.py\n M backend/app/services/hybrid_router.py\n M backend/app/services/incident_sql.py\n M backend/app/services/model_router.py\n?? artifacts/phase4_package1/\n?? artifacts/sales_demo_stats.json\n?? artifacts/sales_demo_stats.md\n?? artifacts/snapshot_pre_c2/\n?? artifacts/snapshot_pre_c3_20261007_1505/\n?? backend/app/core/audit.py\n?? backend/app/core/auth.py\n?? backend/app/core/provider_policy.py\n?? backend/test_phase4_package1_security.py\n?? chat_service.py\n?? incident_sql.py\n?? scripts/sales_demo_stats.py\n?? temp_today.txt\n?? test_golden_offline.py\n?? test_phase3_completion_suite.py\n?? test_phase3_turn_c2.py"
+  },
+  "git_after": {
+    "head": "5f2e0e106033be572389e4dffda89a3c4c9da0d7",
+    "branch": "fix/phase3-required-scope",
+    "status": "M NOTES_phase3.md\n M backend/app/api/chat.py\n M backend/app/api/dashboard.py\n M backend/app/api/files.py\n M backend/app/api/health.py\n M backend/app/api/llm.py\n M backend/app/api/rag.py\n M backend/app/core/config.py\n M backend/app/core/container.py\n M backend/app/providers/factory.py\n M backend/app/providers/ollama.py\n M backend/app/services/chat_service.py\n M backend/app/services/hybrid_router.py\n M backend/app/services/incident_sql.py\n M backend/app/services/model_router.py\n?? artifacts/phase4_package1/\n?? artifacts/sales_demo_stats.json\n?? artifacts/sales_demo_stats.md\n?? artifacts/snapshot_pre_c2/\n?? artifacts/snapshot_pre_c3_20261007_1505/\n?? backend/app/core/audit.py\n?? backend/app/core/auth.py\n?? backend/app/core/provider_policy.py\n?? backend/test_phase4_package1_security.py\n?? chat_service.py\n?? incident_sql.py\n?? scripts/sales_demo_stats.py\n?? temp_today.txt\n?? test_golden_offline.py\n?? test_phase3_completion_suite.py\n?? test_phase3_turn_c2.py"
+  },
+  "file_hashes": {
+    "target_script": {
+      "path": ".\\backend/test_phase4_package1_security.py",
+      "sha256": "a32267ee77ecff6d186ec678c7bf1cc6f7c7bf58f3b071f9fc655f8428f3fbda"
+    },
+    "reproduce_harness": {
+      "path": ".\\backend\\test_phase3_step1_reproduce.py",
+      "sha256": "8509a4d3a21bee01a32de3d954964a6aa7122c85d206bc998fd6a8046f6a0172"
+    },
+    "test_golden": {
+      "path": ".\\backend\\test_golden.py",
+      "sha256": "ca14a96cfca5cf934fc1efa5dd30e0b06592bdca546b5b8a2e67c0fcd5c45558"
+    },
+    "test_golden_offline": {
+      "path": ".\\backend\\test_golden_offline.py",
+      "sha256": "1c325913f03bea78084498c23f60f190f2c39462c22ea5f655ac2b543f8f419d"
+    }
+  },
+  "process": {
+    "exit_code": 0,
+    "chat_service_file": "UNKNOWN"
+  },
+  "summary": {
+    "passes": 9,
+    "fails": 0,
+    "errors": 0,
+    "blocked": 0,
+    "offline_violations": 0,
+    "passed_clean": true
+  }
+}
